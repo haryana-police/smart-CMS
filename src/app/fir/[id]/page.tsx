@@ -1402,11 +1402,8 @@ export default function FIRProfilePage() {
           }</div>
         </div>
       `);
-      downloadA4DocumentAsHtml(
-        html,
-        report.fileName || `${(report.dispatchNo || "POLICE_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}.html`,
-        report.title
-      );
+      const pdfName = (report.fileName || `${(report.dispatchNo || "POLICE_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}`).replace(/\.html$/i, "") + ".pdf";
+      void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(html, pdfName));
     }
   };
 
