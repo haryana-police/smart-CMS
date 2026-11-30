@@ -313,6 +313,13 @@ html.dark .cms-court-theme :is(
   border-color: #78350f !important;
 }
 
+/* Page-heading chrome buttons (Advanced filters, Refresh, Transfer, etc.):
+   crisp white text and white icons in dark mode instead of dim grey */
+html.dark .cms-court-theme .cms-page-heading :is(button, a, [role="button"]),
+html.dark .cms-court-theme .cms-page-heading :is(button, a, [role="button"]) :is(span, svg, strong, em) {
+  color: #f8fafc !important;
+}
+
 /* Topbar in Dark Mode */
 html.dark .cms-court-theme .cms-topbar,
 html.dark .cms-shell header.lg\:hidden {
@@ -468,7 +475,7 @@ html.dark .cms-court-theme input[type="date"]::-webkit-calendar-picker-indicator
 }
 
 /* Status Badges in Dark Mode (FIR Registered, Complete, Assigned, etc.) */
-html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) {
+html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #3b1219 !important;
   border-color: #881337 !important;
   color: #fecdd3 !important;
@@ -481,7 +488,7 @@ html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) .bg-
   background-color: #f43f5e !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]) {
+html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #062e24 !important;
   border-color: #065f46 !important;
   color: #a7f3d0 !important;
@@ -493,7 +500,7 @@ html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"])
   background-color: #10b981 !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) {
+html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #382106 !important;
   border-color: #78350f !important;
   color: #fde68a !important;
@@ -506,7 +513,7 @@ html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) 
   background-color: #f59e0b !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]) {
+html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #2b113f !important;
   border-color: #581c87 !important;
   color: #e9d5ff !important;
