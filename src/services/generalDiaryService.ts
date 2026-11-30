@@ -731,10 +731,11 @@ export const GeneralDiaryService = {
   // Draft lookup against the server register (falls back to local store)
   async getDraftByIdAsync(id: string): Promise<GeneralDiaryRecord | undefined> {
     try {
-      const json = await gdApiGet<{ record: GeneralDiaryRecord | null }>(
+      const json = await gdApiGet<{ success?: boolean; record: GeneralDiaryRecord | null }>(
         `?action=BY_ID&id=${encodeURIComponent(id)}`
       );
-      return json.record || undefined;
+      if (json?.record) return json.record;
+      return this.getDraftById(id);
     } catch {
       return this.getDraftById(id);
     }

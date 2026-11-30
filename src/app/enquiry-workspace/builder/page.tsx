@@ -339,14 +339,20 @@ function TemplateDraftBuilderContent() {
       const contentHtml = editorRef.current.innerHTML;
       const fileName = `${docName || "Enquiry_Report"}.html`;
 
-      await ComplaintService.addDocument(complaint.id, {
-        fileName,
-        fileCategory: "REPORT",
-        fileSize: `${Math.round(contentHtml.length / 1024) || 2} KB`,
-        dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(contentHtml)}`,
-        contentHtml,
-        uploadedBy: currentUser.name || "Enquiry Officer",
-      });
+      await ComplaintService.addDocument(
+        complaint.id,
+        {
+          fileName,
+          fileCategory: "REPORT",
+          fileSize: `${Math.round(contentHtml.length / 1024) || 2} KB`,
+          dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(contentHtml)}`,
+          contentHtml,
+          uploadedBy: currentUser.name || "Enquiry Officer",
+          createdByUserId: currentUser.id || currentUser.pno,
+          createdByRole: currentUser.role || "ENQUIRY_OFFICER",
+        },
+        currentUser as any
+      );
 
       setSaveToComplaintSuccess(true);
       setTimeout(() => setSaveToComplaintSuccess(false), 5000);

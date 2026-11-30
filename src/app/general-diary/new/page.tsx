@@ -662,15 +662,18 @@ function NewGDEntryContent() {
       return;
     }
     if (loadedDraftIdRef.current === editDraftId) return;
-    loadedDraftIdRef.current = editDraftId;
-    let alive = true;
+
+    let active = true;
     GeneralDiaryService.getDraftByIdAsync(editDraftId).then((draft) => {
-      if (!alive || !draft) return;
+      if (!active || !draft) return;
+      loadedDraftIdRef.current = editDraftId;
       const cleanNarr = cleanGdNarrative(draft.narrative);
       loadedDraftNarrativeRef.current = cleanNarr;
-      setSelectedType(draft.typeCode);
-      setSubject(draft.subject);
-      setNarrative(cleanNarr);
+      setSelectedType(draft.typeCode || draft.typeDisplay || "");
+      setTypeSearchQuery("");
+      setTypeDropdownOpen(false);
+      setSubject(draft.subject || "");
+      setNarrative(cleanNarr || "");
       // Restore the draft's stored activity date/time into the pickers
       const dt = parseGDActivityDateTime(draft.activityDateTime || "");
       setActivityDate(dt.dateISO);
@@ -678,7 +681,17 @@ function NewGDEntryContent() {
       setHourSel(tp.hour);
       setMinuteSel(tp.minute);
       setAmpmSel(tp.ampm);
-      if (draft.entryForOfficer?.name) setDraftOfficer(draft.entryForOfficer);
+      if (draft.entryForOfficer?.name) {
+        setDraftOfficer(draft.entryForOfficer);
+        const match = stationOfficers.find(
+          (o) =>
+            (draft.entryForOfficer.pno && o.pno === draft.entryForOfficer.pno) ||
+            o.name.toLowerCase() === draft.entryForOfficer.name.toLowerCase()
+        );
+        if (match) {
+          setSelectedOfficerId(match.id);
+        }
+      }
       if (draft.attachments && Array.isArray(draft.attachments)) {
         setAttachments(draft.attachments);
       } else if (draft.relatedRecords?.attachments && Array.isArray(draft.relatedRecords.attachments)) {
@@ -708,9 +721,11 @@ function NewGDEntryContent() {
       }
     });
     return () => {
-      alive = false;
+      if (searchParams.get("editDraft") !== editDraftId) {
+        active = false;
+      }
     };
-  }, [editDraftId]);
+  }, [editDraftId, searchParams]);
 
   // Submit and Lock GD Entry
   const handleSaveAndLock = async () => {
@@ -907,10 +922,17 @@ function NewGDEntryContent() {
     );
   }, [types, typeSearchQuery]);
 
-  const selectedTypeLabel = useMemo(
-    () => types.find((t) => t.code === selectedType)?.nameEn || "",
-    [types, selectedType]
-  );
+  const selectedTypeLabel = useMemo(() => {
+    if (!selectedType) return "";
+    const found = types.find(
+      (t) =>
+        t.code === selectedType ||
+        t.code.toUpperCase() === selectedType.toUpperCase() ||
+        t.nameEn.toLowerCase() === selectedType.toLowerCase() ||
+        t.nameHi?.toLowerCase() === selectedType.toLowerCase()
+    );
+    return found ? found.nameEn : selectedType;
+  }, [types, selectedType]);
 
   const handleSelectType = (code: string) => {
     setSelectedType(code);

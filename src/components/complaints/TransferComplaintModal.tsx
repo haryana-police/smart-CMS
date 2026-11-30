@@ -541,7 +541,7 @@ export function TransferComplaintModal({
                   )}
                 </div>
 
-                {selectedComplaint && (
+                {selectedComplaint ? (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -550,9 +550,21 @@ export function TransferComplaintModal({
                       setComplaintSearchQuery("");
                       setIsDropdownOpen(true);
                     }}
-                    className="text-xs text-slate-400 hover:text-red-600 font-bold px-1.5 py-0.5 rounded"
+                    className="text-xs text-slate-400 hover:text-red-600 font-bold px-1.5 py-0.5 rounded cursor-pointer"
                   >
                     Change
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsDropdownOpen((prev) => !prev);
+                    }}
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1"
+                    title={isDropdownOpen ? "Close list" : "Open list"}
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
                   </button>
                 )}
               </div>
@@ -560,17 +572,6 @@ export function TransferComplaintModal({
               {/* Dropdown Menu */}
               {isDropdownOpen && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-64 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
-                  <div className="p-2 border-b border-slate-100">
-                    <input
-                      type="text"
-                      value={complaintSearchQuery}
-                      onChange={(e) => setComplaintSearchQuery(e.target.value)}
-                      placeholder="Enter complaint number, name, or phone..."
-                      autoFocus
-                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-blue-500"
-                    />
-                  </div>
-
                   {filteredComplaints.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500">
                       No matching complaints found

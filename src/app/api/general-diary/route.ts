@@ -808,7 +808,20 @@ export async function GET(req: NextRequest) {
           return NextResponse.json({ success: true, record: sugg });
         }
       }
-      if (row && !scopeAllowed(accessScope, locations.location(row, "id"))) return forbidden();
+      if (row) {
+        const isDraftParty = row.isDraft && (() => {
+          try {
+            const author = JSON.parse(row.actualAuthorJson || "{}");
+            const entryFor = JSON.parse(row.entryForOfficerJson || "{}");
+            return author.pno === apiUser.pno || entryFor.pno === apiUser.pno;
+          } catch {
+            return false;
+          }
+        })();
+        if (!isDraftParty && !scopeAllowed(accessScope, locations.location(row, "id"))) {
+          return forbidden();
+        }
+      }
       return NextResponse.json({ success: true, record: row ? mapRowToRecord(row, locations) : null });
     }
 

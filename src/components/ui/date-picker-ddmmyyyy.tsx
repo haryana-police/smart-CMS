@@ -203,7 +203,27 @@ export function DatePickerDDMMYYYY({
   const currentIso = ddmmyyyyToIso(displayText) || (value ? (value.includes("/") ? ddmmyyyyToIso(value) : value) : "");
   const isInvalidComplete = displayText.trim().length >= 8 && !ddmmyyyyToIso(displayText);
 
-  const heightClass = size === "sm" ? "h-8 text-xs py-1" : size === "lg" ? "h-11 text-base py-2.5" : "h-9 text-xs sm:text-sm py-1.5";
+  const sizeStyles = {
+    sm: {
+      input: "h-8 text-[11px] sm:text-[11.5px] pl-2 pr-7 py-1 tracking-tight font-mono font-bold",
+      button: "right-1 w-6 h-6 p-0.5",
+      icon: "w-3.5 h-3.5 shrink-0",
+    },
+    md: {
+      input: "h-9 text-xs sm:text-[12.5px] pl-2.5 pr-8 py-1.5 tracking-tight font-mono font-bold",
+      button: "right-1.5 w-6 h-6 p-0.5",
+      icon: "w-3.5 h-3.5 shrink-0",
+    },
+    lg: {
+      input: "h-11 text-sm sm:text-base pl-3.5 pr-9 py-2.5 tracking-normal font-mono font-bold",
+      button: "right-2 w-7 h-7 p-1",
+      icon: "w-4 h-4 shrink-0",
+    },
+  }[size] || {
+    input: "h-9 text-xs sm:text-[12.5px] pl-2.5 pr-8 py-1.5 tracking-tight font-mono font-bold",
+    button: "right-1.5 w-6 h-6 p-0.5",
+    icon: "w-3.5 h-3.5 shrink-0",
+  };
 
   return (
     <div className={`relative inline-flex items-center w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
@@ -250,7 +270,7 @@ export function DatePickerDDMMYYYY({
         disabled={disabled}
         required={required}
         title={title || "Enter date in DD/MM/YYYY format or pick from calendar"}
-        className={`w-full pl-3 pr-9 bg-slate-50 border ${isInvalidComplete ? "border-red-500 ring-1 ring-red-400" : "border-slate-300"} rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0b192c] focus:border-transparent transition-all placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 ${heightClass} ${className}`}
+        className={`w-full bg-slate-50 border ${isInvalidComplete ? "border-red-500 ring-1 ring-red-400" : "border-slate-300"} rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0b192c] focus:border-transparent transition-all placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 ${sizeStyles.input} ${className}`}
       />
 
       {/* Keyboard-accessible Calendar Button */}
@@ -258,11 +278,11 @@ export function DatePickerDDMMYYYY({
         type="button"
         onClick={openPicker}
         disabled={disabled}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] p-1 flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+        className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-slate-200/60 rounded transition-colors cursor-pointer ${sizeStyles.button}`}
         title="Open calendar picker"
         aria-label="Open calendar"
       >
-        <Calendar className="w-3.5 h-3.5" />
+        <Calendar className={sizeStyles.icon} />
       </button>
     </div>
   );

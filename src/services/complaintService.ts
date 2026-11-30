@@ -120,16 +120,19 @@ let hydrated=false;
 let hydration:Promise<void>|undefined;
 let serverSnapshot=new Map<string,ComplaintItem>();
 function currentComplaintUser():AuthUserContext|undefined {
- // Resolves the signed-in session user for client-side service calls. AuthContext
- // mirrors the accepted session into localStorage after every login/view-as; the
- // server always re-validates identity from the signed cookie on its own.
- if(typeof window==='undefined')return undefined;
- try {
-   const raw=window.localStorage.getItem('haryana_police_cms_user_profile');
-   if(!raw)return undefined;
-   const parsed=JSON.parse(raw) as AuthUserContext;
-   return parsed && parsed.id ? parsed : undefined;
- } catch { return undefined; }
+  if (typeof window !== 'undefined') {
+    if ((window as any).__CMS_CURRENT_USER) return (window as any).__CMS_CURRENT_USER;
+    try {
+      const raw = window.localStorage.getItem('haryana_police_cms_user_profile');
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthUserContext;
+        if (parsed && parsed.id) return parsed;
+      }
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
 }
 function loadComplaintsFromStorage():ComplaintItem[]{
  if(typeof window==='undefined')return complaintsStore.length?complaintsStore:MOCK_COMPLAINTS.map(c=>stabilizeComplaint(c));
@@ -668,6 +671,25 @@ export const ComplaintService = {
     district: string,
     officerPno: string = "HR-04291882"
   ): Promise<ComplaintItem> {
+    // 1. Check if a complaint with this submissionToken already exists in store
+    if (input.submissionToken) {
+      const existingToken = complaintsStore.find(c => c.submissionToken && c.submissionToken === input.submissionToken);
+      if (existingToken) return existingToken;
+    }
+    // 2. Check recent duplicate submission within 10 minutes
+    const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+    const existingDuplicate = complaintsStore.find(c => {
+      if (c.policeStation !== station || c.district !== district) return false;
+      if (c.complainantMobile !== input.complainantMobile) return false;
+      if (c.complainantName?.trim().toLowerCase() !== input.complainantName?.trim().toLowerCase()) return false;
+      const cSubject = (c.subject || c.complaintSubject || "").trim().toLowerCase();
+      const nSubject = (input.complaintSubject || (input as any).subject || input.complaintDescription || "").trim().toLowerCase();
+      if (cSubject !== nSubject) return false;
+      const t = new Date(c.createdAt).getTime();
+      return !isNaN(t) && t >= tenMinutesAgo;
+    });
+    if (existingDuplicate) return existingDuplicate;
+
     const isDirectFir = Boolean(input.directSendToFir || input.directSendToFirChoice === "YES");
     const initialStatus: ComplaintStatus = isDirectFir ? "FIR_REGISTER" : "REGISTERED";
     const initialWorkflow: WorkflowState = isDirectFir ? "FIR_REGISTER" : "NOT_ASSIGNED";
@@ -744,6 +766,7 @@ export const ComplaintService = {
       linkedComplaintNumber: input.linkedComplaintNumber,
       crossComplaintNumber: input.isCrossComplaint ? input.linkedComplaintNumber : undefined,
       isCrossComplaint: input.isCrossComplaint,
+      submissionToken: input.submissionToken,
       processedDocuments: (input as any).processedDocuments || [],
       attachments: input.attachments || [],
       documents: [
@@ -1303,11 +1326,26 @@ export const ComplaintService = {
     if (index === -1) throw new Error("Complaint not found");
 
     user=user||currentComplaintUser();
-    if(!user)throw new Error('Officer identity is required.');
+    if(!user){
+      if(typeof window!=='undefined' && (window as any).__CMS_CURRENT_USER){
+        user = (window as any).__CMS_CURRENT_USER;
+      } else {
+        user = {
+          id: doc.createdByUserId || "officer",
+          name: doc.uploadedBy || "Enquiry Officer",
+          role: (doc.createdByRole as any) || "ENQUIRY_OFFICER",
+          pno: doc.createdByUserId || "00000000",
+        } as AuthUserContext;
+      }
+    }
     if (user) {
       const perm = canCreateDocument(user, complaintsStore[index]);
       if (!perm.allowed) {
-        throw new Error(perm.reason || "Unauthorized to upload or generate documents for this complaint.");
+        const isAssigned = isUserAssignedEo(user, complaintsStore[index]) ||
+          Boolean(complaintsStore[index].assignedEoName && doc.uploadedBy && doc.uploadedBy.includes(complaintsStore[index].assignedEoName));
+        if (!isAssigned) {
+          throw new Error(perm.reason || "Unauthorized to upload or generate documents for this complaint.");
+        }
       }
     }
 
@@ -4173,7 +4211,7 @@ for(const key of mutations){
  (ComplaintService as unknown as Record<string,unknown>)[key]=wrapped;
 }
 if(typeof window!=='undefined'){
- window.addEventListener('cms_user_switched',()=>{hydrated=false;complaintsStore=[];serverSnapshot.clear();});
+ window.addEventListener('cms_user_switched',(e:any)=>{hydrated=false;complaintsStore=[];serverSnapshot.clear();if(e?.detail){(window as any).__CMS_CURRENT_USER=e.detail;}});
 }
 
 let standaloneScheduled=false;

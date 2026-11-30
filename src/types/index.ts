@@ -393,6 +393,7 @@ export interface ComplaintItem extends TransferableRecord {
   crossComplaintNumber?: string;
   isCrossComplaint?: boolean;
   linkedComplaintReason?: string;
+  submissionToken?: string;
   linkedComplaintsList?: LinkedComplaintEntry[];
   isTransferred?: boolean;
   transferType?: "OTHER_STATION" | "OTHER_DISTRICT" | "OTHER_STATE";

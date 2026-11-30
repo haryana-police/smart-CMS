@@ -85,6 +85,7 @@ export const complaintRegistrationSchema = z.object({
   sourceOffice: z.string().optional(),
   linkedComplaintNumber: z.string().optional(),
   isCrossComplaint: z.boolean().optional(),
+  submissionToken: z.string().optional(),
   attachments: z
     .array(
       z.object({

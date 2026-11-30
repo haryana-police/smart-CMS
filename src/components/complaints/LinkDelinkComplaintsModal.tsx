@@ -501,7 +501,7 @@ export function LinkDelinkComplaintsModal({
                   )}
                 </div>
 
-                {selectedPrimaryComplaint && !preSelectedComplaintId && (
+                {selectedPrimaryComplaint && !preSelectedComplaintId ? (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -515,22 +515,24 @@ export function LinkDelinkComplaintsModal({
                   >
                     Change
                   </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsPrimaryDropdownOpen((prev) => !prev);
+                    }}
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1"
+                    title={isPrimaryDropdownOpen ? "Close list" : "Open list"}
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${isPrimaryDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
                 )}
               </div>
 
               {/* Primary Dropdown Menu */}
               {isPrimaryDropdownOpen && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
-                  <div className="p-2 border-b border-slate-100">
-                    <input
-                      type="text"
-                      value={primarySearch}
-                      onChange={(e) => setPrimarySearch(e.target.value)}
-                      placeholder="Search by name, complaint no., or date (DD/MM/YYYY)..."
-                      autoFocus
-                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-emerald-500"
-                    />
-                  </div>
                   {filteredPrimaryComplaints.length === 0 ? (
                     <div className="p-3 text-center text-xs text-slate-500">No complaints found</div>
                   ) : (
@@ -642,30 +644,32 @@ export function LinkDelinkComplaintsModal({
                     className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsTargetDropdownOpen((prev) => !prev);
+                  }}
+                  className="flex items-center gap-1.5 shrink-0 text-slate-400 hover:text-slate-700 cursor-pointer pl-2"
+                >
                   <span className="text-[10px] font-bold uppercase tracking-wider">
-                    {isTargetDropdownOpen ? "Click to close" : "Click to select"}
+                    {isTargetDropdownOpen ? "Close list" : "Open list"}
                   </span>
-                  <ChevronDown className="w-4 h-4" />
-                </div>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isTargetDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
               </div>
 
               {/* Target Dropdown Menu with Multiple Checkboxes */}
               {isTargetDropdownOpen && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-64 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
-                  <div className="p-2 border-b border-slate-100 flex items-center justify-between gap-2">
-                    <input
-                      type="text"
-                      value={targetSearch}
-                      onChange={(e) => setTargetSearch(e.target.value)}
-                      placeholder="Filter by name, complaint no., or date..."
-                      autoFocus
-                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-emerald-500"
-                    />
+                  <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70 rounded-t-lg">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      {filteredTargetComplaints.length} complaint(s) available
+                    </span>
                     <button
                       type="button"
                       onClick={() => setIsTargetDropdownOpen(false)}
-                      className="text-xs bg-slate-100 hover:bg-slate-200 font-bold px-2 py-1 rounded text-slate-700"
+                      className="text-xs bg-emerald-600 hover:bg-emerald-700 font-bold px-3 py-1 rounded-md text-white shadow-2xs transition-colors cursor-pointer"
                     >
                       Done
                     </button>
@@ -851,7 +855,7 @@ export function LinkDelinkComplaintsModal({
                   )}
                 </div>
 
-                {selectedDelinkSourceComplaint && !preSelectedComplaintId && (
+                {selectedDelinkSourceComplaint && !preSelectedComplaintId ? (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -865,22 +869,24 @@ export function LinkDelinkComplaintsModal({
                   >
                     Change
                   </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsDelinkSourceDropdownOpen((prev) => !prev);
+                    }}
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1"
+                    title={isDelinkSourceDropdownOpen ? "Close list" : "Open list"}
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${isDelinkSourceDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
                 )}
               </div>
 
               {/* Delink Source Dropdown Menu */}
               {isDelinkSourceDropdownOpen && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
-                  <div className="p-2 border-b border-slate-100">
-                    <input
-                      type="text"
-                      value={delinkSourceSearch}
-                      onChange={(e) => setDelinkSourceSearch(e.target.value)}
-                      placeholder="Search..."
-                      autoFocus
-                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-rose-500"
-                    />
-                  </div>
                   {filteredDelinkSourceComplaints.length === 0 ? (
                     <div className="p-3 text-center text-xs text-slate-500">
                       No linked complaints found

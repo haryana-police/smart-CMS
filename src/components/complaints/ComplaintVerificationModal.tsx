@@ -459,9 +459,13 @@ export function ComplaintVerificationModal({
                 type="button"
                 variant="danger"
                 size="md"
-                onClick={onSubmit}
+                onClick={() => {
+                  if (isSubmitting) return;
+                  onSubmit();
+                }}
+                disabled={isSubmitting}
                 isLoading={isSubmitting}
-                className="text-xs sm:text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer"
+                className="text-xs sm:text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Submit &amp; Register Complaint</span>

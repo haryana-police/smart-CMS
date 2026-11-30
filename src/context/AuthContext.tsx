@@ -27,7 +27,7 @@ const AuthContext=createContext<AuthContextType|undefined>(undefined);
 export function AuthProvider({children}:{children:React.ReactNode}){
  const router=useRouter();
  const [currentUser,setCurrentUser]=useState(UNAUTHENTICATED),[sessionUser,setSessionUser]=useState(UNAUTHENTICATED),[isViewAs,setViewAs]=useState(false),[switching,setSwitching]=useState(false),[isAuthenticated,setAuthenticated]=useState(false),[ready,setReady]=useState(false);
- async function accept(user:UserSession,realUser?:UserSession,viewAs=false){setSwitching(true);setAuthenticated(false);localStorage.setItem('haryana_police_cms_user',user.id);localStorage.setItem('haryana_police_cms_user_profile',JSON.stringify(user));localStorage.removeItem('cms_demo_logged_out');try{await firPersistence.hydrate(user).catch(()=>{});}finally{setCurrentUser(user);setSessionUser(realUser||user);setViewAs(viewAs);setAuthenticated(true);setSwitching(false);window.dispatchEvent(new CustomEvent('cms_user_switched',{detail:user}));}}
+ async function accept(user:UserSession,realUser?:UserSession,viewAs=false){setSwitching(true);setAuthenticated(false);if(typeof window!=='undefined'){(window as any).__CMS_CURRENT_USER=user;}localStorage.setItem('haryana_police_cms_user',user.id);localStorage.setItem('haryana_police_cms_user_profile',JSON.stringify(user));localStorage.removeItem('cms_demo_logged_out');try{await firPersistence.hydrate(user).catch(()=>{});}finally{setCurrentUser(user);setSessionUser(realUser||user);setViewAs(viewAs);setAuthenticated(true);setSwitching(false);window.dispatchEvent(new CustomEvent('cms_user_switched',{detail:user}));}}
  useEffect(() => {
    let active = true;
    fetch('/api/auth/session', { cache: 'no-store' })

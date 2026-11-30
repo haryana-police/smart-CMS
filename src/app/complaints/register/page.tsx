@@ -294,6 +294,14 @@ export default function RegisterComplaintPage() {
   const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(currentUser.stationName, currentUser.district, currentUser.role === "SHO");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
+  const hasSuccessfullySubmittedRef = useRef(false);
+  const [isFormSubmitted, setIsFormSubmitted] = useState(false);
+  const submissionTokenRef = useRef(
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+  );
   const [createdComplaint, setCreatedComplaint] = useState<ComplaintItem | null>(null);
   const [isSendingGdSuggestion, setIsSendingGdSuggestion] = useState(false);
   const [gdSuggestionSent, setGdSuggestionSent] = useState(false);
@@ -713,7 +721,7 @@ export default function RegisterComplaintPage() {
 
   // 2. Automatically save filled form values to localStorage whenever valid content is entered (debounced)
   useEffect(() => {
-    if (typeof window === "undefined" || createdComplaint) return;
+    if (typeof window === "undefined" || createdComplaint || hasSuccessfullySubmittedRef.current || isFormSubmitted) return;
 
     const timer = setTimeout(() => {
       const currentData = {
@@ -907,7 +915,7 @@ export default function RegisterComplaintPage() {
   }, []);
 
   // Function to completely clear all fields in Register Complaint form & preserve backup draft
-  const handleClearForm = () => {
+  const handleClearForm = (isAfterSuccess = false) => {
     autofillAbort.current?.abort();
     setIsAutofilling(false);
     setProcessingFileInfo(null);
@@ -915,6 +923,19 @@ export default function RegisterComplaintPage() {
     setCurrentProcessedRecord(null);
     setAutofillSuccessNotice(null);
     window.localStorage.removeItem(FORM_LAST_DRAFT_BACKUP_KEY);
+    if (isAfterSuccess) {
+      hasSuccessfullySubmittedRef.current = true;
+      setIsFormSubmitted(true);
+      isSubmittingRef.current = true;
+    } else {
+      hasSuccessfullySubmittedRef.current = false;
+      setIsFormSubmitted(false);
+      isSubmittingRef.current = false;
+      submissionTokenRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    }
     // 1. Reset Complainants
     setComplainants([
       {
@@ -2281,6 +2302,9 @@ export default function RegisterComplaintPage() {
   // Step 1: When user clicks "Confirm & Register Complaint", validate and register directly
   const handleInitiateRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isSubmitting || hasSuccessfullySubmittedRef.current || isFormSubmitted) {
+      return;
+    }
     if (!validateForm()) {
       setTimeout(() => {
         const firstErrorEl = document.querySelector(".border-red-500, [aria-invalid='true']");
@@ -2298,8 +2322,12 @@ export default function RegisterComplaintPage() {
 
   // Step 2: Creates the complaint and saves official registered complaint PDF document in documents subtab
   const handleFinalSubmit = async (customPreviewData?: ComplaintPreviewData) => {
+    if (isSubmittingRef.current || isSubmitting || hasSuccessfullySubmittedRef.current || isFormSubmitted) {
+      return;
+    }
     const activePreviewData = customPreviewData || previewVerificationData;
     if (!activePreviewData) return;
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     const primaryComp = complainants[0];
     const otherComplainants = complainants.slice(1);
@@ -2383,6 +2411,7 @@ export default function RegisterComplaintPage() {
       // 1. Create Complaint
       const complaint = await ComplaintService.createComplaint(
         {
+          submissionToken: submissionTokenRef.current,
           source: sourceChannel,
           priority: priorityLevel,
       category: incidentCategory,
@@ -2521,22 +2550,28 @@ export default function RegisterComplaintPage() {
         };
         // Generated intake is derived from saved fields; it needs no AI reprocessing.
 
-        await ComplaintService.addDocument(complaint.id, {
-          fileName: docFileName,
-          fileCategory: "REGISTERED COMPLAINT DOCKET",
-          uploadedBy: currentUser.name,
-          fileSize: `${(previewHtml.length / 1024).toFixed(1)} KB`,
-          dataUrl: previewDataUrl,
-          fileUrl: previewDataUrl,
-          contentHtml: previewHtml,
-          description: "Permanent Official Registered Complaint Docket (PDF Form) generated upon registration",
-          isAutoFilled: true,
-          isProcessed: true,
-          processedRecordId: regDocRecordId,
-          rawExtractedText: regDocProcessedRecord.rawDocument.rawExtractedText,
-          detectedLanguage: "bilingual",
-          isPermanentRegistrationDoc: true,
-        } as any);
+        await ComplaintService.addDocument(
+          complaint.id,
+          {
+            fileName: docFileName,
+            fileCategory: "REGISTERED COMPLAINT DOCKET",
+            uploadedBy: currentUser.name,
+            createdByUserId: currentUser.id || currentUser.pno,
+            createdByRole: currentUser.role || "MHC_GD_INCHARGE",
+            fileSize: `${(previewHtml.length / 1024).toFixed(1)} KB`,
+            dataUrl: previewDataUrl,
+            fileUrl: previewDataUrl,
+            contentHtml: previewHtml,
+            description: "Permanent Official Registered Complaint Docket (PDF Form) generated upon registration",
+            isAutoFilled: true,
+            isProcessed: true,
+            processedRecordId: regDocRecordId,
+            rawExtractedText: regDocProcessedRecord.rawDocument.rawExtractedText,
+            detectedLanguage: "bilingual",
+            isPermanentRegistrationDoc: true,
+          } as any,
+          currentUser as any
+        );
       } catch (docErr) {
         console.error("Failed to auto-save registered complaint document:", docErr);
       }
@@ -2572,6 +2607,10 @@ export default function RegisterComplaintPage() {
         setShowReceiptModal(true);
       }
 
+      hasSuccessfullySubmittedRef.current = true;
+      setIsFormSubmitted(true);
+      isSubmittingRef.current = true;
+
       // A complaint was successfully registered: clear every draft/backup key so the
       // next visit to this page starts with a blank form instead of silently
       // pre-filling the citizen who was just submitted (data-leakage fix CMP-03).
@@ -2585,10 +2624,16 @@ export default function RegisterComplaintPage() {
       } catch {}
       setHasStoredDraft(false);
       setDraftSavedAt(null);
+      handleClearForm(true);
     } catch (err: any) {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
       setValidationErrors({ submit: err.message || "Failed to register complaint." });
     } finally {
-      setIsSubmitting(false);
+      if (!hasSuccessfullySubmittedRef.current) {
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -5269,8 +5314,9 @@ export default function RegisterComplaintPage() {
                     type="submit"
                     variant="danger"
                     size="lg"
+                    disabled={isSubmitting || isFormSubmitted}
                     isLoading={isSubmitting}
-                    className="text-xs sm:text-sm font-bold gap-2 bg-[#b8001f] hover:bg-[#990000] w-full sm:w-auto px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer"
+                    className="text-xs sm:text-sm font-bold gap-2 bg-[#b8001f] hover:bg-[#990000] w-full sm:w-auto px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     {isSho && shouldAssignEoNow

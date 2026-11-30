@@ -1697,7 +1697,7 @@ function ComplaintListContent() {
                 <div className="cms-date-range-container flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
                   <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                   <span className="text-[11px] font-semibold text-slate-500 shrink-0">From:</span>
-                  <div className="w-[122px] shrink-0">
+                  <div className="w-[126px] sm:w-[130px] shrink-0">
                     <DatePickerDDMMYYYY
                       size="sm"
                       max={getTodayIsoIST()}
@@ -1709,7 +1709,7 @@ function ComplaintListContent() {
                   </div>
                   <span className="text-slate-300 text-xs shrink-0">-</span>
                   <span className="text-[11px] font-semibold text-slate-500 shrink-0">To:</span>
-                  <div className="w-[122px] shrink-0">
+                  <div className="w-[126px] sm:w-[130px] shrink-0">
                     <DatePickerDDMMYYYY
                       size="sm"
                       min={dateFrom || undefined}

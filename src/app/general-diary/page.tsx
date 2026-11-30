@@ -99,7 +99,8 @@ function GeneralDiaryContent() {
   const [keyword, setKeyword] = useState(initialSearch);
   const [debouncedKeyword, setDebouncedKeyword] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState(initialType);
-  const [selectedDate, setSelectedDate] = useState<string>(todayISO);
+  const [dateFrom, setDateFrom] = useState<string>(todayISO);
+  const [dateTo, setDateTo] = useState<string>(todayISO);
   const [officerQuery, setOfficerQuery] = useState("");
   const [debouncedOfficerQuery, setDebouncedOfficerQuery] = useState("");
 
@@ -184,11 +185,11 @@ function GeneralDiaryContent() {
 
   const GD_COLUMN_WIDTHS: Record<string, string> = {
     gdNumber: "w-24 min-w-[85px]",
-    officer: "w-48 min-w-[180px]",
-    gdType: "w-36 min-w-[140px]",
-    subject: "w-56 min-w-[180px] max-w-[220px]",
-    activityDateTime: "w-40 min-w-[145px]",
-    narrative: "min-w-[260px]",
+    officer: "w-48 min-w-[170px]",
+    gdType: "w-36 min-w-[130px]",
+    subject: "w-56 min-w-[170px] max-w-[220px]",
+    activityDateTime: "w-40 min-w-[140px]",
+    narrative: "min-w-[220px] max-w-[420px] break-words [overflow-wrap:anywhere] [word-break:break-word]",
   };
 
   const [columnOrder, setColumnOrder] = useState<GDColKey[]>(() => {
@@ -315,8 +316,8 @@ function GeneralDiaryContent() {
     const filter: GDSearchFilter = {
       keyword: debouncedKeyword.trim() || undefined,
       typeCode: typeFilter !== "ALL" ? typeFilter : undefined,
-      startDate: selectedDate || undefined,
-      endDate: selectedDate || undefined,
+      startDate: dateFrom || undefined,
+      endDate: dateTo || undefined,
       officerQuery: debouncedOfficerQuery.trim() || undefined,
       policeStation: (currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SP_DISTRICT' || currentUser?.role === 'DSP_SUBDIV') ? undefined : (currentUser?.stationName || undefined),
     };
@@ -360,7 +361,7 @@ function GeneralDiaryContent() {
   useEffect(() => {
     fetchEntries();
     return () => abortControllerRef.current?.abort();
-  }, [page, pageSize, typeFilter, selectedDate, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
+  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
 
   useEffect(() => {
     const handleGdUpdated = () => {
@@ -368,7 +369,7 @@ function GeneralDiaryContent() {
     };
     window.addEventListener("cms-gd-updated", handleGdUpdated);
     return () => window.removeEventListener("cms-gd-updated", handleGdUpdated);
-  }, [page, pageSize, typeFilter, selectedDate, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
+  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
 
   // Brief description dialog modal state (opens popup dialog on click)
   const [briefModalRecord, setBriefModalRecord] = useState<GeneralDiaryRecord | null>(null);
@@ -487,7 +488,8 @@ function GeneralDiaryContent() {
   const handleResetFilters = () => {
     setKeyword("");
     setTypeFilter("ALL");
-    setSelectedDate(todayISO);
+    setDateFrom(todayISO);
+    setDateTo(todayISO);
     setOfficerQuery("");
     setColumnSearch({});
     setActiveSearchCol(null);
@@ -843,14 +845,24 @@ function GeneralDiaryContent() {
 
       case "narrative":
         return (
-          <td key="narrative" className="py-3.5 px-3.5 align-top min-w-[300px]">
-            <p className="text-slate-700 text-xs leading-relaxed line-clamp-3">
+          <td
+            key="narrative"
+            className="py-3.5 px-3.5 align-top min-w-[220px] max-w-[420px] break-words [overflow-wrap:anywhere] [word-break:break-word] whitespace-normal"
+          >
+            <p className="text-slate-700 text-xs leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere] [word-break:break-word] whitespace-normal">
               {cleanGdNarrative(rec.narrative)}
             </p>
             {rec.narrative && (
-              <span className="text-[10px] font-bold text-blue-600 mt-1 inline-block">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openBriefModal(rec);
+                }}
+                className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline mt-1 inline-block cursor-pointer text-left"
+              >
                 Click to view full preview
-              </span>
+              </button>
             )}
           </td>
         );
@@ -995,7 +1007,7 @@ function GeneralDiaryContent() {
       {/* Friendly Search & Filter Bar (No outer card/border) */}
       <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
         {/* 1. Keyword Search */}
-        <div className="col-span-2 sm:col-span-5 min-w-0">
+        <div className="col-span-2 sm:col-span-4 min-w-0">
           <div className="relative flex items-center gap-1.5">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />
@@ -1044,34 +1056,45 @@ function GeneralDiaryContent() {
           </select>
         </div>
 
-        {/* 3. Entry Date — Small Compact Box */}
-        <div className="sm:col-span-4 flex min-w-0 items-center gap-2 sm:justify-self-end w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedDate("");
-              setPage(1);
-            }}
-            className={`max-sm:sr-only max-sm:focus:not-sr-only px-2 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer shrink-0 ${
-              !selectedDate
-                ? "bg-blue-600 text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-            title="Show entries from all dates"
-          >
-            All
-          </button>
-          <div className="min-w-0 w-full sm:w-[145px]">
-            <DatePickerDDMMYYYY
-              value={selectedDate}
-              max={todayISO}
-              size="sm"
-              onChange={(e) => {
-                setSelectedDate(e.target.value);
-                setPage(1);
-              }}
-              title="Filter entries by date (DD/MM/YYYY)"
-            />
+        {/* 3. Entry Date Range — From & To */}
+        <div className="sm:col-span-5 flex min-w-0 items-center gap-1.5 sm:justify-self-end w-full sm:w-auto">
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
+            <div className="w-[126px] sm:w-[130px]">
+              <DatePickerDDMMYYYY
+                size="sm"
+                value={dateFrom}
+                max={dateTo || todayISO}
+                onValueChange={(val) => {
+                  setDateFrom(val);
+                  setPage(1);
+                }}
+                placeholder="DD/MM/YYYY"
+                title="Date From (DD/MM/YYYY)"
+                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+              />
+            </div>
+          </div>
+
+          <span className="text-slate-300 font-light shrink-0">|</span>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">To:</span>
+            <div className="w-[126px] sm:w-[130px]">
+              <DatePickerDDMMYYYY
+                size="sm"
+                value={dateTo}
+                min={dateFrom || undefined}
+                max={todayISO}
+                onValueChange={(val) => {
+                  setDateTo(val);
+                  setPage(1);
+                }}
+                placeholder="DD/MM/YYYY"
+                title="Date To (DD/MM/YYYY)"
+                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -1150,7 +1173,7 @@ function GeneralDiaryContent() {
           )}
           <div className={`rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden ${showMobileList ? "hidden lg:block" : ""}`}>
             <div className="overflow-x-auto w-full">
-              <table className="min-w-[1100px] w-full text-xs text-left">
+              <table className={`w-full text-xs text-left ${customCols.length === 0 ? "min-w-[850px] xl:min-w-0" : "min-w-[1100px]"}`}>
               <thead className="bg-[#0b192c] text-white uppercase text-[11px] tracking-wider font-sans">
                 <tr>
                   {columnOrder.map((col) => {
@@ -1452,7 +1475,7 @@ function GeneralDiaryContent() {
               <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
                 {t("Complete Narrative (दर्ज विवरण):", "Complete narrative:")}
               </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm leading-relaxed whitespace-pre-wrap font-sans select-text">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm leading-relaxed whitespace-pre-wrap font-sans select-text break-words [overflow-wrap:anywhere] [word-break:break-word]">
                 {cleanGdNarrative(briefModalRecord.narrative) || "(No description recorded)"}
               </div>
             </div>

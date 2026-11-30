@@ -77,7 +77,30 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
    next = {...next, assignedEoName: officer.fullName, assignedEoRank: officer.rankDisplay || officer.rank,
      assignedEoBeltNumber: officer.beltNumber, assignedEoPhone: officer.mobileNumber};
  }
- if(!old){const year=Number(next.createdAt.slice(0,4));if(!Number.isInteger(year)||year<1900||year>new Date().getFullYear()+1)throw new Error('Invalid registration date');complaintRegistrationSchema.parse(next);
+ if(!old){
+  if (next.submissionToken) {
+    const existingToken = list.find(c => c.submissionToken && c.submissionToken === next.submissionToken);
+    if (existingToken) {
+      saved.push(existingToken);
+      continue;
+    }
+  }
+  const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+  const existingDuplicate = list.find(c => {
+    if (c.policeStation !== next.policeStation || c.district !== next.district) return false;
+    if (c.complainantMobile !== next.complainantMobile) return false;
+    if (c.complainantName?.trim().toLowerCase() !== next.complainantName?.trim().toLowerCase()) return false;
+    const cSubject = (c.subject || c.complaintSubject || "").trim().toLowerCase();
+    const nSubject = (next.subject || next.complaintSubject || "").trim().toLowerCase();
+    if (cSubject !== nSubject) return false;
+    const t = new Date(c.createdAt).getTime();
+    return !isNaN(t) && t >= tenMinutesAgo;
+  });
+  if (existingDuplicate) {
+    saved.push(existingDuplicate);
+    continue;
+  }
+  const year=Number(next.createdAt.slice(0,4));if(!Number.isInteger(year)||year<1900||year>new Date().getFullYear()+1)throw new Error('Invalid registration date');complaintRegistrationSchema.parse(next);
  const number=nextComplaintNumber(list,year,next.policeStation,next.district);
  if(next.complaintNumber!==number)throw new ComplaintConflict('Complaint number changed. Refresh the register and retry registration.');
  if(next.status!=='REGISTERED'&&next.status!=='FIR_REGISTER')throw new ComplaintAccessError('New complaints must start at intake.');

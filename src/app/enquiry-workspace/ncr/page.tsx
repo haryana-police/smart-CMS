@@ -241,14 +241,20 @@ function NcrWorkspaceContent() {
       });
 
       // 1. Save document to complaint documents
-      await ComplaintService.addDocument(selectedComplaint.id, {
-        fileName: `${ncrNumber}.html`,
-        fileCategory: "NCR",
-        fileSize: `${Math.round(docHtml.length / 1024) || 2} KB`,
-        dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(docHtml)}`,
-        contentHtml: docHtml,
-        uploadedBy: currentUser.name || "Enquiry Officer",
-      });
+      await ComplaintService.addDocument(
+        selectedComplaint.id,
+        {
+          fileName: `${ncrNumber}.html`,
+          fileCategory: "NCR",
+          fileSize: `${Math.round(docHtml.length / 1024) || 2} KB`,
+          dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(docHtml)}`,
+          contentHtml: docHtml,
+          uploadedBy: currentUser.name || "Enquiry Officer",
+          createdByUserId: currentUser.id || currentUser.pno,
+          createdByRole: currentUser.role || "ENQUIRY_OFFICER",
+        },
+        currentUser as any
+      );
 
       // 2. Issue official NCR reference
       await ComplaintService.issueNcrReference(

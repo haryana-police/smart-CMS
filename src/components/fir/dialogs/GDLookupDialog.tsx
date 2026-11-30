@@ -32,16 +32,36 @@ export interface GDLookupDialogProps {
   onClose: () => void;
   onSelectRecord?: (record: GDLookupResult) => void;
   onSelectEntry?: (entry: GDLookupResult) => void;
+  initialQuery?: string;
 }
+
+export const isFinalizedSavedGd = (rec: any): boolean => {
+  if (!rec) return false;
+  if (rec.isDraft) return false;
+  const status = String(rec.status || "").trim().toUpperCase();
+  if (status === "DRAFT" || status === "SUGGESTED") return false;
+  const num = String(rec.gdNumber || rec.diaryNumber || "").trim().toUpperCase();
+  if (
+    num.startsWith("GD-DRAFT") ||
+    num.startsWith("GD-SUGG") ||
+    num.includes("DRAFT") ||
+    num.includes("SUGG") ||
+    num === "-" ||
+    num === ""
+  ) {
+    return false;
+  }
+  return true;
+};
 
 export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   isOpen,
   onClose,
   onSelectRecord,
   onSelectEntry,
+  initialQuery = "",
 }) => {
-  const [diaryNumberQuery, setDiaryNumberQuery] = useState("");
-  const [diaryType, setDiaryType] = useState("ALL");
+  const [diaryNumberQuery, setDiaryNumberQuery] = useState(initialQuery);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [officerQuery, setOfficerQuery] = useState("");
@@ -52,33 +72,41 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (initialQuery) {
+      setDiaryNumberQuery(initialQuery);
+    }
     let alive = true;
     GeneralDiaryService.getEntries()
       .then((liveGd) => {
         if (!alive) return;
-        const mappedLive = liveGd.map((e) => {
-          const parsed = parseGdActivityDateTime(e.activityDateTime);
-          return {
-            id: e.id,
-            gdNumber: e.gdNumber,
-            entryDate: parsed.dateIso,
-            entryTime: parsed.time24,
-            subject: e.subject,
-            narrative: e.narrative,
-            entryType: e.typeCode,
-            entryTypeDisplay: e.typeDisplay || e.typeCode,
-            loggedByOfficer: e.entryForOfficer?.name || e.actualAuthor?.name || "",
-            caseType: e.caseType || e.relatedRecords?.caseType,
-            actsAndSections: e.actsAndSections || e.relatedRecords?.actsAndSections,
-            majorAct: e.majorAct || e.relatedRecords?.majorAct,
-            complaintNumber: e.relatedRecords?.complaintNumber,
-          };
-        });
+        const mappedLive = liveGd
+          .filter(isFinalizedSavedGd)
+          .map((e) => {
+            const parsed = parseGdActivityDateTime(e.activityDateTime);
+            return {
+              id: e.id,
+              gdNumber: e.gdNumber,
+              entryDate: parsed.dateIso,
+              entryTime: parsed.time24,
+              subject: e.subject,
+              narrative: e.narrative,
+              entryType: e.typeCode,
+              entryTypeDisplay: e.typeDisplay || e.typeCode,
+              loggedByOfficer: e.entryForOfficer?.name || e.actualAuthor?.name || "",
+              caseType: e.caseType || e.relatedRecords?.caseType,
+              actsAndSections: e.actsAndSections || e.relatedRecords?.actsAndSections,
+              majorAct: e.majorAct || e.relatedRecords?.majorAct,
+              complaintNumber: e.relatedRecords?.complaintNumber,
+              status: (e as any).status,
+              isDraft: (e as any).isDraft,
+            };
+          });
 
-        // Merge live entries and mock entries, ensuring unique gdNumbers (live entries first)
+        // Merge live entries and mock entries, ensuring unique gdNumbers (only finalized saved records)
         const seen = new Set<string>();
         const combined: any[] = [];
-        for (const item of [...mappedLive, ...MOCK_GD_ENTRIES]) {
+        const finalizedMocks = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd);
+        for (const item of [...mappedLive, ...finalizedMocks]) {
           if (!seen.has(item.gdNumber)) {
             seen.add(item.gdNumber);
             combined.push(item);
@@ -87,13 +115,13 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         setAllEntries(combined);
       })
       .catch(() => {
-        if (alive) setAllEntries(MOCK_GD_ENTRIES);
+        if (alive) setAllEntries(MOCK_GD_ENTRIES.filter(isFinalizedSavedGd));
       });
 
     return () => {
       alive = false;
     };
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   useEscapeKey(isOpen, onClose);
 
@@ -104,13 +132,11 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   const toIsoFilter = dateTo ? toIsoDateString(dateTo) : "";
 
   const filteredRecords = allEntries.filter((gd) => {
+    if (!isFinalizedSavedGd(gd)) return false;
     if (diaryNumberQuery.trim()) {
       if (!gd.gdNumber.toLowerCase().includes(diaryNumberQuery.toLowerCase().trim())) {
         return false;
       }
-    }
-    if (diaryType !== "ALL") {
-      if (gd.entryType !== diaryType) return false;
     }
     if (fromIsoFilter && gd.entryDate) {
       const entryIso = toIsoDateString(gd.entryDate);
@@ -135,7 +161,6 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   const handleResetFilters = () => {
     setDiaryNumberQuery("");
-    setDiaryType("ALL");
     setDateFrom("");
     setDateTo("");
     setOfficerQuery("");
@@ -199,7 +224,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
         {/* Search & Filter Form */}
         <div className="p-4 bg-slate-50 border-b border-slate-200 space-y-3 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="font-bold text-slate-700 block mb-1">GD / SD / DD Number</label>
               <input
@@ -209,23 +234,6 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
                 onChange={(e) => setDiaryNumberQuery(e.target.value)}
                 className="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0b192c]"
               />
-            </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">General Diary Type</label>
-              <select
-                value={diaryType}
-                onChange={(e) => setDiaryType(e.target.value)}
-                className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:ring-2 focus:ring-[#0b192c]"
-              >
-                <option value="ALL">All Diary Types</option>
-                <option value="COMPLAINT_RECEIPT">Complaint Receipt</option>
-                <option value="PATROL_DEPARTURE_RETURN">Patrol Departure / Return</option>
-                <option value="OPENING_OF_DIARY">Opening of Roznamcha</option>
-                <option value="CRIME_INCIDENT">Crime / Incident Report</option>
-                <option value="LAW_AND_ORDER">Law &amp; Order Bandobast</option>
-                <option value="CASE_PROPERTY_MOVEMENT">Case Property Movement</option>
-                <option value="MISCELLANEOUS">Miscellaneous General Entry</option>
-              </select>
             </div>
             <div>
               <label className="font-bold text-slate-700 block mb-1">Entry For / Officer</label>

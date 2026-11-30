@@ -97,7 +97,7 @@ import {
 } from "@/lib/jurisdictionData";
 
 // Sub-dialogs and Inline Form Sections
-import { GDLookupDialog, GDLookupResult } from "@/components/fir/dialogs/GDLookupDialog";
+import { GDLookupDialog, GDLookupResult, isFinalizedSavedGd } from "@/components/fir/dialogs/GDLookupDialog";
 import { ConfirmActionDialog } from "@/components/fir/dialogs/ConfirmActionDialog";
 import { InlineOccurrenceSection, ExtendedFIROccurrenceItem } from "@/components/fir/sections/InlineOccurrenceSection";
 import { InlineVictimSection, VictimItemData } from "@/components/fir/sections/InlineVictimSection";
@@ -918,13 +918,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       const cleanQ = query.toLowerCase();
       const found = allGd.find(
         (g) =>
-          g.gdNumber.toLowerCase() === cleanQ ||
-          g.id.toLowerCase() === cleanQ ||
-          g.gdNumber.toLowerCase().includes(cleanQ)
+          isFinalizedSavedGd(g) &&
+          (g.gdNumber.toLowerCase() === cleanQ ||
+            g.id.toLowerCase() === cleanQ ||
+            g.gdNumber.toLowerCase().includes(cleanQ))
       );
 
       if (!found) {
-        const mockFound = MOCK_GD_ENTRIES.find((g) => g.gdNumber.toLowerCase().includes(cleanQ));
+        const mockFound = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).find((g) => g.gdNumber.toLowerCase().includes(cleanQ));
         if (!mockFound) {
           setShowGDLookupDialog(true);
           return;
@@ -2873,30 +2874,20 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                {/* GD Number with Lookup Button */}
+                {/* GD Number with Lookup Search Icon */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">
                       GD / SD / DD Number <span className="text-red-600">*</span>
                     </label>
-                    <div className="flex items-center gap-2">
-                      <VoiceInputButton
-                        onTranscript={(t) => setGdEntryNumber(t)}
-                        currentValue={gdEntryNumber}
-                        fieldLabel="GD Number"
-                        iconOnly={true}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowGDLookupDialog(true)}
-                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1"
-                      >
-                        <Search className="w-3 h-3" />
-                        Lookup GD
-                      </button>
-                    </div>
+                    <VoiceInputButton
+                      onTranscript={(t) => setGdEntryNumber(t)}
+                      currentValue={gdEntryNumber}
+                      fieldLabel="GD Number"
+                      iconOnly={true}
+                    />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1.5 items-center">
                     <input
                       type="text"
                       placeholder="e.g. GD-0042/28-03-2026"
@@ -2915,10 +2906,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleSearchAndAutofillGD(gdEntryNumber)}
-                      className="text-xs text-blue-700 border-blue-300 hover:bg-blue-50 shrink-0 font-bold"
+                      onClick={() => setShowGDLookupDialog(true)}
+                      className="h-8.5 px-2.5 text-blue-700 border-blue-300 hover:bg-blue-50 hover:border-blue-500 shrink-0 shadow-2xs"
+                      title="Search Finalized General Diary"
+                      aria-label="Search Finalized General Diary"
                     >
-                      Search
+                      <Search className="w-4 h-4 text-blue-600" />
                     </Button>
                   </div>
                 </div>
@@ -5954,6 +5947,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       {/* 1. GD Lookup Dialog */}
       <GDLookupDialog
         isOpen={showGDLookupDialog}
+        initialQuery={gdEntryNumber}
         onClose={() => setShowGDLookupDialog(false)}
         onSelectEntry={(entry: GDLookupResult) => {
           handleSearchAndAutofillGD(entry.diaryNumber);

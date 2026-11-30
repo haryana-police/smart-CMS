@@ -1287,14 +1287,20 @@ function NoticeTemplatesContent() {
       const effectiveData = getEffectiveFormData();
       const docHtml = generateNoticeDocumentHtml(effectiveData as any, activeTemplate, customClauses);
 
-      await ComplaintService.addDocument(chosenComplaint.id, {
-        fileName: `${docTitle}.html`,
-        fileCategory: "NOTICE",
-        fileSize: `${Math.round(docHtml.length / 1024) || 3} KB`,
-        dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(docHtml)}`,
-        contentHtml: docHtml,
-        uploadedBy: currentUser.name || "Enquiry Officer",
-      });
+      await ComplaintService.addDocument(
+        chosenComplaint.id,
+        {
+          fileName: `${docTitle}.html`,
+          fileCategory: "NOTICE",
+          fileSize: `${Math.round(docHtml.length / 1024) || 3} KB`,
+          dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(docHtml)}`,
+          contentHtml: docHtml,
+          uploadedBy: currentUser.name || "Enquiry Officer",
+          createdByUserId: currentUser.id || currentUser.pno,
+          createdByRole: currentUser.role || "ENQUIRY_OFFICER",
+        },
+        currentUser as any
+      );
 
       if (!complaint) {
         setComplaint(chosenComplaint);
@@ -1302,9 +1308,9 @@ function NoticeTemplatesContent() {
       setSelectComplaintModalOpen(false);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to save notice to complaint:", err);
-      alert("Error saving notice. Please try again.");
+      alert(err?.message || "Error saving notice. Please try again.");
     } finally {
       setSaveLoading(false);
     }
