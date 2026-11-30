@@ -2534,6 +2534,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   // Tab navigation is always free; mandatory fields are enforced only by the Register FIR button.
   const markTabVisited = (tabKey: MainTabKey) => {
     setVisitedTabs((prev) => (prev.includes(tabKey) ? prev : [...prev, tabKey]));
+    const tabErrors = getTabValidationErrors(tabKey);
+    if (Object.keys(tabErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...tabErrors }));
+    }
   };
 
   const handleNextTab = () => {
