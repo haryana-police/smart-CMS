@@ -321,7 +321,9 @@ html.dark .cms-court-theme .cms-page-heading :is(button, a, [role="button"]) :is
 }
 
 /* Register status line ("Showing N complaints...", horizontal-scroll hint): bright in dark mode */
-html.dark .cms-court-theme .cms-register-status-line :is(span, strong) {
+html.dark .cms-court-theme .cms-complaints .cms-register-status-line > div > span:not(.font-bold),
+html.dark .cms-court-theme .cms-complaints .cms-register-status-line span,
+html.dark .cms-court-theme .cms-complaints .cms-register-status-line strong {
   color: #f1f5f9 !important;
 }
 
