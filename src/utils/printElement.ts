@@ -870,8 +870,8 @@ export async function downloadHtmlAsPdf(
 
   // Extract head styles and body content
   const styleMatch = htmlContent.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  const allStyles = (htmlContent.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join("\n");
   const bodyMatch = htmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  const styleContent = styleMatch ? styleMatch[1] : "";
   const bodyContent = bodyMatch ? bodyMatch[1] : htmlContent;
 
   const container = document.createElement("div");
@@ -884,7 +884,7 @@ export async function downloadHtmlAsPdf(
   container.style.padding = "20px";
   container.style.boxSizing = "border-box";
   container.style.zIndex = "-9999";
-  container.innerHTML = `<style>${styleContent}</style>${bodyContent}`;
+  container.innerHTML = `${allStyles}${bodyContent}`;
 
   document.body.appendChild(container);
 
@@ -935,7 +935,10 @@ export async function downloadHtmlAsPdf(
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
-      windowWidth: 1024,
+      width: container.scrollWidth,
+      height: container.scrollHeight,
+      windowWidth: container.scrollWidth,
+      windowHeight: container.scrollHeight,
     });
 
     const pdf = new jsPDF({
