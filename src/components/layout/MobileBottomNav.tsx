@@ -167,16 +167,16 @@ export function MobileBottomNav() {
 
           if (item.isPrimaryAction) {
             return (
-              <div key={item.name} className="flex flex-col items-center justify-center -mt-4">
+              <div key={item.name} className="flex flex-col items-center justify-center h-full py-1">
                 <Link
                   href={item.href}
-                  className="flex flex-col items-center justify-center w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-md border-2 border-white active:scale-95 transition-all"
+                  className="flex items-center justify-center w-8 h-8 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xs active:scale-95 transition-all"
                   aria-label={item.name}
                   title={item.name}
                 >
-                  <PlusCircle className="w-6 h-6" />
+                  <PlusCircle className="w-5 h-5" />
                 </Link>
-                <span className="text-[9px] font-bold text-red-600 mt-0.5 tracking-tight uppercase">
+                <span className="text-[8.5px] font-bold text-red-600 mt-0.5 text-center leading-none tracking-tight uppercase whitespace-nowrap">
                   {item.name}
                 </span>
               </div>

@@ -1403,8 +1403,8 @@ function ComplaintListContent() {
 
         {/* Top Right Actions: Single High-Contrast Primary Button + Plain Secondary Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Primary High-Contrast Action Button */}
-          {canRegisterComplaint && <Link href="/complaints/register">
+          {/* Primary High-Contrast Action Button (hidden on mobile; bottom nav has Register Complaint) */}
+          {canRegisterComplaint && <Link href="/complaints/register" className="hidden sm:inline-flex">
             <Button
               type="button"
               className="bg-[#1e3a8a] hover:bg-[#152865] text-white font-bold text-xs h-9 px-4 rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
