@@ -327,6 +327,19 @@ html.dark .cms-court-theme .cms-page-heading a[href='/complaints/register'] butt
   color: #ffffff !important;
 }
 
+/* Filter panel chrome: labels, preset buttons and placeholders read white */
+html.dark .cms-court-theme .cms-filter-panel button:not([disabled]),
+html.dark .cms-court-theme .cms-filter-panel button :is(span, svg) {
+  color: #f8fafc !important;
+}
+html.dark .cms-court-theme .cms-date-range-container :is(span, strong) {
+  color: #f8fafc !important;
+}
+html.dark .cms-court-theme .cms-filter-panel input::placeholder {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
 /* Topbar in Dark Mode */
 html.dark .cms-court-theme .cms-topbar,
 html.dark .cms-shell header.lg\:hidden {
