@@ -480,7 +480,7 @@ html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(
   border-color: #881337 !important;
   color: #fecdd3 !important;
 }
-html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) span {
+html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #fecdd3 !important;
 }
 html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) .bg-rose-600,
@@ -493,7 +493,7 @@ html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"])
   border-color: #065f46 !important;
   color: #a7f3d0 !important;
 }
-html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]) span {
+html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #a7f3d0 !important;
 }
 html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]) .bg-emerald-600 {
@@ -505,7 +505,7 @@ html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):
   border-color: #78350f !important;
   color: #fde68a !important;
 }
-html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) span {
+html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #fde68a !important;
 }
 html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) .bg-amber-500,
@@ -518,7 +518,7 @@ html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]
   border-color: #581c87 !important;
   color: #e9d5ff !important;
 }
-html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]) span {
+html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #e9d5ff !important;
 }
 html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]) .bg-purple-600 {
