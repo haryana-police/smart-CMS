@@ -318,21 +318,21 @@ export function GDRecordModal({
                       {isHindi ? "आपराधिक मामला विवरण:" : "Criminal Case & FIR Specification:"}
                     </span>
                   </h5>
-                  <span className="text-[10px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded border border-red-200">
+                  <span className="text-[10px] bg-red-700 text-white font-bold px-2 py-0.5 rounded border border-red-800">
                     BNSS Sec 173 / BNS
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-0.5">
                   <div className="p-2 bg-white rounded border border-red-200">
-                    <span className="text-slate-600 block text-[10px] font-semibold uppercase">
+                    <span className="text-[#1e293b] block text-[10px] font-bold uppercase">
                       {isHindi ? "1. केस प्रकार:" : "1. Case Type:"}
                     </span>
-                    <strong className="text-red-950 text-xs tracking-wide">
+                    <strong className="text-[#450a0a] text-xs tracking-wide">
                       {record.caseType || record.relatedRecords?.caseType || "ADULT"}
                     </strong>
                   </div>
                   <div className="p-2 bg-white rounded border border-red-200">
-                    <span className="text-slate-600 block text-[10px] font-semibold uppercase">
+                    <span className="text-[#1e293b] block text-[10px] font-bold uppercase">
                       {isHindi ? "2. अधिनियम व धाराएं:" : "2. Acts & Sections:"}
                     </span>
                     <strong className="text-slate-900 font-mono text-xs">

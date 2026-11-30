@@ -36,7 +36,7 @@ import {
   Search,
   Sparkles,
   Send,
-  Scale,
+  Mic,
   AlertTriangle,
   AlertCircle,
   FileCheck2,
@@ -1432,12 +1432,6 @@ function EnquiryDraftsContent() {
         {/* Navigation & Action Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
           <div className="flex flex-wrap items-center gap-2.5">
-            {complaint && (
-              <span className="text-[11px] font-bold font-mono text-blue-700 bg-blue-50 px-2.5 py-1 rounded border border-blue-200">
-                Complaint: {complaint.complaintNumber}
-              </span>
-            )}
-
             {/* Police Proforma Format Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5" ref={proformaDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap">
@@ -1685,32 +1679,36 @@ function EnquiryDraftsContent() {
               )}
             </div>
 
-            {/* Dictation Toggle */}
-            <div className="flex items-center gap-1 text-xs pl-1">
-              <span className="text-slate-500 font-medium text-[11px]">Dictation:</span>
+            {/* Dictation Toggle (Icon Mode) */}
+            <div className="flex items-center gap-1" title="Dictation Language">
+              <Mic className="w-4 h-4 text-slate-500" />
               <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setVoiceLang("en-IN")}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    voiceLang === "en-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900"
+                  title="English Dictation"
+                  aria-label="English Dictation"
+                  className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-black cursor-pointer ${
+                    voiceLang === "en-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
                   }`}
                 >
-                  English
+                  A
                 </button>
                 <button
                   type="button"
                   onClick={() => setVoiceLang("hi-IN")}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    voiceLang === "hi-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900"
+                  title="Hindi Dictation (हिंदी)"
+                  aria-label="Hindi Dictation (हिंदी)"
+                  className={`w-6 h-6 flex items-center justify-center rounded text-[13px] font-black leading-none cursor-pointer ${
+                    voiceLang === "hi-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
                   }`}
                 >
-                  Hindi
+                  अ
                 </button>
               </div>
             </div>
 
-            {/* Reset Proforma Button */}
+            {/* Reset Button */}
             <button
               type="button"
               onClick={() => handleSelectFormat(activeFormat)}
@@ -1718,7 +1716,7 @@ function EnquiryDraftsContent() {
               title="Reset this format to standard template"
             >
               <RotateCcw className="w-3 h-3 text-slate-500" />
-              <span>Reset Proforma</span>
+              <span>Reset</span>
             </button>
 
             {/* Upload Document in Any Format Button */}
@@ -1755,6 +1753,25 @@ function EnquiryDraftsContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Recommendation Override Selector (moved up from Legal Classification banner) */}
+            {complaint && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Recommendation:</label>
+                <select
+                  value={selectedClassification || analysisResult?.classification || "REVIEW_REQUIRED"}
+                  onChange={(e) => handleChangeClassification(e.target.value as EnquiryClassificationType)}
+                  className="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer max-w-[260px]"
+                >
+                  <option value="REVIEW_REQUIRED">Officer Review Required (Blank / Custom)</option>
+                  <option value="GAMINI">1. Gamini (Land &amp; Boundary Dispute)</option>
+                  <option value="DIWANI">2. Diwani (Civil &amp; Monetary Dispute)</option>
+                  <option value="NCR">3. NCR (Non-Cognizable Report u/s 174 BNSS)</option>
+                  <option value="FIR_RECOMMENDED">4. FIR Recommend (Cognizable Offence)</option>
+                  <option value="NIVARAN">5. Nivaran (Preventive Action u/s 126/170 BNSS)</option>
+                  <option value="RAZINAMA">6. Razinama (Mutual Compromise &amp; Accord)</option>
+                </select>
+              </div>
+            )}
             {complaint ? (
               <Link href={`/complaints/${complaint.id}`}>
                 <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
@@ -1836,81 +1853,6 @@ function EnquiryDraftsContent() {
             <button type="button" onClick={() => void fetchBuiltItems()} className="font-bold underline cursor-pointer shrink-0">
               Retry
             </button>
-          </div>
-        )}
-
-        {/* ================= INTELLIGENCE ANALYSIS & LEGAL CLASSIFICATION BANNER ================= */}
-        {complaint && analysisResult && (
-          <div className={`p-4 rounded-xl border ${analysisResult.badgeColor.border} ${analysisResult.badgeColor.bg} space-y-2.5 transition-all shadow-2xs`}>
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#0b192c] text-white px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-400" />
-                  <span>Legal Classification &amp; Drafting Aid</span>
-                </span>
-                <span className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${analysisResult.badgeColor.border} bg-white ${analysisResult.badgeColor.text} shadow-2xs flex items-center gap-1`}>
-                  {analysisResult.titleEnglish}
-                </span>
-              </div>
-
-              {/* Recommendation Override Selector */}
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                <span className="text-[11px] font-bold text-slate-700">Recommendation:</span>
-                <select
-                  value={selectedClassification || analysisResult.classification}
-                  onChange={(e) => handleChangeClassification(e.target.value as EnquiryClassificationType)}
-                  className="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer"
-                >
-                  <option value="REVIEW_REQUIRED">Officer Review Required (Blank / Custom)</option>
-                  <option value="GAMINI">1. Gamini (Land &amp; Boundary Dispute)</option>
-                  <option value="DIWANI">2. Diwani (Civil &amp; Monetary Dispute)</option>
-                  <option value="NCR">3. NCR (Non-Cognizable Report u/s 174 BNSS)</option>
-                  <option value="FIR_RECOMMENDED">4. FIR Recommend (Cognizable Offence)</option>
-                  <option value="NIVARAN">5. Nivaran (Preventive Action u/s 126/170 BNSS)</option>
-                  <option value="RAZINAMA">6. Razinama (Mutual Compromise &amp; Accord)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Analysis Rationale & Inspected Evidence */}
-            <div className="text-xs space-y-1.5 text-slate-800">
-              <p className="leading-relaxed">
-                <strong>Rationale &amp; Scope: </strong>
-                {analysisResult.rationaleEnglish || analysisResult.rationaleHindi}
-              </p>
-              {analysisResult.analyzedDocuments && analysisResult.analyzedDocuments.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap pt-0.5 text-[11px] text-slate-600">
-                  <span className="font-semibold text-slate-700">Analysed Docket Documents:</span>
-                  {analysisResult.analyzedDocuments.map((docName, idx) => (
-                    <span key={idx} className="bg-white/90 border border-slate-200 px-2 py-0.5 rounded font-mono text-slate-800 shadow-2xs">
-                      📄 {docName}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* If FIR is recommended: Prompt to Send to SHO - strictly only assigned EO */}
-            {isAssignedEo && !complaint.isSentToSho && ((selectedClassification || analysisResult.classification) === "FIR_RECOMMENDED" || (selectedClassification || analysisResult.classification) === "FIR" || isSavedAndFirRecommended) && (
-              <div className="pt-2 border-t border-red-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs bg-red-100/50 p-2.5 rounded-lg">
-                <div className="flex items-center gap-2 text-red-950 font-semibold">
-                  <Scale className="w-4 h-4 text-red-600 shrink-0" />
-                  <span>
-                    Cognizable offence noted. Save the report and click <strong>&ldquo;Send to SHO&rdquo;</strong> to forward it for FIR registration.
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSendToSho}
-                  disabled={sendingToSho}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs h-7.5 px-3.5 gap-1.5 shrink-0 shadow-xs cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{sendingToSho ? "Sending to SHO..." : "Send to SHO ID (FIR दर्ज हेतु)"}</span>
-                </Button>
-              </div>
-            )}
           </div>
         )}
 
@@ -2659,7 +2601,7 @@ function EnquiryDraftsContent() {
               )}
             </Button>
 
-            {complaint && isAssignedEo && !complaint.isSentToSho && ((selectedClassification || analysisResult?.classification) === "FIR_RECOMMENDED" || isSavedAndFirRecommended) && (
+            {complaint && isAssignedEo && !complaint.isSentToSho && ((selectedClassification || analysisResult?.classification) === "FIR_RECOMMENDED" || (selectedClassification || analysisResult?.classification) === "FIR" || isSavedAndFirRecommended) && (
               <Button
                 type="button"
                 onClick={handleSendToSho}

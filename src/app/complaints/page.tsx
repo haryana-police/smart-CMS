@@ -2067,20 +2067,6 @@ function ComplaintListContent() {
         </Card>
       )}
 
-      {/* Results Count & Wide-Table Hint */}
-      <div className="cms-register-status-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 px-1">
-        <div className="flex items-center gap-3">
-          <span>
-            Showing <strong className="text-slate-800">{sortedComplaints.length}</strong>{" "}
-            {isEo ? "complaint(s) assigned to your docket" : "complaints in register"}
-          </span>
-          <span className="text-slate-300">|</span>
-          <span className="text-[11px] text-slate-500">
-            Use horizontal scroll <span className="font-mono">↔</span> for wide columns
-          </span>
-        </div>
-      </div>
-
       {/* Main Content: Table on Desktop, Cards on Mobile */}
       {loading ? (
         <LoadingSkeleton count={4} />
