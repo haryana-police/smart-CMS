@@ -320,11 +320,11 @@ html.dark .cms-court-theme .cms-page-heading :is(button, a, [role="button"]) :is
   color: #f8fafc !important;
 }
 
-/* Register status line ("Showing N complaints...", horizontal-scroll hint): bright in dark mode */
-html.dark .cms-court-theme .cms-complaints .cms-register-status-line > div > span:not(.font-bold),
-html.dark .cms-court-theme .cms-complaints .cms-register-status-line span,
-html.dark .cms-court-theme .cms-complaints .cms-register-status-line strong {
-  color: #f1f5f9 !important;
+/* Register Complaint action: always white text on its red surface in dark mode */
+html.dark .cms-court-theme .cms-page-heading a[href='/complaints/register'],
+html.dark .cms-court-theme .cms-page-heading a[href='/complaints/register'] button,
+html.dark .cms-court-theme .cms-page-heading a[href='/complaints/register'] button :is(span, svg) {
+  color: #ffffff !important;
 }
 
 /* Topbar in Dark Mode */
