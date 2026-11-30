@@ -308,7 +308,7 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Header (Shows in Print as Official Header) */}
-        <div className="bg-[#0b192c] text-white px-4 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3 shrink-0 print:bg-white print:text-black print:rounded-none print:border-b-2 print:border-black print:p-0 print:pb-2">
+        <div className="bg-[#0b192c] text-white px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shrink-0 print:bg-white print:text-black print:rounded-none print:border-b-2 print:border-black print:p-0 print:pb-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-blue-300 shrink-0 print:hidden" />
@@ -316,8 +316,8 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                 General Diary Register
               </h3>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-blue-200/90 print:text-slate-700 mt-0.5">
-              <span>{records[0]?.policeStation || "PS City Panipat"}, {records[0]?.district || "Panipat"}</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-blue-200/90 print:text-slate-700 mt-0.5">
+              <span className="truncate">{records[0]?.policeStation || "PS City Panipat"}, {records[0]?.district || "Panipat"}</span>
               <span className="text-blue-300/60 print:text-slate-400">•</span>
               <span>
                 {startDate && endDate
@@ -329,7 +329,7 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                   : "All Registered Days"}
               </span>
               <span className="text-blue-300/60 print:text-slate-400">•</span>
-              <span className="font-semibold text-white print:text-black">Total Entries: {filteredRecords.length}</span>
+              <span className="font-semibold text-white print:text-black">Total: {filteredRecords.length}</span>
             </div>
           </div>
           <button
@@ -343,44 +343,46 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
         </div>
 
         {/* Top Date-Wise Search & Action Bar (Never Printed) */}
-        <div className="gd-print-noprint bg-slate-50 border-b border-slate-200 p-3 sm:p-4 space-y-3 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* From - To Date Pickers */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 py-1 shadow-2xs">
-                <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
-                  <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                  <span>From:</span>
-                </span>
-                <div className="w-32">
-                  <DatePickerDDMMYYYY
-                    value={startDate}
-                    size="sm"
-                    className="border-0 bg-transparent px-1 py-0 h-6 text-xs shadow-none focus:ring-0"
-                    onChange={(e) => setStartDate(e.target.value)}
-                    title="Filter entries from this date (DD/MM/YYYY)"
-                  />
+        <div className="gd-print-noprint bg-slate-50 border-b border-slate-200 p-2.5 sm:p-4 space-y-2 sm:space-y-3 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3">
+            {/* From - To Date Pickers & Quick Presets */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+              <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-2xs min-w-0">
+                  <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
+                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600" />
+                    <span>From:</span>
+                  </span>
+                  <div className="flex-1 min-w-0 sm:flex-none sm:w-32">
+                    <DatePickerDDMMYYYY
+                      value={startDate}
+                      size="sm"
+                      className="border-0 bg-transparent px-1 py-0 h-6 text-xs shadow-none focus:ring-0"
+                      onChange={(e) => setStartDate(e.target.value)}
+                      title="Filter entries from this date (DD/MM/YYYY)"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 py-1 shadow-2xs">
-                <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
-                  <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                  <span>To:</span>
-                </span>
-                <div className="w-32">
-                  <DatePickerDDMMYYYY
-                    value={endDate}
-                    size="sm"
-                    className="border-0 bg-transparent px-1 py-0 h-6 text-xs shadow-none focus:ring-0"
-                    onChange={(e) => setEndDate(e.target.value)}
-                    title="Filter entries up to this date (DD/MM/YYYY)"
-                  />
+                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-2xs min-w-0">
+                  <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
+                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600" />
+                    <span>To:</span>
+                  </span>
+                  <div className="flex-1 min-w-0 sm:flex-none sm:w-32">
+                    <DatePickerDDMMYYYY
+                      value={endDate}
+                      size="sm"
+                      className="border-0 bg-transparent px-1 py-0 h-6 text-xs shadow-none focus:ring-0"
+                      onChange={(e) => setEndDate(e.target.value)}
+                      title="Filter entries up to this date (DD/MM/YYYY)"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Quick Date Presets */}
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -443,15 +445,15 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
             </div>
 
             {/* Keyword Search & Actions */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 min-w-0 sm:flex-none">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
                   placeholder="Filter officer, subject..."
-                  className="pl-8 pr-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 w-44 sm:w-52 focus:ring-2 focus:ring-[#0b192c]"
+                  className="pl-8 pr-2.5 py-1.5 sm:py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 w-full sm:w-52 focus:ring-2 focus:ring-[#0b192c]"
                 />
               </div>
 
@@ -462,11 +464,12 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                 size="sm"
                 onClick={handleDownload}
                 disabled={loading || downloading || filteredRecords.length === 0}
-                className="bg-white hover:bg-slate-50 border-slate-300 text-slate-800 font-bold gap-1.5 text-xs cursor-pointer shadow-2xs"
+                className="bg-white hover:bg-slate-50 border-slate-300 text-slate-800 font-bold gap-1.5 text-xs px-2.5 sm:px-3 shrink-0 cursor-pointer shadow-2xs"
                 title="Download full register as PDF"
+                aria-label="Download full register as PDF"
               >
                 <Download className={`w-3.5 h-3.5 text-emerald-600 ${downloading ? "animate-pulse" : ""}`} />
-                <span>{downloading ? "Downloading..." : "Download"}</span>
+                <span className="hidden sm:inline">{downloading ? "Downloading..." : "Download"}</span>
               </Button>
 
               {/* Print Register Button */}
@@ -475,18 +478,19 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                 size="sm"
                 onClick={handlePrint}
                 disabled={loading || filteredRecords.length === 0}
-                className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold gap-1.5 text-xs cursor-pointer shadow-xs"
+                className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold gap-1.5 text-xs px-2.5 sm:px-3 shrink-0 cursor-pointer shadow-xs"
                 title="Print General Diary Register or Save as PDF"
+                aria-label="Print General Diary Register"
               >
                 <Printer className="w-3.5 h-3.5 text-blue-200" />
-                <span>Print</span>
+                <span className="hidden sm:inline">Print</span>
               </Button>
             </div>
           </div>
         </div>
 
         {/* Register Entries Scrollable Body (Retains clean white paper aesthetic in Dark Mode) */}
-        <div className="cms-paper-sheet bg-white p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 print:overflow-visible print:p-0 print:space-y-4">
+        <div className="cms-paper-sheet bg-white p-3 sm:p-6 overflow-y-auto flex-1 space-y-4 sm:space-y-6 print:overflow-visible print:p-0 print:space-y-4">
           {loading ? (
             <div className="py-16 text-center space-y-2">
               <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
@@ -687,24 +691,24 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
           )}
 
           {/* Official Footer signature strip (prints at bottom) */}
-          <div className="mt-8 pt-5 border-t border-slate-300 grid grid-cols-3 gap-4 text-xs text-slate-700 font-bold print:border-black print:text-[10px] print:pt-4">
-            <div>
-              <p>Prepared by (MHC / DO):</p>
-              <div className="mt-6 border-b border-dotted border-slate-400 w-40" />
+          <div className="mt-4 sm:mt-8 pt-3 sm:pt-5 border-t border-slate-300 grid grid-cols-3 gap-2 sm:gap-4 text-[10px] sm:text-xs text-slate-700 font-bold print:border-black print:text-[10px] print:pt-4">
+            <div className="min-w-0">
+              <p className="leading-tight">Prepared by (MHC/DO):</p>
+              <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40" />
             </div>
-            <div className="text-center">
-              <p>Checked by (SI / Reader):</p>
-              <div className="mt-6 border-b border-dotted border-slate-400 w-40 mx-auto" />
+            <div className="text-center min-w-0">
+              <p className="leading-tight">Checked by (SI/Reader):</p>
+              <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40 mx-auto" />
             </div>
-            <div className="text-right">
-              <p>SHO / In-Charge PS:</p>
-              <div className="mt-6 border-b border-dotted border-slate-400 w-40 ml-auto" />
+            <div className="text-right min-w-0">
+              <p className="leading-tight">SHO / In-Charge PS:</p>
+              <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40 ml-auto" />
             </div>
           </div>
         </div>
 
         {/* Bottom Actions Bar (Never Printed) */}
-        <div className="gd-print-noprint px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="gd-print-noprint px-3 sm:px-6 py-2 sm:py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <div className="text-xs text-slate-600 font-semibold">
             Showing <strong>{filteredRecords.length}</strong> records across{" "}
             <strong>{groupedData.sortedDateKeys.length}</strong> day(s)

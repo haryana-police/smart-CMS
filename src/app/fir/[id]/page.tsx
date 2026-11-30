@@ -1704,10 +1704,10 @@ export default function FIRProfilePage() {
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
               }`}
-              title="FIR Quick Actions & Statutory Forms"
+              title={t("FIR त्वरित कार्रवाई एवं वैधानिक प्रपत्र", "FIR Quick Actions & Statutory Forms")}
             >
               <FileText className="w-3.5 h-3.5 text-white" />
-              <span>Actions &amp; Forms</span>
+              <span>{t("कार्रवाई एवं प्रपत्र", "Actions & Forms")}</span>
               {!isCrimeDetailsFilled && (
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
@@ -1720,7 +1720,7 @@ export default function FIRProfilePage() {
             {headerActionsDropdownOpen && (
               <div className="absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
                 <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
-                  <span>FIR Actions &amp; Forms</span>
+                  <span>{t("FIR कार्रवाई एवं प्रपत्र", "FIR Actions & Forms")}</span>
                   <span className="text-[9px] font-mono text-slate-500 font-normal">CCTNS / BNSS</span>
                 </div>
 
@@ -1738,13 +1738,13 @@ export default function FIRProfilePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-xs text-slate-900 group-hover:text-red-900 flex items-center justify-between">
-                      <span>Print Statutory FIR Copy</span>
+                      <span>{t("वैधानिक FIR प्रति प्रिंट करें", "Print Statutory FIR Copy")}</span>
                       <span className="text-[9px] font-semibold bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-mono">
                         IIF-I
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 group-hover:text-red-700/80 mt-0.5">
-                      Statutory FIR copy &amp; CCTNS acknowledgment receipt
+                      {t("वैधानिक FIR प्रति एवं CCTNS पावती रसीद", "Statutory FIR copy & CCTNS acknowledgment receipt")}
                     </p>
                   </div>
                 </button>
@@ -1771,19 +1771,19 @@ export default function FIRProfilePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>Crime Details (IIF-II)</span>
+                      <span>{t("अपराध विवरण (IIF-II)", "Crime Details (IIF-II)")}</span>
                       <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
                         !isCrimeDetailsFilled
                           ? "bg-amber-200 text-amber-900 animate-pulse"
                           : "bg-emerald-100 text-emerald-700"
                       }`}>
-                        {!isCrimeDetailsFilled ? "अनिवार्य" : "✓ Filled"}
+                        {!isCrimeDetailsFilled ? t("अनिवार्य", "Mandatory") : t("✓ पूर्ण", "✓ Filled")}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       {!isCrimeDetailsFilled
-                        ? "अपराध विवरण प्रपत्र दर्ज करें (अनिवार्य चरण)"
-                        : "CCTNS Integrated Investigation Form II"}
+                        ? t("अपराध विवरण प्रपत्र दर्ज करें (अनिवार्य चरण)", "Fill Crime Details Form (Mandatory step)")
+                        : t("CCTNS एकीकृत जांच प्रपत्र II", "CCTNS Integrated Investigation Form II")}
                     </p>
                   </div>
                 </button>
@@ -1795,7 +1795,10 @@ export default function FIRProfilePage() {
                     setHeaderActionsDropdownOpen(false);
                     if (!isCrimeDetailsFilled) {
                       alert(
-                        "⚠️ वैधानिक रोक: अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) भरना अनिवार्य है!\n\nजब तक IIF-II फॉर्म भरकर FIR प्रोफाइल के दस्तावेज़ पैनल में सुरक्षित नहीं होगा, तब तक गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार नहीं किए जा सकते।\n\nकृपया पहले 'Crime Details (IIF-II)' प्रपत्र भरें।"
+                        t(
+                          "⚠️ वैधानिक रोक: अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) भरना अनिवार्य है!\n\nजब तक IIF-II फॉर्म भरकर FIR प्रोफाइल के दस्तावेज़ पैनल में सुरक्षित नहीं होगा, तब तक गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार नहीं किए जा सकते।\n\nकृपया पहले 'Crime Details (IIF-II)' प्रपत्र भरें।",
+                          "⚠️ Statutory Hold: Crime Detail Form (IIF-II) is mandatory!\n\nUntil the IIF-II form is filled and saved in the FIR profile's Documents panel, Arrest Documents (Arrest Docs & IIF-III) cannot be generated.\n\nPlease complete 'Crime Details (IIF-II)' first."
+                        )
                       );
                       setIsCrimeDetailsOpen(true);
                       return;
@@ -1813,19 +1816,19 @@ export default function FIRProfilePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>Arrest Docs and IIF-III</span>
+                      <span>{t("गिरफ़्तारी प्रपत्र और IIF-III", "Arrest Docs and IIF-III")}</span>
                       <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono ${
                         !isCrimeDetailsFilled
                           ? "bg-slate-200 text-slate-600"
                           : "bg-rose-100 text-rose-700"
                       }`}>
-                        {!isCrimeDetailsFilled ? "Locked" : "IIF-III"}
+                        {!isCrimeDetailsFilled ? t("लॉक", "Locked") : "IIF-III"}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       {!isCrimeDetailsFilled
-                        ? "Locked until Crime Details (IIF-II) is completed"
-                        : "Arrest Memo, Jamatalashi, Grounds & Remand"}
+                        ? t("Crime Details (IIF-II) पूर्ण होने तक लॉक", "Locked until Crime Details (IIF-II) is completed")
+                        : t("गिरफ़्तारी मेमो, जमातलाशी, आधार और रिमांड", "Arrest Memo, Jamatalashi, Grounds & Remand")}
                     </p>
                   </div>
                 </button>
@@ -2514,7 +2517,10 @@ export default function FIRProfilePage() {
                 variant={!isCrimeDetailsFilled ? "primary" : "outline"}
                 title={
                   !isCrimeDetailsFilled
-                    ? "अनिवार्य: अपराध विवरण प्रपत्र (IIF-II) दर्ज करें ताकि गिरफ़्तारी प्रपत्र तैयार किए जा सकें"
+                    ? t(
+                        "अनिवार्य: अपराध विवरण प्रपत्र (IIF-II) दर्ज करें ताकि गिरफ़्तारी प्रपत्र तैयार किए जा सकें",
+                        "Mandatory: Fill Crime Details Form (IIF-II) to enable Arrest Documents"
+                      )
                     : "CCTNS Integrated Investigation Form II (IIF-II)"
                 }
               >
@@ -2528,8 +2534,8 @@ export default function FIRProfilePage() {
                 )}
                 <span>
                   {!isCrimeDetailsFilled
-                    ? "Crime Details (IIF-II) • अनिवार्य"
-                    : "Crime Details (IIF-II)"}
+                    ? t("अपराध विवरण (IIF-II) • अनिवार्य", "Crime Details (IIF-II) • Mandatory")
+                    : t("अपराध विवरण (IIF-II)", "Crime Details (IIF-II)")}
                 </span>
               </Button>
             </div>

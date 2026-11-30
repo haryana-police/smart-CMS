@@ -1090,7 +1090,7 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 2. Type Filter — Searchable Dropdown */}
-        <div className="min-w-0 sm:col-span-3 relative" ref={typeDropdownRef}>
+        <div className="col-span-2 sm:col-span-3 min-w-0 relative" ref={typeDropdownRef}>
           <div className="relative">
             <input
               type="text"
@@ -1230,10 +1230,10 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To */}
-        <div className="sm:col-span-5 flex min-w-0 items-center gap-1.5 sm:justify-self-end w-full sm:w-auto">
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
-            <div className="w-[126px] sm:w-[130px]">
+        <div className="col-span-2 sm:col-span-5 flex min-w-0 items-center gap-1.5 sm:justify-self-end w-full sm:w-auto">
+          <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
+            <div className="flex-1 min-w-0 sm:flex-none sm:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateFrom}
@@ -1251,9 +1251,9 @@ function GeneralDiaryContent() {
 
           <span className="text-slate-300 font-light shrink-0">|</span>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">To:</span>
-            <div className="w-[126px] sm:w-[130px]">
+          <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
+            <div className="flex-1 min-w-0 sm:flex-none sm:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateTo}
