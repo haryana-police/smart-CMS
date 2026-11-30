@@ -1258,16 +1258,8 @@ function NoticeTemplatesContent() {
     if (!validateNotice()) return;
     const effectiveData = getEffectiveFormData();
     const html = generateNoticeDocumentHtml(effectiveData as any, activeTemplate, customClauses);
-    const filename = `${(formData.dispatchNo || "POLICE_NOTICE").replace(/[\/\\?%*:|"<> ]/g, "_")}.html`;
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const filename = `${(formData.dispatchNo || "POLICE_NOTICE").replace(/[\/\\?%*:|"<> ]/g, "_")}.pdf`;
+    void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(html, filename));
   };
 
   const handleSaveToComplaint = async (targetComplaint?: ComplaintItem) => {
@@ -1863,11 +1855,11 @@ function NoticeTemplatesContent() {
           {activeTemplate === "haryana_notice" && (
             <div className="space-y-6 text-slate-950 font-sans text-sm">
               {/* Customization & Editing Mode Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-blue-50/90 via-slate-50 to-purple-50/90 border border-blue-200 rounded-xl px-3.5 py-2.5 text-xs shadow-2xs no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-xs shadow-2xs no-print">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
                   <span className="font-bold text-slate-900">सूचना-पत्र संपादन (Notice Editing Mode):</span>
-                  <span className="text-[11px] text-slate-500 hidden md:inline">अपनी आवश्यकतानुसार किसी भी वाक्य, खंड या प्रारूप को संपादित करें</span>
+                  <span className="text-[11px] text-slate-700 hidden md:inline">अपनी आवश्यकतानुसार किसी भी वाक्य, खंड या प्रारूप को संपादित करें</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button

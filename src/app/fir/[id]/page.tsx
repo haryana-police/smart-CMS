@@ -830,15 +830,8 @@ export default function FIRProfilePage() {
     }
 
     if (content) {
-      const blob = new Blob([content], { type: "text/html;charset=utf-8" });
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = cd.fileName || `Zimni_${cd.zimniNumber || 1}_${fir?.firNumber.replace(/[\/\s]/g, "_")}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
+      const pdfName = (cd.fileName || `Zimni_${cd.zimniNumber || 1}_${fir?.firNumber.replace(/[\/\s]/g, "_")}`).replace(/\.html$/i, "") + ".pdf";
+      void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(content, pdfName));
       return;
     }
 

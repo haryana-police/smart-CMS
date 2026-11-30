@@ -3867,7 +3867,7 @@ export default function ComplaintProfilePage() {
                               {/* Actions */}
                               <td className="py-3 px-3.5 align-top text-right">
                                 <div className="cms-report-row-actions flex flex-col items-end gap-1.5">
-{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (
+{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (report.isFirRecommended || complaint.shoFinalCategory === "FIR" || complaint.shoFinalCategory === "FIR Recommend" || complaint.shoFinalCategory === "FIR_RECOMMEND") && (
                                     <Button
                                       type="button"
                                       variant="primary"
@@ -4110,7 +4110,7 @@ export default function ComplaintProfilePage() {
 
                           {/* Action buttons: View, Edit, Download, Print, Create New Version */}
                           <div className="pt-1 flex flex-wrap items-center justify-end gap-1.5">
-{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (
+{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (report.isFirRecommended || complaint.shoFinalCategory === "FIR" || complaint.shoFinalCategory === "FIR Recommend" || complaint.shoFinalCategory === "FIR_RECOMMEND") && (
                                     <Button
                                       type="button"
                                       variant="primary"
@@ -6462,15 +6462,8 @@ export default function ComplaintProfilePage() {
                       document.body.removeChild(link);
                     } else {
                       const html = reportPreviewItem.contentHtml || reportPreviewItem.content || "";
-                      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement("a");
-                      link.href = url;
-                      link.download = reportPreviewItem.fileName || `${(reportPreviewItem.dispatchNo || "ENQUIRY_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}.html`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
+                      const pdfName = (reportPreviewItem.fileName || `${(reportPreviewItem.dispatchNo || "ENQUIRY_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}`).replace(/\.html$/i, "") + ".pdf";
+                      void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(html, pdfName));
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-2xs transition-colors"

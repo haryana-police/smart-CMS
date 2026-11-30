@@ -1029,9 +1029,9 @@ function ComplaintListContent() {
                 setActiveSearchCol(isSearching ? null : field);
               }}
               title="Click to Search Column"
-              className="flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 transition-colors text-left group cursor-pointer truncate"
+              className="flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 transition-colors text-left group cursor-pointer leading-tight"
             >
-              <span className="truncate">{label}</span>
+              <span className="whitespace-normal break-words leading-tight">{label}</span>
               {filterValue ? (
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
               ) : (

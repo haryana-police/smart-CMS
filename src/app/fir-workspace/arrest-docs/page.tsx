@@ -1934,15 +1934,8 @@ function ArrestDocsContent() {
     }
     if (selectedTemplate === "arrest_memo") {
       const html = generateArrestMemo4PageHtml(formData, activeFir, templateLang);
-      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `arrest_memo_26_8_1_${(formData.noticeeName || "accused").toLowerCase().replace(/\s+/g, "_")}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const pdfName = `arrest_memo_26_8_1_${(formData.noticeeName || "accused").toLowerCase().replace(/\s+/g, "_")}.pdf`;
+      void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(html, pdfName));
       return;
     }
     const title = `${selectedTemplate.toUpperCase()}_FIR_${formData.complaintNo || "Case"}`;

@@ -124,17 +124,9 @@ function downloadSitrepPreviewHtml(elementId: string, filename: string) {
 </body>
 </html>`;
 
-    const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${filename}.html`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      a.remove();
-      URL.revokeObjectURL(url);
-    }, 300);
+    void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) =>
+      downloadHtmlAsPdf(htmlContent, `${filename}.pdf`)
+    );
   } catch (err) {
     console.error("Failed to generate or download preview HTML:", err);
   }

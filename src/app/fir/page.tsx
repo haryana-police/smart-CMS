@@ -602,9 +602,9 @@ function FIRRegisterPageContent() {
                 setActiveSearchCol(isSearching ? null : field);
               }}
               title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
-              className="flex items-center gap-1 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer truncate"
+              className="flex items-center gap-1 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer leading-tight"
             >
-              <span className="truncate">{label}</span>
+              <span className="whitespace-normal break-words leading-tight">{label}</span>
               {filterValue ? (
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
               ) : (
@@ -1304,6 +1304,23 @@ function FIRRegisterPageContent() {
                         : ""
                       : "";
 
+                  // Keep header chrome (drag handle + label + search + sort) readable;
+                  // a narrower table scrolls horizontally instead of crushing labels.
+                  const minWidthClass =
+                    col === "daysPending"
+                      ? "min-w-[120px]"
+                      : col === "assignedIo"
+                      ? "min-w-[190px]"
+                      : col === "complainant"
+                      ? "min-w-[165px]"
+                      : col === "firNumber"
+                      ? "min-w-[160px]"
+                      : col === "actsPlace"
+                      ? "min-w-[150px]"
+                      : col === "policeStation" || col === "status" || col === "dateTime"
+                      ? "min-w-[130px]"
+                      : "min-w-[130px]";
+
                   return (
                     <th
                       key={col}
@@ -1334,7 +1351,7 @@ function FIRRegisterPageContent() {
                         setDraggedCol(null);
                         setDragOverCol(null);
                       }}
-                      className={`py-2.5 px-2 transition-all select-none cursor-grab active:cursor-grabbing ${widthClass} ${
+                      className={`py-2.5 px-2 transition-all select-none cursor-grab active:cursor-grabbing ${widthClass} ${minWidthClass} ${
                         col === "daysPending" ? "text-center" : ""
                       } ${
                         isDragging ? "opacity-30 bg-slate-200" : ""

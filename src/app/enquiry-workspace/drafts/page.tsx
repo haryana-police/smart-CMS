@@ -1349,16 +1349,8 @@ function EnquiryDraftsContent() {
   const handleDownloadReport = () => {
     const data = getProformaData();
     const html = generateHaryanaPoliceProformaHtml(data);
-    const filename = `${(title || "POLICE_ENQUIRY_REPORT").replace(/[\/\\?%*:|"<> ]/g, "_")}.html`;
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const filename = `${(title || "POLICE_ENQUIRY_REPORT").replace(/[\/\\?%*:|"<> ]/g, "_")}.pdf`;
+    void import("@/utils/printElement").then(({ downloadHtmlAsPdf }) => downloadHtmlAsPdf(html, filename));
   };
 
   const handleSaveToComplaint = async (targetComplaintParam?: ComplaintItem) => {
@@ -2644,7 +2636,7 @@ function EnquiryDraftsContent() {
                     className="text-xs h-7 text-slate-800 bg-white hover:bg-slate-100"
                   >
                     <Download className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-                    Download (.html)
+                    Download (.pdf)
                   </Button>
                   <Button
                     type="button"
