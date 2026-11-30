@@ -1373,7 +1373,7 @@ function EnquiryDraftsContent() {
       setSelectComplaintModalOpen(false);
     } catch (err) {
       console.error("Failed to save report to complaint:", err);
-      alert("Error saving report. Please try again.");
+      alert(`Error saving report: ${err instanceof Error ? err.message : "Please try again."}`);
     } finally {
       setSaveLoading(false);
     }
