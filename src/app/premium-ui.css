@@ -320,6 +320,11 @@ html.dark .cms-court-theme .cms-page-heading :is(button, a, [role="button"]) :is
   color: #f8fafc !important;
 }
 
+/* Register status line ("Showing N complaints...", horizontal-scroll hint): bright in dark mode */
+html.dark .cms-court-theme .cms-register-status-line :is(span, strong) {
+  color: #f1f5f9 !important;
+}
+
 /* Topbar in Dark Mode */
 html.dark .cms-court-theme .cms-topbar,
 html.dark .cms-shell header.lg\:hidden {
