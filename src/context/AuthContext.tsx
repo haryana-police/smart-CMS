@@ -27,7 +27,7 @@ const AuthContext=createContext<AuthContextType|undefined>(undefined);
 export function AuthProvider({children}:{children:React.ReactNode}){
  const router=useRouter();
  const [currentUser,setCurrentUser]=useState(UNAUTHENTICATED),[sessionUser,setSessionUser]=useState(UNAUTHENTICATED),[isViewAs,setViewAs]=useState(false),[switching,setSwitching]=useState(false),[isAuthenticated,setAuthenticated]=useState(false),[ready,setReady]=useState(false);
- async function accept(user:UserSession,realUser?:UserSession,viewAs=false){setSwitching(true);setAuthenticated(false);localStorage.setItem('haryana_police_cms_user',user.id);localStorage.removeItem('cms_demo_logged_out');try{await firPersistence.hydrate(user).catch(()=>{});}finally{setCurrentUser(user);setSessionUser(realUser||user);setViewAs(viewAs);setAuthenticated(true);setSwitching(false);window.dispatchEvent(new CustomEvent('cms_user_switched',{detail:user}));}}
+ async function accept(user:UserSession,realUser?:UserSession,viewAs=false){setSwitching(true);setAuthenticated(false);localStorage.setItem('haryana_police_cms_user',user.id);localStorage.setItem('haryana_police_cms_user_profile',JSON.stringify(user));localStorage.removeItem('cms_demo_logged_out');try{await firPersistence.hydrate(user).catch(()=>{});}finally{setCurrentUser(user);setSessionUser(realUser||user);setViewAs(viewAs);setAuthenticated(true);setSwitching(false);window.dispatchEvent(new CustomEvent('cms_user_switched',{detail:user}));}}
  useEffect(() => {
    let active = true;
    fetch('/api/auth/session', { cache: 'no-store' })
@@ -96,7 +96,7 @@ export function AuthProvider({children}:{children:React.ReactNode}){
      await accept(b.user,b.sessionUser,false);return true;
    }catch{return false;}
  };
- const logout=async()=>{await firPersistence.flush().catch(()=>{});await fetch('/api/auth/session',{method:'DELETE'});setAuthenticated(false);localStorage.removeItem('haryana_police_cms_user');router.replace('/login');};
+ const logout=async()=>{await firPersistence.flush().catch(()=>{});await fetch('/api/auth/session',{method:'DELETE'});setAuthenticated(false);localStorage.removeItem('haryana_police_cms_user');localStorage.removeItem('haryana_police_cms_user_profile');router.replace('/login');};
  if(!ready)return <div className="p-6 text-sm text-slate-600">Loading session…</div>;
  return <AuthContext.Provider value={{currentUser,sessionUser,isViewAs,switching,enterViewAs,exitViewAs,isAuthenticated,login,logout}}>{children}</AuthContext.Provider>;
 }

@@ -120,10 +120,16 @@ let hydrated=false;
 let hydration:Promise<void>|undefined;
 let serverSnapshot=new Map<string,ComplaintItem>();
 function currentComplaintUser():AuthUserContext|undefined {
- // Legacy client-side persona lookup removed with the demo accounts. The signed-in
- // session user is always passed explicitly by the API routes; callers without an
- // explicit user fall back to undefined exactly as they did for non-persona users.
- return undefined;
+ // Resolves the signed-in session user for client-side service calls. AuthContext
+ // mirrors the accepted session into localStorage after every login/view-as; the
+ // server always re-validates identity from the signed cookie on its own.
+ if(typeof window==='undefined')return undefined;
+ try {
+   const raw=window.localStorage.getItem('haryana_police_cms_user_profile');
+   if(!raw)return undefined;
+   const parsed=JSON.parse(raw) as AuthUserContext;
+   return parsed && parsed.id ? parsed : undefined;
+ } catch { return undefined; }
 }
 function loadComplaintsFromStorage():ComplaintItem[]{
  if(typeof window==='undefined')return complaintsStore.length?complaintsStore:MOCK_COMPLAINTS.map(c=>stabilizeComplaint(c));
