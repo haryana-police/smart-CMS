@@ -208,6 +208,111 @@ html.dark .cms-court-theme label:not(.cms-paper-sheet *, .printable-content *, .
   color: #e2e8f0 !important;
 }
 
+/* ── Comprehensive dark-mode legibility pass ────────────────────────────────
+   Remaining bright 100–400 tinted backgrounds are mapped onto dark tinted
+   surfaces, and dark accent text utilities (600–900 shades) are remapped to
+   their bright 300-shade equivalents so nothing turns unreadable on navy. */
+
+/* Remaining light tinted backgrounds → dark surfaces */
+html.dark .cms-court-theme :is(
+  [class*="bg-amber-1"], [class*="bg-amber-2"], [class*="bg-amber-4"],
+  [class*="bg-yellow-1"], [class*="bg-yellow-2"],
+  [class*="bg-red-1"], [class*="bg-rose-1"],
+  [class*="bg-emerald-1"], [class*="bg-green-1"],
+  [class*="bg-teal-0"], [class*="bg-teal-1"],
+  [class*="bg-cyan-0"], [class*="bg-cyan-1"],
+  [class*="bg-pink-0"], [class*="bg-pink-1"],
+  [class*="bg-orange-0"], [class*="bg-orange-1"],
+  [class*="bg-lime-0"], [class*="bg-lime-1"],
+  [class*="bg-sky-1"],
+  [class*="bg-[#eef1ff]"], [class*="bg-[#fffbeb]"], [class*="bg-[#f0f4ff]"],
+  [class*="bg-[#faf8f5]"], [class*="bg-[#f7f9fc]"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  background-color: #172747 !important;
+  border-color: #273b63 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Amber-family tints keep their warm dark hue (matches bg-amber-50 badges) */
+html.dark .cms-court-theme :is(
+  [class*="bg-amber-1"], [class*="bg-amber-2"], [class*="bg-amber-4"],
+  [class*="bg-yellow-1"], [class*="bg-yellow-2"],
+  [class*="bg-[#fffbeb]"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  background-color: #2f2305 !important;
+  border-color: #78350f !important;
+  color: #fde68a !important;
+}
+
+/* Indigo-family light chips (#eef1ff, #f0f4ff) keep their cool dark hue */
+html.dark .cms-court-theme :is(
+  [class*="bg-[#eef1ff]"], [class*="bg-[#f0f4ff]"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *) {
+  background-color: #1e1b4b !important;
+  border-color: #4338ca !important;
+  color: #c7d2fe !important;
+}
+
+/* Blue/indigo/violet/purple accent text → bright shades */
+html.dark .cms-court-theme :is(
+  [class*="text-blue-6"], [class*="text-blue-7"], [class*="text-blue-8"], [class*="text-blue-9"],
+  [class*="text-sky-6"], [class*="text-sky-7"], [class*="text-sky-8"], [class*="text-sky-9"],
+  [class*="text-indigo-6"], [class*="text-indigo-7"], [class*="text-indigo-8"], [class*="text-indigo-9"],
+  [class*="text-violet-6"], [class*="text-violet-7"], [class*="text-violet-8"], [class*="text-violet-9"],
+  [class*="text-purple-6"], [class*="text-purple-7"], [class*="text-purple-8"], [class*="text-purple-9"],
+  [class*="text-fuchsia-6"], [class*="text-fuchsia-7"], [class*="text-fuchsia-8"], [class*="text-fuchsia-9"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #93c5fd !important;
+}
+
+/* Green/teal/cyan accent text → bright shades */
+html.dark .cms-court-theme :is(
+  [class*="text-emerald-6"], [class*="text-emerald-7"], [class*="text-emerald-8"], [class*="text-emerald-9"],
+  [class*="text-green-6"], [class*="text-green-7"], [class*="text-green-8"], [class*="text-green-9"],
+  [class*="text-teal-6"], [class*="text-teal-7"], [class*="text-teal-8"], [class*="text-teal-9"],
+  [class*="text-cyan-6"], [class*="text-cyan-7"], [class*="text-cyan-8"], [class*="text-cyan-9"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #6ee7b7 !important;
+}
+
+/* Amber/yellow/orange accent text → bright warm shades */
+html.dark .cms-court-theme :is(
+  [class*="text-amber-6"], [class*="text-amber-7"], [class*="text-amber-8"], [class*="text-amber-9"],
+  [class*="text-yellow-6"], [class*="text-yellow-7"], [class*="text-yellow-8"], [class*="text-yellow-9"],
+  [class*="text-orange-6"], [class*="text-orange-7"], [class*="text-orange-8"], [class*="text-orange-9"],
+  [class*="text-lime-6"], [class*="text-lime-7"], [class*="text-lime-8"], [class*="text-lime-9"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #fcd34d !important;
+}
+
+/* Red/rose/pink accent text → bright shades */
+html.dark .cms-court-theme :is(
+  [class*="text-red-6"], [class*="text-red-7"], [class*="text-red-8"], [class*="text-red-9"],
+  [class*="text-rose-6"], [class*="text-rose-7"], [class*="text-rose-8"], [class*="text-rose-9"],
+  [class*="text-pink-6"], [class*="text-pink-7"], [class*="text-pink-8"], [class*="text-pink-9"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #f87171 !important;
+}
+
+/* Hardcoded dark hex text → readable equivalents */
+html.dark .cms-court-theme :is(
+  [class*="text-[#92400e]"], [class*="text-[#b45309]"], [class*="text-[#9a3412]"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #fcd34d !important;
+}
+html.dark .cms-court-theme :is(
+  [class*="text-[#b8001f]"], [class*="text-[#990000]"], [class*="text-[#85182f]"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+  color: #f87171 !important;
+}
+
+/* Warm chip borders on dark amber surfaces */
+html.dark .cms-court-theme :is(
+  [class*="border-[#fef3c7]"], [class*="border-[#fde68a]"], [class*="border-amber-2"], [class*="border-amber-3"]
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *) {
+  border-color: #78350f !important;
+}
+
 /* Topbar in Dark Mode */
 html.dark .cms-court-theme .cms-topbar,
 html.dark .cms-shell header.lg\:hidden {
