@@ -311,6 +311,12 @@ export function isAssignedOfficerSho(complaint: ComplaintItem): boolean {
 
 export function canAskProgressReport(user: AuthUserContext, complaint: ComplaintItem): PermissionResult {
   const scope=canViewComplaint(user,complaint);if(!scope.allowed)return scope;
+  if (complaint.isSentToSho) {
+    return {
+      allowed: false,
+      reason: "Report has already been sent to SHO for review.",
+    };
+  }
   if (!isComplaintAssignedToEo(complaint)) {
     return {
       allowed: false,

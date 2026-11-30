@@ -203,6 +203,16 @@ function isActiveForEnquiryOfficer(complaint: ComplaintItem): boolean {
     return true;
   }
 
+  if (
+    !complaint.isFirRegistered &&
+    (complaint.workflowState === "SENT_TO_SO" ||
+      complaint.workflowState === "SHO_APPROVED" ||
+      complaint.soActionRequired) &&
+    complaint.soDecision !== "APPROVE"
+  ) {
+    return true;
+  }
+
   return complaint.shoDecision !== "APPROVE" && !complaint.isFirApprovedBySho;
 }
 
@@ -1175,6 +1185,25 @@ export const ComplaintService = {
         complaintsStore[index].attachments = [];
       }
       complaintsStore[index].attachments!.unshift(note.attachment);
+    }
+
+    if (note.noteType === "INTERIM_PROGRESS") {
+      complaintsStore[index].progressReportRequested = false;
+      if (!complaintsStore[index].documents) {
+        complaintsStore[index].documents = [];
+      }
+      complaintsStore[index].documents!.unshift({
+        id: `doc_prog_${Date.now()}`,
+        title: `Interim Progress Report (${note.officerName})`,
+        fileName: `Interim_Progress_${complaintsStore[index].complaintNumber}.txt`,
+        type: "ENQUIRY_REPORT",
+        category: "INTERIM_PROGRESS",
+        uploadedAt: new Date().toISOString(),
+        uploadedBy: note.officerName,
+        createdBy: note.officerName,
+        content: note.content,
+        dataUrl: note.attachment?.dataUrl,
+      } as any);
     }
 
     // Add to timeline
@@ -2781,6 +2810,7 @@ export const ComplaintService = {
       ...complaint,
       reports: updatedReports,
       isSentToSho: true,
+      progressReportRequested: false,
       sentToShoAt: nowIso,
       sentToShoBy: officerName,
       status: nextStatus,
@@ -2883,6 +2913,13 @@ export const ComplaintService = {
     }
     if (complaint.shoDecision !== "APPROVE" && complaint.workflowState !== "SHO_APPROVED") {
       throw new Error("The SHO must approve the report before it is sent to SO.");
+    }
+    if (
+      complaint.shoFinalCategory !== "FIR" &&
+      complaint.shoFinalCategory !== "FIR Recommend" &&
+      complaint.shoFinalCategory !== "FIR_RECOMMEND"
+    ) {
+      throw new Error("Only FIR Recommended reports can be sent to SO.");
     }
 
     const nowIso = new Date().toISOString();
@@ -3044,11 +3081,11 @@ PNO: ${shoPno}
     complaintsStore[index] = {
       ...complaint,
       reports: updatedReports,
-      status: "REPORT_SUBMITTED",
-      workflowState: "SHO_APPROVED",
+      status: isFir ? "REPORT_SUBMITTED" : "COMPLETE",
+      workflowState: isFir ? "SHO_APPROVED" : "COMPLETE",
       shoFinalCategory: chosenCategory,
-      finalCategory: undefined,
-      finalStatus: undefined,
+      finalCategory: isFir ? undefined : displayCategory,
+      finalStatus: isFir ? undefined : displayCategory,
       shoDecision: "APPROVE",
       shoDecisionAt: nowIso,
       shoDecisionBy: shoName,
@@ -3056,7 +3093,7 @@ PNO: ${shoPno}
       shoApprovedAt: nowIso,
       shoRemarks: remarks,
       shoActionRequired: false,
-      soActionRequired: true,
+      soActionRequired: isFir,
       isFirApprovedBySho: false,
       firApprovedAt: undefined,
       firApprovedBy: undefined,
