@@ -171,7 +171,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
   >([]);
 
   // Other Information
-  const [occupation, setOccupation] = useState("Self Employed / Business");
+  const [occupation, setOccupation] = useState("");
   const [nationality, setNationality] = useState("Indian");
   const [passportNumber, setPassportNumber] = useState("");
   const [passportIssuePlace, setPassportIssuePlace] = useState("");
@@ -181,21 +181,21 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
   const [tempIdNumber, setTempIdNumber] = useState("");
 
   // Physical Description
-  const [bodyBuild, setBodyBuild] = useState("Medium");
-  const [bodyComplexion, setBodyComplexion] = useState("Wheatish");
+  const [bodyBuild, setBodyBuild] = useState("");
+  const [bodyComplexion, setBodyComplexion] = useState("");
   const [heightUnit, setHeightUnit] = useState<"cm" | "feet_inch">("feet_inch");
-  const [heightFrom, setHeightFrom] = useState("5.6");
-  const [heightTo, setHeightTo] = useState("5.8");
-  const [faceType, setFaceType] = useState("Round");
-  const [forehead, setForehead] = useState("Broad");
-  const [cheek, setCheek] = useState("Normal");
-  const [chin, setChin] = useState("Normal");
+  const [heightFrom, setHeightFrom] = useState("");
+  const [heightTo, setHeightTo] = useState("");
+  const [faceType, setFaceType] = useState("");
+  const [forehead, setForehead] = useState("");
+  const [cheek, setCheek] = useState("");
+  const [chin, setChin] = useState("");
   const [isPockmarked, setIsPockmarked] = useState(false);
-  const [lips, setLips] = useState("Normal");
-  const [nose, setNose] = useState("Sharp / Straight");
-  const [teeth, setTeeth] = useState("Normal");
-  const [beard, setBeard] = useState("Clean Shaven");
-  const [moustaches, setMoustaches] = useState("Clean Shaven");
+  const [lips, setLips] = useState("");
+  const [nose, setNose] = useState("");
+  const [teeth, setTeeth] = useState("");
+  const [beard, setBeard] = useState("");
+  const [moustaches, setMoustaches] = useState("");
   const [clothingDescription, setClothingDescription] = useState("");
   const [distinguishingMarks, setDistinguishingMarks] = useState("");
 
@@ -227,26 +227,26 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
       setAgeRangeFrom(initialAccused.ageRangeFrom || "");
       setAgeRangeTo(initialAccused.ageRangeTo || "");
       setAddressesList(initialAccused.addressesList || []);
-      setOccupation(initialAccused.occupation || "Self Employed / Business");
+      setOccupation(initialAccused.occupation || "");
       setNationality(initialAccused.nationality || "Indian");
       setPassportNumber(initialAccused.passportNumber || "");
       setPassportIssuePlace(initialAccused.passportIssuePlace || "");
       setPassportIssueDate(initialAccused.passportIssueDate || "");
       setIdentifications(initialAccused.identifications || []);
-      setBodyBuild(initialAccused.bodyBuild || "Medium");
-      setBodyComplexion(initialAccused.bodyComplexion || "Wheatish");
-      setHeightFrom(initialAccused.heightFrom || "5.6");
-      setHeightTo(initialAccused.heightTo || "5.8");
-      setFaceType(initialAccused.faceType || "Round");
-      setForehead(initialAccused.forehead || "Broad");
-      setCheek(initialAccused.cheek || "Normal");
-      setChin(initialAccused.chin || "Normal");
+      setBodyBuild(initialAccused.bodyBuild || "");
+      setBodyComplexion(initialAccused.bodyComplexion || "");
+      setHeightFrom(initialAccused.heightFrom || "");
+      setHeightTo(initialAccused.heightTo || "");
+      setFaceType(initialAccused.faceType || "");
+      setForehead(initialAccused.forehead || "");
+      setCheek(initialAccused.cheek || "");
+      setChin(initialAccused.chin || "");
       setIsPockmarked(initialAccused.isPockmarked || false);
-      setLips(initialAccused.lips || "Normal");
-      setNose(initialAccused.nose || "Sharp / Straight");
-      setTeeth(initialAccused.teeth || "Normal");
-      setBeard(initialAccused.beard || "Clean Shaven");
-      setMoustaches(initialAccused.moustaches || "Clean Shaven");
+      setLips(initialAccused.lips || "");
+      setNose(initialAccused.nose || "");
+      setTeeth(initialAccused.teeth || "");
+      setBeard(initialAccused.beard || "");
+      setMoustaches(initialAccused.moustaches || "");
       setClothingDescription(initialAccused.clothingDescription || "");
       setDistinguishingMarks(initialAccused.distinguishingMarks || initialAccused.physicalDescription || "");
     }
@@ -1320,10 +1320,12 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setBodyBuild(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
+                      <option value="">-- Select Body Build --</option>
                       <option value="Thin">Thin / Lean (दुबला)</option>
                       <option value="Medium">Medium / Normal (मध्यम)</option>
                       <option value="Heavy">Heavy / Fat (भारी / मोटा)</option>
                       <option value="Athletic">Athletic / Muscular (गठीला)</option>
+                      <option value="Short & Stout">Short &amp; Stout (नाटा व भारी)</option>
                     </select>
                   </div>
                   <div>
@@ -1333,6 +1335,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setBodyComplexion(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
+                      <option value="">-- Select Complexion --</option>
                       <option value="Fair">Fair (गोरा)</option>
                       <option value="Wheatish">Wheatish (गेहुंआ)</option>
                       <option value="Dark">Dark / Sallow (सांवला)</option>
@@ -1371,17 +1374,17 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                     <div className="flex gap-1.5">
                       <input
                         type="text"
-                        placeholder="From"
+                        placeholder="5.6"
                         value={heightFrom}
                         onChange={(e) => setHeightFrom(e.target.value)}
-                        className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs"
+                        className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs placeholder:text-slate-400"
                       />
                       <input
                         type="text"
-                        placeholder="To"
+                        placeholder="5.8"
                         value={heightTo}
                         onChange={(e) => setHeightTo(e.target.value)}
-                        className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs"
+                        className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs placeholder:text-slate-400"
                       />
                     </div>
                   </div>
@@ -1413,10 +1416,12 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setFaceType(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
-                      <option value="Round">Round (गोल)</option>
-                      <option value="Oval">Oval (अंडाकार)</option>
-                      <option value="Long">Long (लंबा)</option>
-                      <option value="Square">Square (चौकोर)</option>
+                      <option value="">-- Select Face Type --</option>
+                      {["Round", "Oval", "Long", "Square", "Flat"].map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -1426,10 +1431,12 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setForehead(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
-                      <option value="Broad">Broad (चौड़ा)</option>
-                      <option value="Narrow">Narrow (संकीर्ण)</option>
-                      <option value="Receding">Receding (पीछे हटा)</option>
-                      <option value="Normal">Normal</option>
+                      <option value="">-- Select Forehead --</option>
+                      {["Broad", "Narrow", "Receding", "High", "Normal / Regular"].map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -1439,6 +1446,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setCheek(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
+                      <option value="">-- Select Cheek --</option>
                       <option value="Normal">Normal</option>
                       <option value="High Cheekbones">High Cheekbones</option>
                       <option value="Sunken">Sunken (धंसा हुआ)</option>
@@ -1452,6 +1460,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setChin(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
+                      <option value="">-- Select Chin --</option>
                       <option value="Normal">Normal</option>
                       <option value="Pointed">Pointed (नुकीली)</option>
                       <option value="Double Chin">Double Chin</option>
@@ -1468,6 +1477,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setLips(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
+                      <option value="">-- Select Lips --</option>
                       <option value="Normal">Normal</option>
                       <option value="Thick">Thick (मोटे)</option>
                       <option value="Thin">Thin (पतले)</option>
@@ -1481,10 +1491,12 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setNose(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
-                      <option value="Sharp / Straight">Sharp / Straight (सीधी/तीखी)</option>
-                      <option value="Broad / Flat">Broad / Flat (चौड़ी)</option>
-                      <option value="Crooked / Hooked">Hooked (तोते जैसी)</option>
-                      <option value="Small">Small</option>
+                      <option value="">-- Select Nose --</option>
+                      {["Sharp / Straight", "Broad / Flat", "Hooked / Aquiline", "Long", "Small / Snub"].map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -1494,10 +1506,12 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                       onChange={(e) => setTeeth(e.target.value)}
                       className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                     >
-                      <option value="Normal">Normal</option>
-                      <option value="Protruding">Protruding (बाहर निकले)</option>
-                      <option value="Discolored / Pan Stained">Pan / Tobacco Stained</option>
-                      <option value="Broken / Missing">Broken / Missing</option>
+                      <option value="">-- Select Teeth --</option>
+                      {["Normal / Regular", "Protruding / Out", "Missing / Broken", "Irregular / Overlapping", "Discolored / Stained"].map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -1508,20 +1522,24 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
                         onChange={(e) => setBeard(e.target.value)}
                         className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-[11px]"
                       >
-                        <option value="Clean Shaven">Clean Shaven</option>
-                        <option value="Full Beard">Full Beard</option>
-                        <option value="French / Goatee">French</option>
-                        <option value="Stubble">Stubble</option>
+                        <option value="">-- Beard --</option>
+                        {["Clean Shaven", "Full Beard", "French / Goatee", "Stubble / Trimmed", "Flowing / Long Beard"].map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
                       </select>
                       <select
                         value={moustaches}
                         onChange={(e) => setMoustaches(e.target.value)}
                         className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-[11px]"
                       >
-                        <option value="Clean Shaven">No Moustache</option>
-                        <option value="Normal">Normal</option>
-                        <option value="Thick / Rajputi">Thick / Rajputi</option>
-                        <option value="Pencil">Pencil</option>
+                        <option value="">-- Moustaches --</option>
+                        {["Clean Shaven", "Thick / Heavy", "Thin / Pencil", "Curled / Handlebar", "Normal / Regular Trimmed"].map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>

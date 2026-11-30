@@ -195,7 +195,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
   >([]);
 
   // Other Information
-  const [occupation, setOccupation] = useState("Self Employed / Business");
+  const [occupation, setOccupation] = useState("");
   const [nationality, setNationality] = useState("Indian");
   const [passportNumber, setPassportNumber] = useState("");
   const [passportIssuePlace, setPassportIssuePlace] = useState("");
@@ -205,21 +205,21 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
   const [tempIdNumber, setTempIdNumber] = useState("");
 
   // Physical Description
-  const [bodyBuild, setBodyBuild] = useState("Medium");
-  const [bodyComplexion, setBodyComplexion] = useState("Wheatish");
+  const [bodyBuild, setBodyBuild] = useState("");
+  const [bodyComplexion, setBodyComplexion] = useState("");
   const [heightUnit, setHeightUnit] = useState<"cm" | "feet_inch">("feet_inch");
-  const [heightFrom, setHeightFrom] = useState("5.6");
-  const [heightTo, setHeightTo] = useState("5.8");
-  const [faceType, setFaceType] = useState("Round");
-  const [forehead, setForehead] = useState("Broad");
-  const [cheek, setCheek] = useState("Normal");
-  const [chin, setChin] = useState("Normal");
+  const [heightFrom, setHeightFrom] = useState("");
+  const [heightTo, setHeightTo] = useState("");
+  const [faceType, setFaceType] = useState("");
+  const [forehead, setForehead] = useState("");
+  const [cheek, setCheek] = useState("");
+  const [chin, setChin] = useState("");
   const [isPockmarked, setIsPockmarked] = useState(false);
-  const [lips, setLips] = useState("Normal");
-  const [nose, setNose] = useState("Sharp / Straight");
-  const [teeth, setTeeth] = useState("Normal");
-  const [beard, setBeard] = useState("Clean Shaven");
-  const [moustaches, setMoustaches] = useState("Clean Shaven");
+  const [lips, setLips] = useState("");
+  const [nose, setNose] = useState("");
+  const [teeth, setTeeth] = useState("");
+  const [beard, setBeard] = useState("");
+  const [moustaches, setMoustaches] = useState("");
   const [clothingDescription, setClothingDescription] = useState("");
   const [distinguishingMarks, setDistinguishingMarks] = useState("");
 
@@ -301,7 +301,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
     setState("Haryana");
     setCountry("India");
     setAddressesList([]);
-    setOccupation("Self Employed / Business");
+    setOccupation("");
     setNationality("Indian");
     setPassportNumber("");
     setPassportIssuePlace("");
@@ -309,21 +309,21 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
     setIdentifications([]);
     setTempIdType("Aadhar Card");
     setTempIdNumber("");
-    setBodyBuild("Medium");
-    setBodyComplexion("Wheatish");
+    setBodyBuild("");
+    setBodyComplexion("");
     setHeightUnit("feet_inch");
-    setHeightFrom("5.6");
-    setHeightTo("5.8");
-    setFaceType("Round");
-    setForehead("Broad");
-    setCheek("Normal");
-    setChin("Normal");
+    setHeightFrom("");
+    setHeightTo("");
+    setFaceType("");
+    setForehead("");
+    setCheek("");
+    setChin("");
     setIsPockmarked(false);
-    setLips("Normal");
-    setNose("Sharp / Straight");
-    setTeeth("Normal");
-    setBeard("Clean Shaven");
-    setMoustaches("Clean Shaven");
+    setLips("");
+    setNose("");
+    setTeeth("");
+    setBeard("");
+    setMoustaches("");
     setClothingDescription("");
     setDistinguishingMarks("");
     setErrorMsg(null);
@@ -392,27 +392,27 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
       setCountry(acc.country || "India");
     }
 
-    setOccupation(acc.occupation || "Self Employed / Business");
+    setOccupation(acc.occupation || "");
     setNationality(acc.nationality || "Indian");
     setPassportNumber(acc.passportNumber || "");
     setPassportIssuePlace(acc.passportIssuePlace || "");
     setPassportIssueDate(acc.passportIssueDate || "");
     setIdentifications(acc.identifications || []);
-    setBodyBuild(acc.bodyBuild || "Medium");
-    setBodyComplexion(acc.bodyComplexion || "Wheatish");
+    setBodyBuild(acc.bodyBuild || "");
+    setBodyComplexion(acc.bodyComplexion || "");
     setHeightUnit(acc.heightUnit || "feet_inch");
-    setHeightFrom(acc.heightFrom || "5.6");
-    setHeightTo(acc.heightTo || "5.8");
-    setFaceType(acc.faceType || "Round");
-    setForehead(acc.forehead || "Broad");
-    setCheek(acc.cheek || "Normal");
-    setChin(acc.chin || "Normal");
+    setHeightFrom(acc.heightFrom || "");
+    setHeightTo(acc.heightTo || "");
+    setFaceType(acc.faceType || "");
+    setForehead(acc.forehead || "");
+    setCheek(acc.cheek || "");
+    setChin(acc.chin || "");
     setIsPockmarked(acc.isPockmarked || false);
-    setLips(acc.lips || "Normal");
-    setNose(acc.nose || "Sharp / Straight");
-    setTeeth(acc.teeth || "Normal");
-    setBeard(acc.beard || "Clean Shaven");
-    setMoustaches(acc.moustaches || "Clean Shaven");
+    setLips(acc.lips || "");
+    setNose(acc.nose || "");
+    setTeeth(acc.teeth || "");
+    setBeard(acc.beard || "");
+    setMoustaches(acc.moustaches || "");
     setClothingDescription(acc.clothingDescription || "");
     setDistinguishingMarks(acc.distinguishingMarks || acc.physicalDescription || "");
     setErrorMsg(null);
@@ -694,6 +694,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             onChange={(e) => setBodyBuild(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           >
+            <option value="">-- Select Body Build --</option>
             {["Slim", "Medium", "Athletic", "Heavy", "Muscular", "Short & Stout"].map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -708,6 +709,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             onChange={(e) => setBodyComplexion(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           >
+            <option value="">-- Select Complexion --</option>
             {["Fair", "Wheatish", "Dark", "Sallow", "Very Fair"].map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -734,14 +736,14 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               placeholder="5.6"
               value={heightFrom}
               onChange={(e) => setHeightFrom(e.target.value)}
-              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
+              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs font-mono placeholder:text-slate-400"
             />
             <input
               type="text"
               placeholder="5.8"
               value={heightTo}
               onChange={(e) => setHeightTo(e.target.value)}
-              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
+              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs font-mono placeholder:text-slate-400"
             />
           </div>
         </div>
@@ -749,97 +751,97 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Face Type</label>
-            <VoiceInputButton
-              onTranscript={(text) => setFaceType((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Face Type</label>
+          <select
             value={faceType}
             onChange={(e) => setFaceType(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Face Type --</option>
+            {["Round", "Oval", "Long", "Square", "Flat"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Forehead</label>
-            <VoiceInputButton
-              onTranscript={(text) => setForehead((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Forehead</label>
+          <select
             value={forehead}
             onChange={(e) => setForehead(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Forehead --</option>
+            {["Broad", "Narrow", "Receding", "High", "Normal / Regular"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Nose</label>
-            <VoiceInputButton
-              onTranscript={(text) => setNose((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Nose</label>
+          <select
             value={nose}
             onChange={(e) => setNose(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Nose --</option>
+            {["Sharp / Straight", "Broad / Flat", "Hooked / Aquiline", "Long", "Small / Snub"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Teeth</label>
-            <VoiceInputButton
-              onTranscript={(text) => setTeeth((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Teeth</label>
+          <select
             value={teeth}
             onChange={(e) => setTeeth(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Teeth --</option>
+            {["Normal / Regular", "Protruding / Out", "Missing / Broken", "Irregular / Overlapping", "Discolored / Stained"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Beard</label>
-            <VoiceInputButton
-              onTranscript={(text) => setBeard((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Beard</label>
+          <select
             value={beard}
             onChange={(e) => setBeard(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Beard --</option>
+            {["Clean Shaven", "Full Beard", "French / Goatee", "Stubble / Trimmed", "Flowing / Long Beard"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="font-bold text-slate-700">Moustaches</label>
-            <VoiceInputButton
-              onTranscript={(text) => setMoustaches((prev) => (prev ? `${prev} ${text}` : text))}
-              iconOnly={true}
-            />
-          </div>
-          <input
-            type="text"
+          <label className="font-bold text-slate-700 block mb-1">Moustaches</label>
+          <select
             value={moustaches}
             onChange={(e) => setMoustaches(e.target.value)}
             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-          />
+          >
+            <option value="">-- Select Moustaches --</option>
+            {["Clean Shaven", "Thick / Heavy", "Thin / Pencil", "Curled / Handlebar", "Normal / Regular Trimmed"].map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex items-center pt-5">
           <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800">
@@ -1782,7 +1784,8 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="text"
                     value={occupation}
                     onChange={(e) => setOccupation(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                    placeholder="e.g. Business / Service / Self Employed"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs placeholder:text-slate-400"
                   />
                 </div>
                 <div>
