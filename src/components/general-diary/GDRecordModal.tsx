@@ -129,11 +129,6 @@ export function GDRecordModal({
                 <h3 className="font-bold text-sm leading-tight text-white">
                   {isLocked ? `GD No. ${displayGdNumber || "Record"}` : (record.gdNumber || "Record")}
                 </h3>
-                {isLocked && displayGdNumber !== record.gdNumber && (
-                  <span className="text-[11px] text-slate-300 font-mono">
-                    ({record.gdNumber})
-                  </span>
-                )}
                 {isSuggested && (
                   <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded font-mono font-bold">
                     SUGGESTION
@@ -207,44 +202,51 @@ export function GDRecordModal({
               </p>
             </div>
 
-            {/* GD Number & Timestamp Bar - 3 Columns */}
-            <div className="border border-slate-400 p-3 bg-white grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm font-sans">
+            {/* GD Number & Timestamp Bar - 2x2 on Mobile, 3 Columns on Desktop */}
+            <div className="border border-slate-400 p-3 bg-white grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm font-sans">
               {/* Column 1: GD Number */}
-              <div className="flex flex-col sm:items-start justify-start">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col items-start justify-start">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <span className="font-bold text-slate-900 shrink-0">
                     {isHindi ? "रपट नंबर:" : "GD Number:"}
                   </span>
-                  <span className="font-mono font-bold text-slate-950 border border-slate-400 px-2.5 py-0.5 bg-slate-50 text-sm">
+                  <span className="font-mono font-bold text-slate-950 border border-slate-400 px-2 sm:px-2.5 py-0.5 bg-slate-50 text-xs sm:text-sm">
                     {displayGdNumber}
                   </span>
                 </div>
-                {isLocked && displayGdNumber !== record.gdNumber && (
-                  <div className="text-slate-500 text-[10px] font-mono mt-0.5">
-                    ({record.gdNumber})
-                  </div>
-                )}
               </div>
 
               {/* Column 2: Date */}
-              <div className="flex flex-col sm:items-center justify-start">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col items-start sm:items-center justify-start">
+                <div className="flex flex-wrap items-center justify-start sm:justify-center gap-1.5 sm:gap-2">
                   <span className="font-bold text-slate-800 shrink-0">
                     {isHindi ? "दिनांक:" : "Date:"}
                   </span>
-                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2.5 py-0.5 text-sm">
+                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2 sm:px-2.5 py-0.5 text-xs sm:text-sm">
                     {activityDateDisplay}
                   </span>
+                  {(() => {
+                    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(activityDateDisplay || "");
+                    if (!m) return null;
+                    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                    if (Number.isNaN(d.getTime())) return null;
+                    const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+                    return (
+                      <span className="hidden sm:inline text-xs sm:text-sm font-semibold text-blue-900">
+                        ({dayName})
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
 
               {/* Column 3: Time */}
-              <div className="flex flex-col sm:items-end justify-start">
+              <div className="flex flex-col items-start sm:items-end justify-start">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-slate-800">
                     {isHindi ? "समय:" : "Time:"}
                   </span>
-                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2.5 py-0.5 text-sm">
+                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2 sm:px-2.5 py-0.5 text-xs sm:text-sm">
                     {activityTimeDisplay}
                   </span>
                 </div>
@@ -255,6 +257,27 @@ export function GDRecordModal({
                   </span>
                 </div>
               </div>
+
+              {/* Mobile-only 4th cell (Row 2 Right, below Date & right of Time): Day */}
+              {(() => {
+                const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(activityDateDisplay || "");
+                if (!m) return null;
+                const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                if (Number.isNaN(d.getTime())) return null;
+                const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+                return (
+                  <div className="flex sm:hidden flex-col items-start justify-start">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-slate-800">
+                        {isHindi ? "दिन:" : "Day:"}
+                      </span>
+                      <span className="font-semibold text-blue-900 bg-slate-50 border border-slate-300 px-2 py-0.5 text-xs">
+                        {dayName}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Officer Details - Single Row Bar */}
@@ -489,8 +512,8 @@ export function GDRecordModal({
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="no-print p-3 bg-slate-100 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+        <div className="no-print p-3 bg-slate-100 border-t border-slate-300 flex flex-wrap items-center justify-end sm:justify-between gap-2">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-600">
             <History className="w-3.5 h-3.5 text-slate-500" />
             <span>Audit Trail: {record.auditTrail.length} step(s)</span>
           </div>

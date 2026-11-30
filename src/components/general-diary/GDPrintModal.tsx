@@ -49,8 +49,8 @@ function formatHeaderDate(iso: string): string {
 // Print & Download friendly General Diary Register (All Days, Latest to Oldest, Date Wise Filter)
 export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps) {
   // Date range filter: empty by default so ALL days are displayed
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
+  const [startDate, setStartDate] = useState<string>(() => getTodayIsoIST());
+  const [endDate, setEndDate] = useState<string>(() => getTodayIsoIST());
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [records, setRecords] = useState<GeneralDiaryRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -67,8 +67,9 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
         setStartDate(initialDate);
         setEndDate(initialDate);
       } else {
-        setStartDate("");
-        setEndDate("");
+        const todayStr = getTodayIsoIST();
+        setStartDate(todayStr);
+        setEndDate(todayStr);
       }
       setSearchFilter("");
     }
@@ -319,16 +320,6 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
             <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-blue-200/90 print:text-slate-700 mt-0.5">
               <span className="truncate">{records[0]?.policeStation || "PS City Panipat"}, {records[0]?.district || "Panipat"}</span>
               <span className="text-blue-300/60 print:text-slate-400">•</span>
-              <span>
-                {startDate && endDate
-                  ? `Range: ${toDDMMYYYY(startDate)} to ${toDDMMYYYY(endDate)}`
-                  : startDate
-                  ? `From: ${toDDMMYYYY(startDate)}`
-                  : endDate
-                  ? `Until: ${toDDMMYYYY(endDate)}`
-                  : "All Registered Days"}
-              </span>
-              <span className="text-blue-300/60 print:text-slate-400">•</span>
               <span className="font-semibold text-white print:text-black">Total: {filteredRecords.length}</span>
             </div>
           </div>
@@ -348,9 +339,9 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
             {/* From - To Date Pickers & Quick Presets */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-2xs min-w-0">
+                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-1.5 sm:px-2 py-1 shadow-2xs min-w-0">
                   <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
-                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600" />
+                    <Calendar className="hidden sm:inline w-3.5 h-3.5 text-blue-600" />
                     <span>From:</span>
                   </span>
                   <div className="flex-1 min-w-0 sm:flex-none sm:w-32">
@@ -364,9 +355,9 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-2xs min-w-0">
+                <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-1.5 sm:px-2 py-1 shadow-2xs min-w-0">
                   <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
-                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600" />
+                    <Calendar className="hidden sm:inline w-3.5 h-3.5 text-blue-600" />
                     <span>To:</span>
                   </span>
                   <div className="flex-1 min-w-0 sm:flex-none sm:w-32">
@@ -383,22 +374,6 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
 
               {/* Quick Date Presets */}
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStartDate("");
-                    setEndDate("");
-                  }}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer shadow-2xs ${
-                    !startDate && !endDate
-                      ? "bg-blue-600 text-white"
-                      : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
-                  }`}
-                  title="Show entries from all days (सभी दिन)"
-                >
-                  All Days
-                </button>
-
                 <button
                   type="button"
                   onClick={() => {
@@ -426,6 +401,22 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                   title="Show entries from past 7 days (पिछले 7 दिन)"
                 >
                   Last 7 Days
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer shadow-2xs ${
+                    !startDate && !endDate
+                      ? "bg-blue-600 text-white"
+                      : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                  }`}
+                  title="Show entries from all days (सभी दिन)"
+                >
+                  All Days
                 </button>
 
                 {(startDate || endDate) && (
@@ -594,18 +585,18 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                     }
                   `}</style>
                   <div className="overflow-x-auto">
-                    <table className="gd-register-table w-full text-left text-xs border-collapse print:text-[10px]">
+                    <table className="gd-register-table w-full min-w-[720px] print:min-w-0 text-left text-xs border-collapse print:text-[10px]">
                       <colgroup>
-                        <col style={{ width: "12%" }} />
+                        <col style={{ width: "10%" }} />
                         <col style={{ width: "9%" }} />
                         <col style={{ width: "14%" }} />
                         <col style={{ width: "16%" }} />
                         <col style={{ width: "17%" }} />
-                        <col style={{ width: "32%" }} />
+                        <col style={{ width: "34%" }} />
                       </colgroup>
                       <thead>
                         <tr className="bg-slate-100 text-slate-800 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-300 print:bg-slate-100 print:border-black">
-                          <th className="py-1.5 px-2.5 border-r border-slate-300 text-center print:border-black">
+                          <th className="py-1.5 px-1.5 sm:px-2.5 border-r border-slate-300 text-center print:border-black">
                             GD No.
                           </th>
                           <th className="py-1.5 px-2.5 border-r border-slate-300 print:border-black">
@@ -637,11 +628,30 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                               className="hover:bg-slate-50/70 transition-colors align-top print:border-b print:border-slate-400"
                             >
                               {/* 1. GD No */}
-                              <td className="py-2 px-2.5 border-r border-slate-200 text-center font-mono font-black text-sm text-blue-950 print:border-black print:text-black whitespace-nowrap">
+                              <td className="py-2 px-1.5 sm:px-2.5 border-r border-slate-200 text-center font-mono font-black text-sm text-blue-950 print:border-black print:text-black">
                                 {rec.sequencePerDay || 1}
-                                <span className="block text-[9px] text-slate-500 font-normal whitespace-nowrap">
-                                  {rec.gdNumber}
-                                </span>
+                                {(() => {
+                                  const match = /^(GD-\d{4})(-\d{2}-\d{2})(-\d+.*)$/.exec(rec.gdNumber || "");
+                                  if (!match) {
+                                    return (
+                                      <span className="block text-[9px] text-slate-500 font-normal break-all">
+                                        {rec.gdNumber}
+                                      </span>
+                                    );
+                                  }
+                                  return (
+                                    <>
+                                      <span className="block sm:hidden print:hidden text-[9px] leading-tight text-slate-500 font-normal">
+                                        <span className="block">{match[1]}</span>
+                                        <span className="block">{match[2]}</span>
+                                        <span className="block">{match[3]}</span>
+                                      </span>
+                                      <span className="hidden sm:block print:block text-[9px] text-slate-500 font-normal whitespace-nowrap">
+                                        {rec.gdNumber}
+                                      </span>
+                                    </>
+                                  );
+                                })()}
                               </td>
 
                               {/* 2. Time */}
