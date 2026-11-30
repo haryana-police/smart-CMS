@@ -17,7 +17,6 @@ import {
   User,
   Shield,
   UserCheck,
-  Eye,
   Check,
   CheckCircle,
   X,
@@ -1430,19 +1429,6 @@ function FIRRegisterPageContent() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex flex-wrap items-center justify-end gap-1">
-                            {/* View Profile */}
-                            <Link href={`/fir/${fir.id}`}>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 px-2 text-[11px] border-slate-200 text-slate-700 hover:text-red-700"
-                                title="Open Complete FIR Dossier"
-                              >
-                                <Eye className="w-3.5 h-3.5 mr-1" />
-                                View
-                              </Button>
-                            </Link>
-
                             {/* Print / Statutory Copy */}
                             <Button
                               size="sm"

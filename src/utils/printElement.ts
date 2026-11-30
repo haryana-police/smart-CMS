@@ -988,6 +988,110 @@ export async function downloadHtmlAsPdf(
 /**
  * Downloads the given element directly as a clean A4 PDF file using jsPDF and html2canvas.
  */
+type CanvasYRange = { top: number; bottom: number };
+
+function collectUnbreakableCanvasRanges(
+  root: HTMLElement,
+  canvasScale: number,
+  maxBlockHeightPx: number
+): CanvasYRange[] {
+  const rootRect = root.getBoundingClientRect();
+  const ranges: CanvasYRange[] = [];
+
+  const isAtomicSelector =
+    "tr, h1, h2, h3, h4, h5, h6, p, li, img, svg, canvas, .break-inside-avoid";
+  const candidates = root.querySelectorAll<HTMLElement>(
+    `${isAtomicSelector}, div`
+  );
+
+  candidates.forEach((node) => {
+    const rect = node.getBoundingClientRect();
+    if (rect.height <= 0 || rect.width <= 0) return;
+
+    const heightPx = rect.height * canvasScale;
+    if (heightPx > maxBlockHeightPx) return;
+
+    if (node.tagName === "DIV") {
+      const hasTable = node.querySelector("table") !== null;
+      const hasBlockChildren =
+        node.querySelector("div, table, p, ul, ol") !== null;
+      const style = window.getComputedStyle(node);
+      const avoidBreak =
+        style.breakInside === "avoid" ||
+        style.pageBreakInside === "avoid" ||
+        node.classList.contains("break-inside-avoid");
+
+      if (!avoidBreak && !hasTable && hasBlockChildren) return;
+      if (hasTable && heightPx > maxBlockHeightPx * 0.6) return;
+    }
+
+    const top = Math.max(0, (rect.top - rootRect.top) * canvasScale);
+    const bottom = Math.max(top, (rect.bottom - rootRect.top) * canvasScale);
+    if (bottom > top) {
+      ranges.push({ top, bottom });
+    }
+  });
+
+  return ranges;
+}
+
+function isWhiteCanvasRow(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  y: number
+): boolean {
+  const marginPx = Math.min(24, Math.floor(width * 0.03));
+  const scanWidth = width - marginPx * 2;
+  if (scanWidth <= 0) return true;
+  const rowData = ctx.getImageData(marginPx, y, scanWidth, 1).data;
+  for (let i = 0; i < rowData.length; i += 4) {
+    if (rowData[i] < 246 || rowData[i + 1] < 246 || rowData[i + 2] < 246) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function findSafeCanvasBreakY(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D | null,
+  currentY: number,
+  maxPageCanvasHeight: number,
+  unbreakableRanges: CanvasYRange[]
+): number {
+  const idealBreakY = currentY + maxPageCanvasHeight;
+  if (idealBreakY >= canvas.height) return canvas.height;
+
+  const minBreakY = currentY + Math.floor(maxPageCanvasHeight * 0.35);
+  let candidateY = idealBreakY;
+
+  for (let pass = 0; pass < 4; pass++) {
+    let adjusted = false;
+    for (const range of unbreakableRanges) {
+      if (range.top < candidateY && range.bottom > candidateY) {
+        const snapped = Math.floor(range.top) - 2;
+        if (snapped > minBreakY) {
+          candidateY = snapped;
+          adjusted = true;
+        }
+      }
+    }
+    if (!adjusted) break;
+  }
+
+  if (ctx) {
+    const scanLimit = Math.min(80, candidateY - minBreakY);
+    for (let offset = 0; offset <= scanLimit; offset++) {
+      const y = candidateY - offset;
+      if (y > minBreakY && isWhiteCanvasRow(ctx, canvas.width, y)) {
+        return y;
+      }
+    }
+  }
+
+  return Math.max(minBreakY, candidateY);
+}
+
 export async function downloadA4ElementAsPdf(
   elementOrId: HTMLElement | string,
   filename: string
@@ -1016,15 +1120,19 @@ export async function downloadA4ElementAsPdf(
     const html2canvas = (html2canvasModule.default || html2canvasModule) as (el: HTMLElement, opt?: Record<string, unknown>) => Promise<HTMLCanvasElement>;
     const { jsPDF } = await import("jspdf");
 
+    const elWidth = el.getBoundingClientRect().width || 850;
     const canvas = await html2canvas(el, {
       scale: 2,
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
-      windowWidth: 1024,
+      windowWidth: Math.max(1024, Math.ceil(elWidth)),
+      onclone: (_doc: Document, clonedEl: HTMLElement) => {
+        clonedEl.style.border = "none";
+        clonedEl.style.boxShadow = "none";
+      },
     });
 
-    const imgData = canvas.toDataURL("image/jpeg", 0.98);
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -1034,23 +1142,65 @@ export async function downloadA4ElementAsPdf(
 
     const pageWidth = 210;
     const pageHeight = 297;
-    const margin = 8;
+    const margin = 10;
     const printWidth = pageWidth - margin * 2;
-    const imgHeight = (canvas.height * printWidth) / canvas.width;
+    const maxContentHeightMm = pageHeight - margin * 2;
+    const maxPageCanvasHeight = Math.floor(
+      (maxContentHeightMm / printWidth) * canvas.width
+    );
 
-    let heightLeft = imgHeight;
-    let position = margin;
+    const canvasScale = canvas.width / elWidth;
+    const unbreakableRanges = collectUnbreakableCanvasRanges(
+      el,
+      canvasScale,
+      Math.floor(maxPageCanvasHeight * 0.85)
+    );
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    // First page
-    pdf.addImage(imgData, "JPEG", margin, position, printWidth, imgHeight);
-    heightLeft -= (pageHeight - margin * 2);
+    const sliceCanvas = document.createElement("canvas");
+    sliceCanvas.width = canvas.width;
+    const sliceCtx = sliceCanvas.getContext("2d");
 
-    // Additional pages if content exceeds 1 page
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight + margin;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", margin, position, printWidth, imgHeight);
-      heightLeft -= (pageHeight - margin * 2);
+    let currentY = 0;
+    let pageIndex = 0;
+
+    while (currentY < canvas.height) {
+      const breakY = findSafeCanvasBreakY(
+        canvas,
+        ctx,
+        currentY,
+        maxPageCanvasHeight,
+        unbreakableRanges
+      );
+      const sliceHeight = Math.max(1, breakY - currentY);
+
+      sliceCanvas.height = sliceHeight;
+      if (sliceCtx) {
+        sliceCtx.fillStyle = "#ffffff";
+        sliceCtx.fillRect(0, 0, sliceCanvas.width, sliceHeight);
+        sliceCtx.drawImage(
+          canvas,
+          0,
+          currentY,
+          canvas.width,
+          sliceHeight,
+          0,
+          0,
+          canvas.width,
+          sliceHeight
+        );
+      }
+
+      const sliceImgData = sliceCanvas.toDataURL("image/jpeg", 0.98);
+      const sliceHeightMm = (sliceHeight * printWidth) / canvas.width;
+
+      if (pageIndex > 0) {
+        pdf.addPage();
+      }
+      pdf.addImage(sliceImgData, "JPEG", margin, margin, printWidth, sliceHeightMm);
+
+      currentY = breakY;
+      pageIndex++;
     }
 
     const cleanFilename = filename.replace(/\.pdf$/i, "");

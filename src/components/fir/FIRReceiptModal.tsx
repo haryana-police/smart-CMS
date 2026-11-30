@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useRef } from "react";
-import { Printer, X, Download, FileDown } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Printer, X, FileDown } from "lucide-react";
 import { FIRItem } from "@/types";
 import { Button } from "@/components/ui/button";
-import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
+import { printA4Element, downloadA4ElementAsPdf } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { getFirPrintAddress, getFirPrintTimePeriod } from "@/lib/firOccurrence";
 
@@ -16,6 +16,7 @@ interface FIRReceiptModalProps {
 
 export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) {
   const receiptRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEscapeKey(isOpen && Boolean(fir), onClose);
 
@@ -91,12 +92,15 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
     printA4Element("cctns-printable-fir", `FIR_${firNumberDisplay}`);
   };
 
-  const handleDownload = () => {
-    downloadA4DocumentAsHtml(
-      "cctns-printable-fir",
-      `FIR_${firNumberDisplay}`,
-      `FIRST INFORMATION REPORT - ${firNumberDisplay}`
-    );
+  const handleDownload = async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const safeName = (firNumberDisplay || "FIR").replace(/[^a-zA-Z0-9_-]/g, "_");
+      await downloadA4ElementAsPdf("cctns-printable-fir", `FIR_${safeName}`);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -115,12 +119,13 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
           <div className="flex items-center gap-2">
             <Button
               onClick={handleDownload}
+              disabled={isDownloading}
               size="sm"
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-medium text-xs flex items-center gap-1.5 cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-medium text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <FileDown className="w-3.5 h-3.5 text-emerald-300" />
-              Download A4
+              {isDownloading ? "Downloading..." : "Download"}
             </Button>
             <Button
               onClick={handlePrint}
@@ -128,7 +133,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
               className="bg-red-600 hover:bg-red-700 text-white font-medium text-xs flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print FIR (A4)
+              Print FIR
             </Button>
             <button
               onClick={onClose}
@@ -159,17 +164,17 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* Document Main Heading */}
-            <div className="text-center space-y-0.5 pb-2">
-              <h1 className="font-bold text-[15px] uppercase tracking-wide">
+            <div className="text-center space-y-0.5 pb-2 !text-black">
+              <h1 className="font-bold text-[15px] uppercase tracking-wide !text-black" style={{ color: "#000000" }}>
                 FIRST INFORMATION REPORT
               </h1>
-              <div className="text-[13px] font-bold">
+              <div className="text-[13px] font-bold !text-black" style={{ color: "#000000" }}>
                 (Under Section 173 B.N.S.S)
               </div>
-              <h2 className="font-bold text-[15px] pt-1">
+              <h2 className="font-bold text-[15px] pt-1 !text-black" style={{ color: "#000000" }}>
                 प्रथम सूचना रिपोर्ट
               </h2>
-              <div className="text-[13px] font-bold">
+              <div className="text-[13px] font-bold !text-black" style={{ color: "#000000" }}>
                 (धारा 173 बी एन एस एस के तहत)
               </div>
             </div>
