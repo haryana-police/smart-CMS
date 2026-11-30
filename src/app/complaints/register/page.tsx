@@ -2959,7 +2959,7 @@ export default function RegisterComplaintPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={handleClearForm}
+            onClick={() => handleClearForm(false)}
             className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             title="Reset and clear all form fields to blank"
           >

@@ -650,11 +650,9 @@ export function LinkDelinkComplaintsModal({
                     e.stopPropagation();
                     setIsTargetDropdownOpen((prev) => !prev);
                   }}
-                  className="flex items-center gap-1.5 shrink-0 text-slate-400 hover:text-slate-700 cursor-pointer pl-2"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
+                  title={isTargetDropdownOpen ? "Close list" : "Open list"}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider">
-                    {isTargetDropdownOpen ? "Close list" : "Open list"}
-                  </span>
                   <ChevronDown className={`w-4 h-4 transition-transform ${isTargetDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
               </div>

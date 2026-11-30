@@ -99,10 +99,47 @@ function GeneralDiaryContent() {
   const [keyword, setKeyword] = useState(initialSearch);
   const [debouncedKeyword, setDebouncedKeyword] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState(initialType);
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const [typeSearchQuery, setTypeSearchQuery] = useState("");
+  const typeDropdownRef = useRef<HTMLDivElement>(null);
   const [dateFrom, setDateFrom] = useState<string>(todayISO);
   const [dateTo, setDateTo] = useState<string>(todayISO);
   const [officerQuery, setOfficerQuery] = useState("");
   const [debouncedOfficerQuery, setDebouncedOfficerQuery] = useState("");
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target as Node)) {
+        setTypeDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEscapeKey(typeDropdownOpen, () => setTypeDropdownOpen(false));
+
+  const filteredTypes = useMemo(() => {
+    const q = typeSearchQuery.trim().toLowerCase();
+    if (!q) return types;
+    return types.filter(
+      (t) =>
+        t.nameEn.toLowerCase().includes(q) ||
+        (t.nameHi && t.nameHi.toLowerCase().includes(q)) ||
+        t.code.toLowerCase().includes(q)
+    );
+  }, [types, typeSearchQuery]);
+
+  const selectedTypeLabel = useMemo(() => {
+    if (!typeFilter || typeFilter === "ALL") return "";
+    const found = types.find(
+      (t) =>
+        t.code === typeFilter ||
+        t.code.toUpperCase() === typeFilter.toUpperCase() ||
+        t.nameEn.toLowerCase() === typeFilter.toLowerCase()
+    );
+    return found ? found.nameEn : typeFilter;
+  }, [types, typeFilter]);
 
   useEffect(() => {
     const tType = searchParams.get("type");
@@ -488,6 +525,8 @@ function GeneralDiaryContent() {
   const handleResetFilters = () => {
     setKeyword("");
     setTypeFilter("ALL");
+    setTypeSearchQuery("");
+    setTypeDropdownOpen(false);
     setDateFrom(todayISO);
     setDateTo(todayISO);
     setOfficerQuery("");
@@ -1019,11 +1058,24 @@ function GeneralDiaryContent() {
                   setPage(1);
                 }}
                 placeholder="Search GD by officer, subject, keyword, GD no..."
-                className="peer w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0b192c] max-sm:h-9 max-sm:placeholder:opacity-0"
+                className="peer w-full pl-8 pr-8 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0b192c] max-sm:h-9 max-sm:placeholder:opacity-0"
               />
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-8 hidden items-center text-xs text-slate-500 max-sm:peer-placeholder-shown:flex">
                 Search GD entries
               </span>
+              {keyword && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKeyword("");
+                    setPage(1);
+                  }}
+                  className="absolute right-2 top-2 text-slate-400 hover:text-slate-700 p-0.5 rounded"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <VoiceInputButton
               onTranscript={(text) => {
@@ -1037,23 +1089,144 @@ function GeneralDiaryContent() {
           </div>
         </div>
 
-        {/* 2. Type Filter */}
-        <div className="min-w-0 sm:col-span-3">
-          <select
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold max-sm:h-8"
-          >
-            <option value="ALL">All GD Types</option>
-            {types.map((t) => (
-              <option key={t.code} value={t.code}>
-                {t.nameEn}
-              </option>
-            ))}
-          </select>
+        {/* 2. Type Filter — Searchable Dropdown */}
+        <div className="min-w-0 sm:col-span-3 relative" ref={typeDropdownRef}>
+          <div className="relative">
+            <input
+              type="text"
+              value={typeDropdownOpen ? typeSearchQuery : (selectedTypeLabel || "All GD Types")}
+              onChange={(e) => {
+                const val = e.target.value;
+                setTypeSearchQuery(val);
+                setTypeDropdownOpen(true);
+                if (!val.trim()) {
+                  setTypeFilter("ALL");
+                  setPage(1);
+                }
+              }}
+              onFocus={(e) => {
+                setTypeDropdownOpen(true);
+                if (typeFilter && typeFilter !== "ALL") {
+                  setTypeSearchQuery(selectedTypeLabel);
+                  e.target.select();
+                } else {
+                  setTypeSearchQuery("");
+                }
+              }}
+              onClick={() => {
+                if (!typeDropdownOpen) {
+                  setTypeDropdownOpen(true);
+                  if (typeFilter && typeFilter !== "ALL") {
+                    setTypeSearchQuery(selectedTypeLabel);
+                  } else {
+                    setTypeSearchQuery("");
+                  }
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setTypeDropdownOpen(false);
+                } else if (e.key === "Enter") {
+                  if (typeDropdownOpen && filteredTypes.length > 0) {
+                    e.preventDefault();
+                    setTypeFilter(filteredTypes[0].code);
+                    setTypeSearchQuery(filteredTypes[0].nameEn);
+                    setTypeDropdownOpen(false);
+                    setPage(1);
+                  }
+                }
+              }}
+              placeholder="Search or select GD type..."
+              className={`w-full pl-3 pr-14 py-1.5 border rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#0b192c] max-sm:h-8 ${
+                typeFilter && typeFilter !== "ALL"
+                  ? "bg-blue-50 border-blue-400 text-blue-950 font-bold"
+                  : "bg-slate-50 border-slate-300 text-slate-800"
+              }`}
+            />
+            {/* Clear Button (X) and Chevron Down */}
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {((typeFilter && typeFilter !== "ALL") || typeSearchQuery) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTypeFilter("ALL");
+                    setTypeSearchQuery("");
+                    setTypeDropdownOpen(false);
+                    setPage(1);
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer rounded"
+                  title="Clear GD type filter"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTypeDropdownOpen((prev) => !prev);
+                }}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+                title={typeDropdownOpen ? "Close list" : "Open list"}
+              >
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${typeDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Searchable Dropdown Popup */}
+          {typeDropdownOpen && (
+            <div className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-xl animate-in fade-in-50 text-xs">
+              {/* Option: All GD Types */}
+              <div
+                onClick={() => {
+                  setTypeFilter("ALL");
+                  setTypeSearchQuery("");
+                  setTypeDropdownOpen(false);
+                  setPage(1);
+                }}
+                className={`px-3 py-2 cursor-pointer border-b border-slate-100 flex items-center justify-between ${
+                  typeFilter === "ALL"
+                    ? "bg-blue-50 font-bold text-blue-900"
+                    : "text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <span>All GD Types</span>
+                {typeFilter === "ALL" && <span className="text-blue-600 font-bold text-[11px]">✓</span>}
+              </div>
+
+              {/* Filtered GD Types */}
+              {filteredTypes.length === 0 ? (
+                <p className="px-3 py-2.5 text-slate-500">
+                  No GD type matches &quot;{typeSearchQuery}&quot;
+                </p>
+              ) : (
+                filteredTypes.map((t) => {
+                  const isSelected = typeFilter === t.code;
+                  return (
+                    <div
+                      key={t.code}
+                      onClick={() => {
+                        setTypeFilter(t.code);
+                        setTypeSearchQuery(t.nameEn);
+                        setTypeDropdownOpen(false);
+                        setPage(1);
+                      }}
+                      className={`px-3 py-2 cursor-pointer flex items-center justify-between transition-colors ${
+                        isSelected
+                          ? "bg-blue-50 font-bold text-blue-900"
+                          : "text-slate-800 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{t.nameEn}</span>
+                      {isSelected && <span className="text-blue-600 font-bold text-[11px]">✓</span>}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
         </div>
 
         {/* 3. Entry Date Range — From & To */}

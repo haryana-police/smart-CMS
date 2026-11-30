@@ -138,6 +138,10 @@ function mapRowToRecord(row: GDRecord, locations: MasterLocationReferences): Gen
     typeDisplayHi: row.typeDisplayHi,
     subject: row.subject,
     narrative: cleanGdNarrative(row.narrative),
+    caseType: related.caseType,
+    actsAndSections: related.actsAndSections,
+    actsAndSectionsList: related.actsAndSectionsList,
+    majorAct: related.majorAct,
     // Server-standard CCTNS display: dd/mm/yyyy HH:mm (24-hour)
     activityDateTime: formatGDActivityDateTime(new Date(row.entryDateTime)),
     officialCreationTimestamp: new Date(row.createdAt).toISOString(),
@@ -304,6 +308,10 @@ async function createLockedEntry(
   const entryForOfficer = buildOfficer(body.entryForOfficer, FALLBACK_OFFICER);
   const actualAuthor = buildOfficer(body.actualAuthor, FALLBACK_AUTHOR);
   const relatedRecords = (body.relatedRecords || {}) as GDRelatedRecords;
+  if (body.caseType && !relatedRecords.caseType) relatedRecords.caseType = body.caseType as any;
+  if (body.actsAndSections && !relatedRecords.actsAndSections) relatedRecords.actsAndSections = body.actsAndSections as any;
+  if (body.actsAndSectionsList && !relatedRecords.actsAndSectionsList) relatedRecords.actsAndSectionsList = body.actsAndSectionsList as any;
+  if (body.majorAct && !relatedRecords.majorAct) relatedRecords.majorAct = body.majorAct as any;
   if (Array.isArray(body.attachments)) {
     relatedRecords.attachments = body.attachments as any;
   }

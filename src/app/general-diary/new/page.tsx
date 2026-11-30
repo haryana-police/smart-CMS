@@ -168,7 +168,19 @@ function NewGDEntryContent() {
 
   const { officers: stationOfficers, loading: officersLoading, error: officersError } =
     useFirIoRoster(currentUser.stationName, currentUser.district, true, "diary");
+  const [officerSearchQuery, setOfficerSearchQuery] = useState("");
   const sortedOfficers = useMemo(() => sortOfficersList(stationOfficers), [stationOfficers]);
+  const filteredOfficers = useMemo(() => {
+    if (!officerSearchQuery.trim()) return sortedOfficers;
+    const q = officerSearchQuery.toLowerCase().trim();
+    return sortedOfficers.filter(
+      (o) =>
+        o.name.toLowerCase().includes(q) ||
+        o.rank.toLowerCase().includes(q) ||
+        (o.pno && o.pno.toLowerCase().includes(q)) ||
+        (o.beltNumber && o.beltNumber.toLowerCase().includes(q))
+    );
+  }, [sortedOfficers, officerSearchQuery]);
   const [draftOfficer, setDraftOfficer] = useState<GDOfficerParticulars | null>(null);
 
   // Form State
@@ -185,11 +197,15 @@ function NewGDEntryContent() {
   // Officer dropdown and Add Officer state
   const [officerDropdownOpen, setOfficerDropdownOpen] = useState(false);
   const officerDropdownRef = useRef<HTMLDivElement>(null);
+  const typeDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (officerDropdownRef.current && !officerDropdownRef.current.contains(e.target as Node)) {
         setOfficerDropdownOpen(false);
+      }
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target as Node)) {
+        setTypeDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -936,12 +952,29 @@ function NewGDEntryContent() {
 
   const handleSelectType = (code: string) => {
     setSelectedType(code);
+    const found = types.find((t) => t.code === code);
+    const label = found ? found.nameEn : code;
+    setTypeSearchQuery(label);
     setTypeDropdownOpen(false);
-    setTypeSearchQuery("");
     setTimeout(() => {
       subjectInputRef.current?.focus();
     }, 50);
   };
+
+  // Keep typeSearchQuery in sync with selectedType
+  useEffect(() => {
+    if (selectedType) {
+      const found = types.find(
+        (t) =>
+          t.code === selectedType ||
+          t.code.toUpperCase() === selectedType.toUpperCase() ||
+          t.nameEn.toLowerCase() === selectedType.toLowerCase() ||
+          t.nameHi?.toLowerCase() === selectedType.toLowerCase()
+      );
+      const label = found ? found.nameEn : selectedType;
+      setTypeSearchQuery(label);
+    }
+  }, [selectedType, types]);
 
   // Sync URL ?type= param if navigated dynamically
   useEffect(() => {
@@ -1113,17 +1146,40 @@ function NewGDEntryContent() {
                 <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${officerDropdownOpen ? "rotate-180" : ""}`} />
               </button>
 
-              {/* Custom Dropdown Menu with Ranking Hierarchy & Remove Option */}
+              {/* Custom Dropdown Menu with Ranking Hierarchy & Search */}
               {officerDropdownOpen && (
                 <div className="absolute z-40 mt-1 w-full bg-white border border-slate-300 rounded-lg shadow-xl overflow-hidden max-h-72 overflow-y-auto animate-in fade-in-50 zoom-in-95 duration-100">
+                  <div className="p-2 border-b border-slate-100 bg-slate-50 sticky top-0 z-10" onClick={(e) => e.stopPropagation()}>
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="Search officer by name, rank, or PNO..."
+                        value={officerSearchQuery}
+                        onChange={(e) => setOfficerSearchQuery(e.target.value)}
+                        className="w-full pl-8 pr-7 py-1.5 bg-white rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-[#0b192c]"
+                      />
+                      {officerSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setOfficerSearchQuery("")}
+                          className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                          title="Clear search"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   <div className="divide-y divide-slate-100">
-                    {sortedOfficers.map((o) => (
+                    {filteredOfficers.map((o) => (
                       <div
                         key={o.id}
                         onClick={() => {
                           setSelectedOfficerId(o.id);
                           setDraftOfficer(null);
                           setOfficerDropdownOpen(false);
+                          setOfficerSearchQuery("");
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer group ${
                           o.id === selectedOfficerId
@@ -1141,9 +1197,9 @@ function NewGDEntryContent() {
                     ))}
                   </div>
 
-                  {sortedOfficers.length === 0 && (
+                  {filteredOfficers.length === 0 && (
                     <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                      {officersLoading ? "Loading station officers…" : officersError || "No active officers at this station."}
+                      {officerSearchQuery ? `No officers found matching "${officerSearchQuery}".` : (officersLoading ? "Loading station officers…" : officersError || "No active officers at this station.")}
                     </p>
                   )}
                 </div>
@@ -1209,7 +1265,7 @@ function NewGDEntryContent() {
           {/* 2. GD Type + 3. Subject — side-by-side in one row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             {/* GD Type — searchable select (user must choose first) */}
-            <div className="space-y-1.5 relative">
+            <div className="space-y-1.5 relative" ref={typeDropdownRef}>
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-blue-600" />
@@ -1234,48 +1290,78 @@ function NewGDEntryContent() {
                   preferredLang="en-IN"
                 />
               </div>
-              <input
-                type="text"
-                value={typeDropdownOpen ? typeSearchQuery : selectedTypeLabel}
-                onChange={(e) => {
-                  setTypeSearchQuery(e.target.value);
-                  setTypeDropdownOpen(true);
-                }}
-                onFocus={() => {
-                  setTypeDropdownOpen(true);
-                  setTypeSearchQuery("");
-                }}
-                onClick={() => {
-                  // Field is already focused after a selection — clicking it
-                  // must still reopen the dropdown so a wrong pick can be
-                  // corrected easily
-                  setTypeDropdownOpen(true);
-                  setTypeSearchQuery("");
-                }}
-                onBlur={() => {
-                  window.setTimeout(() => setTypeDropdownOpen(false), 150);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setTypeDropdownOpen(false);
-                  } else if (e.key === "Enter") {
-                    if (typeDropdownOpen && filteredTypes.length > 0) {
-                      e.preventDefault();
-                      handleSelectType(filteredTypes[0].code);
+              <div className="relative">
+                <input
+                  type="text"
+                  value={typeSearchQuery || (typeDropdownOpen ? "" : selectedTypeLabel)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setTypeSearchQuery(val);
+                    setTypeDropdownOpen(true);
+                    if (!val.trim()) {
+                      setSelectedType("");
                     }
-                  } else if (e.key === "Tab" && !e.shiftKey) {
-                    if (typeDropdownOpen && filteredTypes.length > 0 && !selectedType) {
-                      handleSelectType(filteredTypes[0].code);
+                  }}
+                  onFocus={(e) => {
+                    setTypeDropdownOpen(true);
+                    if (selectedType && !typeSearchQuery) {
+                      setTypeSearchQuery(selectedTypeLabel);
                     }
-                  }
-                }}
-                placeholder="Type to search from official CCTNS list…"
-                className={`w-full px-3 py-2.5 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] ${
-                  selectedType
-                    ? "bg-slate-50 border-slate-300 text-slate-900"
-                    : "bg-amber-50 border-amber-300 text-slate-600"
-                }`}
-              />
+                    e.target.select();
+                  }}
+                  onClick={() => {
+                    setTypeDropdownOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setTypeDropdownOpen(false);
+                    } else if (e.key === "Enter") {
+                      if (typeDropdownOpen && filteredTypes.length > 0) {
+                        e.preventDefault();
+                        handleSelectType(filteredTypes[0].code);
+                      }
+                    } else if (e.key === "Tab" && !e.shiftKey) {
+                      if (typeDropdownOpen && filteredTypes.length > 0 && !selectedType) {
+                        handleSelectType(filteredTypes[0].code);
+                      }
+                    }
+                  }}
+                  placeholder="Type to search from official CCTNS list…"
+                  className={`w-full pl-3 pr-14 py-2.5 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] ${
+                    selectedType
+                      ? "bg-slate-50 border-slate-300 text-slate-900"
+                      : "bg-amber-50 border-amber-300 text-slate-600"
+                  }`}
+                />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  {(typeSearchQuery || selectedType) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedType("");
+                        setTypeSearchQuery("");
+                        setTypeDropdownOpen(true);
+                      }}
+                      className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
+                      title="Clear GD Type"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTypeDropdownOpen((prev) => !prev);
+                    }}
+                    className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
+                    title={typeDropdownOpen ? "Close list" : "Open list"}
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${typeDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
+                </div>
+              </div>
               {typeDropdownOpen && (
                 <div
                   className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg"
@@ -1657,8 +1743,21 @@ function NewGDEntryContent() {
                                   }
                                 }
                               }}
-                              className="w-full pl-8 pr-16 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#0b192c]"
+                              className="w-full pl-8 pr-20 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#0b192c]"
                             />
+                            {sectionSearchQuery && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSectionSearchQuery("");
+                                }}
+                                className="absolute right-14 top-2 text-slate-400 hover:text-slate-600 p-0.5"
+                                title="Clear section search"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             {sectionSearchQuery.trim() && (
                               <button
                                 type="button"

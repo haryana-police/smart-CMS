@@ -97,7 +97,7 @@ import {
 } from "@/lib/jurisdictionData";
 
 // Sub-dialogs and Inline Form Sections
-import { GDLookupDialog, GDLookupResult, isFinalizedSavedGd } from "@/components/fir/dialogs/GDLookupDialog";
+import { GDLookupDialog, GDLookupResult, isFinalizedSavedGd, isCriminalCaseGd } from "@/components/fir/dialogs/GDLookupDialog";
 import { ConfirmActionDialog } from "@/components/fir/dialogs/ConfirmActionDialog";
 import { InlineOccurrenceSection, ExtendedFIROccurrenceItem } from "@/components/fir/sections/InlineOccurrenceSection";
 import { InlineVictimSection, VictimItemData } from "@/components/fir/sections/InlineVictimSection";
@@ -424,11 +424,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   // TAB 1: Act & Section
   const [gdEntryNumber, setGdEntryNumber] = useState("");
-  const [caseType, setCaseType] = useState<string>("ADULT");
-  const [gdDate, setGdDate] = useState(() => getNowLocal().date);
-  const [gdTime, setGdTime] = useState(() => getNowLocal().time);
+  const [caseType, setCaseType] = useState<string>("");
+  const [gdDate, setGdDate] = useState("");
+  const [gdTime, setGdTime] = useState("");
 
-  const maxAllowedGdTime = gdDate >= currentNow.date ? currentNow.time : undefined;
+  const maxAllowedGdTime = gdDate && gdDate >= currentNow.date ? currentNow.time : undefined;
 
   const handleGdDateChange = (newDate: string) => {
     const now = getNowLocal();
@@ -437,7 +437,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       clampedDate = now.date;
     }
     setGdDate(clampedDate);
-    if (clampedDate >= now.date && gdTime > now.time) {
+    if (clampedDate && clampedDate >= now.date && gdTime > now.time) {
       setGdTime(now.time);
     }
   };
@@ -445,14 +445,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const handleGdTimeChange = (newTime: string, targetEl?: HTMLInputElement | null) => {
     const now = getNowLocal();
     let clampedTime = newTime;
-    if (gdDate >= now.date && clampedTime > now.time) {
+    if (gdDate && gdDate >= now.date && clampedTime > now.time) {
       clampedTime = now.time;
       if (targetEl) targetEl.value = clampedTime;
     }
     setGdTime(clampedTime);
   };
 
-  const [sourceOfComplaint, setSourceOfComplaint] = useState("Citizen/General Public");
+  const [sourceOfComplaint, setSourceOfComplaint] = useState("");
   const [complaintNumber, setComplaintNumber] = useState("");
   const [isHeinousCrime, setIsHeinousCrime] = useState(false);
   const [isSensitiveFIR, setIsSensitiveFIR] = useState(false);
@@ -474,10 +474,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (targetEl) targetEl.value = clamped;
     }
     setOriginalDateTime(clamped);
-    if (errors.originalDateTime) {
+    if (errors.originalDateTime || (!clamped && errors.actRemarks)) {
       setErrors((prev) => {
         const next = { ...prev };
         delete next.originalDateTime;
+        if (!clamped) delete next.actRemarks;
         return next;
       });
     }
@@ -724,7 +725,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     setPermDistrict(c.complainantDistrict || "Panipat");
     setFirContentText(c.incidentDetails || "");
     setBriefFacts(c.incidentDetails?.slice(0, 300) || "");
-    if ((c as any).gdEntryNumber) setGdEntryNumber((c as any).gdEntryNumber);
+    if ((c as any).gdEntryNumber && isFinalizedSavedGd((c as any).gdEntryNumber)) {
+      setGdEntryNumber((c as any).gdEntryNumber);
+    }
     if (c.assignedEoId && (isSho || isSuperior) && !isMhc) setAssignedIoId(c.assignedEoId);
 
     // Legal analysis prefill (only if not preserving already found sections)
@@ -905,82 +908,158 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     }));
   }, [isSho, isSuperior, isMhc]);
 
+  // Helper to parse acts & sections from structured lists, delimited strings, or narrative
+  const parseActsAndSectionsToEntries = (
+    sectionsListRaw?: any,
+    sectionsStr?: string,
+    majorActFallback: string = "Bharatiya Nyaya Sanhita, 2023 (BNS)"
+  ): FIRActSectionEntry[] => {
+    // 1. Array of structured entries
+    if (Array.isArray(sectionsListRaw) && sectionsListRaw.length > 0) {
+      const list: FIRActSectionEntry[] = [];
+      sectionsListRaw.forEach((item, idx) => {
+        const act = String(item.act || item.majorAct || majorActFallback).trim();
+        const rawSecs = item.sections || (Array.isArray(item.sectionsList) ? item.sectionsList.join(", ") : "") || item.section || item.sectionNumber;
+        const sections = String(rawSecs || "").trim();
+        if (sections) {
+          list.push({
+            id: item.id || `act-gd-${Date.now()}-${idx + 1}`,
+            srNo: list.length + 1,
+            act,
+            sections,
+          });
+        }
+      });
+      if (list.length > 0) return list;
+    }
+
+    // 2. Delimited string (e.g. "BNS: 303(2), 351(3); Arms Act: 25" or "303(2), 351(3)")
+    if (sectionsStr && sectionsStr.trim()) {
+      const raw = sectionsStr.trim();
+      const list: FIRActSectionEntry[] = [];
+      const parts = raw.split(";").map((p) => p.trim()).filter(Boolean);
+
+      for (const part of parts) {
+        if (part.includes(":")) {
+          const colonIdx = part.indexOf(":");
+          const act = part.slice(0, colonIdx).trim() || majorActFallback;
+          const secs = part.slice(colonIdx + 1).replace(/^(?:जेर धारा|धारा|Sections?|Sec\.?)\s*/i, "").trim();
+          if (secs) {
+            list.push({
+              id: `act-gd-${Date.now()}-${list.length + 1}`,
+              srNo: list.length + 1,
+              act,
+              sections: secs,
+            });
+          }
+        } else {
+          const cleanSecs = part.replace(/^(?:जेर धारा|धारा|Sections?|Sec\.?)\s*/i, "").replace(/\s*(?:BNS|IPC|भारतीय न्याय संहिता)$/i, "").trim();
+          if (cleanSecs) {
+            list.push({
+              id: `act-gd-${Date.now()}-${list.length + 1}`,
+              srNo: list.length + 1,
+              act: majorActFallback,
+              sections: cleanSecs,
+            });
+          }
+        }
+      }
+      if (list.length > 0) return list;
+    }
+
+    return [];
+  };
+
   // Search and auto-fill details from General Diary (Roznamcha Rukka / Criminal Case Entry)
-  const handleSearchAndAutofillGD = async (targetGdNumber?: string) => {
+  const handleSearchAndAutofillGD = async (targetGdNumber?: string, selectedEntry?: GDLookupResult) => {
     const query = (targetGdNumber || gdEntryNumber || "").trim();
-    if (!query) {
+    if (!query && !selectedEntry) {
       setShowGDLookupDialog(true);
       return;
     }
 
     try {
-      const allGd = await GeneralDiaryService.getEntries();
-      const cleanQ = query.toLowerCase();
-      const found = allGd.find(
-        (g) =>
-          isFinalizedSavedGd(g) &&
-          (g.gdNumber.toLowerCase() === cleanQ ||
-            g.id.toLowerCase() === cleanQ ||
-            g.gdNumber.toLowerCase().includes(cleanQ))
-      );
+      let found: any = null;
+      if (selectedEntry) {
+        found = {
+          gdNumber: selectedEntry.gdNumber || selectedEntry.diaryNumber,
+          activityDateTime: `${selectedEntry.gdDate || selectedEntry.entryDate} ${selectedEntry.gdTime || selectedEntry.entryTime}`,
+          caseType: selectedEntry.caseType,
+          actsAndSections: selectedEntry.actsAndSections,
+          actsAndSectionsList: selectedEntry.actsAndSectionsList,
+          majorAct: selectedEntry.majorAct,
+          typeDisplay: selectedEntry.entryType || "Criminal case",
+          subject: selectedEntry.subject,
+          narrative: selectedEntry.brief,
+          relatedRecords: {
+            caseType: selectedEntry.caseType,
+            actsAndSections: selectedEntry.actsAndSections,
+            actsAndSectionsList: selectedEntry.actsAndSectionsList,
+            majorAct: selectedEntry.majorAct,
+            complaintNumber: selectedEntry.complaintNumber,
+          },
+        };
+      }
 
       if (!found) {
-        const mockFound = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).find((g) => g.gdNumber.toLowerCase().includes(cleanQ));
-        if (!mockFound) {
-          setShowGDLookupDialog(true);
-          return;
+        const allGd = await GeneralDiaryService.getEntries();
+        const cleanQ = query.toLowerCase();
+        found = allGd.find(
+          (g) =>
+            isFinalizedSavedGd(g) &&
+            isCriminalCaseGd(g) &&
+            (g.gdNumber.toLowerCase() === cleanQ ||
+              g.id.toLowerCase() === cleanQ ||
+              g.gdNumber.toLowerCase().includes(cleanQ))
+        );
+
+        if (!found) {
+          const mockFound = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(isCriminalCaseGd).find((g) => g.gdNumber.toLowerCase().includes(cleanQ));
+          if (!mockFound) {
+            setShowGDLookupDialog(true);
+            return;
+          }
+          found = mockFound;
         }
-        setGdEntryNumber(mockFound.gdNumber);
-        const parsedMock = parseGdActivityDateTime(`${mockFound.entryDate || ""} ${mockFound.entryTime || ""}`);
-        if (parsedMock.dateIso) setGdDate(parsedMock.dateIso);
-        if (parsedMock.time24) setGdTime(parsedMock.time24);
-        if (mockFound.subject) {
-          setActRemarks((prev) => (prev ? `${prev}; GD Ref: ${mockFound.subject}` : `GD Ref: ${mockFound.subject}`));
-        }
-        return;
       }
 
       // Found in General Diary
       setGdEntryNumber(found.gdNumber);
-      const parsedGd = parseGdActivityDateTime(found.activityDateTime);
+      const parsedGd = parseGdActivityDateTime(found.activityDateTime || `${found.entryDate || ""} ${found.entryTime || ""}`);
       if (parsedGd.dateIso) setGdDate(parsedGd.dateIso);
       if (parsedGd.time24) setGdTime(parsedGd.time24);
 
       const foundCaseType = found.caseType || found.relatedRecords?.caseType;
-      if (foundCaseType) {
-        setCaseType(foundCaseType);
-      }
+      setCaseType(foundCaseType || "ADULT");
 
       const foundSectionsList = found.actsAndSectionsList || found.relatedRecords?.actsAndSectionsList;
       const foundSections = found.actsAndSections || found.relatedRecords?.actsAndSections;
       const foundMajorAct = found.majorAct || found.relatedRecords?.majorAct || "Bharatiya Nyaya Sanhita, 2023 (BNS)";
-      if (foundSectionsList && Array.isArray(foundSectionsList) && foundSectionsList.length > 0) {
-        setActsAndSectionsList(foundSectionsList);
-        setActRemarks((prev) =>
-          prev
-            ? `${prev}; GD: ${found.gdNumber} (${found.typeDisplay})`
-            : `GD: ${found.gdNumber} (${found.typeDisplay})`
-        );
-      } else if (foundSections) {
-        setActsAndSectionsList([
-          {
-            id: `act-gd-${Date.now()}`,
+
+      let resolvedActsList = parseActsAndSectionsToEntries(
+        foundSectionsList,
+        foundSections,
+        foundMajorAct
+      );
+
+      // Fallback: try extracting from narrative or subject if still empty
+      if (resolvedActsList.length === 0) {
+        const combinedText = `${found.subject || ""} ${found.narrative || ""}`;
+        const secMatch = combinedText.match(/(?:जेर धारा|धारा|under sections?|under sec\.?)\s*([0-9A-Za-z\(\),\s/+-]+?)(?:\s*(?:BNS|IPC|भारतीय न्याय संहिता|\.|\n|$))/i);
+        if (secMatch && secMatch[1].trim()) {
+          resolvedActsList.push({
+            id: `act-gd-${Date.now()}-1`,
             srNo: 1,
             act: foundMajorAct,
-            sections: foundSections,
-          },
-        ]);
-        setActRemarks((prev) =>
-          prev
-            ? `${prev}; GD: ${found.gdNumber} (${found.typeDisplay})`
-            : `GD: ${found.gdNumber} (${found.typeDisplay})`
-        );
+            sections: secMatch[1].trim(),
+          });
+        }
       }
 
       // Resolve linked complaint
       let linkedCompNo = found.relatedRecords?.complaintNumber || complaintIdParam;
       if (!linkedCompNo) {
-        const fullText = `${found.narrative} ${found.subject}`;
+        const fullText = `${found.narrative || ""} ${found.subject || ""}`;
         const match = fullText.match(/(?:CMP-[A-Za-z0-9-]+|COMP\/[A-Za-z0-9/-]+|COMP-[A-Za-z0-9-]+)/i);
         if (match) {
           linkedCompNo = match[0];
@@ -1011,7 +1090,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         }
 
         if (c) {
-          applyComplaintToFir(c, Boolean(foundSections || foundSectionsList));
+          applyComplaintToFir(c, resolvedActsList.length > 0);
           setAutoFilledFields((prev) => ({
             ...prev,
             gdEntryNumber: true,
@@ -1020,7 +1099,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           }));
         }
       } else {
-        setFirContentText(found.narrative);
+        setFirContentText(found.narrative || "");
         setBriefFacts(found.narrative?.slice(0, 300) || "");
         setAutoFilledFields((prev) => ({
           ...prev,
@@ -1030,8 +1109,25 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           actsAndSections: true,
         }));
       }
+
+      // Always apply resolved Acts & Sections from GD entry
+      if (resolvedActsList.length > 0) {
+        setActsAndSectionsList(resolvedActsList);
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.act_section;
+          return next;
+        });
+        setAutoFilledFields((prev) => ({
+          ...prev,
+          actsAndSections: true,
+        }));
+      }
+
+      setShowGDLookupDialog(false);
     } catch (err) {
       console.warn("GD Lookup error:", err);
+      setShowGDLookupDialog(true);
     }
   };
 
@@ -1059,11 +1155,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         await handleSearchAndAutofillGD(gdNumberParam);
       }
 
-      // Auto-restore draft on mount if available (for current complaint, GD, or general)
-      const savedDraft = typeof firService?.getFirDraft === "function" ? firService.getFirDraft(draftKey) : null;
-
-      if (savedDraft && savedDraft.savedAt) {
-        applyDraftData(savedDraft);
+      // Auto-restore draft on mount only if complaintId or gdNumber was specified in URL
+      if (complaintIdParam || gdNumberParam) {
+        const savedDraft = typeof firService?.getFirDraft === "function" ? firService.getFirDraft(draftKey) : null;
+        if (savedDraft && savedDraft.savedAt) {
+          applyDraftData(savedDraft);
+        }
       }
 
       setIsDraftLoaded(true);
@@ -1343,7 +1440,13 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (draft.policeStation) setPoliceStation(draft.policeStation);
       if (draft.firDate) setFirDate(draft.firDate);
       if (draft.firTime) setFirTime(draft.firTime);
-      if (draft.gdEntryNumber !== undefined) setGdEntryNumber(draft.gdEntryNumber);
+      if (draft.gdEntryNumber !== undefined) {
+        if (isFinalizedSavedGd(draft.gdEntryNumber)) {
+          setGdEntryNumber(draft.gdEntryNumber);
+        } else {
+          setGdEntryNumber("");
+        }
+      }
       if (draft.caseType) setCaseType(draft.caseType);
       if (draft.gdDate) setGdDate(draft.gdDate);
       if (draft.gdTime) setGdTime(draft.gdTime);
@@ -1352,7 +1455,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (draft.isHeinousCrime !== undefined) setIsHeinousCrime(draft.isHeinousCrime);
       if (draft.isSensitiveFIR !== undefined) setIsSensitiveFIR(draft.isSensitiveFIR);
       if (draft.originalDateTime !== undefined) setOriginalDateTime(draft.originalDateTime);
-      if (draft.actRemarks !== undefined) setActRemarks(draft.actRemarks);
+      if (draft.actRemarks !== undefined) {
+        const cleaned = draft.actRemarks.replace(/GD:\s*GD-[^;]+(?:;\s*)?/gi, "").trim();
+        setActRemarks(cleaned);
+      }
       if (draft.typeOfInfo) setTypeOfInfo(draft.typeOfInfo);
       if (draft.selectedActId) setSelectedActId(draft.selectedActId);
       if (draft.currentAct) setCurrentAct(draft.currentAct);
@@ -2319,11 +2425,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (!gdEntryNumber || !gdEntryNumber.trim()) {
         tabErrors.gdEntryNumber = "GD / SD / DD Number is mandatory.";
       }
+      if (!caseType || caseType === "Select") {
+        tabErrors.caseType = "Case Type is mandatory.";
+      }
       if (!sourceOfComplaint || !sourceOfComplaint.trim()) {
         tabErrors.sourceOfComplaint = "Source of Complaint is mandatory.";
       }
-      if (!actRemarks.trim()) {
-        tabErrors.actRemarks = "Remarks in Act & Section panel are mandatory.";
+      if (Boolean(originalDateTime && originalDateTime.trim()) && !actRemarks.trim()) {
+        tabErrors.actRemarks = "Remarks are mandatory when Original Date & Time is filled.";
       }
       if (actsAndSectionsList.length === 0) {
         tabErrors.act_section = "At least one Act and Section must be added.";
@@ -2922,18 +3031,36 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </label>
                   <select
                     value={caseType}
-                    onChange={(e) => setCaseType(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 bg-white"
+                    onChange={(e) => {
+                      setCaseType(e.target.value);
+                      if (errors.caseType) {
+                        setErrors((prev) => {
+                          const n = { ...prev };
+                          delete n.caseType;
+                          return n;
+                        });
+                      }
+                    }}
+                    className={`w-full p-2 rounded-lg border text-xs font-bold text-slate-900 bg-white ${
+                      errors.caseType ? "border-red-500 bg-red-50/50" : "border-slate-300"
+                    }`}
                   >
-                    <option value="Select">Select</option>
+                    <option value="">-- Select Case Type --</option>
                     <option value="ADULT">ADULT</option>
                     <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
                     <option value="ONLY JUVENILE">ONLY JUVENILE</option>
                   </select>
+                  {errors.caseType && (
+                    <p className="text-red-600 text-[11px] font-bold mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> {errors.caseType}
+                    </p>
+                  )}
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">GD Entry Date &amp; Time</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    GD Entry Date &amp; Time <span className="text-red-600">*</span>
+                  </label>
                   <div className="flex gap-2">
                     <div className="w-1/2">
                       <DatePickerDDMMYYYY
@@ -3189,7 +3316,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div className="md:col-span-2">
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">
-                      Remarks <span className="text-red-600">*</span>
+                      Remarks {Boolean(originalDateTime && originalDateTime.trim()) && <span className="text-red-600">*</span>}
                     </label>
                     <VoiceInputButton
                       onTranscript={(t) => {
@@ -3209,7 +3336,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </div>
                   <input
                     type="text"
-                    placeholder="GD reference or administrative remarks (Mandatory)"
+                    placeholder={
+                      Boolean(originalDateTime && originalDateTime.trim())
+                        ? "GD reference or delay/administrative remarks (Mandatory when Original Date & Time is filled)"
+                        : "GD reference or administrative remarks (Optional)"
+                    }
                     value={actRemarks}
                     onChange={(e) => {
                       setActRemarks(e.target.value);
@@ -3224,7 +3355,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     className={`w-full p-2 rounded-lg border text-xs ${
                       errors.actRemarks ? "border-red-500 bg-red-50/50" : "border-slate-300"
                     }`}
-                    required
+                    required={Boolean(originalDateTime && originalDateTime.trim())}
                   />
                   {errors.actRemarks && (
                     <p className="text-red-600 text-[11px] font-bold mt-1 flex items-center gap-1">
@@ -5950,7 +6081,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         initialQuery={gdEntryNumber}
         onClose={() => setShowGDLookupDialog(false)}
         onSelectEntry={(entry: GDLookupResult) => {
-          handleSearchAndAutofillGD(entry.diaryNumber);
+          handleSearchAndAutofillGD(entry.diaryNumber, entry);
         }}
       />
 

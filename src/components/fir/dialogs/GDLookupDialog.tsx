@@ -23,6 +23,7 @@ export interface GDLookupResult {
   officer?: string;
   caseType?: string;
   actsAndSections?: string;
+  actsAndSectionsList?: any[];
   majorAct?: string;
   complaintNumber?: string;
 }
@@ -37,6 +38,20 @@ export interface GDLookupDialogProps {
 
 export const isFinalizedSavedGd = (rec: any): boolean => {
   if (!rec) return false;
+  if (typeof rec === "string") {
+    const num = rec.trim().toUpperCase();
+    if (
+      num.startsWith("GD-DRAFT") ||
+      num.startsWith("GD-SUGG") ||
+      num.includes("DRAFT") ||
+      num.includes("SUGG") ||
+      num === "-" ||
+      num === ""
+    ) {
+      return false;
+    }
+    return true;
+  }
   if (rec.isDraft) return false;
   const status = String(rec.status || "").trim().toUpperCase();
   if (status === "DRAFT" || status === "SUGGESTED") return false;
@@ -52,6 +67,38 @@ export const isFinalizedSavedGd = (rec: any): boolean => {
     return false;
   }
   return true;
+};
+
+export const isCriminalCaseGd = (rec: any): boolean => {
+  if (!rec) return false;
+  const typeCode = String(rec.typeCode || rec.entryType || "").trim().toUpperCase();
+  if (typeCode === "CRIMINAL_CASE" || typeCode === "CRIME_INCIDENT") return true;
+
+  const typeDisplay = String(rec.typeDisplay || rec.entryTypeDisplay || "").trim().toLowerCase();
+  if (
+    typeDisplay.includes("criminal") ||
+    typeDisplay.includes("आपराधिक") ||
+    typeDisplay.includes("rukka") ||
+    typeDisplay.includes("crime")
+  ) {
+    return true;
+  }
+
+  const subject = String(rec.subject || "").trim().toLowerCase();
+  if (
+    subject.includes("criminal case") ||
+    subject.includes("आपराधिक मामला") ||
+    subject.includes("rukka") ||
+    subject.includes("fir दर्ज")
+  ) {
+    return true;
+  }
+
+  if (Boolean(rec.actsAndSections) || Boolean(rec.caseType)) {
+    return true;
+  }
+
+  return false;
 };
 
 export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
@@ -81,6 +128,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         if (!alive) return;
         const mappedLive = liveGd
           .filter(isFinalizedSavedGd)
+          .filter(isCriminalCaseGd)
           .map((e) => {
             const parsed = parseGdActivityDateTime(e.activityDateTime);
             return {
@@ -95,6 +143,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
               loggedByOfficer: e.entryForOfficer?.name || e.actualAuthor?.name || "",
               caseType: e.caseType || e.relatedRecords?.caseType,
               actsAndSections: e.actsAndSections || e.relatedRecords?.actsAndSections,
+              actsAndSectionsList: e.actsAndSectionsList || e.relatedRecords?.actsAndSectionsList,
               majorAct: e.majorAct || e.relatedRecords?.majorAct,
               complaintNumber: e.relatedRecords?.complaintNumber,
               status: (e as any).status,
@@ -102,10 +151,10 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
             };
           });
 
-        // Merge live entries and mock entries, ensuring unique gdNumbers (only finalized saved records)
+        // Merge live entries and mock entries, ensuring unique gdNumbers (only finalized saved Criminal Case records)
         const seen = new Set<string>();
         const combined: any[] = [];
-        const finalizedMocks = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd);
+        const finalizedMocks = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(isCriminalCaseGd);
         for (const item of [...mappedLive, ...finalizedMocks]) {
           if (!seen.has(item.gdNumber)) {
             seen.add(item.gdNumber);
@@ -115,7 +164,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         setAllEntries(combined);
       })
       .catch(() => {
-        if (alive) setAllEntries(MOCK_GD_ENTRIES.filter(isFinalizedSavedGd));
+        if (alive) setAllEntries(MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(isCriminalCaseGd));
       });
 
     return () => {
@@ -133,6 +182,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   const filteredRecords = allEntries.filter((gd) => {
     if (!isFinalizedSavedGd(gd)) return false;
+    if (!isCriminalCaseGd(gd)) return false;
     if (diaryNumberQuery.trim()) {
       if (!gd.gdNumber.toLowerCase().includes(diaryNumberQuery.toLowerCase().trim())) {
         return false;
@@ -190,6 +240,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         officer: found.loggedByOfficer,
         caseType: found.caseType,
         actsAndSections: found.actsAndSections,
+        actsAndSectionsList: found.actsAndSectionsList,
         majorAct: found.majorAct,
         complaintNumber: found.complaintNumber,
       };
@@ -302,10 +353,10 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         <div className="p-4 flex-1 overflow-y-auto">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-700">
-              Found {filteredRecords.length} Record(s) in Roznamcha Diary
+              Found {filteredRecords.length} Criminal Case GD Record(s) in Roznamcha Diary
             </span>
             <span className="text-[11px] text-slate-500">
-              Select one record to auto-populate GD details
+              Select one Criminal Case GD record to auto-populate GD details
             </span>
           </div>
 
