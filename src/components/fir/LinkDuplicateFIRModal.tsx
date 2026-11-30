@@ -51,10 +51,17 @@ export function LinkDuplicateFIRModal({
 
   // Primary FIR (Lead case)
   const [primaryFirId, setPrimaryFirId] = useState<string>(preSelectedFirId || "");
+  const [primarySearchFirNo, setPrimarySearchFirNo] = useState("");
+  const [primarySearchYear, setPrimarySearchYear] = useState(() => String(new Date().getFullYear()));
+  const [primarySearchResults, setPrimarySearchResults] = useState<FIRItem[]>([]);
+  const [hasPrimarySearched, setHasPrimarySearched] = useState(false);
 
   // Multiple Target FIRs to link (1, 2, 3, 4+ FIRs)
   const [targetFirIds, setTargetFirIds] = useState<string[]>([]);
-  const [targetSearch, setTargetSearch] = useState("");
+  const [targetSearchFirNo, setTargetSearchFirNo] = useState("");
+  const [targetSearchYear, setTargetSearchYear] = useState(() => String(new Date().getFullYear()));
+  const [targetSearchResults, setTargetSearchResults] = useState<FIRItem[]>([]);
+  const [hasTargetSearched, setHasTargetSearched] = useState(false);
 
   // Linkage settings
   const [linkType, setLinkType] = useState<"DUPLICATE" | "CROSS" | "CONNECTED">("DUPLICATE");
@@ -91,19 +98,66 @@ export function LinkDuplicateFIRModal({
     return firs.find((f) => f.id === primaryFirId || f.firNumber === primaryFirId);
   }, [firs, primaryFirId]);
 
-  // Target FIRs filtered list (excluding primary FIR)
-  const availableTargets = useMemo(() => {
-    const q = targetSearch.trim().toLowerCase();
+  // Matching helper for FIR No. and Year
+  const matchFir = (fir: FIRItem, numStr: string, yearStr: string) => {
+    const fNum = (fir.firNumber || "").trim().toLowerCase();
+    const n = numStr.trim().toLowerCase();
+    const y = yearStr.trim();
+
+    if (!n && !y) return false;
+
+    if (y) {
+      const yearMatch =
+        (fir.firYear && String(fir.firYear) === y) ||
+        fNum.includes(y) ||
+        (fir.firDate && fir.firDate.includes(y));
+      if (!yearMatch) return false;
+    }
+
+    if (n) {
+      const cleanNum = n.replace(/^fir[/-]?/i, "").trim();
+      if (fNum.includes(n) || fNum.includes(cleanNum)) return true;
+
+      const nInt = parseInt(cleanNum, 10);
+      if (!isNaN(nInt)) {
+        const parts = fNum.split(/[/ -]/);
+        for (const p of parts) {
+          const pInt = parseInt(p, 10);
+          if (!isNaN(pInt) && pInt === nInt) {
+            return true;
+          }
+        }
+      }
+
+      if (fir.complainantName && fir.complainantName.toLowerCase().includes(cleanNum)) return true;
+      return false;
+    }
+
+    return true;
+  };
+
+  // Primary FIR search
+  const handlePrimarySearch = () => {
+    if (!primarySearchFirNo.trim() && !primarySearchYear.trim()) {
+      alert("कृपया मुख्य FIR के लिए FIR No. या Year दर्ज करें।");
+      return;
+    }
+    const results = firs.filter((f) => matchFir(f, primarySearchFirNo, primarySearchYear));
+    setPrimarySearchResults(results);
+    setHasPrimarySearched(true);
+  };
+
+  // Target FIR search (excludes selected primary FIR)
+  const handleTargetSearch = () => {
+    if (!targetSearchFirNo.trim() && !targetSearchYear.trim()) {
+      alert("कृपया लक्ष्य FIR के लिए FIR No. या Year दर्ज करें।");
+      return;
+    }
     const list = firs.filter((f) => f.id !== primaryFir?.id);
-    if (!q) return list;
-    return list.filter((f) => {
-      return (
-        f.firNumber.toLowerCase().includes(q) ||
-        f.complainantName.toLowerCase().includes(q) ||
-        f.actsAndSections.toLowerCase().includes(q)
-      );
-    });
-  }, [firs, targetSearch, primaryFir]);
+    const results = list.filter((f) => matchFir(f, targetSearchFirNo, targetSearchYear));
+    setTargetSearchResults(results);
+    setHasTargetSearched(true);
+  };
 
   const selectedTargets = useMemo(() => {
     return firs.filter((f) => targetFirIds.includes(f.id) || targetFirIds.includes(f.firNumber));
@@ -264,25 +318,136 @@ export function LinkDuplicateFIRModal({
           {tab === "LINK" ? (
             <form onSubmit={handleLinkSubmit} className="space-y-4">
               {/* 1. Primary Lead FIR */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-800">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-800 block">
                   1. Primary Lead FIR (मुख्य प्राथमिकी):
                 </label>
-                <select
-                  value={primaryFirId}
-                  onChange={(e) => {
-                    setPrimaryFirId(e.target.value);
-                    setTargetFirIds((prev) => prev.filter((id) => id !== e.target.value));
-                  }}
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:border-purple-500"
-                >
-                  <option value="">-- Choose Primary FIR --</option>
-                  {firs.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.firNumber} — {f.complainantName} ({f.actsAndSections})
-                    </option>
-                  ))}
-                </select>
+
+                {primaryFir ? (
+                  <div className="p-2.5 bg-purple-50/70 border border-purple-200 rounded-lg flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-purple-950 text-xs shrink-0">{primaryFir.firNumber}</span>
+                      <span className="text-slate-700 text-xs font-medium truncate">{primaryFir.complainantName}</span>
+                      <span className="text-slate-400 text-[11px] truncate hidden sm:inline">• {primaryFir.actsAndSections}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrimaryFirId("");
+                        setHasPrimarySearched(false);
+                        setPrimarySearchResults([]);
+                        setPrimarySearchFirNo("");
+                      }}
+                      className="w-6 h-6 rounded-md hover:bg-purple-200/70 text-slate-400 hover:text-red-600 flex items-center justify-center cursor-pointer transition-colors shrink-0 ml-2"
+                      title="Remove Primary FIR"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                      <div className="col-span-6 sm:col-span-5">
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                          FIR No. <span className="text-slate-400 font-normal">(e.g. 0001 or 1)</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Enter FIR No."
+                          value={primarySearchFirNo}
+                          onChange={(e) => setPrimarySearchFirNo(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handlePrimarySearch();
+                            }
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-4">
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                          Year
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 2026"
+                          value={primarySearchYear}
+                          onChange={(e) => setPrimarySearchYear(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handlePrimarySearch();
+                            }
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-3">
+                        <button
+                          type="button"
+                          onClick={handlePrimarySearch}
+                          className="w-full h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                        >
+                          <Search className="w-3.5 h-3.5" />
+                          <span>Search</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {hasPrimarySearched && (
+                      <div className="space-y-1.5 animate-in fade-in-50">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Matched Results ({primarySearchResults.length} found):
+                          </label>
+                          {primarySearchResults.length > 0 && (
+                            <span className="text-[10px] text-slate-500">
+                              Click to select as Primary Lead FIR
+                            </span>
+                          )}
+                        </div>
+
+                        {primarySearchResults.length === 0 ? (
+                          <div className="p-3 text-center text-slate-500 bg-white border border-dashed border-slate-300 rounded-lg text-xs">
+                            No matching FIR found for FIR No: <strong>&quot;{primarySearchFirNo || "—"}&quot;</strong> and Year: <strong>&quot;{primarySearchYear || "—"}&quot;</strong>.
+                          </div>
+                        ) : (
+                          <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white shadow-2xs">
+                            {primarySearchResults.map((f) => {
+                              const isSel = primaryFirId === f.id;
+                              return (
+                                <div
+                                  key={f.id}
+                                  onClick={() => {
+                                    setPrimaryFirId(f.id);
+                                    setTargetFirIds((prev) => prev.filter((id) => id !== f.id));
+                                    setHasPrimarySearched(false);
+                                    setPrimarySearchResults([]);
+                                    setPrimarySearchFirNo("");
+                                  }}
+                                  className={`px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-purple-50/60 transition-colors ${
+                                    isSel ? "bg-purple-50/90 font-bold" : ""
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${isSel ? "border-purple-600 bg-purple-600" : "border-slate-300"}`}>
+                                      {isSel && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                    </span>
+                                    <span className="font-mono font-bold text-purple-900 text-xs shrink-0">{f.firNumber}</span>
+                                    <span className="text-slate-800 text-xs truncate">{f.complainantName}</span>
+                                    <span className="text-slate-400 text-[11px] truncate hidden sm:inline">• {f.actsAndSections}</span>
+                                  </div>
+                                  <span className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">{formatDate(f.firDate)}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 2. Target FIRs to Link (1, 2, 3, or more) */}
@@ -299,78 +464,158 @@ export function LinkDuplicateFIRModal({
                       <button
                         type="button"
                         onClick={() => setTargetFirIds([])}
-                        className="text-[11px] text-red-600 hover:underline cursor-pointer"
+                        className="text-[11px] text-red-600 hover:underline cursor-pointer font-medium"
                       >
-                        Clear
+                        Clear All
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Selected Targets Chips */}
-                {selectedTargets.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 p-2 bg-purple-50/60 border border-purple-200 rounded-lg">
-                    {selectedTargets.map((f) => (
-                      <span
-                        key={f.id}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-purple-300 rounded text-[11px]"
-                      >
-                        <strong className="text-purple-900">{f.firNumber}</strong>
-                        <span className="text-slate-400">({f.complainantName})</span>
-                        <button
-                          type="button"
-                          onClick={() => toggleTarget(f.id)}
-                          className="text-slate-400 hover:text-red-600 ml-0.5 cursor-pointer font-bold"
-                        >
-                          &times;
-                        </button>
-                      </span>
-                    ))}
+                {/* Search Row: FIR No. + Year + Search button side by side */}
+                <div className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <div className="col-span-6 sm:col-span-5">
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Target FIR No. <span className="text-slate-400 font-normal">(e.g. 0002 or 2)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Enter FIR No."
+                      value={targetSearchFirNo}
+                      onChange={(e) => setTargetSearchFirNo(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleTargetSearch();
+                        }
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div className="col-span-3 sm:col-span-4">
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Year
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2026"
+                      value={targetSearchYear}
+                      onChange={(e) => setTargetSearchYear(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleTargetSearch();
+                        }
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div className="col-span-3 sm:col-span-3">
+                    <button
+                      type="button"
+                      onClick={handleTargetSearch}
+                      className="w-full h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>Search</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Matched Target Results List */}
+                {hasTargetSearched && (
+                  <div className="space-y-1.5 animate-in fade-in-50">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Matched Results ({targetSearchResults.length} FIR{targetSearchResults.length === 1 ? "" : "s"} found):
+                      </label>
+                      {targetSearchResults.length > 0 && (
+                        <span className="text-[10px] text-slate-500">
+                          Click to select and link FIR
+                        </span>
+                      )}
+                    </div>
+
+                    {targetSearchResults.length === 0 ? (
+                      <div className="p-3 text-center text-slate-500 bg-white border border-dashed border-slate-300 rounded-lg text-xs">
+                        No matching target FIR found for FIR No: <strong>&quot;{targetSearchFirNo || "—"}&quot;</strong> and Year: <strong>&quot;{targetSearchYear || "—"}&quot;</strong>.
+                      </div>
+                    ) : (
+                      <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white shadow-2xs">
+                        {targetSearchResults.map((fir) => {
+                          const isSel = targetFirIds.includes(fir.id);
+                          return (
+                            <div
+                              key={fir.id}
+                              onClick={() => {
+                                if (!targetFirIds.includes(fir.id)) {
+                                  setTargetFirIds((prev) => [...prev, fir.id]);
+                                }
+                                setHasTargetSearched(false);
+                                setTargetSearchResults([]);
+                                setTargetSearchFirNo("");
+                              }}
+                              className={`px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-purple-50/70 transition-colors ${
+                                isSel ? "bg-purple-50/70" : ""
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {isSel ? (
+                                  <CheckSquare className="w-3.5 h-3.5 text-purple-700 shrink-0" />
+                                ) : (
+                                  <Square className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                                )}
+                                <span className="font-mono font-bold text-purple-900 text-xs shrink-0">
+                                  {fir.firNumber}
+                                </span>
+                                <span className="text-slate-800 font-semibold text-xs truncate">
+                                  {fir.complainantName}
+                                </span>
+                                <span className="text-slate-400 text-[11px] truncate hidden sm:inline">
+                                  • {fir.actsAndSections}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">
+                                {formatDate(fir.firDate)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Search & Selection List */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search target FIR by No., Complainant..."
-                    value={targetSearch}
-                    onChange={(e) => setTargetSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-hidden focus:border-purple-500"
-                  />
-                </div>
-
-                <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white">
-                  {availableTargets.length === 0 ? (
-                    <div className="p-3 text-center text-slate-400">No available target FIRs.</div>
-                  ) : (
-                    availableTargets.map((fir) => {
-                      const isSel = targetFirIds.includes(fir.id);
-                      return (
-                        <div
-                          key={fir.id}
-                          onClick={() => toggleTarget(fir.id)}
-                          className={`px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 ${
-                            isSel ? "bg-purple-50/70" : ""
-                          }`}
+                {/* Selected Targets Chips */}
+                {selectedTargets.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Target FIR(s) to be Linked ({selectedTargets.length}):
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 p-2 bg-purple-50/60 border border-purple-200 rounded-lg">
+                      {selectedTargets.map((f) => (
+                        <span
+                          key={f.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-purple-300 rounded-md text-xs shadow-2xs"
                         >
-                          <div className="flex items-center gap-2">
-                            {isSel ? (
-                              <CheckSquare className="w-3.5 h-3.5 text-purple-700 shrink-0" />
-                            ) : (
-                              <Square className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                            )}
-                            <span className="font-mono font-bold text-red-700">{fir.firNumber}</span>
-                            <span className="text-slate-700">{fir.complainantName}</span>
-                            <span className="text-slate-400 hidden sm:inline">• {fir.actsAndSections}</span>
-                          </div>
-                          <span className="text-[10px] text-slate-400">{formatDate(fir.firDate)}</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                          <strong className="text-purple-900 font-mono">{f.firNumber}</strong>
+                          <span className="text-slate-600 font-medium">{f.complainantName}</span>
+                          <span className="text-slate-400 text-[10px] hidden sm:inline">• {f.actsAndSections}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleTarget(f.id)}
+                            className="text-slate-400 hover:text-red-600 ml-1 cursor-pointer font-bold text-sm leading-none"
+                            title="Remove FIR"
+                          >
+                            &times;
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 3. Linkage Category */}

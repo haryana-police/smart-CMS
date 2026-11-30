@@ -592,8 +592,8 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
   return (
     <div className="space-y-6">
       {/* INLINE ENTRY CARD */}
-      <Card className="border-pink-200 shadow-xs">
-        <CardHeader className="py-3 px-4 bg-gradient-to-r from-pink-50 via-slate-50 to-slate-50 border-b border-pink-200 flex flex-row items-center justify-between">
+      <Card className="border-pink-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+        <CardHeader className="py-3 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-pink-100 border border-pink-300 flex items-center justify-center text-pink-700">
               <User className="w-4 h-4" />
@@ -626,7 +626,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
           </div>
         </CardHeader>
 
-        <CardContent className="p-4 space-y-6 text-xs">
+        <CardContent className="p-4 space-y-6 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
           {errorMsg && (
             <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -643,7 +643,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
 
           {/* 1. PERSONAL INFORMATION */}
           <div className="space-y-4">
-            <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <User className="w-3.5 h-3.5 text-blue-600" />
               1. Personal Information (व्यक्तिगत विवरण)
             </h4>
@@ -1209,7 +1209,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
 
           {/* 2. ADDRESS DETAILS */}
           <div className="pt-4 border-t border-slate-200 space-y-4">
-            <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
               2. Address Details (पते का विवरण)
             </h4>
@@ -1611,7 +1611,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
 
           {/* 3. OTHER INFORMATION & IDENTIFICATION */}
           <div className="pt-4 border-t border-slate-200 space-y-4">
-            <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <Layers className="w-3.5 h-3.5 text-purple-600" />
               3. Other Information &amp; Identification (अन्य विवरण एवं पहचान पत्र)
             </h4>
@@ -1791,7 +1791,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
 
       {/* RECORDED VICTIMS LIST TABLE */}
       <Card className="border-slate-200">
-        <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <User className="w-4 h-4 text-pink-600" />
             Recorded Victims in Case ({victimsList.length})

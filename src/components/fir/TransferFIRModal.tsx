@@ -87,7 +87,10 @@ export function TransferFIRModal({
   const [selectedFirIds, setSelectedFirIds] = useState<string[]>(() =>
     preSelectedFirId ? [preSelectedFirId] : []
   );
-  const [search, setSearch] = useState("");
+  const [searchFirNo, setSearchFirNo] = useState("");
+  const [searchYear, setSearchYear] = useState(() => String(new Date().getFullYear()));
+  const [searchedFirs, setSearchedFirs] = useState<FIRItem[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
 
   // Destination Mode: "SAME" or "DIFFERENT"
   const [destMode, setDestMode] = useState<"SAME" | "DIFFERENT">("SAME");
@@ -158,19 +161,53 @@ export function TransferFIRModal({
     }
   }, [isOpen, tab]);
 
-  // Filtered FIRs
-  const filteredFirs = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return firs;
-    return firs.filter((f) => {
-      return (
-        f.firNumber.toLowerCase().includes(q) ||
-        f.complainantName.toLowerCase().includes(q) ||
-        f.actsAndSections.toLowerCase().includes(q) ||
-        f.incidentPlace.toLowerCase().includes(q)
-      );
+  // Search FIRs by FIR No. and Year
+  const handleSearch = () => {
+    const sNum = searchFirNo.trim();
+    const sYear = searchYear.trim();
+
+    if (!sNum && !sYear) {
+      alert("कृपया FIR No. या Year दर्ज करें (Please enter FIR No. or Year to search).");
+      return;
+    }
+
+    const results = firs.filter((f) => {
+      const fNum = (f.firNumber || "").trim().toLowerCase();
+      // Year check if specified
+      if (sYear) {
+        const matchesYear =
+          (f.firYear && String(f.firYear) === sYear) ||
+          fNum.includes(sYear) ||
+          (f.firDate && f.firDate.includes(sYear));
+        if (!matchesYear) return false;
+      }
+
+      // FIR number check if specified
+      if (sNum) {
+        const cleanSNum = sNum.replace(/^fir[/-]?/i, "").trim().toLowerCase();
+        if (fNum.includes(sNum.toLowerCase()) || fNum.includes(cleanSNum)) return true;
+
+        const sNumInt = parseInt(cleanSNum, 10);
+        if (!isNaN(sNumInt)) {
+          const parts = fNum.split(/[/ -]/);
+          for (const p of parts) {
+            const pInt = parseInt(p, 10);
+            if (!isNaN(pInt) && pInt === sNumInt) {
+              return true;
+            }
+          }
+        }
+
+        if (f.complainantName && f.complainantName.toLowerCase().includes(cleanSNum)) return true;
+        return false;
+      }
+
+      return true;
     });
-  }, [firs, search]);
+
+    setSearchedFirs(results);
+    setHasSearched(true);
+  };
 
   const selectedFirs = useMemo(() => {
     return firs.filter((f) => selectedFirIds.includes(f.id) || selectedFirIds.includes(f.firNumber));
@@ -394,48 +431,121 @@ export function TransferFIRModal({
                   </div>
                 )}
 
-                {/* Search & List */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search FIR No., Complainant, Sections..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-hidden focus:border-blue-500"
-                  />
+                {/* Side-by-side: FIR No. box, Year box, and Search button */}
+                <div className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <div className="col-span-6 sm:col-span-5">
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      FIR No. <span className="text-slate-400 font-normal">(e.g. 0001 or 1)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Enter FIR No."
+                      value={searchFirNo}
+                      onChange={(e) => setSearchFirNo(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSearch();
+                        }
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div className="col-span-3 sm:col-span-4">
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Year
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2026"
+                      value={searchYear}
+                      onChange={(e) => setSearchYear(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSearch();
+                        }
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div className="col-span-3 sm:col-span-3">
+                    <button
+                      type="button"
+                      onClick={handleSearch}
+                      className="w-full h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>Search</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white">
-                  {filteredFirs.length === 0 ? (
-                    <div className="p-3 text-center text-slate-400">No FIR found.</div>
-                  ) : (
-                    filteredFirs.map((fir) => {
-                      const isSel = selectedFirIds.includes(fir.id);
-                      return (
-                        <div
-                          key={fir.id}
-                          onClick={() => toggleFir(fir.id)}
-                          className={`px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 ${
-                            isSel ? "bg-blue-50/70" : ""
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            {isSel ? (
-                              <CheckSquare className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                            ) : (
-                              <Square className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                            )}
-                            <span className="font-mono font-bold text-red-700">{fir.firNumber}</span>
-                            <span className="text-slate-700">{fir.complainantName}</span>
-                            <span className="text-slate-400 hidden sm:inline">• {fir.actsAndSections}</span>
-                          </div>
-                          <span className="text-[10px] text-slate-400">{formatDate(fir.firDate)}</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                {/* Matched Search Results List */}
+                {hasSearched && (
+                  <div className="space-y-1.5 animate-in fade-in-50">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Matched Results ({searchedFirs.length} FIR{searchedFirs.length === 1 ? "" : "s"} found):
+                      </label>
+                      {searchedFirs.length > 0 && (
+                        <span className="text-[10px] text-slate-500">
+                          Click to select and add FIR
+                        </span>
+                      )}
+                    </div>
+
+                    {searchedFirs.length === 0 ? (
+                      <div className="p-3 text-center text-slate-500 bg-white border border-dashed border-slate-300 rounded-lg text-xs">
+                        No matching FIR found for FIR No: <strong>&quot;{searchFirNo || "—"}&quot;</strong> and Year: <strong>&quot;{searchYear || "—"}&quot;</strong>.
+                      </div>
+                    ) : (
+                      <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white shadow-2xs">
+                        {searchedFirs.map((fir) => {
+                          const isSel = selectedFirIds.includes(fir.id);
+                          return (
+                            <div
+                              key={fir.id}
+                              onClick={() => {
+                                if (!selectedFirIds.includes(fir.id)) {
+                                  setSelectedFirIds((prev) => [...prev, fir.id]);
+                                }
+                                setHasSearched(false);
+                                setSearchedFirs([]);
+                                setSearchFirNo("");
+                              }}
+                              className={`px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-blue-50/70 transition-colors ${
+                                isSel ? "bg-blue-50/70" : ""
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {isSel ? (
+                                  <CheckSquare className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                ) : (
+                                  <Square className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                                )}
+                                <span className="font-mono font-bold text-red-700 text-xs shrink-0">
+                                  {fir.firNumber}
+                                </span>
+                                <span className="text-slate-800 font-semibold text-xs truncate">
+                                  {fir.complainantName}
+                                </span>
+                                <span className="text-slate-400 text-[11px] truncate hidden sm:inline">
+                                  • {fir.actsAndSections}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">
+                                {formatDate(fir.firDate)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 2. Destination (Same or Different) */}

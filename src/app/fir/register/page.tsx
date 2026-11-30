@@ -2975,14 +2975,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         {activeTab === "act_section" && (
           <div className="space-y-5 animate-in fade-in-30">
             {/* GD & General Details Panel */}
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200">
+            <Card className="border-slate-200 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-blue-600" />
                   General &amp; General Diary (GD) Details
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* GD Number with Lookup Search Icon */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -3008,7 +3008,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           handleSearchAndAutofillGD(gdEntryNumber);
                         }
                       }}
-                      className={`flex-1 p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-blue-600 ${getFieldHighlightClass("gdEntryNumber")}`}
+                      className={`flex-1 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-600 ${getFieldHighlightClass("gdEntryNumber")}`}
                       required
                     />
                     <Button
@@ -3091,7 +3091,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           setGdTime(now.time);
                         }
                       }}
-                      className={`w-1/2 p-2 rounded-lg border border-slate-300 font-mono text-xs ${getFieldHighlightClass("gdTime")}`}
+                      className={`w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("gdTime")}`}
                       title={gdDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
                     />
                   </div>
@@ -3218,7 +3218,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     placeholder="e.g. COMP/2026/00142"
                     value={complaintNumber}
                     onChange={(e) => setComplaintNumber(e.target.value)}
-                    className={`w-full p-2 rounded-lg border border-slate-300 font-mono text-xs ${getFieldHighlightClass("complaintNumber")}`}
+                    className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")}`}
                   />
                 </div>
 
@@ -3252,7 +3252,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         const timeVal = e.target.value || "00:00";
                         handleOriginalDateTimeChange(`${datePart}T${timeVal}`, e.target);
                       }}
-                      className={`w-1/2 p-2 rounded-lg border text-xs font-mono ${
+                      className={`w-1/2 p-2 rounded-lg border bg-white text-xs font-mono ${
                         errors.originalDateTime ? "border-red-500 bg-red-50/40" : "border-slate-300"
                       }`}
                       title={`Latest allowed date & time: ${currentNow.date} ${currentNow.time}`}
@@ -3352,7 +3352,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         });
                       }
                     }}
-                    className={`w-full p-2 rounded-lg border text-xs ${
+                    className={`w-full p-2 rounded-lg border bg-white text-xs ${
                       errors.actRemarks ? "border-red-500 bg-red-50/50" : "border-slate-300"
                     }`}
                     required={Boolean(originalDateTime && originalDateTime.trim())}
@@ -3367,8 +3367,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </Card>
 
             {/* Acts and Sections Repeatable Panel */}
-            <Card className="border-slate-200 overflow-visible relative z-20">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 overflow-visible relative z-20 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Scale className="w-4 h-4 text-red-600" />
                   Acts and Sections Applicable <span className="text-red-600">*</span>
@@ -3382,9 +3382,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </span>
                 </div>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs overflow-visible">
+              <CardContent className="p-4 space-y-4 text-xs overflow-visible bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Inline Acts and Sections Selection */}
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
                   <div className="md:col-span-5 relative z-50" ref={actDropdownRef}>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-bold text-slate-700 block">Select Act</label>
@@ -3776,7 +3776,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   <div className={`text-center py-4 rounded-lg border border-dashed ${
                     errors.act_section
                       ? "mandatory-glow-error text-red-700 bg-red-50/70 border-red-300 font-semibold"
-                      : "text-slate-400 bg-slate-50/50 border-slate-200"
+                      : "text-slate-500 bg-white/60 border-slate-300"
                   }`}>
                     No acts &amp; sections added yet. Please select an Act and Section(s) above and click &quot;Add Act&quot;.
                   </div>
@@ -3790,8 +3790,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </Card>
 
             {/* Major Head & Minor Head Panel */}
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Layers className="w-4 h-4 text-amber-600" />
                   Major &amp; Minor Heads (Crime Classification)
@@ -3800,8 +3800,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   {majorMinorHeadsList.length} Head(s) Added
                 </span>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                   <div className="md:col-span-5">
                     <label className="font-bold text-slate-700 block mb-1">Major Head</label>
                     <select
@@ -3917,8 +3917,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         {activeTab === "complainant" && (
           <div className="space-y-4 animate-in fade-in-30">
             {/* Unified Complainant Details Card */}
-            <Card className="border-slate-200 shadow-xs">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <User className="w-4 h-4 text-blue-600" />
                   Complainant Details (शिकायतकर्ता का विवरण)
@@ -3927,10 +3927,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   Fields marked with <span className="text-red-600 font-bold">*</span> are mandatory
                 </span>
               </CardHeader>
-              <CardContent className="p-4 space-y-6 text-xs">
+              <CardContent className="p-4 space-y-6 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* 1. Personal Information */}
                 <div>
-                  <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                  <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <User className="w-3.5 h-3.5 text-blue-600" />
                     Personal Information (व्यक्तिगत विवरण)
                   </h4>
@@ -4386,7 +4386,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 {/* 2. Address Details */}
                 <div className="pt-4 border-t border-slate-200">
-                  <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                  <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <MapPin className="w-3.5 h-3.5 text-emerald-600" />
                     Address Details (पते का विवरण)
                   </h4>
@@ -4802,7 +4802,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 {/* 3. Other Information & Identification */}
                 <div className="pt-4 border-t border-slate-200">
-                  <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                  <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <FileText className="w-3.5 h-3.5 text-purple-600" />
                     Other Information &amp; Identification (अन्य विवरण एवं पहचान पत्र)
                   </h4>
@@ -4812,7 +4812,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <select
                         value={complainantOccupation}
                         onChange={(e) => setComplainantOccupation(e.target.value)}
-                        className="w-full p-2 rounded border border-slate-300"
+                        className="w-full p-2 rounded border border-slate-300 bg-white"
                       >
                         <option value="Private Service">Private Service</option>
                         <option value="Government Employee">Government Employee</option>
@@ -4861,7 +4861,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             });
                           }
                         }}
-                        className={`w-full p-2 rounded border font-semibold ${
+                        className={`w-full p-2 rounded border bg-white font-semibold ${
                           errors.complainantNationality ? "border-red-500 bg-red-50 ring-1 ring-red-400" : "border-slate-300"
                         } ${getFieldHighlightClass("complainantNationality")}`}
                         required
@@ -4889,7 +4889,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             e.preventDefault();
                           }
                         }}
-                        className="w-full p-2 rounded border border-slate-300 font-mono"
+                        className="w-full p-2 rounded border border-slate-300 bg-white font-mono"
                       />
                     </div>
                   </div>
@@ -5075,8 +5075,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         {/* ========================================================================= */}
         {activeTab === "fir_content" && (
           <div className="space-y-4 animate-in fade-in-30">
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-600" />
                   FIR Contents <span className="text-red-600">*</span>
@@ -5107,7 +5107,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 <div>
                   <AutoSuggestField
                     as="textarea"
@@ -5191,14 +5191,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </Card>
 
             {/* Action Taken Card (Merged from former Tab 5) */}
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Shield className="w-4 h-4 text-purple-600" />
                   Statutory Action Taken u/s 173 BNSS
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Secret / Invisible FIR Toggle */}
                 <div className="flex items-center justify-between p-3 bg-purple-50/70 border border-purple-200 rounded-lg">
                   <div>
@@ -5486,8 +5486,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         {/* ========================================================================= */}
         {(activeTab === "property" || (activeTab as string) === "signature") && (
           <div className="space-y-4 animate-in fade-in-30">
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Package className="w-4 h-4 text-amber-600" />
                   Particulars of Properties of Interest (Printed Sections 9 &amp; 10)
@@ -5509,7 +5509,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Properties Table - with Nature of Property column */}
                 {propertiesList.length > 0 ? (
                   <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -5720,8 +5720,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </Card>
 
             {/* Hurt & Injury Details Card (Merged from former Tab 9) */}
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Activity className="w-4 h-4 text-red-600" />
                   Hurt &amp; Injury Details
@@ -5740,9 +5740,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   Clear Hurt Details
                 </button>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Counts - Validated non-negative integers */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 !bg-[#f7f9fc] p-3 rounded-lg border border-slate-200" style={{ backgroundColor: "#f7f9fc" }}>
                   <div>
                     <label className="text-[11px] font-bold text-red-900 block">Deceased Count</label>
                     <input
@@ -5750,7 +5750,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       min={0}
                       value={countDeceased}
                       onChange={(e) => handleHurtCountChange(setCountDeceased, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-center font-bold"
+                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
                     />
                   </div>
                   <div>
@@ -5760,7 +5760,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       min={0}
                       value={countSeriouslyHurt}
                       onChange={(e) => handleHurtCountChange(setCountSeriouslyHurt, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-center font-bold"
+                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
                     />
                   </div>
                   <div>
@@ -5770,7 +5770,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       min={0}
                       value={countSimpleHurt}
                       onChange={(e) => handleHurtCountChange(setCountSimpleHurt, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-center font-bold"
+                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
                     />
                   </div>
                   <div>
@@ -5780,7 +5780,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       min={0}
                       value={countNonInjured}
                       onChange={(e) => handleHurtCountChange(setCountNonInjured, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-center font-bold"
+                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
                     />
                   </div>
                 </div>
@@ -5803,7 +5803,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       placeholder="Details of physical injuries, wounds, fractures, MLR number, Hospital admitted"
                       value={injuryDescription}
                       onChange={(val) => setInjuryDescription(val)}
-                      inputClassName="w-full p-2.5 rounded border border-slate-300 text-xs overflow-hidden transition-[height] duration-75"
+                      inputClassName="w-full p-2.5 rounded border border-slate-300 bg-white text-xs overflow-hidden transition-[height] duration-75"
                       enableGhost={false}
                       showAcceptBadge={false}
                     />
@@ -5816,7 +5816,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <select
                         value={weaponUsed}
                         onChange={(e) => setWeaponUsed(e.target.value)}
-                        className="w-full p-2.5 rounded border border-slate-300 text-xs mb-3"
+                        className="w-full p-2.5 rounded border border-slate-300 bg-white text-xs mb-3"
                       >
                         <option value="Physical assault / Blunt">Physical assault / Blunt object</option>
                         <option value="Sharp weapon / Knife / Dagger">Sharp weapon / Knife / Dagger</option>
@@ -5828,7 +5828,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </select>
                     </div>
 
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                    <div className="p-3 bg-slate-50 !bg-[#f7f9fc] border border-slate-200 rounded-lg flex items-center justify-between" style={{ backgroundColor: "#f7f9fc" }}>
                       <span className="font-bold text-slate-800">Whether CCTV / Video Footage Available?</span>
                       <div className="flex items-center gap-3">
                         <label className="flex items-center gap-1 cursor-pointer font-bold">
@@ -5857,14 +5857,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </Card>
 
             {/* Signature & Authentication Section (Merged into Tab 6) */}
-            <Card className="border-slate-200">
-              <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200">
+            <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <PenTool className="w-4 h-4 text-blue-600" />
                   Signature &amp; Authentication
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs">
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Complainant Signature Note */}
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">

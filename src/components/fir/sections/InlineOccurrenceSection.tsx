@@ -465,8 +465,8 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
   return (
     <div className="space-y-6">
       {/* 1. OCCURRENCE ENTRY FORM (DIRECTLY ON TAB) */}
-      <Card id="occurrence-form-card" className="border-slate-200 shadow-xs">
-        <CardHeader className="py-3 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+      <Card id="occurrence-form-card" className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+        <CardHeader className="py-3 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <div>
             <CardTitle className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <MapPin className="w-4 h-4 text-emerald-600" />
@@ -482,7 +482,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
             </span>
           )}
         </CardHeader>
-        <CardContent className="p-4 space-y-4 text-xs">
+        <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
           {errorMsg && (
             <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -498,12 +498,12 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
           {/* Section 1: Occurrence Information */}
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+            <div className="flex items-center justify-between bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
+              <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5 uppercase">
                 <Compass className="w-3.5 h-3.5 text-blue-600" />
                 1. Occurrence Information (घटना का समय एवं विवरण)
               </span>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 text-xs">
                 <span className="text-slate-600 font-semibold">Is Date Known? (दिनांक ज्ञात?)</span>
                 <label className="flex items-center gap-1.5 cursor-pointer font-bold">
                   <input
@@ -703,9 +703,11 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
           {/* Section 2: Reason for Delay */}
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-            <span className="font-bold text-slate-900 text-xs block">
-              2. Reason for Delay (यदि कोई विलंब हो)
-            </span>
+            <div className="bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
+              <span className="font-bold text-slate-900 text-xs block uppercase">
+                2. Reason for Delay (यदि कोई विलंब हो)
+              </span>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -752,9 +754,11 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
           {/* Section 3: Place of Occurrence */}
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <span className="font-bold text-slate-900 text-xs block">
-              3. Place of Occurrence (घटना स्थल का विवरण)
-            </span>
+            <div className="bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
+              <span className="font-bold text-slate-900 text-xs block uppercase">
+                3. Place of Occurrence (घटना स्थल का विवरण)
+              </span>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -1067,7 +1071,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
       {/* 2. RECORDED OCCURRENCES TABLE (DIRECTLY ON TAB) */}
       <Card className="border-slate-200 shadow-xs">
-        <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <MapPin className="w-4 h-4 text-emerald-600" />
             Recorded Occurrences List (दर्ज घटना स्थल सूची - {occurrencesList.length})

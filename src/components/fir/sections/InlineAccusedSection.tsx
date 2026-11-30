@@ -734,14 +734,14 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               placeholder="5.6"
               value={heightFrom}
               onChange={(e) => setHeightFrom(e.target.value)}
-              className="w-1/2 p-2 rounded-lg border border-slate-300 text-xs"
+              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
             />
             <input
               type="text"
               placeholder="5.8"
               value={heightTo}
               onChange={(e) => setHeightTo(e.target.value)}
-              className="w-1/2 p-2 rounded-lg border border-slate-300 text-xs"
+              className="w-1/2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
             />
           </div>
         </div>
@@ -760,7 +760,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={faceType}
             onChange={(e) => setFaceType(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div>
@@ -775,7 +775,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={forehead}
             onChange={(e) => setForehead(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div>
@@ -790,7 +790,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={nose}
             onChange={(e) => setNose(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div>
@@ -805,7 +805,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={teeth}
             onChange={(e) => setTeeth(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
       </div>
@@ -823,7 +823,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={beard}
             onChange={(e) => setBeard(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div>
@@ -838,7 +838,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             type="text"
             value={moustaches}
             onChange={(e) => setMoustaches(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div className="flex items-center pt-5">
@@ -870,7 +870,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             placeholder="e.g. Scar on left cheek, tattoo on right forearm..."
             value={distinguishingMarks}
             onChange={(e) => setDistinguishingMarks(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
         <div>
@@ -888,7 +888,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             placeholder="e.g. Blue jeans, black jacket, white sneakers..."
             value={clothingDescription}
             onChange={(e) => setClothingDescription(e.target.value)}
-            className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+            className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
           />
         </div>
       </div>
@@ -897,7 +897,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* GLOBAL ACCUSED SCOPE / MORE THAN BANNER */}
+      {/* GLOBAL ACCUSED SCOPE */}
       <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-4">
           <span className="font-bold text-slate-800">Case Accused Scope:</span>
@@ -928,82 +928,41 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <span>Unknown Suspect(s) (Accused is not known)</span>
           </label>
         </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="font-bold text-slate-700 whitespace-nowrap">Accused More Than:</span>
-          <div className="flex items-center gap-1.5 w-full sm:w-64">
-            <input
-              type="text"
-              placeholder="e.g. More than 4-5 unknown persons"
-              value={accusedMoreThan}
-              onChange={(e) => setAccusedMoreThan(e.target.value)}
-              className="w-full p-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-            />
-            <VoiceInputButton
-              onTranscript={(text) => setAccusedMoreThan(accusedMoreThan ? `${accusedMoreThan} ${text}` : text)}
-              iconOnly={true}
-            />
-          </div>
-        </div>
       </div>
 
       {/* INLINE ENTRY CARD */}
-      <Card className="border-red-200 shadow-xs">
-        <CardHeader className="py-3 px-4 bg-gradient-to-r from-red-50 via-slate-50 to-slate-50 border-b border-red-200 flex flex-row items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-red-100 border border-red-300 flex items-center justify-center text-red-700">
-              <Crosshair className="w-4 h-4" />
-            </div>
-            <div>
-              <CardTitle className="text-sm font-bold text-slate-800 tracking-tight">
-                {editingId
-                  ? "Edit Accused / Suspect Details"
-                  : accusedType === "Unknown-Seen"
-                  ? "Accused Entry Form — Accused is not known"
-                  : "Accused Entry Form (अभियुक्त का विवरण)"}
-              </CardTitle>
-              <p className="text-[11px] text-slate-500">
-                {accusedType === "Unknown-Seen"
-                  ? "Particulars of accused are not known (Accused is not known)."
-                  : "Direct entry form — fill details and add to the Accused list below without popup dialogs."}
-              </p>
-            </div>
+      <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
+          <div>
+            <CardTitle className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <User className="w-4 h-4 text-blue-600" />
+              {editingId ? "Edit Accused / Suspect Details" : "Accused / Suspect Details Form (अभियुक्त का विवरण)"}
+            </CardTitle>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Fill accused particulars below and click &quot;{editingId ? "Update Accused Record" : "Add to Accused List"}&quot;.
+            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg border border-slate-200 text-xs">
-              <span className="font-bold text-slate-600">Type:</span>
-              <label className="flex items-center gap-1 cursor-pointer font-semibold text-slate-800">
-                <input
-                  type="radio"
-                  name="accTypeSection"
-                  checked={accusedType === "Known"}
-                  onChange={() => {
-                    setAccusedType("Known");
-                    setIsAccusedKnown(true);
-                  }}
-                />
-                <span>Known</span>
-              </label>
-              <label className="flex items-center gap-1 cursor-pointer font-semibold text-slate-800">
-                <input
-                  type="radio"
-                  name="accTypeSection"
-                  checked={accusedType === "Unknown-Seen"}
-                  onChange={() => {
-                    setAccusedType("Unknown-Seen");
-                    setIsAccusedKnown(false);
-                  }}
-                />
-                <span>Unknown-Seen (Accused is not known)</span>
-              </label>
-            </div>
-            {editingId && (
-              <span className="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded border border-amber-300">
-                Editing Record
-              </span>
-            )}
-          </div>
+          {editingId && (
+            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+              Editing Record
+            </span>
+          )}
         </CardHeader>
+
+        {editingId && (
+          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-between">
+            <span>Editing Accused / Suspect Details</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleClear}
+              className="h-6 text-xs text-amber-900 border-amber-300 hover:bg-amber-100"
+            >
+              Cancel Edit
+            </Button>
+          </div>
+        )}
 
         {accusedType === "Unknown-Seen" && (
           <div className="flex items-center justify-between border-b border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs">
@@ -1019,7 +978,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
           </div>
         )}
 
-        <CardContent className="p-4 space-y-4 text-xs">
+        <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
           {errorMsg && (
             <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1039,7 +998,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <div className="space-y-6">
               {/* 1. PERSONAL INFORMATION */}
               <div className="space-y-4">
-                <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                   <User className="w-3.5 h-3.5 text-blue-600" />
                   1. Personal Information (व्यक्तिगत विवरण)
                 </h4>
@@ -1082,29 +1041,8 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                 </div>
               </div>
 
-              {/* UID, NPR, First/Middle/Last Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">UID (Aadhaar Number)</label>
-                  <input
-                    type="text"
-                    maxLength={12}
-                    placeholder="12 digit UID"
-                    value={uid}
-                    onChange={(e) => setUid(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-red-600"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">NPR Number</label>
-                  <input
-                    type="text"
-                    placeholder="National Pop. Reg."
-                    value={nprNumber}
-                    onChange={(e) => setNprNumber(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-red-600"
-                  />
-                </div>
+              {/* Row 1: First Name, Middle Name, Last Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700">
@@ -1146,7 +1084,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="text"
                     value={middleName}
                     onChange={(e) => setMiddleName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-red-600"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-red-600"
                   />
                 </div>
                 <div>
@@ -1162,68 +1100,103 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     placeholder="e.g. Yadav"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-red-600"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-red-600"
                   />
                 </div>
               </div>
 
-              {/* Aliases */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700">Aliases (उर्फ़ / उपनाम)</label>
-                  <VoiceInputButton
-                    onTranscript={(text) => setTempAlias((prev) => (prev ? `${prev} ${text}` : text))}
-                    iconOnly={true}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Enter alias name..."
-                    value={tempAlias}
-                    onChange={(e) => setTempAlias(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleAddAlias}
-                    className="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3"
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1" />
-                    Add Alias
-                  </Button>
+              {/* Row 2: Aliases, UID, NPR Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Aliases */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700">Aliases (उर्फ़ / उपनाम)</label>
+                    <VoiceInputButton
+                      onTranscript={(text) => setTempAlias((prev) => (prev ? `${prev} ${text}` : text))}
+                      iconOnly={true}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Enter alias name..."
+                      value={tempAlias}
+                      onChange={(e) => setTempAlias(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddAlias();
+                        }
+                      }}
+                      className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-red-600"
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleAddAlias}
+                      className="bg-slate-800 hover:bg-slate-900 text-white text-xs px-2.5 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" />
+                      Add Alias
+                    </Button>
+                  </div>
+                  {aliases.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {aliases.map((a, i) => (
+                        <span
+                          key={a.id}
+                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800"
+                        >
+                          <span>{a.aliasName}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAlias(i)}
+                            className="text-slate-400 hover:text-red-600"
+                            title="Delete alias"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {aliases.length > 0 && (
-                  <div className="border border-slate-200 rounded-lg overflow-hidden bg-white mt-2">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
-                        <tr>
-                          <th className="p-2 w-14">S. No.</th>
-                          <th className="p-2">Alias Name</th>
-                          <th className="p-2 w-16 text-center">Delete</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {aliases.map((a, i) => (
-                          <tr key={a.id}>
-                            <td className="p-2 font-bold text-slate-500">{i + 1}</td>
-                            <td className="p-2 font-medium">{a.aliasName}</td>
-                            <td className="p-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteAlias(i)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                {/* UID (Aadhaar Number) */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700">UID (Aadhaar Number)</label>
+                    <VoiceInputButton
+                      onTranscript={(text) => setUid((prev) => (prev ? `${prev} ${text}` : text.replace(/\s+/g, "")))}
+                      iconOnly={true}
+                    />
                   </div>
-                )}
+                  <input
+                    type="text"
+                    maxLength={12}
+                    placeholder="12 digit UID"
+                    value={uid}
+                    onChange={(e) => setUid(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-red-600"
+                  />
+                </div>
+
+                {/* NPR Number */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700">NPR Number</label>
+                    <VoiceInputButton
+                      onTranscript={(text) => setNprNumber((prev) => (prev ? `${prev} ${text}` : text))}
+                      iconOnly={true}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="National Pop. Reg."
+                    value={nprNumber}
+                    onChange={(e) => setNprNumber(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-red-600"
+                  />
+                </div>
               </div>
 
               {/* Gender, Marital Status, Relative, Contacts, Category */}
@@ -1294,7 +1267,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="text"
                     value={relativeName}
                     onChange={(e) => setRelativeName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                   />
                 </div>
               </div>
@@ -1311,7 +1284,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                       maxLength={10}
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value)}
-                      className="w-full p-2 rounded-r-lg border border-slate-300 font-mono text-xs"
+                      className="w-full p-2 rounded-r-lg border border-slate-300 bg-white font-mono text-xs"
                     />
                   </div>
                 </div>
@@ -1321,7 +1294,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="tel"
                     value={landline}
                     onChange={(e) => setLandline(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs"
                   />
                 </div>
                 <div>
@@ -1330,7 +1303,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1579,7 +1552,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
             {/* 2. ADDRESS DETAILS */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
-              <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+              <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <MapPin className="w-3.5 h-3.5 text-emerald-600" />
                 2. Address Details (पते का विवरण)
               </h4>
@@ -1792,7 +1765,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
             {/* 3. OTHER INFORMATION & OFFICIAL IDS */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
-              <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+              <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <Layers className="w-3.5 h-3.5 text-purple-600" />
                 3. Other Information &amp; Official IDs (अन्य विवरण एवं पहचान पत्र)
               </h4>
@@ -1809,7 +1782,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     type="text"
                     value={occupation}
                     onChange={(e) => setOccupation(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1832,7 +1805,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                       setNationality(e.target.value);
                       clearFieldError("nationality");
                     }}
-                    className={`w-full p-2 rounded-lg border text-xs ${
+                    className={`w-full p-2 rounded-lg border bg-white text-xs ${
                       isFieldMissing("nationality") ? "mandatory-glow-error" : "border-slate-300"
                     }`}
                   />
@@ -1950,7 +1923,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
             {/* 4. PHYSICAL TRAITS & DESCRIPTION */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
-              <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
+              <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <Eye className="w-3.5 h-3.5 text-red-600" />
                 4. Physical Traits &amp; Description (शारीरिक हुलिया एवं पहचान चिन्ह)
               </h4>
@@ -2021,7 +1994,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
 
       {/* RECORDED ACCUSED LIST TABLE */}
       <Card className="border-slate-200">
-        <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
+        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <Crosshair className="w-4 h-4 text-red-600" />
             Particulars of Accused / Suspect Persons ({accusedList.length})
