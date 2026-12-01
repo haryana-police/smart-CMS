@@ -1683,13 +1683,7 @@ export default function FIRProfilePage() {
                   </span>
                 );
               })()}
-              <span className="text-xs font-mono px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600">
-                {fir.cctnsFirNumber || "CCTNS LOCAL"}
-              </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Registered on {fir.firDate} at {fir.firTime || "10:00"} hrs • {fir.policeStation}, {fir.district}
-            </p>
           </div>
         </div>
 
@@ -1721,7 +1715,6 @@ export default function FIRProfilePage() {
               <div className="absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
                 <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
                   <span>{t("FIR कार्रवाई एवं प्रपत्र", "FIR Actions & Forms")}</span>
-                  <span className="text-[9px] font-mono text-slate-500 font-normal">CCTNS / BNSS</span>
                 </div>
 
                 {/* 1. Print Statutory FIR Copy */}

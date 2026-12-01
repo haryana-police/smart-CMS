@@ -244,14 +244,14 @@ function NewGDEntryContent() {
   // Criminal Case specific fields (mirrors FIR register)
   const [caseType, setCaseType] = useState<string>("ADULT");
   const [actsAndSections, setActsAndSections] = useState<string>("");
-  const [majorAct, setMajorAct] = useState<string>("Bharatiya Nyaya Sanhita, 2023 (BNS)");
+  const [majorAct, setMajorAct] = useState<string>("");
   const [actsAndSectionsList, setActsAndSectionsList] = useState<FIRActSectionEntry[]>([]);
 
   // Unified Acts & Sections Selector state (mirrors FIR Register exactly)
   const [unifiedActs, setUnifiedActs] = useState<UnifiedActOption[]>(() =>
     getUnifiedActsCatalog(ActsService.getAllActs())
   );
-  const [selectedActId, setSelectedActId] = useState<string>("act_bns_2023");
+  const [selectedActId, setSelectedActId] = useState<string>("");
   const [actSearchQuery, setActSearchQuery] = useState("");
   const [isActDropdownOpen, setIsActDropdownOpen] = useState(false);
   const actDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -335,8 +335,12 @@ function NewGDEntryContent() {
       return;
     }
 
-    const currentActObj = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
-    const actName = currentActObj?.name || majorAct;
+    const currentActObj = unifiedActs.find((a) => a.id === selectedActId);
+    if (!currentActObj) {
+      alert("Please select an Act first.");
+      return;
+    }
+    const actName = currentActObj.name;
 
     const newEntry: FIRActSectionEntry = {
       id: `act-${Date.now()}`,
@@ -1516,7 +1520,7 @@ function NewGDEntryContent() {
                       >
                         <div className="flex items-center gap-1.5 flex-1 min-w-0">
                           {(() => {
-                            const act = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                            const act = unifiedActs.find((a) => a.id === selectedActId);
                             if (!act) return <span className="text-slate-400">Select an Act...</span>;
                             return (
                               <div className="flex items-center gap-1.5 min-w-0 truncate">
@@ -1743,37 +1747,12 @@ function NewGDEntryContent() {
                                   }
                                 }
                               }}
-                              className="w-full pl-8 pr-20 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#0b192c]"
+                              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#0b192c]"
                             />
-                            {sectionSearchQuery && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSectionSearchQuery("");
-                                }}
-                                className="absolute right-14 top-2 text-slate-400 hover:text-slate-600 p-0.5"
-                                title="Clear section search"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                            {sectionSearchQuery.trim() && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleAddCustomSection(sectionSearchQuery);
-                                }}
-                                className="absolute right-1 top-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold"
-                              >
-                                + Add
-                              </button>
-                            )}
                           </div>
 
                           {(() => {
-                            const activeObj = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                            const activeObj = unifiedActs.find((a) => a.id === selectedActId);
                             const secList = activeObj?.sections || [];
                             const q = sectionSearchQuery.toLowerCase().trim();
                             const filtered = secList.filter((s) => {

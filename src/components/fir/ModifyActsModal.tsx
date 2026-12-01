@@ -55,8 +55,8 @@ export function ModifyActsModal({
 
   // Working list of Acts & Sections
   const [actsAndSectionsList, setActsAndSectionsList] = useState<FIRActSectionEntry[]>([]);
-  const [selectedActId, setSelectedActId] = useState<string>("act_bns_2023");
-  const [currentAct, setCurrentAct] = useState("Bharatiya Nyaya Sanhita, 2023 (BNS)");
+  const [selectedActId, setSelectedActId] = useState<string>("");
+  const [currentAct, setCurrentAct] = useState("");
   const [actSearchQuery, setActSearchQuery] = useState("");
   const [isActDropdownOpen, setIsActDropdownOpen] = useState(false);
   const actDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -172,7 +172,11 @@ export function ModifyActsModal({
     }
 
     const currentActObj = unifiedActs.find((a) => a.id === selectedActId);
-    const actName = currentActObj?.name || currentAct;
+    if (!currentActObj) {
+      setValidationError("कृपया पहले अधिनियम (Act) चुनें।");
+      return;
+    }
+    const actName = currentActObj.name;
 
     const newEntry: FIRActSectionEntry = {
       id: `act-${Date.now()}`,
@@ -362,9 +366,6 @@ export function ModifyActsModal({
                 <h2 className="text-sm font-bold tracking-tight text-white">
                   Modify Statutory Acts &amp; Sections (धाराओं में वैधानिक तरमीम)
                 </h2>
-                <span className="text-[10px] font-mono font-bold bg-red-600 text-white px-2 py-0.5 rounded">
-                  PPR 22.48
-                </span>
               </div>
               <p className="text-[11px] text-slate-300 mt-0.5 font-medium">
                 FIR No: <strong className="text-white font-mono">{fir.firNumber || fir.cctnsFirNumber}</strong> • {fir.policeStation}, {fir.district}
@@ -426,14 +427,6 @@ export function ModifyActsModal({
                 <div className="md:col-span-5 relative z-50" ref={actDropdownRef}>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">Select Act</label>
-                    {selectedActId && (
-                      <span className="text-[10px] text-slate-500 font-medium">
-                        {(() => {
-                          const act = unifiedActs.find((a) => a.id === selectedActId);
-                          return act ? `${act.sections.length} Sections available` : "";
-                        })()}
-                      </span>
-                    )}
                   </div>
 
                   <div
@@ -451,7 +444,7 @@ export function ModifyActsModal({
                   >
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       {(() => {
-                        const act = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                        const act = unifiedActs.find((a) => a.id === selectedActId);
                         if (!act) return <span className="text-slate-400">Select an Act...</span>;
                         return (
                           <div className="flex items-center gap-1.5 min-w-0 truncate">
@@ -682,7 +675,7 @@ export function ModifyActsModal({
                       </div>
 
                       {(() => {
-                        const activeObj = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                        const activeObj = unifiedActs.find((a) => a.id === selectedActId);
                         const secList = activeObj?.sections || [];
                         const q = sectionSearchQuery.toLowerCase().trim();
                         const filtered = secList.filter((s) => {
@@ -882,12 +875,7 @@ export function ModifyActsModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            <span>इंद्राज रोजनामचा GD ड्राफ्ट स्वतः सृजित होगा (Auto-generates GD draft)</span>
-          </div>
-
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-3">
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             <Button
               type="button"
@@ -914,7 +902,7 @@ export function ModifyActsModal({
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>Submit &amp; Log to Roznamcha GD (संशोधित करें व GD ड्राफ्ट भेजें)</span>
+                  <span>Submit &amp; Log to Roznamcha GD</span>
                 </>
               )}
             </Button>

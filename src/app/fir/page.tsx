@@ -23,9 +23,7 @@ import {
   FileText,
   AlertTriangle,
   RefreshCw,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
+  MoveVertical,
   ChevronDown,
   Paperclip,
   Printer,
@@ -556,10 +554,10 @@ function FIRRegisterPageContent() {
       if (aVal === undefined || aVal === null) aVal = "";
       if (bVal === undefined || bVal === null) bVal = "";
 
-      if (typeof aVal === "string") {
+      if (typeof aVal === "string" || typeof bVal === "string") {
         return sortDirection === "asc"
-          ? aVal.localeCompare(bVal)
-          : bVal.localeCompare(aVal);
+          ? String(aVal).localeCompare(String(bVal))
+          : String(bVal).localeCompare(String(aVal));
       }
       return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
     });
@@ -583,9 +581,9 @@ function FIRRegisterPageContent() {
 
     return (
       <div className="space-y-1 relative" data-column-search-box="true">
-        <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center justify-between gap-1.5 min-w-0">
           {/* Grab Handle + Column Name */}
-          <div className="flex items-center gap-1 min-w-0">
+          <div className="flex items-center gap-1 min-w-0 flex-1">
             <span
               className="text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
               title={t("कॉलम पकड़कर इधर-उधर खींचें (Grab & drag to reorder position)", "Drag the column header to reorder it")}
@@ -601,9 +599,9 @@ function FIRRegisterPageContent() {
                 setActiveSearchCol(isSearching ? null : field);
               }}
               title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
-              className="flex items-center gap-1 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer leading-tight"
+              className="flex items-center gap-1 min-w-0 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer leading-tight"
             >
-              <span className="whitespace-normal break-words leading-tight">{label}</span>
+              <span className="whitespace-normal break-words leading-tight text-left">{label}</span>
               {filterValue ? (
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
               ) : (
@@ -620,19 +618,13 @@ function FIRRegisterPageContent() {
               handleSort(field);
             }}
             title={t(`${t(label)} के अनुसार क्रम लगाएँ`, `Sort by ${label}`)}
-            className={`p-1 rounded hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0 ${
-              isSorted ? "text-blue-700 bg-blue-50" : "text-slate-400 hover:text-slate-700"
+            className={`p-1 rounded transition-colors cursor-pointer shrink-0 ${
+              isSorted
+                ? "text-amber-300 bg-white/15"
+                : "text-slate-300 hover:text-white hover:bg-white/10"
             }`}
           >
-            {isSorted ? (
-              sortDirection === "asc" ? (
-                <ArrowUp className="w-3.5 h-3.5 font-bold text-blue-700" />
-              ) : (
-                <ArrowDown className="w-3.5 h-3.5 font-bold text-blue-700" />
-              )
-            ) : (
-              <ArrowUpDown className="w-3.5 h-3.5" />
-            )}
+            <MoveVertical className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -1275,50 +1267,30 @@ function FIRRegisterPageContent() {
       {/* Main FIR Table */}
       <Card className="border-slate-200 shadow-xs overflow-hidden bg-white">
         <div className="overflow-x-auto">
-          <table className={`w-full text-left border-collapse text-xs ${customCols.filter((c) => c.isActive).length === 0 ? "lg:table-fixed" : ""}`}>
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
                 {columnOrder.map((col) => {
                   if (!visibleColumns[col]) return null;
                   const isDragging = draggedCol === col;
                   const isOver = dragOverCol === col;
-                  const widthClass =
-                    customCols.filter((c) => c.isActive).length === 0
-                      ? col === "firNumber"
-                        ? "lg:w-[12%]"
-                        : col === "policeStation"
-                        ? "lg:w-[12%]"
-                        : col === "dateTime"
-                        ? "lg:w-[10%]"
-                        : col === "complainant"
-                        ? "lg:w-[13%]"
-                        : col === "actsPlace"
-                        ? "lg:w-[17%]"
-                        : col === "status"
-                        ? "lg:w-[11%]"
-                        : col === "assignedIo"
-                        ? "lg:w-[11%]"
-                        : col === "daysPending"
-                        ? "lg:w-[6%]"
-                        : ""
-                      : "";
 
                   // Keep header chrome (drag handle + label + search + sort) readable;
                   // a narrower table scrolls horizontally instead of crushing labels.
                   const minWidthClass =
                     col === "daysPending"
-                      ? "min-w-[120px]"
+                      ? "min-w-[115px]"
                       : col === "assignedIo"
-                      ? "min-w-[190px]"
+                      ? "min-w-[195px]"
                       : col === "complainant"
                       ? "min-w-[165px]"
                       : col === "firNumber"
                       ? "min-w-[160px]"
                       : col === "actsPlace"
-                      ? "min-w-[150px]"
+                      ? "min-w-[165px]"
                       : col === "policeStation" || col === "status" || col === "dateTime"
-                      ? "min-w-[130px]"
-                      : "min-w-[130px]";
+                      ? "min-w-[135px]"
+                      : "min-w-[135px]";
 
                   return (
                     <th
@@ -1350,7 +1322,7 @@ function FIRRegisterPageContent() {
                         setDraggedCol(null);
                         setDragOverCol(null);
                       }}
-                      className={`py-2.5 px-2 transition-all select-none cursor-grab active:cursor-grabbing ${widthClass} ${minWidthClass} ${
+                      className={`py-2.5 px-2 transition-all select-none cursor-grab active:cursor-grabbing ${minWidthClass} ${
                         col === "daysPending" ? "text-center" : ""
                       } ${
                         isDragging ? "opacity-30 bg-slate-200" : ""

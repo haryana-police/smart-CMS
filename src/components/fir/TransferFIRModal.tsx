@@ -335,7 +335,6 @@ export function TransferFIRModal({
             <h2 className="text-sm font-bold tracking-tight text-white">
               Transfer FIR (Inter-State Only)
             </h2>
-            <span className="text-[11px] text-slate-400 font-normal">| अंतर्राज्यीय स्थानांतरण</span>
           </div>
 
           <button
@@ -552,7 +551,7 @@ export function TransferFIRModal({
               <div className="space-y-2 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-800">
-                    2. Destination Station & District (गंतव्य):
+                    2. Destination Station & District:
                   </label>
                   {selectedFirIds.length > 1 && (
                     <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
@@ -572,7 +571,7 @@ export function TransferFIRModal({
                           destMode === "DIFFERENT" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
                         }`}
                       >
-                        Different per FIR (अलग-अलग)
+                        Different per FIR
                       </button>
                     </div>
                   )}
@@ -764,8 +763,8 @@ export function TransferFIRModal({
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
                         <th className="py-2 px-3">कौनसी FIR</th>
-                        <th className="py-2 px-3">कब गया (Date & Time)</th>
-                        <th className="py-2 px-3">कहाँ गया (Destination)</th>
+                        <th className="py-2 px-3">Date &amp; Time</th>
+                        <th className="py-2 px-3">Destination</th>
                         <th className="py-2 px-3">आदेश व अधिकृत अधिकारी</th>
                         <th className="py-2 px-3">कारण / Ground</th>
                       </tr>

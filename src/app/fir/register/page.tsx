@@ -501,8 +501,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [unifiedActs, setUnifiedActs] = useState<UnifiedActOption[]>(() => {
     return getUnifiedActsCatalog(ActsService.getAllActs());
   });
-  const [selectedActId, setSelectedActId] = useState<string>("act_bns_2023");
-  const [currentAct, setCurrentAct] = useState("Bharatiya Nyaya Sanhita, 2023 (BNS)");
+  const [selectedActId, setSelectedActId] = useState<string>("");
+  const [currentAct, setCurrentAct] = useState("");
   const [actSearchQuery, setActSearchQuery] = useState("");
   const [isActDropdownOpen, setIsActDropdownOpen] = useState(false);
   const actDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -515,8 +515,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [actsAndSectionsList, setActsAndSectionsList] = useState<FIRActSectionEntry[]>([]);
 
   // Major / Minor Head list
-  const [currentMajorHead, setCurrentMajorHead] = useState(MAJOR_HEADS[0]);
-  const [currentMinorHead, setCurrentMinorHead] = useState(MINOR_HEADS[MAJOR_HEADS[0]][0] || "");
+  const [currentMajorHead, setCurrentMajorHead] = useState("");
+  const [currentMinorHead, setCurrentMinorHead] = useState("");
   const [majorMinorHeadsList, setMajorMinorHeadsList] = useState<FIRMajorMinorHeadEntry[]>([]);
 
   // Dynamic Options from DropdownManagerService
@@ -2099,7 +2099,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     }
 
     const currentActObj = unifiedActs.find((a) => a.id === selectedActId);
-    const actName = currentActObj?.name || currentAct;
+    if (!currentActObj) {
+      alert("Please select an Act first.");
+      return;
+    }
+    const actName = currentActObj.name;
 
     const newEntry: FIRActSectionEntry = {
       id: `act-${Date.now()}`,
@@ -2121,7 +2125,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   // Major / Minor Head helpers
   const handleAddMajorMinorHead = () => {
-    if (!currentMinorHead) return;
+    if (!currentMajorHead || !currentMinorHead) return;
     const newEntry: FIRMajorMinorHeadEntry = {
       id: `head-${Date.now()}`,
       srNo: majorMinorHeadsList.length + 1,
@@ -3424,7 +3428,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     >
                       <div className="flex items-center gap-1.5 flex-1 min-w-0">
                         {(() => {
-                          const act = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                          const act = unifiedActs.find((a) => a.id === selectedActId);
                           if (!act) return <span className="text-slate-400">Select an Act...</span>;
                           return (
                             <div className="flex items-center gap-1.5 min-w-0 truncate">
@@ -3651,7 +3655,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         </div>
 
                         {(() => {
-                          const activeObj = unifiedActs.find((a) => a.id === selectedActId) || unifiedActs[0];
+                          const activeObj = unifiedActs.find((a) => a.id === selectedActId);
                           const secList = activeObj?.sections || [];
                           const q = sectionSearchQuery.toLowerCase().trim();
                           const filtered = secList.filter((s) => {
@@ -3816,12 +3820,17 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       value={currentMajorHead}
                       onChange={(e) => {
                         setCurrentMajorHead(e.target.value);
-                        setCurrentMinorHead(MINOR_HEADS[e.target.value]?.[0] || "");
+                        setCurrentMinorHead("");
                       }}
-                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${getFieldHighlightClass("majorHead")}`}
+                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${
+                        currentMajorHead ? "text-slate-800" : "text-slate-400"
+                      } ${getFieldHighlightClass("majorHead")}`}
                     >
+                      <option value="" className="text-slate-400">
+                        Select Major Head...
+                      </option>
                       {majorHeadsOptions.map((mh) => (
-                        <option key={mh} value={mh}>
+                        <option key={mh} value={mh} className="text-slate-800">
                           {mh}
                         </option>
                       ))}
@@ -3832,10 +3841,15 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     <select
                       value={currentMinorHead}
                       onChange={(e) => setCurrentMinorHead(e.target.value)}
-                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${getFieldHighlightClass("minorHead")}`}
+                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${
+                        currentMinorHead ? "text-slate-800" : "text-slate-400"
+                      } ${getFieldHighlightClass("minorHead")}`}
                     >
+                      <option value="" className="text-slate-400">
+                        Select Minor Head...
+                      </option>
                       {(MINOR_HEADS[currentMajorHead] || []).map((min) => (
-                        <option key={min} value={min}>
+                        <option key={min} value={min} className="text-slate-800">
                           {min}
                         </option>
                       ))}

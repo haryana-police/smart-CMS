@@ -265,7 +265,6 @@ export function LinkDuplicateFIRModal({
             <h2 className="text-sm font-bold tracking-tight text-white">
               Link / Duplicate FIR
             </h2>
-            <span className="text-[11px] text-slate-400 font-normal">| दो या अधिक FIR लिंक करें</span>
           </div>
 
           <button
@@ -320,7 +319,7 @@ export function LinkDuplicateFIRModal({
               {/* 1. Primary Lead FIR */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-800 block">
-                  1. Primary Lead FIR (मुख्य प्राथमिकी):
+                  1. Primary Lead FIR:
                 </label>
 
                 {primaryFir ? (
@@ -454,7 +453,7 @@ export function LinkDuplicateFIRModal({
               <div className="space-y-2 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-800">
-                    2. Select Target FIR(s) to Link (संबद्ध होने वाली अन्य FIRs):
+                    2. Select Target FIR(s) to Link:
                   </label>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 font-semibold">
@@ -621,7 +620,7 @@ export function LinkDuplicateFIRModal({
               {/* 3. Linkage Category */}
               <div className="space-y-1.5 pt-2 border-t border-slate-100">
                 <label className="text-xs font-bold text-slate-800">
-                  3. Link Type (संबद्धता का प्रकार):
+                  3. Link Type:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {LINK_CATEGORIES.map((cat) => (
@@ -645,7 +644,7 @@ export function LinkDuplicateFIRModal({
               {/* 4. Reason */}
               <div className="space-y-1.5 pt-2 border-t border-slate-100">
                 <label className="text-xs font-bold text-slate-800">
-                  4. Reason / Judicial Order Reference (कारण):
+                  4. Reason / Judicial Order Reference:
                 </label>
                 <select
                   value={reason}

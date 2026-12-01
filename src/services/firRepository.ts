@@ -9,6 +9,11 @@ import { canManageLegacyChallan, canRegisterFir, isFirVisibleToUser, nextFirNumb
 import { isDeepStrictEqual } from 'node:util';
 
 const file=()=>process.env.CMS_FIR_STORE_PATH || path.join(process.cwd(),'prisma','firs-store.json');
+const sameJsonValue = (left: unknown, right: unknown) =>
+  isDeepStrictEqual(
+    left === undefined ? null : JSON.parse(JSON.stringify(left)),
+    right === undefined ? null : JSON.parse(JSON.stringify(right))
+  );
 export class FirRepositoryConflict extends Error {}
 export class FirRepositoryAccessError extends Error {}
 const recordSchema=z.object({id:z.string().min(1).max(200),firNumber:z.string().min(1).max(100),firYear:z.number().int().min(1900).max(2200),firDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value=>Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value,'Invalid FIR date'),policeStation:z.string().min(1),district:z.string().min(1),status:z.string().min(1),complainantName:z.string(),createdAt:z.string().optional(),challanRecords:z.array(z.object({id:z.string().min(1),submittedToCourt:z.boolean().optional()}).passthrough()).max(10000).optional(),accusedList:z.array(z.object({id:z.string().optional(),name:z.string()}).passthrough()).max(1000).optional(),documents:z.array(z.object({id:z.string(),title:z.string(),fileName:z.string(),uploadedBy:z.string(),uploadedAt:z.string()}).passthrough()).max(5000).optional(),caseDiaries:z.array(z.object({id:z.string(),officer:z.string(),summary:z.string(),details:z.string()}).passthrough()).max(10000).optional(),reports:z.array(z.object({id:z.string(),title:z.string()}).passthrough()).max(5000).optional(),auditTrail:z.array(z.object({id:z.string(),action:z.string(),timestamp:z.string()}).passthrough()).max(10000).optional()}).passthrough();
@@ -55,7 +60,7 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
       if(!old && !canRegisterFir(user.role))throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
-      if(old && change.expectedVersion===0 && old.persistenceVersion===1){const previous={...old} as Record<string,unknown>,incoming={...proposed} as Record<string,unknown>;for(const key of ['persistenceVersion','firNumber']){delete previous[key];delete incoming[key];}if(JSON.stringify(previous)===JSON.stringify(incoming)){saved.push(old);continue;}}
+      if(old && change.expectedVersion===0 && old.persistenceVersion===1){const previous={...old} as Record<string,unknown>,incoming={...proposed} as Record<string,unknown>;for(const key of ['persistenceVersion','firNumber']){delete previous[key];delete incoming[key];}if(sameJsonValue(previous,incoming)){saved.push(old);continue;}}
       if((old?.persistenceVersion || 0)!==change.expectedVersion)throw new FirRepositoryConflict('FIR changed on another device. Reload and retry.');
       if (old && source !== 'final-report') {
         const previous = old.challanRecords ?? [];
@@ -74,7 +79,7 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
           }
         }
       }
-      if(old && user.role==='ENQUIRY_OFFICER' && ['assignedIoId','assignedIoName','assignedIoPno','shoDecision','shoDecisionBy','shoDecisionAt'].some(key=>JSON.stringify(old[key as keyof FIRItem])!==JSON.stringify(proposed[key as keyof FIRItem])))throw new FirRepositoryAccessError('Supervisory approval is required for assignment or SHO decisions.');
+      if(old && user.role==='ENQUIRY_OFFICER' && ['assignedIoId','assignedIoName','assignedIoPno','shoDecision','shoDecisionBy','shoDecisionAt'].some(key=>!sameJsonValue(old[key as keyof FIRItem],proposed[key as keyof FIRItem])))throw new FirRepositoryAccessError('Supervisory approval is required for assignment or SHO decisions.');
       if(!old && proposed.sourceComplaintId && records.some(f=>f.sourceComplaintId===proposed.sourceComplaintId))throw new FirRepositoryConflict('This complaint already has an FIR. Reload the existing FIR.');
       const oldAudit=new Map(old?.auditTrail?.map(a=>[a.id,a]) || []);
       const newAuditEntries=(proposed.auditTrail || []).filter(a=>!oldAudit.has(a.id)).map(a=>({...a,officerName:user.name,role:user.role}));

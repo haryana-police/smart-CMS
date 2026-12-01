@@ -878,7 +878,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="font-bold text-slate-700">
-              Clothing Description (वस्त्र विवरण)
+              Clothing Description
             </label>
             <VoiceInputButton
               onTranscript={(text) => setClothingDescription((prev) => (prev ? `${prev} ${text}` : text))}
@@ -938,7 +938,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
           <div>
             <CardTitle className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <User className="w-4 h-4 text-blue-600" />
-              {editingId ? "Edit Accused / Suspect Details" : "Accused / Suspect Details Form (अभियुक्त का विवरण)"}
+              {editingId ? "Edit Accused / Suspect Details" : "Accused / Suspect Details Form"}
             </CardTitle>
             <p className="text-[11px] text-slate-500 mt-0.5">
               Fill accused particulars below and click &quot;{editingId ? "Update Accused Record" : "Add to Accused List"}&quot;.
@@ -1002,7 +1002,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               <div className="space-y-4">
                 <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                   <User className="w-3.5 h-3.5 text-blue-600" />
-                  1. Personal Information (व्यक्तिगत विवरण)
+                  1. Personal Information
                 </h4>
               {/* Case Against Police Toggle */}
               <div className="p-3 bg-red-50/60 border border-red-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -1112,7 +1112,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                 {/* Aliases */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700">Aliases (उर्फ़ / उपनाम)</label>
+                    <label className="font-bold text-slate-700">Aliases</label>
                     <VoiceInputButton
                       onTranscript={(text) => setTempAlias((prev) => (prev ? `${prev} ${text}` : text))}
                       iconOnly={true}
@@ -1328,7 +1328,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-slate-800 block">Is Juvenile? (किशोर / अपचारी)</span>
+                    <span className="font-bold text-slate-800 block">Is Juvenile?</span>
                     <span className="text-[11px] text-slate-500">Age below 18 years at date of occurrence</span>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer font-bold">
@@ -1367,7 +1367,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                 <div className="flex items-center justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                    Age Determination Panel (आयु निर्धारण) {accusedType === "Known" && <span className="text-red-500">*</span>}
+                    Age Determination Panel {accusedType === "Known" && <span className="text-red-500">*</span>}
                   </span>
                   <button
                     type="button"
@@ -1556,7 +1556,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                2. Address Details (पते का विवरण)
+                2. Address Details
               </h4>
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                 <span className="font-bold text-slate-800 text-xs block">Add Known Address for Suspect</span>
@@ -1769,7 +1769,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <Layers className="w-3.5 h-3.5 text-purple-600" />
-                3. Other Information &amp; Official IDs (अन्य विवरण एवं पहचान पत्र)
+                3. Other Information &amp; Official IDs
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1928,7 +1928,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                 <Eye className="w-3.5 h-3.5 text-red-600" />
-                4. Physical Traits &amp; Description (शारीरिक हुलिया एवं पहचान चिन्ह)
+                4. Physical Traits &amp; Description
               </h4>
               {renderPhysicalTraitsForm()}
             </div>

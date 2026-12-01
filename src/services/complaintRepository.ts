@@ -3,9 +3,15 @@ import { readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCas
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
 import {readFirRecords} from "@/services/firRepository";
+import { isDeepStrictEqual } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {z} from 'zod';
+const sameJsonValue = (left: unknown, right: unknown) =>
+  isDeepStrictEqual(
+    left === undefined ? null : JSON.parse(JSON.stringify(left)),
+    right === undefined ? null : JSON.parse(JSON.stringify(right))
+  );
 import type {ComplaintItem,UserSession} from '@/types';
 import {canViewComplaint,isShoOrSuperior,canDeleteDocument,canEditDocument,isUserAssignedEo,isComplaintAssignedToEo} from '@/utils/complaintPermissions';
 import {stabilizeComplaint,computeDaysPending} from '@/lib/complaintIntegrity';
@@ -29,23 +35,23 @@ function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,regist
  if(old.policeStation!==next.policeStation||old.district!==next.district||old.complaintNumber!==next.complaintNumber)throw new ComplaintAccessError('Complaint identity and source jurisdiction cannot be overwritten.');
  if(registeredFir && isMhcOrMmRole(user.role)){
   const allowed=new Set(['isFirRegistered','firNumber','firDate','firRegisteredBy','firRegisteredAt','firSections','status','workflowState','shoActionRequired','updatedAt','auditTrail','timeline']);
-  for(const key of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(key)&&JSON.stringify(old[key as keyof ComplaintItem])!==JSON.stringify(next[key as keyof ComplaintItem]))throw new ComplaintAccessError('Only the saved FIR registration may be linked at this stage.');
+  for(const key of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(key)&&!sameJsonValue(old[key as keyof ComplaintItem],next[key as keyof ComplaintItem]))throw new ComplaintAccessError('Only the saved FIR registration may be linked at this stage.');
   if(next.status!=='FIR_REGISTERED'||next.workflowState!=='FIR_REGISTERED')throw new ComplaintAccessError('Invalid FIR registration transition.');
   return;
  }
  if(!isShoOrSuperior(user.role)){
   const intake=isMhcOrMmRole(user.role)&&!isComplaintAssignedToEo(old);
-  if(intake){const allowed=new Set(['documents','attachments','timeline','auditTrail','updatedAt','daysPending']);for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(k)&&JSON.stringify(old[k as keyof ComplaintItem])!==JSON.stringify(next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Intake officers can only attach intake documents before assignment.');}
+  if(intake){const allowed=new Set(['documents','attachments','timeline','auditTrail','updatedAt','daysPending']);for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(k)&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Intake officers can only attach intake documents before assignment.');}
   else if(user.role!=='ENQUIRY_OFFICER'||!isUserAssignedEo(user,old))throw new ComplaintAccessError('Only assigned EO or supervisory officers can update this complaint.');
   const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary']);
   const keys=new Set([...Object.keys(old),...Object.keys(next)]);
-  for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&JSON.stringify(old[k as keyof ComplaintItem])!==JSON.stringify(next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
+  for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
   if(next.isReportViewedBySho&&!old.isReportViewedBySho)throw new ComplaintAccessError('Only SHO can record report viewing.');
   if(old.shoReportViewedAt!==next.shoReportViewedAt&&next.shoReportViewedAt)throw new ComplaintAccessError('Only SHO can record report viewing.');
   if(old.status!==next.status&&['COMPLETE','FIR_REGISTERED','FIR_REGISTER','DISPOSED_MUTUAL_ACCORD','DISPOSED_CIVIL_NATURE','DISPOSED_UNSUBSTANTIATED'].includes(next.status.toUpperCase().replaceAll(' ','_')))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
   if(old.workflowState!==next.workflowState&&['COMPLETE','FIR_REGISTERED','FIR_REGISTRATION_PENDING','FIR_REGISTER'].includes(next.workflowState||''))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
  }
- for(const field of ['documents','reports'] as const){for(const doc of old[field]||[]){const list=next[field] as unknown[] as {id:string}[];const updated=list.find(d=>d.id===doc.id);if(!updated){if(!canDeleteDocument(user,doc,old).allowed)throw new ComplaintAccessError(`Only the original creator may delete this document/report (${doc.fileName||doc.id}).`);continue;}const before={...doc} as Record<string,unknown>,after={...updated} as Record<string,unknown>;for(const k of ['sentToSho','sentToShoAt','sentToShoBy','status','dataUrl','fileUrl']){delete before[k];delete after[k];}const diffKeys=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>JSON.stringify((before as Record<string,unknown>)[k]??null)!==JSON.stringify((after as Record<string,unknown>)[k]??null));const meaningfullyChanged=diffKeys.length>0;if(!meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const at=list.findIndex(d=>d.id===doc.id);list[at]={...doc};}else if(meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const diffValues=Object.fromEntries(diffKeys.map(k=>[k,{stored:JSON.stringify((before as Record<string,unknown>)[k]??null)?.slice(0,80),incoming:JSON.stringify((after as Record<string,unknown>)[k]??null)?.slice(0,80)}]));console.error('[complaints] creator-only edit blocked:',{field,docId:doc.id,fileName:doc.fileName,creator:doc.createdByUserId,actor:user.id,diffKeys,diffValues});throw new ComplaintAccessError(`Only the original creator may edit this document/report (${doc.fileName||doc.id}). Changed fields: ${diffKeys.join(', ')||'content'}.`);}}}
+ for(const field of ['documents','reports'] as const){for(const doc of old[field]||[]){const list=next[field] as unknown[] as {id:string}[];const updated=list.find(d=>d.id===doc.id);if(!updated){if(!canDeleteDocument(user,doc,old).allowed)throw new ComplaintAccessError(`Only the original creator may delete this document/report (${doc.fileName||doc.id}).`);continue;}const before={...doc} as Record<string,unknown>,after={...updated} as Record<string,unknown>;for(const k of ['sentToSho','sentToShoAt','sentToShoBy','status','dataUrl','fileUrl']){delete before[k];delete after[k];}const diffKeys=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>!sameJsonValue((before as Record<string,unknown>)[k]??null,(after as Record<string,unknown>)[k]??null));const meaningfullyChanged=diffKeys.length>0;if(!meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const at=list.findIndex(d=>d.id===doc.id);list[at]={...doc};}else if(meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const diffValues=Object.fromEntries(diffKeys.map(k=>[k,{stored:JSON.stringify((before as Record<string,unknown>)[k]??null)?.slice(0,80),incoming:JSON.stringify((after as Record<string,unknown>)[k]??null)?.slice(0,80)}]));console.error('[complaints] creator-only edit blocked:',{field,docId:doc.id,fileName:doc.fileName,creator:doc.createdByUserId,actor:user.id,diffKeys,diffValues});throw new ComplaintAccessError(`Only the original creator may edit this document/report (${doc.fileName||doc.id}). Changed fields: ${diffKeys.join(', ')||'content'}.`);}}}
 }
 async function withLock<T>(fn:(db?: Prisma.TransactionClient)=>Promise<T>):Promise<T>{
  if (usesPostgresStore()) return withCaseRecordTransaction('complaints', fn);

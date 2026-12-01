@@ -600,7 +600,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
             </div>
             <div>
               <CardTitle className="text-sm font-bold text-slate-800 tracking-tight">
-                {editingId ? "Edit Victim Record" : "Victim Information Form (पीड़ित का विवरण)"}
+                {editingId ? "Edit Victim Record" : "Victim Information Form"}
               </CardTitle>
 
             </div>
@@ -645,31 +645,10 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
           <div className="space-y-4">
             <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <User className="w-3.5 h-3.5 text-blue-600" />
-              1. Personal Information (व्यक्तिगत विवरण)
+              1. Personal Information
             </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">UID (Aadhaar Number)</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="12 digit UID"
-                    maxLength={12}
-                    value={uid}
-                    onChange={(e) => setUid(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                    onKeyDown={(e) => {
-                      if (
-                        !/^\d$/.test(e.key) &&
-                        !["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter"].includes(e.key) &&
-                        !e.ctrlKey &&
-                        !e.metaKey
-                      ) {
-                        e.preventDefault();
-                      }
-                    }}
-                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-pink-600"
-                  />
-                </div>
+              {/* Row 1: First Name, Middle Name, Last Name (matches Complainant Personal Info) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">
@@ -737,12 +716,186 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                     className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-pink-600"
                   />
                 </div>
+
+                {/* Row 2: Gender, Marital Status, Category */}
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Gender <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={gender}
+                    onChange={(e) => {
+                      setGender(e.target.value);
+                      clearFieldError("gender");
+                    }}
+                    className={`w-full p-2 rounded-lg border bg-white text-xs ${
+                      errors.gender ? "border-red-500 bg-red-50/50 ring-1 ring-red-400" : "border-slate-300"
+                    }`}
+                    required
+                  >
+                    <option value="">-- Select Gender --</option>
+                    {getDynamicGenderOptions().map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.gender && (
+                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{errors.gender}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Marital Status</label>
+                  <select
+                    value={maritalStatus}
+                    onChange={(e) => setMaritalStatus(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                  >
+                    <option value="">Select marital status</option>
+                    {getDynamicMaritalStatusOptions().map((ms) => (
+                      <option key={ms} value={ms}>
+                        {ms}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                  >
+                    {CASTE_CATEGORY_OPTIONS.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Row 3: Mobile Number, Relation Type, Relative Name */}
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Mobile Number</label>
+                  <div className="flex">
+                    <span className="p-2 bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg text-slate-500 font-mono text-xs">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="10-digit number"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      onKeyDown={(e) => {
+                        if (
+                          !/^\d$/.test(e.key) &&
+                          !["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter"].includes(e.key) &&
+                          !e.ctrlKey &&
+                          !e.metaKey
+                        ) {
+                          e.preventDefault();
+                        }
+                      }}
+                      className="w-full p-2 rounded-r-lg border border-slate-300 font-mono text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Relation Type</label>
+                  <select
+                    value={relationType}
+                    onChange={(e) => setRelationType(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                  >
+                    {getDynamicRelationTypes().map((rt) => (
+                      <option key={rt} value={rt}>
+                        {rt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700">Relative Name</label>
+                    <VoiceInputButton
+                      onTranscript={(text) => setRelativeName((prev) => (prev ? `${prev} ${text}` : text))}
+                      iconOnly={true}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={relativeName}
+                    onChange={(e) => setRelativeName(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Additional Victim Personal Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700">Relative Alias Name</label>
+                    <VoiceInputButton
+                      onTranscript={(text) => setRelativeAliasName((prev) => (prev ? `${prev} ${text}` : text))}
+                      iconOnly={true}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={relativeAliasName}
+                    onChange={(e) => setRelativeAliasName(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">UID (Aadhaar Number)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="12 digit UID"
+                    maxLength={12}
+                    value={uid}
+                    onChange={(e) => setUid(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                    onKeyDown={(e) => {
+                      if (
+                        !/^\d$/.test(e.key) &&
+                        !["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter"].includes(e.key) &&
+                        !e.ctrlKey &&
+                        !e.metaKey
+                      ) {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs focus:ring-1 focus:ring-pink-600"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Landline Number</label>
+                  <input
+                    type="tel"
+                    value={landline}
+                    onChange={(e) => setLandline(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Email ID</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
               </div>
 
               {/* Aliases */}
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700 block">Aliases (उर्फ़ / उपनाम)</label>
+                  <label className="font-bold text-slate-700 block">Aliases</label>
                   <VoiceInputButton
                     onTranscript={(t) => setTempAlias(t)}
                     currentValue={tempAlias}
@@ -800,157 +953,6 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                 )}
               </div>
 
-              {/* Gender, Marital Status, Relative, Contacts, Classification */}
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Gender <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={gender}
-                    onChange={(e) => {
-                      setGender(e.target.value);
-                      clearFieldError("gender");
-                    }}
-                    className={`w-full p-2 rounded-lg border bg-white text-xs ${
-                      errors.gender ? "border-red-500 bg-red-50/50 ring-1 ring-red-400" : "border-slate-300"
-                    }`}
-                    required
-                  >
-                    <option value="">-- Select Gender --</option>
-                    {getDynamicGenderOptions().map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.gender && (
-                    <p className="text-[11px] text-red-600 mt-1 font-semibold">{errors.gender}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Marital Status</label>
-                  <select
-                    value={maritalStatus}
-                    onChange={(e) => setMaritalStatus(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-                  >
-                    <option value="">Select marital status</option>
-                    {getDynamicMaritalStatusOptions().map((ms) => (
-                      <option key={ms} value={ms}>
-                        {ms}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Relation Type</label>
-                  <select
-                    value={relationType}
-                    onChange={(e) => setRelationType(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-                  >
-                    {getDynamicRelationTypes().map((rt) => (
-                      <option key={rt} value={rt}>
-                        {rt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700">Relative Name</label>
-                    <VoiceInputButton
-                      onTranscript={(text) => setRelativeName((prev) => (prev ? `${prev} ${text}` : text))}
-                      iconOnly={true}
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={relativeName}
-                    onChange={(e) => setRelativeName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700">Relative Alias Name</label>
-                    <VoiceInputButton
-                      onTranscript={(text) => setRelativeAliasName((prev) => (prev ? `${prev} ${text}` : text))}
-                      iconOnly={true}
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={relativeAliasName}
-                    onChange={(e) => setRelativeAliasName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Mobile Number</label>
-                  <div className="flex">
-                    <span className="p-2 bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg text-slate-500 font-mono text-xs">
-                      +91
-                    </span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      placeholder="10-digit number"
-                      value={mobile}
-                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      onKeyDown={(e) => {
-                        if (
-                          !/^\d$/.test(e.key) &&
-                          !["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter"].includes(e.key) &&
-                          !e.ctrlKey &&
-                          !e.metaKey
-                        ) {
-                          e.preventDefault();
-                        }
-                      }}
-                      className="w-full p-2 rounded-r-lg border border-slate-300 font-mono text-xs"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Landline Number</label>
-                  <input
-                    type="tel"
-                    value={landline}
-                    onChange={(e) => setLandline(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Email ID</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Category</label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
-                  >
-                    {CASTE_CATEGORY_OPTIONS.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
               {/* Victim Classification & Medical Examination */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-pink-50/60 rounded-xl border border-pink-200">
                 <div>
@@ -970,7 +972,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                           clearFieldError("victimClassification");
                         }}
                       />
-                      <span>Adult (वयस्क)</span>
+                      <span>Adult</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-pink-900">
                       <input
@@ -982,7 +984,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                           clearFieldError("victimClassification");
                         }}
                       />
-                      <span>Child (नाबालिग / POCSO)</span>
+                      <span>Child (POCSO)</span>
                     </label>
                   </div>
                   {errors.victimClassification && (
@@ -1033,7 +1035,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                 <div className="flex items-center justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                    Age Determination Panel (आयु निर्धारण)
+                    Age Determination Panel
                   </span>
                   <button
                     type="button"
@@ -1211,10 +1213,10 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
           <div className="pt-4 border-t border-slate-200 space-y-4">
             <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-              2. Address Details (पते का विवरण)
+              2. Address Details
             </h4>
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-              <span className="font-bold text-slate-800 text-xs block">Permanent Address (स्थायी पता)</span>
+              <span className="font-bold text-slate-800 text-xs block">Permanent Address</span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -1456,7 +1458,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
 
               {!presentSameAsPerm && (
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                  <span className="font-bold text-slate-800 text-xs block">Present Address (वर्तमान पता)</span>
+                  <span className="font-bold text-slate-800 text-xs block">Present Address</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
@@ -1613,7 +1615,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
           <div className="pt-4 border-t border-slate-200 space-y-4">
             <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
               <Layers className="w-3.5 h-3.5 text-purple-600" />
-              3. Other Information &amp; Identification (अन्य विवरण एवं पहचान पत्र)
+              3. Other Information &amp; Identification
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1718,11 +1720,11 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
           <div className="pt-4 border-t border-slate-200 space-y-3">
             <h4 className="font-bold text-slate-800 uppercase text-xs mb-3 flex items-center gap-2 border-b border-slate-200 pb-1.5">
               <FileText className="w-3.5 h-3.5 text-amber-600" />
-              4. Victim Statement (पीड़िता / पीड़ित का बयान)
+              4. Victim Statement
             </h4>
             <div className="flex items-center justify-between">
                 <label className="font-bold text-slate-800 text-xs">
-                  Victim Statement (पीड़िता / पीड़ित का बयान)
+                  Victim Statement
                 </label>
                 <div className="flex items-center gap-3">
                   <VoiceInputButton
