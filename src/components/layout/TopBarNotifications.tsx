@@ -289,9 +289,6 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
               <div className="p-8 text-center text-slate-400 space-y-2">
                 <Bell className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-xs font-semibold text-slate-600">{t("No Notifications Yet")}</p>
-                <p className="text-[11px] text-slate-400">
-                  {t("New reports submitted by Enquiry Officers will appear here.", "जांच अधिकारियों द्वारा प्रस्तुत की गई नई रिपोर्ट यहाँ दिखाई देंगी।")}
-                </p>
               </div>
             ) : (
               notifications.map((notif) => {
@@ -354,12 +351,6 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
             )}
           </div>
 
-          {/* Footer note for SHO */}
-          {isSho && (
-            <div className="p-2 bg-slate-50 border-t border-slate-100 text-center text-[10px] text-slate-500">
-              Station House Officer Desk • Click notification to inspect enquiry report
-            </div>
-          )}
         </div>
       )}
     </div>

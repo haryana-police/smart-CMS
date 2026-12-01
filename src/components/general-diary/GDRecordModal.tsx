@@ -482,32 +482,23 @@ export function GDRecordModal({
             })()}
 
             {/* Signatures & Seal Footer */}
-            {(() => {
-              const signatory = record.verifiedBy || record.actualAuthor;
-              const beltVal = signatory?.beltNumber || signatory?.pno || "—";
-              return (
-                <div className="pt-4 border-t-2 border-slate-900 flex flex-row items-end justify-between text-xs font-sans">
-                  <div className="text-center w-36">
-                    <div className="h-12 border border-dashed border-slate-400 flex items-center justify-center text-[10px] text-slate-500">
-                      {isHindi ? "थाना मोहर" : "Station Seal"}
-                    </div>
-                  </div>
-
-                  <div className="text-right space-y-0.5">
-                    <p className="text-slate-400">______________________________________</p>
-                    <p className="font-bold text-slate-950">
-                      {signatory?.name || "—"}
-                    </p>
-                    <p className="text-slate-700 text-[11px] font-medium">
-                      {signatory?.rank || (isHindi ? "अधिकारी / रोजनामचा लेखक" : "Officer / Duty Writer")}
-                    </p>
-                    <p className="text-slate-600 font-mono text-[11px]">
-                      {isHindi ? "बेल्ट/PNO:" : "Belt/PNO:"} {beltVal} • {record.policeStation}
-                    </p>
-                  </div>
+            <div className="pt-4 flex flex-row items-end justify-between text-xs font-sans">
+              <div className="text-center w-36">
+                <div className="h-12 border border-dashed border-slate-400 flex items-center justify-center text-[10px] text-slate-500">
+                  {isHindi ? "थाना मोहर" : "Station Seal"}
                 </div>
-              );
-            })()}
+              </div>
+
+              <div className="text-right space-y-0.5">
+                <p className="text-slate-400">______________________________________</p>
+                <p className="font-bold text-slate-950">
+                  {record.policeStation}
+                </p>
+                <p className="text-slate-700 font-mono text-[11px]">
+                  {isHindi ? "दिनांक:" : "Date:"} {activityDateDisplay}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 

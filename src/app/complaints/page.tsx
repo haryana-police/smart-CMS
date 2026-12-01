@@ -2378,35 +2378,52 @@ function ComplaintListContent() {
           </div>
 
           {/* Mobile Card-Based View */}
-          <div className="md:hidden space-y-3">
+          <div className="md:hidden space-y-2">
             {sortedComplaints.length === 0 && emptyComplaints}
             {pageComplaints.map((c) => (
-              <Card key={c.id} className="border-slate-200 shadow-xs">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <Link
-                      href={`/complaints/${c.id}`}
-                      className="font-mono text-xs font-bold text-[#0b192c] hover:underline"
-                    >
-                      {c.complaintNumber}
-                    </Link>
-                    {c.fivePNumber && (
-                      <span className="text-[9px] font-mono font-bold px-1 rounded bg-purple-100 text-purple-900 border border-purple-300">
-                        5-P: {c.fivePNumber}
-                      </span>
-                    )}
-                  </div>
+              <Card
+                key={c.id}
+                onClick={() => router.push(`/complaints/${c.id}`)}
+                className="border-slate-200 shadow-xs cursor-pointer hover:border-blue-300 active:scale-[0.99] transition-all"
+              >
+                <CardContent className="p-2.5 space-y-1.5">
+                  {/* Row 1: Complaint No + Status Pill */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <Link
+                        href={`/complaints/${c.id}`}
+                        className="font-mono text-xs font-bold text-[#0b192c] hover:underline truncate"
+                      >
+                        {c.complaintNumber}
+                      </Link>
+                      {c.fivePNumber && (
+                        <span className="text-[9px] font-mono font-bold px-1 rounded bg-purple-100 text-purple-900 border border-purple-300">
+                          5-P: {c.fivePNumber}
+                        </span>
+                      )}
+                    </div>
+                    <div className="shrink-0">
+                      <StatusBadge status={getMainComplaintStatus(c)} />
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-blue-600" />
-                      {formatDate(c.createdAt)}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-slate-400" />
+                  {/* Row 2: Complainant Name + Phone | Date & Time */}
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Link
+                        href={`/complaints/${c.id}`}
+                        className="font-bold text-slate-900 hover:underline truncate"
+                      >
+                        {c.complainantName}
+                      </Link>
+                      {c.complainantMobile && (
+                        <span className="text-[11px] text-slate-500 font-mono shrink-0">
+                          · {c.complainantMobile}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-medium shrink-0 whitespace-nowrap">
+                      {formatDate(c.createdAt)} ·{" "}
                       {new Date(c.createdAt).toLocaleTimeString("en-IN", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -2415,112 +2432,85 @@ function ComplaintListContent() {
                     </span>
                   </div>
 
-                  <div className="space-y-1">
-                    <Link
-                      href={`/complaints/${c.id}`}
-                      className="text-sm font-bold text-slate-900 hover:underline block"
-                    >
-                      {c.complainantName}
-                    </Link>
-                    <div className="flex items-center gap-3 text-xs text-slate-600">
-                      <span className="flex items-center gap-1 font-mono">
-                        <Phone className="w-3 h-3 text-slate-400" />
-                        {c.complainantMobile}
-                      </span>
-                      <span>•</span>
-                      <span>{c.categoryDisplay}</span>
-                    </div>
-                  </div>
+                  {/* Complainant Address (compact 1-line) */}
+                  {[c.complainantAddress, c.complainantCity, c.complainantDistrict].filter(Boolean).length > 0 && (
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {[c.complainantAddress, c.complainantCity, c.complainantDistrict].filter(Boolean).join(", ")}
+                    </p>
+                  )}
 
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs text-slate-700">
-                    <p className="line-clamp-2">{c.incidentDetails}</p>
-                  </div>
+                  {/* Subject (compact 1-line) */}
+                  {(c.complaintSubject || (c as any).subject) && (
+                    <p className="text-[11px] font-semibold text-slate-800 truncate">
+                      Subject: {c.complaintSubject || (c as any).subject}
+                    </p>
+                  )}
 
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <StatusBadge status={getMainComplaintStatus(c)} />
-                    <span className="text-[11px] text-slate-500 font-medium">
+                  {/* Row 3: Compact 1-line Summary + EO */}
+                  <div className="px-2 py-1 rounded-md bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-slate-600 truncate min-w-0">
+                      {c.incidentDetails || "—"}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-700 shrink-0 whitespace-nowrap">
                       {c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER"
                         ? "Direct to FIR"
                         : `EO: ${c.assignedEoName || "Not Assigned"}`}
                     </span>
                   </div>
 
-                  <div className="pt-2 flex flex-col gap-2 border-t border-slate-100">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Link href={`/complaints/${c.id}`} className="block">
+                  {/* Row 4: Conditional Action Buttons (View Profile & Receipt hidden on mb; card tap opens profile) */}
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="pt-1 flex flex-col gap-1.5 border-t border-slate-100 empty:hidden empty:pt-0 empty:border-t-0"
+                  >
+                    {!c.assignedEoName && isSho && !isMhc && !c.directSendToFir && c.status !== "FIR_REGISTER" && c.workflowState !== "FIR_REGISTER" && (
+                      <div className="relative w-full" data-assign-dropdown>
                         <Button
                           variant="primary"
                           size="sm"
-                          className="w-full text-xs font-semibold gap-1"
+                          onClick={() => setAssignDropdownComplaintId((prev) => prev === c.id ? null : c.id)}
+                          className="w-full h-8 text-[11px] font-bold gap-1 bg-[#0b192c] text-white hover:bg-slate-800"
                         >
-                          <Eye className="w-3.5 h-3.5" /> View Profile
+                          <UserCheck className="w-3.5 h-3.5 text-amber-300" /> Assign EO ▾
                         </Button>
-                      </Link>
-                      {c.assignedEoName ? (
-                        <>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setReceiptComplaint(c);
-                              setShowReceiptModal(true);
-                            }}
-                            className="w-full text-xs font-semibold gap-1 text-emerald-800 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
-                          >
-                            <Printer className="w-3.5 h-3.5 text-emerald-700" /> Receipt
-                          </Button>
-                        </>
-                      ) : (
-                        isSho && !isMhc && !c.directSendToFir && c.status !== "FIR_REGISTER" && c.workflowState !== "FIR_REGISTER" && (
-                          <div className="relative w-full" data-assign-dropdown>
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              onClick={() => setAssignDropdownComplaintId((prev) => prev === c.id ? null : c.id)}
-                              className="w-full text-xs font-bold gap-1 bg-[#0b192c] text-white hover:bg-slate-800"
-                            >
-                              <UserCheck className="w-3.5 h-3.5 text-amber-300" /> Assign EO ▾
-                            </Button>
-                            {assignDropdownComplaintId === c.id && (
-                              <div className="absolute left-0 bottom-full mb-1 z-50 w-full bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-left animate-in fade-in-50">
-                                <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                                  <span>Select EO / IO</span>
-                                  <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
-                                </div>
-                                <div className="max-h-56 overflow-y-auto py-0.5">
-                                  {eoRoster.length === 0 && (
-                            <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                              {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
-                            </p>
-                          )}
-                          {eoRoster.map((eo) => {
-                                    const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
-                                    const isSelected = c.assignedEoId === eo.id || c.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
-                                    return (
-                                      <button
-                                        key={eo.id}
-                                        type="button"
-                                        disabled={isQuickAssigning}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleQuickAssignEO(c.id, eo);
-                                        }}
-                                        className={`w-full text-left px-3 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                                          isSelected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                                        }`}
-                                      >
-                                        <span className="truncate">{label}</span>
-                                        {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            )}
+                        {assignDropdownComplaintId === c.id && (
+                          <div className="absolute left-0 bottom-full mb-1 z-50 w-full bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-left animate-in fade-in-50">
+                            <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                              <span>Select EO / IO</span>
+                              <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                            </div>
+                            <div className="max-h-56 overflow-y-auto py-0.5">
+                              {eoRoster.length === 0 && (
+                                <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                                  {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
+                                </p>
+                              )}
+                              {eoRoster.map((eo) => {
+                                const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                                const isSelected = c.assignedEoId === eo.id || c.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
+                                return (
+                                  <button
+                                    key={eo.id}
+                                    type="button"
+                                    disabled={isQuickAssigning}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleQuickAssignEO(c.id, eo);
+                                    }}
+                                    className={`w-full text-left px-3 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                                      isSelected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                                    }`}
+                                  >
+                                    <span className="truncate">{label}</span>
+                                    {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                        )
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Direct FIR on mobile for SHO */}
                     {isSho && !isMhc && !c.isFirRegistered && (c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER") && (

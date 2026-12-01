@@ -23,18 +23,18 @@ function FIRFinalFormContent(){
   <FIRWorkspaceNav />
   <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-5">
-    <h1 className="shrink-0 text-xl font-bold">Final Report / Chargesheet (I.I.F.-V)</h1>
+    <h1 className="shrink-0 text-base sm:text-lg font-bold">Final Report / Chargesheet (I.I.F.-V)</h1>
     <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
-     <label className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-sm font-semibold">
+     <label className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs font-semibold">
       <span>FIR</span>
-      <select className="w-full min-w-0 rounded border p-2" value={selected} onChange={e=>{setSelected(e.target.value);setMessage('');}}>
-       <option value="">-- सक्रिय अभियोग (FIR) चुनें --</option>
-       {firs.map(f=><option key={f.id} value={f.id}>{f.firNumber} — {f.policeStation} — {f.complainantName}</option>)}
+      <select className={`w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold ${selected ? "text-slate-900" : "text-slate-400"}`} value={selected} onChange={e=>{setSelected(e.target.value);setMessage('');}}>
+       <option value="" className="text-slate-400">Select FIR</option>
+       {firs.map(f=><option key={f.id} value={f.id} className="text-slate-900">{f.firNumber}</option>)}
       </select>
      </label>
-     <label className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-sm font-semibold">
+     <label className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs font-semibold">
       <span>Report category</span>
-      <select className="w-full min-w-0 rounded border p-2" value={formType} onChange={e=>setFormType(e.target.value as FinalFormType)}>
+      <select className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900" value={formType} onChange={e=>setFormType(e.target.value as FinalFormType)}>
        {(Object.keys(labels) as FinalFormType[]).map(type=><option key={type} value={type}>{labels[type]}</option>)}
       </select>
      </label>

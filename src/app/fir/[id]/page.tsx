@@ -92,6 +92,7 @@ import { FIRLegalAssistant } from "@/components/fir/FIRLegalAssistant";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
 import { finalReportClient, type FinalReportHistoryEvent } from "@/services/finalReportClient";
 import { CctnsFinalReportModal } from "@/components/fir/CctnsFinalReportModal";
+import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 import { ModifyActsModal } from "@/components/fir/ModifyActsModal";
 
 type ActiveTab =
@@ -1747,6 +1748,10 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
+                    if (isPreviousFormLocked(fir, "IIF_II")) {
+                      alert(NEXT_FORM_SUBMITTED_MSG);
+                      return;
+                    }
                     setIsCrimeDetailsOpen(true);
                   }}
                   className={`w-full flex items-start gap-2.5 p-2 rounded-lg text-left transition-colors cursor-pointer group ${
@@ -1924,50 +1929,6 @@ export default function FIRProfilePage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
-        </div>
-      )}
-
-      {/* CRIME DETAILS VERIFIED BANNER */}
-      {isCrimeDetailsFilled && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 text-emerald-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs font-bold text-emerald-900">
-                  ✓ Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र सत्यापित व दर्ज
-                </p>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-200 text-emerald-900 font-bold">
-                  IIF-II SUBMITTED
-                </span>
-              </div>
-              <p className="text-[11px] text-emerald-700">
-                घटनास्थल, अपराध विधि (MO), संदिग्ध, साक्षी व संपत्तियों का विवरण दर्ज है।
-                {fir.crimeDetailsFilledAt && ` (${formatDate(fir.crimeDetailsFilledAt)} को ${fir.crimeDetailsFilledBy || "IO"} द्वारा)`}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleTabChange("documents")}
-              className="border-emerald-300 text-emerald-900 bg-white hover:bg-emerald-100 text-xs font-bold gap-1 cursor-pointer"
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-              दस्तावेज देखें (View in Docs)
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setIsCrimeDetailsOpen(true)}
-              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold gap-1 cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              प्रपत्र देखें / संपादित करें (Edit IIF-II)
-            </Button>
-          </div>
         </div>
       )}
 
@@ -2498,39 +2459,6 @@ export default function FIRProfilePage() {
                 <span>Upload Document</span>
               </Button>
 
-              {/* Crime Details Form (IIF-II) Button in Docs Tab */}
-              <Button
-                size="sm"
-                onClick={() => setIsCrimeDetailsOpen(true)}
-                className={`font-bold text-xs gap-1.5 cursor-pointer transition-all ${
-                  !isCrimeDetailsFilled
-                    ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.8)] animate-pulse ring-2 ring-amber-400"
-                    : "border-indigo-300 text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100"
-                }`}
-                variant={!isCrimeDetailsFilled ? "primary" : "outline"}
-                title={
-                  !isCrimeDetailsFilled
-                    ? t(
-                        "अनिवार्य: अपराध विवरण प्रपत्र (IIF-II) दर्ज करें ताकि गिरफ़्तारी प्रपत्र तैयार किए जा सकें",
-                        "Mandatory: Fill Crime Details Form (IIF-II) to enable Arrest Documents"
-                      )
-                    : "CCTNS Integrated Investigation Form II (IIF-II)"
-                }
-              >
-                {!isCrimeDetailsFilled ? (
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                  </span>
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                )}
-                <span>
-                  {!isCrimeDetailsFilled
-                    ? t("अपराध विवरण (IIF-II) • अनिवार्य", "Crime Details (IIF-II) • Mandatory")
-                    : t("अपराध विवरण (IIF-II)", "Crime Details (IIF-II)")}
-                </span>
-              </Button>
             </div>
           </div>
 
@@ -2566,61 +2494,38 @@ export default function FIRProfilePage() {
                                 <FileText className="w-4 h-4" />
                               </div>
                               <div className="min-w-0 space-y-1">
-                                <p className="truncate font-bold text-slate-900" title={doc.title}>
-                                  {doc.title}
+                                <p className="truncate font-bold text-slate-900" title={(doc.title || "").replace(/\s*\/\s*अपराध विवरण प्रपत्र/g, "")}>
+                                  {(doc.title || "").replace(/\s*\/\s*अपराध विवरण प्रपत्र/g, "")}
                                 </p>
-                                <p className="text-[11px] text-slate-500 font-mono truncate" title={doc.fileName}>
-                                  {doc.fileName} {doc.fileSize ? `(${doc.fileSize})` : ""}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                  {evidenceRec?.processingStatus === "PROCESSING" || (evidenceRec?.id && retryingEvidenceIds.has(evidenceRec.id)) ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded animate-pulse">
-                                      <Loader2 className="w-2.5 h-2.5 animate-spin text-blue-600" />
-                                      Processing...
-                                    </span>
-                                  ) : evidenceRec?.processingStatus === "FAILED" ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRetryEvidence(evidenceRec.id)}
-                                      title={evidenceRec.errorMessage ? `${evidenceRec.errorMessage} — Click to retry processing` : "Processing failed — Click to restart processing"}
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-300 hover:border-red-400 px-1.5 py-0.5 rounded cursor-pointer transition-colors shadow-2xs group"
-                                    >
-                                      <AlertTriangle className="w-2.5 h-2.5 text-red-600 group-hover:scale-110 transition-transform" />
-                                      <span>Processing Failed</span>
-                                      <span className="text-[9px] underline font-semibold text-red-700 ml-0.5">(Retry)</span>
-                                    </button>
-                                  ) : null}
-
-                                  {(evidenceRec?.rawDocument?.sha256Hash || doc.dataUrl || doc.fileUrl) && (
-                                    <span
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded shadow-2xs"
-                                      title={
-                                        evidenceRec?.rawDocument?.sha256Hash
-                                          ? `Authoritative Original Document • SHA-256: ${evidenceRec.rawDocument.sha256Hash}`
-                                          : "Authoritative Original Document"
-                                      }
-                                    >
-                                      <ShieldCheck className="w-2.5 h-2.5 text-blue-600" />
-                                      Original
-                                    </span>
-                                  )}
-
-                                  {doc.originSource && doc.originSource !== "FIR Investigation" && (
-                                    <span
-                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded shadow-2xs"
-                                      title="Preserved from Citizen Intake Complaint"
-                                    >
-                                      <Archive className="w-2.5 h-2.5 text-purple-600" />
-                                      {doc.originSource}
-                                    </span>
-                                  )}
-                                </div>
+                                {(evidenceRec?.processingStatus === "PROCESSING" ||
+                                  (evidenceRec?.id && retryingEvidenceIds.has(evidenceRec.id)) ||
+                                  evidenceRec?.processingStatus === "FAILED") && (
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    {evidenceRec?.processingStatus === "PROCESSING" || (evidenceRec?.id && retryingEvidenceIds.has(evidenceRec.id)) ? (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded animate-pulse">
+                                        <Loader2 className="w-2.5 h-2.5 animate-spin text-blue-600" />
+                                        Processing...
+                                      </span>
+                                    ) : evidenceRec?.processingStatus === "FAILED" ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRetryEvidence(evidenceRec.id)}
+                                        title={evidenceRec.errorMessage ? `${evidenceRec.errorMessage} — Click to retry processing` : "Processing failed — Click to restart processing"}
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-300 hover:border-red-400 px-1.5 py-0.5 rounded cursor-pointer transition-colors shadow-2xs group"
+                                      >
+                                        <AlertTriangle className="w-2.5 h-2.5 text-red-600 group-hover:scale-110 transition-transform" />
+                                        <span>Processing Failed</span>
+                                        <span className="text-[9px] underline font-semibold text-red-700 ml-0.5">(Retry)</span>
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
                           <td className="py-3 px-4">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              {doc.category}
+                              {String(doc.category || "").replace(/^CCTNS_/i, "")}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-slate-700">{doc.uploadedBy}</td>
@@ -2683,18 +2588,6 @@ export default function FIRProfilePage() {
                                 <Download className="w-3.5 h-3.5 text-slate-600" />
                                 <span>Download</span>
                               </a>
-
-                              {/* Delete (only for directly uploaded FIR documents) */}
-                              {(!doc.originSource || doc.originSource === "FIR Investigation") && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteDocument(doc.id)}
-                                  className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors inline-flex items-center cursor-pointer"
-                                  title="Delete document"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
                             </div>
                           </td>
                         </tr>

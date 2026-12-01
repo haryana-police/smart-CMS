@@ -23,8 +23,9 @@ import {
   Sparkles,
   CheckCircle2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getTodayIsoIST } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { GeneralDiaryService } from "@/services/generalDiaryService";
 
 interface MobileNavItem {
   name: string;
@@ -32,6 +33,37 @@ interface MobileNavItem {
   icon: React.ElementType;
   isPrimaryAction?: boolean;
   opensRegisterPrint?: boolean;
+  badgeCount?: number;
+  badgeTone?: "blue" | "purple";
+}
+
+function StackedRegisterIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Top book */}
+      <path d="M4 6.5L13.5 3.5L20 6L10.5 9L4 6.5Z" />
+      <path d="M4 6.5V9.5C4 10 4.3 10.3 4.8 10.5L10.5 12.2L20 9.5V6" />
+      <path d="M6.5 7.3V10.8" />
+      {/* Middle book */}
+      <path d="M4 10.2V13.3C4 13.8 4.3 14.1 4.8 14.3L10.5 16L20 13.3V10" />
+      <path d="M9.5 12.1V15.6" />
+      {/* Bottom book */}
+      <path d="M4 14V17.8C4 18.3 4.3 18.6 4.8 18.8L10.5 20.5L15 19.2" />
+      <path d="M18.2 18.2L20 17.7V13.8" />
+      <path d="M6.5 14.8V19.1" />
+      {/* Bookmark ribbon */}
+      <path d="M15 17.4V22L16.6 20.7L18.2 22V16.6" />
+    </svg>
+  );
 }
 
 export function MobileBottomNav() {
@@ -45,6 +77,63 @@ export function MobileBottomNav() {
   const isReports = pathname.startsWith("/reports");
   const isProsecution = pathname.startsWith("/prosecution");
   const isActs = pathname.startsWith("/acts-sections");
+
+  const [gdCounts, setGdCounts] = React.useState<{ register: number | null; drafts: number | null }>({
+    register: null,
+    drafts: null,
+  });
+
+  React.useEffect(() => {
+    if (!isRoznamcha) return;
+    let cancelled = false;
+
+    const loadGdCounts = async () => {
+      try {
+        const today = getTodayIsoIST();
+        const res = await GeneralDiaryService.getPaginatedEntries(
+          {
+            isLocked: true,
+            startDate: today,
+            endDate: today,
+            policeStation:
+              currentUser?.role === "SUPER_ADMIN" ||
+              currentUser?.role === "SP_DISTRICT" ||
+              currentUser?.role === "DSP_SUBDIV"
+                ? undefined
+                : currentUser?.stationName || undefined,
+          },
+          1,
+          1
+        );
+        if (cancelled) return;
+        const reg = res.registerCount ?? res.todayCount ?? res.lockedCount ?? res.total ?? 0;
+        const drf = res.suggestionsCount ?? ((res.suggestedCount || 0) + (res.draftCount || 0));
+        setGdCounts({ register: reg, drafts: drf });
+      } catch {
+        // Keep last known counts if offline/transient error
+      }
+    };
+
+    loadGdCounts();
+
+    const handleCountsEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ registerCount?: number; suggestionsCount?: number }>).detail;
+      if (detail && (detail.registerCount !== undefined || detail.suggestionsCount !== undefined)) {
+        setGdCounts((prev) => ({
+          register: detail.registerCount !== undefined ? detail.registerCount : prev.register,
+          drafts: detail.suggestionsCount !== undefined ? detail.suggestionsCount : prev.drafts,
+        }));
+      } else {
+        loadGdCounts();
+      }
+    };
+
+    window.addEventListener("cms-gd-counts-updated", handleCountsEvent);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("cms-gd-counts-updated", handleCountsEvent);
+    };
+  }, [isRoznamcha, pathname, currentUser?.stationName, currentUser?.district]);
 
   // Only MHC, SHO, and Superior officers can register complaints / FIR
   const isMhc = isMhcOrMmRole(currentUser?.role);
@@ -76,10 +165,10 @@ export function MobileBottomNav() {
 
   // 3. Navigation items strictly for Roznamcha GD Module
   const roznamchaItems: MobileNavItem[] = [
-    { name: "GD Diary", href: "/general-diary", icon: BookOpen },
-    { name: "Drafts", href: "/general-diary?tab=SUGGESTIONS_DRAFTS", icon: Sparkles },
+    { name: "GD Diary", href: "/general-diary", icon: BookOpen, badgeCount: gdCounts.register ?? undefined, badgeTone: "blue" },
+    { name: "Drafts", href: "/general-diary?tab=SUGGESTIONS_DRAFTS", icon: Sparkles, badgeCount: gdCounts.drafts ?? undefined, badgeTone: "purple" },
     { name: "New GD", href: "/general-diary/new", icon: PlusCircle, isPrimaryAction: true },
-    { name: "Register", href: "/general-diary?printRegister=1", icon: BookOpen, opensRegisterPrint: true },
+    { name: "Register", href: "/general-diary?printRegister=1", icon: StackedRegisterIcon, opensRegisterPrint: true },
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];
 
@@ -199,7 +288,21 @@ export function MobileBottomNav() {
                 isActive ? "text-red-700 font-semibold" : "text-slate-500 hover:text-slate-800"
               )}
             >
-              <Icon className={cn("w-4.5 h-4.5", isActive ? "text-red-600" : "text-slate-500")} />
+              <span className="relative inline-flex items-center justify-center">
+                <Icon className={cn("w-4.5 h-4.5", isActive ? "text-red-600" : "text-slate-500")} />
+                {item.badgeCount !== undefined && (
+                  <span
+                    className={cn(
+                      "absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] px-1 rounded-full text-[8.5px] font-mono font-bold leading-[14px] text-center shadow-2xs",
+                      item.badgeTone === "purple"
+                        ? "bg-purple-200 text-purple-900"
+                        : "bg-blue-100 text-blue-900"
+                    )}
+                  >
+                    {item.badgeCount}
+                  </span>
+                )}
+              </span>
               <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{item.name}</span>
             </Link>
           );
