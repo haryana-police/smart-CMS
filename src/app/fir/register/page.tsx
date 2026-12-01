@@ -6014,26 +6014,28 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
         {/* BOTTOM NAVIGATION FOOTER */}
         {/* Keep the mobile actions above the bottom nav and its safe area. */}
-        <div className="sticky bottom-[calc(var(--cms-mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem+1px)] lg:bottom-0 z-[5] bg-white/95 backdrop-blur-xs border-t border-slate-200 p-3.5 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="sticky bottom-[calc(var(--cms-mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem+1px)] lg:bottom-0 z-10 bg-white/95 backdrop-blur-xs border-t border-slate-200 p-2.5 sm:p-3.5 rounded-xl shadow-lg flex flex-row items-center justify-between gap-2 sm:gap-3">
           {/* Step Indicator on Left */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
               Step {currentTabIndex + 1} of {TAB_CONFIG.length}: <span className="text-slate-800 font-bold">{TAB_CONFIG[currentTabIndex].label}</span>
             </span>
           </div>
 
           {/* Action Buttons on Right */}
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 justify-end">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={currentTabIndex === 0}
               onClick={handlePrevTab}
+              aria-label="Previous Tab"
+              title="Previous Tab"
               className="text-xs flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Previous Tab
+              <span className="hidden sm:inline">Previous Tab</span>
             </Button>
 
             <Button
@@ -6042,9 +6044,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               size="sm"
               disabled={currentTabIndex === TAB_CONFIG.length - 1}
               onClick={handleNextTab}
+              aria-label="Next Tab"
+              title="Next Tab"
               className="text-xs flex items-center gap-1"
             >
-              Next Tab
+              <span className="hidden sm:inline">Next Tab</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
 
@@ -6053,10 +6057,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               variant="outline"
               size="sm"
               onClick={() => handleSaveDraft(false)}
+              aria-label="Save Draft"
+              title="Save Draft"
               className="text-xs text-slate-700 flex items-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5 text-blue-600" />
-              Save Draft
+              <span className="hidden sm:inline">Save Draft</span>
             </Button>
 
             {/* Preview (IIF-I) - ONLY visible on the last panel */}
@@ -6070,10 +6076,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   setReceiptMode("preview");
                   setShowReceiptModal(true);
                 }}
+                aria-label="Preview (IIF-I)"
+                title="Preview (IIF-I)"
                 className="text-xs text-slate-700 flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5 text-purple-600" />
-                Preview (IIF-I)
+                <span className="hidden sm:inline">Preview (IIF-I)</span>
               </Button>
             )}
 
@@ -6082,11 +6090,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               <Button
                 type="submit"
                 disabled={submitting || !allMandatoryFieldsFilled}
-                title={!allMandatoryFieldsFilled ? "Please fill all mandatory fields (*) in every panel before registering the FIR." : undefined}
-                className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md px-5 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label={submitting ? "Registering..." : "Register FIR"}
+                title={!allMandatoryFieldsFilled ? "Please fill all mandatory fields (*) in every panel before registering the FIR." : "Register FIR"}
+                className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md px-3 sm:px-5 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Scale className="w-4 h-4" />
-                {submitting ? "Registering..." : "Register FIR"}
+                <span className="hidden sm:inline">{submitting ? "Registering..." : "Register FIR"}</span>
               </Button>
             )}
           </div>
