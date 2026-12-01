@@ -1385,27 +1385,13 @@ function FIRTemplatesContent() {
   return (
     <div className="space-y-5 pb-16 animate-in fade-in-50">
       {validationError && <div role="alert" className="p-3 border border-red-300 bg-red-50 text-red-800 rounded">{validationError}</div>}
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 flex items-center justify-center text-purple-700">
-            <FileCheck2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-[#0b192c] tracking-tight">
-              Notice Generator
-            </h1>
-          </div>
-        </div>
-
-      </div>
 
       {/* FIR Module Workspace Navigation */}
       <FIRWorkspaceNav firId={selectedFirId} />
 
       {/* Case & Template Selector Header Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
               {templateLang === "hi" ? "सक्रिय अभियोग (FIR) चुनें *" : "Select Active FIR Case *"}
@@ -1414,7 +1400,7 @@ function FIRTemplatesContent() {
               aria-label="Select Active FIR Case"
               value={selectedFirId}
               onChange={(e) => { if (noticeEdited && !confirm("Discard unsaved notice edits and switch FIR?")) return; setSelectedRecipient("default"); setSelectedFirId(e.target.value); }}
-              className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
+              className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
             >
               <option value="">
                 {templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}
@@ -1435,7 +1421,7 @@ function FIRTemplatesContent() {
               aria-label="Select Notice / Memo Proforma"
               value={selectedTemplate}
               onChange={(e) => { if (noticeEdited && !confirm("Discard unsaved notice edits and switch template?")) return; setSelectedRecipient("default"); setSelectedTemplate(e.target.value as FIRNoticeTemplateType); }}
-              className="w-full text-xs p-2.5 rounded-lg border border-purple-300 bg-purple-50/40 font-bold text-purple-950"
+              className="w-full text-xs p-2 rounded-lg border border-purple-300 bg-purple-50/40 font-bold text-purple-950"
             >
               {Object.entries(TEMPLATE_CONFIG).map(([key, cfg]) => (
                 <option key={key} value={key}>
@@ -1444,11 +1430,11 @@ function FIRTemplatesContent() {
               ))}
             </select>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="text-xs font-semibold flex items-center gap-1.5">
-            <span className="text-slate-600 font-bold">{templateLang === "hi" ? "नोटिस प्राप्तकर्ता:" : "Notice Recipient:"}</span>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
+              {templateLang === "hi" ? "नोटिस प्राप्तकर्ता:" : "Notice Recipient"}
+            </label>
             <select
               aria-label="Notice recipient"
               value={selectedRecipient}
@@ -1456,7 +1442,7 @@ function FIRTemplatesContent() {
                 if (noticeEdited && !confirm("Discard unsaved notice edits and change recipient?")) return;
                 setSelectedRecipient(e.target.value);
               }}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 bg-white shadow-2xs"
+              className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800 shadow-2xs"
             >
               {selectedTemplate === "section_179_witness" ? (
                 <option value="default">{activeFir?.complainantName || "Complainant"} — Complainant</option>
@@ -1470,32 +1456,6 @@ function FIRTemplatesContent() {
               )}
               <option value="manual">Other person — enter verified details</option>
             </select>
-          </label>
-
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              onClick={handlePrint}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              {templateLang === "hi" ? "प्रिंट A4 नोटिस" : "Print A4 Notice"}
-            </Button>
-
-            <Button
-              size="sm"
-              onClick={handleSaveToFir}
-              disabled={isSavingToFir}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
-              title="Save notice to FIR Related Documents, Timeline & Audit Trail"
-            >
-              {isSavingToFir ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
-              )}
-              <span>{isSavingToFir ? (templateLang === "hi" ? "सेव हो रहा है..." : "Saving...") : "Save to FIR"}</span>
-            </Button>
           </div>
         </div>
         {/* Toolbar: Template Language Switcher, Font Size, Dictation, Reset */}
@@ -1539,19 +1499,30 @@ function FIRTemplatesContent() {
                     </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="px-2.5 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-slate-200 cursor-pointer"
-              title="Copy text content of notice"
+            <Button
+              size="sm"
+              onClick={handlePrint}
+              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
-              <span>
-                {copied
-                  ? (templateLang === "hi" ? "कॉपी हो गया" : "Copied")
-                  : (templateLang === "hi" ? "टेक्स्ट कॉपी करें" : "Copy Text")}
-              </span>
-            </button>
+              <Printer className="w-3.5 h-3.5" />
+              {templateLang === "hi" ? "प्रिंट A4 नोटिस" : "Print A4 Notice"}
+            </Button>
+
+            <Button
+              size="sm"
+              onClick={handleSaveToFir}
+              disabled={isSavingToFir}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
+              title="Save notice to FIR Related Documents, Timeline & Audit Trail"
+            >
+              {isSavingToFir ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>{isSavingToFir ? (templateLang === "hi" ? "सेव हो रहा है..." : "Saving...") : "Save to FIR"}</span>
+            </Button>
+
             <button
               type="button"
               onClick={handleResetSample}

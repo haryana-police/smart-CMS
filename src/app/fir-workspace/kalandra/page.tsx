@@ -601,7 +601,7 @@ function KalandraWorkspaceContent() {
   }, [records, recordSearch]);
 
   return (
-    <div className="min-h-screen bg-slate-50/70 p-3 sm:p-5 lg:p-6 space-y-4 font-sans">
+    <div className="min-h-screen bg-slate-50/70 px-3 pb-3 pt-0 -mt-3 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6 space-y-4 font-sans">
       {/* Investigation Workspace Navigation */}
       <FIRWorkspaceNav firId={linkedFirId} />
 
