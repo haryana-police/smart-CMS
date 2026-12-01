@@ -27,9 +27,9 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
   const isPropertySeizure = pathname.includes("/fir-workspace/property-seizure");
 
   return (
-    <div className="no-print bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div className="no-print bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center gap-1 sm:gap-1.5 mb-4">
       {/* FIR Investigation Workspace Tabs */}
-      <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+      <div className="contents">
         {/* 1. Notice Generator */}
         <Link
           href={`/fir-workspace/templates${querySuffix}`}
@@ -136,7 +136,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
       </div>
 
       {/* Right Action / Back to FIR Workspace */}
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {rightAction}
         <Link
           href="/fir-workspace"
