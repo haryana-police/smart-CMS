@@ -772,35 +772,16 @@ function ZimniWorkspaceContent() {
 
       {/* Minimalist Top Bar & Document Controls */}
       <div className="no-print bg-white border border-slate-200/90 rounded-xl p-3 shadow-2xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Left: Case Diary Title + FIR Selector */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center font-bold shrink-0">
-                <ScrollText className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-sm font-bold text-slate-900 leading-tight">
-                    {templateLang === "en" ? "Case Diary (Zimni)" : "केस डायरी (रिपोर्ट जिमनी)"}
-                  </h1>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                    Form 25.54(1)
-                  </span>
-                </div>
-
-              </div>
-            </div>
-
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+          {/* Left: FIR Selector + Auto-Fill */}
+          <div className="flex items-center gap-2.5 flex-wrap lg:flex-nowrap">
             {/* Active FIR Selector Pill */}
-            <label className="flex h-7 w-40 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 sm:w-56">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">FIR:</span>
+            <label className="flex h-7 items-center gap-1.5">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0">FIR:</span>
               <select
                 value={selectedFirId}
                 onChange={(e) => setSelectedFirId(e.target.value)}
-                className="h-full min-h-0! min-w-0 flex-1 cursor-pointer truncate border-0! bg-transparent! text-xs! font-bold text-slate-900"
+                className="h-7 min-h-0! w-44 sm:w-56 cursor-pointer truncate rounded-lg border! border-slate-300! bg-white! px-2.5! text-xs! font-bold text-slate-900 focus:border-blue-500! focus:outline-none focus:ring-0"
               >
                 <option value="">{firs.length ? (templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --") : (templateLang === "hi" ? "कोई FIR उपलब्ध नहीं" : "No FIR available")}</option>
                 {firs.map((f) => (

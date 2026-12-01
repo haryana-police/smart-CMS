@@ -53,7 +53,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
           }`}
         >
           <ScrollText className={`w-3 h-3 ${isZimni ? "text-amber-700" : "text-amber-600"}`} />
-          <span>Case Diaries (Zimni)</span>
+          <span>(Zimni)</span>
         </Link>
 
         {/* 3. Crime Details (IIF-II) */}
@@ -66,7 +66,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
           }`}
         >
           <Sparkles className={`w-3 h-3 ${isCrimeDetails ? "text-amber-700" : "text-amber-600"}`} />
-          <span>Crime Details (IIF-II)</span>
+          <span>(IIF-II)</span>
         </Link>
 
         {/* 4. Arrest Docs and IIF-III */}
@@ -79,7 +79,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
           }`}
         >
           <ShieldAlert className={`w-3 h-3 ${isArrestDocs ? "text-rose-700" : "text-rose-600"}`} />
-          <span>Arrest Docs and IIF-III</span>
+          <span>IIF-III</span>
         </Link>
 
         {/* 4. Property Seizure Form IIF-IV */}
@@ -92,7 +92,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
           }`}
         >
           <PackageCheck className={`w-3 h-3 ${isPropertySeizure ? "text-teal-700" : "text-teal-600"}`} />
-          <span>Property Seizure Form IIF-IV</span>
+          <span>IIF-IV</span>
         </Link>
 
         {/* 5. ChargeSheet/Final report and IIF-V */}
@@ -105,7 +105,7 @@ export function FIRWorkspaceNav({ firId, rightAction }: FIRWorkspaceNavProps) {
           }`}
         >
           <Scale className={`w-3 h-3 ${isDrafts ? "text-red-700" : "text-red-600"}`} />
-          <span>ChargeSheet/Final report and IIF-V</span>
+          <span>IIF-V</span>
         </Link>
 
         {/* 6. Kalandra */}
