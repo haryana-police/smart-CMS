@@ -5240,12 +5240,7 @@ export default function RegisterComplaintPage() {
             </div>
             {isSho && !isMhc ? (
               <div id="sec-assign-eo" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center p-4 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
-                  <span className="hidden sm:inline-block text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
-                    SHO Authority
-                  </span>
-                </div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
                 <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <label htmlFor="assign-eo-officer" className="text-xs font-bold text-slate-800">
                     Select Enquiry Officer <span className="font-normal">(Optional)</span>
