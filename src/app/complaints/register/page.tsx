@@ -5239,53 +5239,37 @@ export default function RegisterComplaintPage() {
               )}
             </div>
             {isSho && !isMhc ? (
-              <div id="sec-assign-eo" className="space-y-4 p-4 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                <div className="border-b border-teal-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                        <UserCheck className="hidden w-4 h-4 text-teal-700" />
-                        <span>6. Assign EO</span>
-                      </h2>
-                      <span className="hidden sm:inline-block text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
-                        SHO Authority
-                      </span>
-                    </div>
-                    <p className="hidden sm:block text-xs text-slate-500">
-                      Allocate an Enquiry Officer immediately during complaint registration and issue supervisory directions (Optional)
-                    </p>
-                  </div>
+              <div id="sec-assign-eo" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center p-4 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
+                  <span className="hidden sm:inline-block text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
+                    SHO Authority
+                  </span>
                 </div>
-
-                <div className="p-4 sm:p-5 bg-white border border-teal-200 rounded-xl space-y-3 animate-in fade-in-50 shadow-2xs">
-                  {/* Enquiry Officer Selection */}
-                  <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-800">
-                      Select Enquiry Officer
-                    </label>
-                    <select
-                      value={selectedEoId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSelectedEoId(val);
-                        setShouldAssignEoNow(Boolean(val));
-                      }}
-                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800"
-                    >
-                      <option value="">{eoRosterLoading ? "Loading station officers…" : eoRosterError || (eoRoster.length ? "Select EO" : "No active EO/IO at this station")}</option>
-                      {eoRoster.map((eo) => {
-                        const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
-                        return (
-                          <option key={eo.id} value={eo.id}>
-                            {label}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <p className="hidden sm:block text-[10px] text-slate-500 mt-1">
-                      Officer will receive instant dispatch alert and case docket access upon submission.
-                    </p>
-                  </div>
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <label htmlFor="assign-eo-officer" className="text-xs font-bold text-slate-800">
+                    Select Enquiry Officer <span className="font-normal">(Optional)</span>
+                  </label>
+                  <select
+                    id="assign-eo-officer"
+                    value={selectedEoId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedEoId(val);
+                      setShouldAssignEoNow(Boolean(val));
+                    }}
+                    className="w-full sm:w-64 max-w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800"
+                  >
+                    <option value="">{eoRosterLoading ? "Loading station officers…" : eoRosterError || (eoRoster.length ? "Select EO" : "No active EO/IO at this station")}</option>
+                    {eoRoster.map((eo) => {
+                      const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                      return (
+                        <option key={eo.id} value={eo.id}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </div>
               </div>
             ) : isMhc ? (
