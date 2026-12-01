@@ -1,6 +1,7 @@
 import type { ComplaintReportItem, FIRItem } from '@/types';
 import { generateIIFVChargesheetHtml } from '@/utils/iifvChargesheetGenerator';
 import type { AccusedChargesheetDetails } from '@/lib/accusedChargesheet';
+import { initialAccusedChargesheet } from '@/lib/accusedChargesheet';
 import { firReportAccused, firReportWitnesses } from '@/lib/firReportAccused';
 
 export function finalReportChiState(data?: FinalReportData): 'COMPLETED' | 'PARTIAL' {
@@ -43,13 +44,34 @@ export interface FinalReportData {
   enclosures: Array<{ selected: boolean; fileName: string; module: string; registrationNo: string; date: string; documentId?: string }>;
 }
 
+export function nextFinalReportNumber(fir: FIRItem, reportDate?: string): string {
+  const isoDate = reportDate || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const yy = /^\d{4}/.test(isoDate) ? isoDate.slice(2, 4) : String(new Date().getFullYear()).slice(-2);
+  const existingReports = fir.reports || [];
+  let maxSeq = existingReports.length;
+  for (const r of existingReports) {
+    const no = String(r.finalReportData?.reportNo || '');
+    const m = no.match(/^(\d+)\s*\/\s*(\d{2,4})$/);
+    if (m) {
+      const seq = parseInt(m[1], 10);
+      if (Number.isFinite(seq) && seq > maxSeq) maxSeq = seq;
+    }
+  }
+  return `${String(maxSeq + 1).padStart(3, '0')}/${yy}`;
+}
+
 export function initialFinalReport(fir: FIRItem): FinalReportData {
+  const reportDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const reportNo = nextFinalReportNumber(fir, reportDate);
   const data: FinalReportData = {
-    schemaVersion: 1, reportNo: '', reportDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()),
+    schemaVersion: 1, reportNo, reportDate,
     formType: '', chargeSheetType: '', finalReportReason: '', finalReportReasonDetails: '', judicialCustody: '', pendingAccused: '', pendingDocuments: '',
     limitationPeriod: '', investigationStatus: '', dispatchDate: '', courtType: '', judgeName: '', caseType: '',
     labAnalysis: '', briefFacts: fir.briefFacts || fir.incidentDetails || '', prosecutorApproved: '', approvalDate: '', noticeServed: '', noticeDate: '', enclosureNotes: '',
-    accused: firReportAccused(fir).map(({ source: _source, ...person }) => person),
+    accused: firReportAccused(fir).map(({ source: _source, ...person }) => ({
+      ...person,
+      chargesheetDetails: initialAccusedChargesheet(fir, person),
+    })),
     witnesses: firReportWitnesses(fir).map(({ source: _source, ...person }) => person),
     properties: (fir.propertiesList || []).map(p => ({
       type: p.propertyType,
@@ -64,6 +86,7 @@ export function initialFinalReport(fir: FIRItem): FinalReportData {
     enclosures: (fir.documents || []).map(d => ({ selected: false, documentId: d.id, fileName: d.fileName || d.title, module: d.category, registrationNo: '', date: d.uploadedAt?.slice(0, 10) || '' })),
   };
   const autoFilled: Record<string, string> = {};
+  if (data.reportNo) autoFilled.reportNo = 'FIR';
   if (data.briefFacts) autoFilled.briefFacts = 'FIR';
   for (const key of ['accused', 'witnesses', 'properties', 'enclosures'] as const) {
     data[key].forEach((row, index) => {

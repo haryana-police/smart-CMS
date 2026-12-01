@@ -3,8 +3,9 @@
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Edit2, Eye, X } from 'lucide-react';
 import type { ComplaintReportItem, FIRItem } from '@/types';
-import { toStatutoryFinalReport, initialFinalReport, validateFinalReport, type FinalReportData } from '@/lib/finalReport';
+import { toStatutoryFinalReport, initialFinalReport, nextFinalReportNumber, validateFinalReport, type FinalReportData } from '@/lib/finalReport';
 import { finalReportClient } from '@/services/finalReportClient';
 import { StatutoryFinalReportPreview } from './StatutoryFinalReportPreview';
 import { getA4DocumentHtml } from '@/utils/printElement';
@@ -20,14 +21,15 @@ import { getTodayIsoIST } from '@/lib/utils';
 const tabs = ['Final Report Information', 'Other Information', 'Property Information', 'List of Enclosure'];
 const inputClass = 'w-full border border-slate-300 rounded-md p-2 text-sm bg-white text-slate-900';
 const buttonClass = 'rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50';
-type Props = { fir: FIRItem; currentUser: { id: string; name: string }; existing?: ComplaintReportItem; onClose: () => void; onSaved: (report: ComplaintReportItem) => void | Promise<void>; initialFormType?: string };
+type Props = { fir: FIRItem; currentUser: { id: string; name: string }; existing?: ComplaintReportItem; onClose: () => void; onSaved: (report: ComplaintReportItem) => void | Promise<void>; initialFormType?: string; inline?: boolean };
 
-export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType }: Props) {
+export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType, inline = false }: Props) {
   const [data, setData] = useState<FinalReportData>(() => structuredClone(existing?.finalReportData || {...initialFinalReport(fir),...(initialFormType ? {formType:initialFormType} : {})}));
   const [tab, setTab] = useState(0);
   const [editingAccused, setEditingAccused] = useState<number | null>(null);
+  const [viewingRow, setViewingRow] = useState<{ kind: 'accused' | 'witnesses'; index: number } | null>(null);
   const touched = useRef(new Set<string>());
-  useEscapeKey(editingAccused === null, onClose);
+  useEscapeKey(!inline && editingAccused === null, onClose);
   useEffect(() => {
     let cancelled = false, generation = 0;
     const refresh = () => {
@@ -129,6 +131,7 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
     touched.current.add(key);
     setData(d => ({
     ...d, [key]: value, autoFilled: Object.fromEntries(Object.entries(d.autoFilled || {}).filter(([path]) => path !== key)),
+    ...(key === 'reportDate' && !touched.current.has('reportNo') && typeof value === 'string' && /^\d{4}/.test(value) ? { reportNo: nextFinalReportNumber(fir, value) } : {}),
     ...(key === 'formType' ? (value === 'CHARGESHEET' ? { finalReportReason: '', finalReportReasonDetails: '', investigationStatus: '' } : { chargeSheetType: '', ...(value === 'CLOSURE' ? { investigationStatus: 'Completed' } : {}) }) : {}),
     ...(key === 'prosecutorApproved' && value !== 'Yes' ? { approvalDate: '' } : {}),
     ...(key === 'noticeServed' && value !== 'Yes' ? { noticeDate: '' } : {}),
@@ -153,7 +156,6 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
       };
       return <label key={f.key} className="text-xs space-y-1 font-semibold"><span>{f.label}</span>{f.type === 'checkbox' ? <input className="ml-3" type="checkbox" checked={Boolean(value)} onChange={e => update(e.target.checked)} /> : f.options ? <select className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} value={String(value || '')} onChange={e => update(e.target.value)}><option value="">Select</option>{f.options.map(o => <option key={o}>{o}</option>)}</select> : f.type === 'date' ? <DatePickerDDMMYYYY value={String(value || '')} onValueChange={val => update(val)} size="sm" placeholder="DD/MM/YYYY" className={data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''} /> : <input className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} type={f.type || 'text'} value={String(value || '')} onChange={e => update(e.target.value)} />}</label>;
     })}</div>
-    {key === 'accused' && (row as FinalReportData['accused'][number]).action === 'ChargeSheeted' && <button type="button" className="mt-3 border border-[#203c88] px-3 py-2 text-sm text-[#203c88]" onClick={() => setEditingAccused(index)}>Edit ChargeSheeted Details</button>}
     {key === 'enclosures' && <div className="mt-3 flex flex-wrap items-center gap-3">
       <label className="inline-flex items-center bg-[#203c88] text-white px-3 py-2 text-sm font-semibold hover:bg-[#172e70] cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600">
         {uploading ? 'Uploading…' : 'Upload File'}
@@ -161,7 +163,46 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
       </label>
       {(data.uploadedFiles || []).filter(file => file.id === (row as FinalReportData['enclosures'][number]).documentId).map(file => <a key={file.id} className="text-sm text-blue-700 underline" href={file.dataUrl} download={file.name}>{file.name}</a>)}
     </div>}
-    <button type="button" disabled={uploading || saving} className="mt-3 text-xs text-red-700 underline" onClick={() => change(key, data[key].filter((_, i) => i !== index) as FinalReportData[K])}>Remove row {index + 1}</button></fieldset>)}</div>
+    {key === 'accused' || key === 'witnesses' ? (
+      <div className="mt-3 flex items-center justify-end gap-2">
+        {key === 'accused' ? (
+          <button
+            type="button"
+            onClick={() => setEditingAccused(index)}
+            className="inline-flex items-center gap-1 rounded-md border border-[#203c88] px-2.5 py-1 text-xs font-semibold text-[#203c88] hover:bg-blue-50 cursor-pointer"
+            title="Edit Accused Details"
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+            <span>Edit</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              const fieldset = e.currentTarget.closest('fieldset');
+              const firstInput = fieldset?.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+              firstInput?.focus();
+            }}
+            className="inline-flex items-center gap-1 rounded-md border border-[#203c88] px-2.5 py-1 text-xs font-semibold text-[#203c88] hover:bg-blue-50 cursor-pointer"
+            title="Edit Row"
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+            <span>Edit</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setViewingRow({ kind: key, index })}
+          className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+          title={`View row ${index + 1}`}
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>View</span>
+        </button>
+      </div>
+    ) : (
+      <button type="button" disabled={uploading || saving} className="mt-3 text-xs text-red-700 underline" onClick={() => change(key, data[key].filter((_, i) => i !== index) as FinalReportData[K])}>Remove row {index + 1}</button>
+    )}</fieldset>)}</div>
   );
   const showPreview = () => { if (uploading) return; const next = validateFinalReport(data); setErrors(next); if (!next.length) setPreview(true); };
   const save = async () => {
@@ -175,8 +216,8 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
     } catch (error) { setErrors([error instanceof Error ? error.message : 'Save failed. Please retry.']); }
     finally { savingRef.current = false; setSaving(false); }
   };
-  return <div className="fixed inset-0 z-[100] bg-slate-950/60 p-3 sm:p-6 flex justify-center" role="dialog" aria-modal="true" aria-labelledby="final-report-title">
-    <section className="bg-white rounded-xl w-full max-w-6xl flex flex-col shadow-2xl overflow-hidden">
+  return <div className={inline ? "w-full" : "fixed inset-0 z-[100] bg-slate-950/60 p-3 sm:p-6 flex justify-center"} {...(inline ? {} : { role: "dialog", "aria-modal": true, "aria-labelledby": "final-report-title" })}>
+    <section className={inline ? "bg-white rounded-xl w-full flex flex-col border border-slate-200 shadow-xs overflow-hidden" : "bg-white rounded-xl w-full max-w-6xl flex flex-col shadow-2xl overflow-hidden"}>
       <header className="p-4 border-b flex justify-between gap-3"><div><h2 id="final-report-title" className="text-lg font-bold">{existing ? 'Edit Final Report' : 'Final Report'} — IIF-V</h2><p className="text-xs text-slate-600 dark:text-slate-200">FIR {fir.firNumber} · {fir.policeStation} · {fir.district}</p></div><button className={buttonClass} disabled={saving} onClick={onClose} aria-label="Close final report">Close</button></header>
       <div className="overflow-auto flex-1 p-4 space-y-4">
         <input ref={uploadInputRef} type="file" hidden multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Upload report files" disabled={uploading || saving} onChange={uploadFiles} />
@@ -248,5 +289,70 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
       onClose={() => setEditingAccused(null)}
       onSave={saveAccusedDetails}
     />}
+    {viewingRow !== null && (() => {
+      if (viewingRow.kind === 'accused' && data.accused[viewingRow.index]) {
+        const acc = data.accused[viewingRow.index];
+        const details = acc.chargesheetDetails;
+        const p = details?.personal.information;
+        const g = details?.general;
+        const presentAddr = details?.personal.presentAddress ? Object.values(details.personal.presentAddress).filter(Boolean).join(', ') : '';
+        const permAddr = details?.personal.permanentAddress ? Object.values(details.personal.permanentAddress).filter(Boolean).join(', ') : '';
+        return (
+          <div className="fixed inset-0 z-[110] bg-slate-950/60 p-4 flex items-center justify-center" role="dialog" aria-modal="true">
+            <div className="bg-white rounded-xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0b192c] text-white flex items-center justify-between">
+                <h3 className="text-sm font-bold">Accused Details — {acc.name || `#${viewingRow.index + 1}`}</h3>
+                <button type="button" onClick={() => setViewingRow(null)} className="p-1 rounded hover:bg-white/10 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 grid sm:grid-cols-2 gap-3 text-xs max-h-[75vh] overflow-y-auto">
+                <div><strong className="text-slate-500 block">Name</strong><span>{acc.name || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Relation / Relative</strong><span>{[acc.relation, acc.relativeName || p?.relativeName].filter(Boolean).join(': ') || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Action</strong><span>{acc.action || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Status</strong><span>{g?.status || acc.status || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Gender</strong><span>{p?.gender || '—'}</span></div>
+                <div><strong className="text-slate-500 block">DOB / Age</strong><span>{p?.dob || p?.ageYears || p?.birthYear || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Category / Occupation</strong><span>{[p?.category, p?.occupation].filter(Boolean).join(' • ') || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Date of Arrest</strong><span>{g?.arrestDate || '—'}</span></div>
+                <div className="sm:col-span-2"><strong className="text-slate-500 block">Present Address</strong><span>{presentAddr || '—'}</span></div>
+                <div className="sm:col-span-2"><strong className="text-slate-500 block">Permanent Address</strong><span>{permAddr || '—'}</span></div>
+              </div>
+              <div className="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+                <button type="button" onClick={() => setViewingRow(null)} className={buttonClass}>Close</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      if (viewingRow.kind === 'witnesses' && data.witnesses[viewingRow.index]) {
+        const w = data.witnesses[viewingRow.index];
+        return (
+          <div className="fixed inset-0 z-[110] bg-slate-950/60 p-4 flex items-center justify-center" role="dialog" aria-modal="true">
+            <div className="bg-white rounded-xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0b192c] text-white flex items-center justify-between">
+                <h3 className="text-sm font-bold">Witness / Victim Details — {w.name || `#${viewingRow.index + 1}`}</h3>
+                <button type="button" onClick={() => setViewingRow(null)} className="p-1 rounded hover:bg-white/10 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 grid sm:grid-cols-2 gap-3 text-xs max-h-[75vh] overflow-y-auto">
+                <div><strong className="text-slate-500 block">Name</strong><span>{w.name || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Relation / Relative</strong><span>{[w.relation, w.relativeName].filter(Boolean).join(': ') || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Date of Birth</strong><span>{w.dob || '—'}</span></div>
+                <div><strong className="text-slate-500 block">Occupation</strong><span>{w.occupation || '—'}</span></div>
+                <div className="sm:col-span-2"><strong className="text-slate-500 block">Type of Evidence</strong><span>{w.evidence || '—'}</span></div>
+                <div className="sm:col-span-2"><strong className="text-slate-500 block">Address</strong><span>{w.address || '—'}</span></div>
+                <div className="sm:col-span-2"><strong className="text-slate-500 block">Statement</strong><span>{w.statement || '—'}</span></div>
+              </div>
+              <div className="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+                <button type="button" onClick={() => setViewingRow(null)} className={buttonClass}>Close</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      return null;
+    })()}
   </div>;
 }

@@ -4,7 +4,15 @@ import type { UniversalEvidenceRecord } from '@/types/evidence';
 export type FirReportAccused = { accusedId: string; name: string; relation: string; relativeName: string; status: string; action: string; source: string };
 export function firReportAccused(fir: FIRItem, records: UniversalEvidenceRecord[] = []): FirReportAccused[] {
   const normalized = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
-  const rows = (fir.accusedList || []).map((person, index) => ({ accusedId: person.id || `${fir.id}-accused-${index + 1}`, name: person.name || '', relation: person.fatherName ? 'Father' : '', relativeName: person.fatherName || person.relativeName || '', status: person.custodyStatus || '', action: '', source: 'FIR' }));
+  const rows = (fir.accusedList || []).map((person, index) => ({
+    accusedId: person.id || `${fir.id}-accused-${index + 1}`,
+    name: person.name || '',
+    relation: (person as unknown as Record<string, string>).relationType || (person.fatherName ? 'Father' : ''),
+    relativeName: person.relativeName || person.fatherName || '',
+    status: person.custodyStatus || (person.isArrested ? 'Arrested' : ''),
+    action: '',
+    source: 'FIR',
+  }));
   for (const [index, person] of ((fir.crimeDetailsData?.accusedSuspects || []) as Array<Record<string, unknown>>).entries()) {
     const name = typeof person.name === 'string' ? person.name : '';
     if (!name.trim() || rows.some(row => normalized(row.name) === normalized(name))) continue;
@@ -36,6 +44,16 @@ export function firReportWitnesses(fir: FIRItem, records: UniversalEvidenceRecor
     if (Array.isArray(data[key])) for (const person of data[key]) if (person && typeof person === 'object') add(person, 'FIR');
   }
   if (Array.isArray(fir.crimeDetailsData?.witnesses)) for (const person of fir.crimeDetailsData.witnesses) if (person && typeof person === 'object') add(person, 'FIR IIF-II');
+  for (const victimList of [data.victimsList, fir.crimeDetailsData?.victims]) {
+    if (Array.isArray(victimList)) {
+      for (const person of victimList) {
+        if (person && typeof person === 'object') {
+          const p = person as Record<string, unknown>;
+          add({ ...p, evidence: typeof p.evidence === 'string' && p.evidence.trim() ? p.evidence : 'Victim / Injured' }, 'Victim (IIF-II)');
+        }
+      }
+    }
+  }
   for (const record of records) {
     if (![fir.id, fir.sourceComplaintId].filter(Boolean).includes(record.caseId) || record.processingStatus !== 'COMPLETED' || record.verificationStatus === 'FLAGGED_FOR_REVIEW') continue;
     for (const person of record.structuredData?.witnessList || []) add(person as unknown as Record<string, unknown>, record.id);
