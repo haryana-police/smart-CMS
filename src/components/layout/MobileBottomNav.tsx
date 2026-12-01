@@ -37,6 +37,35 @@ interface MobileNavItem {
   badgeTone?: "blue" | "purple";
 }
 
+function StackedRegisterIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Top book */}
+      <path d="M4 6.5L13.5 3.5L20 6L10.5 9L4 6.5Z" />
+      <path d="M4 6.5V9.5C4 10 4.3 10.3 4.8 10.5L10.5 12.2L20 9.5V6" />
+      <path d="M6.5 7.3V10.8" />
+      {/* Middle book */}
+      <path d="M4 10.2V13.3C4 13.8 4.3 14.1 4.8 14.3L10.5 16L20 13.3V10" />
+      <path d="M9.5 12.1V15.6" />
+      {/* Bottom book */}
+      <path d="M4 14V17.8C4 18.3 4.3 18.6 4.8 18.8L10.5 20.5L15 19.2" />
+      <path d="M18.2 18.2L20 17.7V13.8" />
+      <path d="M6.5 14.8V19.1" />
+      {/* Bookmark ribbon */}
+      <path d="M15 17.4V22L16.6 20.7L18.2 22V16.6" />
+    </svg>
+  );
+}
+
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { currentUser } = useAuth();
@@ -139,7 +168,7 @@ export function MobileBottomNav() {
     { name: "GD Diary", href: "/general-diary", icon: BookOpen, badgeCount: gdCounts.register ?? undefined, badgeTone: "blue" },
     { name: "Drafts", href: "/general-diary?tab=SUGGESTIONS_DRAFTS", icon: Sparkles, badgeCount: gdCounts.drafts ?? undefined, badgeTone: "purple" },
     { name: "New GD", href: "/general-diary/new", icon: PlusCircle, isPrimaryAction: true },
-    { name: "Register", href: "/general-diary?printRegister=1", icon: BookOpen, opensRegisterPrint: true },
+    { name: "Register", href: "/general-diary?printRegister=1", icon: StackedRegisterIcon, opensRegisterPrint: true },
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];
 
