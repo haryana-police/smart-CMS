@@ -20,11 +20,20 @@ import { printA4Element } from "@/utils/printElement";
 import { ScrutinyPdfForm } from './ScrutinyPdfForm';
 import type { PdfScrutinyRecord } from '@/services/scrutinyRepository';
 
-export function ScrutinyPerformView() {
+export interface ScrutinyPerformViewProps {
+  searchTerm: string;
+  statusFilter: "ALL" | "PASSED" | "OBJECTION_RETURNED" | "PENDING_FSL";
+  isModalOpen: boolean;
+  onCloseModal: () => void;
+}
+
+export function ScrutinyPerformView({
+  searchTerm,
+  statusFilter,
+  isModalOpen,
+  onCloseModal,
+}: ScrutinyPerformViewProps) {
   const [records, setRecords] = useState<ScrutinyPerformaRecord[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "PASSED" | "OBJECTION_RETURNED" | "PENDING_FSL">("ALL");
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewingRecord, setViewingRecord] = useState<ScrutinyPerformaRecord | null>(null);
 
   // Form state
@@ -68,53 +77,6 @@ export function ScrutinyPerformView() {
   return (
     <div className="space-y-4">
       {loadError && <p role="alert" className="text-red-700 text-xs">{loadError}</p>}
-      {/* Control Action Bar */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-[260px] max-w-md">
-          <div className="relative w-full">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search Scrutiny No, FIR, Police Station, IO..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Status Filter Tabs */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold text-slate-600">
-            <button
-              onClick={() => setStatusFilter("ALL")}
-              className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "ALL" ? "bg-white text-slate-900 shadow-2xs" : "hover:text-slate-900"}`}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setStatusFilter("PASSED")}
-              className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "PASSED" ? "bg-white text-emerald-800 shadow-2xs" : "hover:text-slate-900"}`}
-            >
-              Passed
-            </button>
-            <button
-              onClick={() => setStatusFilter("OBJECTION_RETURNED")}
-              className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "OBJECTION_RETURNED" ? "bg-white text-rose-800 shadow-2xs" : "hover:text-slate-900"}`}
-            >
-              Objections
-            </button>
-          </div>
-
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0b192c] hover:bg-[#081225] rounded-lg shadow-2xs transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Scrutiny Performa</span>
-          </button>
-        </div>
-      </div>
 
       {/* Scrutiny Records Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
@@ -208,7 +170,7 @@ export function ScrutinyPerformView() {
       </div>
 
       {/* The New button always opens the current 12-page editable packet. */}
-      {isModalOpen && <ScrutinyPdfForm onClose={() => setIsModalOpen(false)} onSaved={() => void loadData()} />}
+      {isModalOpen && <ScrutinyPdfForm onClose={onCloseModal} onSaved={() => void loadData()} />}
 
       {/* View Performa / Print Modal */}
       {viewingRecord && 'fields' in viewingRecord && <ScrutinyPdfForm initial={viewingRecord as PdfScrutinyRecord} onClose={()=>setViewingRecord(null)} onSaved={()=>void loadData()} />}

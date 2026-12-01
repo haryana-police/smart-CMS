@@ -14,11 +14,18 @@ import {
   Scale,
 } from "lucide-react";
 
-export function CommonMalpracticesView() {
+export interface CommonMalpracticesViewProps {
+  searchTerm: string;
+  selectedCategory: string;
+  selectedSeverity: string;
+}
+
+export function CommonMalpracticesView({
+  searchTerm,
+  selectedCategory,
+  selectedSeverity,
+}: CommonMalpracticesViewProps) {
   const [items, setItems] = useState<MalpracticeDeficiency[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-  const [selectedSeverity, setSelectedSeverity] = useState<string>("ALL");
-  const [searchTerm, setSearchTerm] = useState("");
 
   const loadData = async () => {
     const list = await ProsecutionService.getMalpractices();
@@ -82,49 +89,6 @@ export function CommonMalpracticesView() {
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
           </button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search malpractice, statute, or remedy..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Category Filter */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold text-slate-600">
-            {["ALL", "EVIDENCE", "REGISTRATION", "ARREST", "PROCEDURE"].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-2 py-1 rounded-md transition-colors ${
-                  selectedCategory === cat ? "bg-white text-slate-900 shadow-2xs" : "hover:text-slate-900"
-                }`}
-              >
-                {cat === "ALL" ? "All Categories" : cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Severity Filter */}
-          <select
-            value={selectedSeverity}
-            onChange={(e) => setSelectedSeverity(e.target.value)}
-            className="text-xs p-1.5 rounded-lg border border-slate-200 bg-white font-medium text-slate-700"
-          >
-            <option value="ALL">All Severities</option>
-            <option value="CRITICAL">Critical Only</option>
-            <option value="MAJOR">Major</option>
-            <option value="PROCEDURAL">Procedural</option>
-          </select>
         </div>
       </div>
 

@@ -674,21 +674,152 @@ function RegistrationsContent() {
 
   return (
     <div className="space-y-4 pb-12">
-      {/* 1. Header (Minimalist & Clean) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-              Registrations
-            </h1>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-mono shadow-2xs">
-              {currentTabEntries.length} {activeTab === "UIDB" ? "UIDB / UD" : activeTab === "MISSING_PERSON" ? "Missing Person" : activeTab === "MISSING_CATTLE" ? "Missing Cattle" : "Lost Property"} Records
-            </span>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono border border-slate-200">
-              Total {accessibleEntries.length} in Your Scope
-            </span>
+      {/* 1. Header + Tabs + Action & Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+            Registrations
+          </h1>
+
+          {/* Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { key: "UIDB", label: "UIDB / UD", count: counts.UIDB },
+              { key: "MISSING_PERSON", label: "Missing Person", count: counts.MISSING_PERSON },
+              { key: "MISSING_CATTLE", label: "Missing Cattle", count: counts.MISSING_CATTLE },
+              { key: "LOST_PROPERTY", label: "Lost Property", count: counts.LOST_PROPERTY },
+              { key: "NCR", label: "NCR", count: counts.NCR },
+            ].map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => handleTabChange(tab.key as RegistrationType)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-slate-900 text-white font-semibold shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                      isActive ? "bg-slate-800 text-slate-200" : "bg-white text-slate-700 border border-slate-200/60"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right: Search, Status Filter & Register Button */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-52 sm:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${
+                activeTab === "UIDB"
+                  ? "UIDB / UD by Reg No, Location, Marks..."
+                  : activeTab === "MISSING_PERSON"
+                  ? "Missing Person by Name, Guardian, Area..."
+                  : activeTab === "MISSING_CATTLE"
+                  ? "Missing Cattle by Owner, Breed, Tag..."
+                  : "Lost Property by Item, IMEI, Owner..."
+              }`}
+              className="w-full text-xs rounded-lg border border-slate-200 pl-8 pr-7 py-1.5 text-slate-800 bg-white focus:outline-none focus:border-slate-400 placeholder:text-slate-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1"
+              >
+                &times;
+              </button>
+            )}
           </div>
 
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="text-xs font-medium rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-700 bg-white focus:outline-none focus:border-slate-400 cursor-pointer shrink-0"
+          >
+            <option value="ALL">Status: All</option>
+            <option value="OPEN">Open / Active</option>
+            <option value="TRACED">Traced / Recovered</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+
+          {activeTab === "UIDB" && (
+            <button
+              type="button"
+              onClick={() => {
+                setUidbEditData(null);
+                setIsUidbModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register UIDB / UD</span>
+            </button>
+          )}
+
+          {activeTab === "MISSING_PERSON" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMissingPersonEditRecord(null);
+                setIsMissingPersonModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-900 hover:bg-indigo-800 transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register Missing Person</span>
+            </button>
+          )}
+
+          {activeTab === "MISSING_CATTLE" && (
+            <button
+              type="button"
+              onClick={() => handleOpenAddModal("MISSING_CATTLE")}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register Missing Cattle</span>
+            </button>
+          )}
+
+          {activeTab === "LOST_PROPERTY" && (
+            <button
+              type="button"
+              onClick={() => {
+                setLostPropertyEditRecord(null);
+                setIsLostPropertyModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-amber-900 hover:bg-amber-800 transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register Lost Property</span>
+            </button>
+          )}
+
+          {activeTab === "NCR" && (
+            <button
+              type="button"
+              onClick={() => router.push("/registrations/ncr/new")}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register NCR</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -786,151 +917,7 @@ function RegistrationsContent() {
         </div>
       )}
 
-      {/* 2. Four Main Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200/80 pb-2.5">
-        {[
-          { key: "UIDB", label: "UIDB / UD", count: counts.UIDB },
-          { key: "MISSING_PERSON", label: "Missing Person", count: counts.MISSING_PERSON },
-          { key: "MISSING_CATTLE", label: "Missing Cattle", count: counts.MISSING_CATTLE },
-          { key: "LOST_PROPERTY", label: "Lost Property", count: counts.LOST_PROPERTY },
-          { key: "NCR", label: "NCR", count: counts.NCR },
-        ].map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => handleTabChange(tab.key as RegistrationType)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                isActive
-                  ? "bg-slate-900 text-white font-semibold shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                  isActive ? "bg-slate-800 text-slate-200" : "bg-white text-slate-700 border border-slate-200/60"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
 
-      {/* 3. Tab Specific Action & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50/70 p-2.5 rounded-xl border border-slate-200/70">
-        {/* Left: Search & Filter */}
-        <div className="flex flex-1 items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${
-                activeTab === "UIDB"
-                  ? "UIDB / UD by Reg No, Location, Marks..."
-                  : activeTab === "MISSING_PERSON"
-                  ? "Missing Person by Name, Guardian, Area..."
-                  : activeTab === "MISSING_CATTLE"
-                  ? "Missing Cattle by Owner, Breed, Tag..."
-                  : "Lost Property by Item, IMEI, Owner..."
-              }`}
-              className="w-full text-xs rounded-lg border border-slate-200 pl-8 pr-7 py-1.5 text-slate-800 bg-white focus:outline-none focus:border-slate-400 placeholder:text-slate-400"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1"
-              >
-                &times;
-              </button>
-            )}
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs font-medium rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-700 bg-white focus:outline-none focus:border-slate-400 cursor-pointer shrink-0"
-          >
-            <option value="ALL">Status: All</option>
-            <option value="OPEN">Open / Active</option>
-            <option value="TRACED">Traced / Recovered</option>
-            <option value="CLOSED">Closed</option>
-          </select>
-        </div>
-
-        {/* Right: Distinct & Specific Register Button for this active tab */}
-        <div className="shrink-0 flex items-center">
-          {activeTab === "UIDB" && (
-            <button
-              type="button"
-              onClick={() => {
-                setUidbEditData(null);
-                setIsUidbModalOpen(true);
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register UIDB / UD</span>
-            </button>
-          )}
-
-          {activeTab === "MISSING_PERSON" && (
-            <button
-              type="button"
-              onClick={() => {
-                setMissingPersonEditRecord(null);
-                setIsMissingPersonModalOpen(true);
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-900 hover:bg-indigo-800 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register Missing Person</span>
-            </button>
-          )}
-
-          {activeTab === "MISSING_CATTLE" && (
-            <button
-              type="button"
-              onClick={() => handleOpenAddModal("MISSING_CATTLE")}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register Missing Cattle</span>
-            </button>
-          )}
-
-          {activeTab === "LOST_PROPERTY" && (
-            <button
-              type="button"
-              onClick={() => {
-                setLostPropertyEditRecord(null);
-                setIsLostPropertyModalOpen(true);
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-amber-900 hover:bg-amber-800 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register Lost Property</span>
-            </button>
-          )}
-
-          {activeTab === "NCR" && (
-            <button
-              type="button"
-              onClick={() => router.push("/registrations/ncr/new")}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register NCR</span>
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* 4. Table View */}
       {filteredEntries.length === 0 ? (

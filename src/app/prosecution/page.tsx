@@ -12,6 +12,8 @@ import {
   FileSpreadsheet,
   FileCheck2,
   FolderMinus,
+  Search,
+  Plus,
 } from "lucide-react";
 import {
   ProsecutionMainTab,
@@ -28,6 +30,12 @@ function ProsecutionContent() {
   const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PASSED" | "OBJECTION_RETURNED" | "PENDING_FSL">("ALL");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [malpracticeSearch, setMalpracticeSearch] = useState("");
+  const [malpracticeCategory, setMalpracticeCategory] = useState<string>("ALL");
+  const [malpracticeSeverity, setMalpracticeSeverity] = useState<string>("ALL");
 
   const urlMainTab = searchParams.get("tab") as ProsecutionMainTab | null;
   const urlSubTab = searchParams.get("subtab");
@@ -78,99 +86,184 @@ function ProsecutionContent() {
 
   return (
     <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="border-b border-slate-200 pb-5">
-        <div>
+      {/* Header + Sub Tabs + Action Bar */}
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-indigo-600 rounded-lg text-white shadow-sm">
               <Scale className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                {t("अभियोजन और न्यायालय समन्वय", "Prosecution & Court Liaison")}
-              </h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              {t("अभियोजन और न्यायालय समन्वय", "Prosecution & Court Liaison")}
+            </h1>
+          </div>
 
-            </div>
+          {/* Sub Tabs Bar - Keyed by mainTab so React unmounts & cleanly remounts subtabs */}
+          <div
+            data-no-translate="true"
+            key={`subtabs-bar-${mainTab}`}
+            className="flex items-center gap-2"
+          >
+            {mainTab === "challan_scrutiny" ? (
+              <div key="group-challan-scrutiny" className="flex items-center gap-1.5">
+                <button
+                  key="subtab-btn-scrutiny-perform"
+                  type="button"
+                  onClick={() => handleSelectScrutinySubTab("scrutiny_perform")}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    scrutinySubTab === "scrutiny_perform"
+                      ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                  <span>{t("चालान की जाँच", "Scrutiny Perform")}</span>
+                </button>
+                <button
+                  key="subtab-btn-common-malpractices"
+                  type="button"
+                  onClick={() => handleSelectScrutinySubTab("common_malpractices")}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    scrutinySubTab === "common_malpractices"
+                      ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>{t("सामान्य अनियमितताएँ", "Common Malpractices")}</span>
+                </button>
+              </div>
+            ) : (
+              <div key="group-courts" className="flex items-center gap-1.5">
+                <button
+                  key="subtab-btn-bail-reply"
+                  type="button"
+                  onClick={() => handleSelectCourtsSubTab("bail_reply")}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    courtsSubTab === "bail_reply"
+                      ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>{t("जमानत का जवाब", "Bail Reply")}</span>
+                </button>
+                <button
+                  key="subtab-btn-status-report"
+                  type="button"
+                  onClick={() => handleSelectCourtsSubTab("status_report")}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    courtsSubTab === "status_report"
+                      ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                  <span>{t("स्थिति रिपोर्ट", "Status Report")}</span>
+                </button>
+                <button
+                  key="subtab-btn-court-other"
+                  type="button"
+                  onClick={() => handleSelectCourtsSubTab("other")}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    courtsSubTab === "other"
+                      ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <FolderMinus className="w-3.5 h-3.5" />
+                  <span>{t("अन्य", "Other")}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Sub Tabs Bar - Keyed by mainTab so React unmounts & cleanly remounts subtabs */}
-      <div
-        data-no-translate="true"
-        key={`subtabs-bar-${mainTab}`}
-        className="flex items-center gap-2 border-b border-slate-200 pb-2"
-      >
-        {mainTab === "challan_scrutiny" ? (
-          <div key="group-challan-scrutiny" className="flex items-center gap-2">
+        {mainTab === "challan_scrutiny" && scrutinySubTab === "scrutiny_perform" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-56 sm:w-64">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search Scrutiny No, FIR, Police Station, IO..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
+              />
+            </div>
+
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold text-slate-600">
+              <button
+                type="button"
+                onClick={() => setStatusFilter("ALL")}
+                className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "ALL" ? "bg-white text-slate-900 shadow-2xs" : "hover:text-slate-900"}`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("PASSED")}
+                className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "PASSED" ? "bg-white text-emerald-800 shadow-2xs" : "hover:text-slate-900"}`}
+              >
+                Passed
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("OBJECTION_RETURNED")}
+                className={`px-2.5 py-1 rounded-md transition-colors ${statusFilter === "OBJECTION_RETURNED" ? "bg-white text-rose-800 shadow-2xs" : "hover:text-slate-900"}`}
+              >
+                Objections
+              </button>
+            </div>
+
             <button
-              key="subtab-btn-scrutiny-perform"
               type="button"
-              onClick={() => handleSelectScrutinySubTab("scrutiny_perform")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                scrutinySubTab === "scrutiny_perform"
-                  ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0b192c] hover:bg-[#081225] rounded-lg shadow-2xs transition-colors"
             >
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>{t("चालान की जाँच", "Scrutiny Perform")}</span>
-            </button>
-            <button
-              key="subtab-btn-common-malpractices"
-              type="button"
-              onClick={() => handleSelectScrutinySubTab("common_malpractices")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                scrutinySubTab === "common_malpractices"
-                  ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{t("सामान्य अनियमितताएँ", "Common Malpractices")}</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Scrutiny Performa</span>
             </button>
           </div>
-        ) : (
-          <div key="group-courts" className="flex items-center gap-2">
-            <button
-              key="subtab-btn-bail-reply"
-              type="button"
-              onClick={() => handleSelectCourtsSubTab("bail_reply")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                courtsSubTab === "bail_reply"
-                  ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
+        )}
+        {mainTab === "challan_scrutiny" && scrutinySubTab === "common_malpractices" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-56 sm:w-64">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search malpractice, statute, or remedy..."
+                value={malpracticeSearch}
+                onChange={(e) => setMalpracticeSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
+              />
+            </div>
+
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold text-slate-600">
+              {["ALL", "EVIDENCE", "REGISTRATION", "ARREST", "PROCEDURE"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setMalpracticeCategory(cat)}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    malpracticeCategory === cat ? "bg-white text-slate-900 shadow-2xs" : "hover:text-slate-900"
+                  }`}
+                >
+                  {cat === "ALL" ? "All Categories" : cat}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={malpracticeSeverity}
+              onChange={(e) => setMalpracticeSeverity(e.target.value)}
+              className="text-xs p-1.5 rounded-lg border border-slate-200 bg-white font-medium text-slate-700"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>{t("जमानत का जवाब", "Bail Reply")}</span>
-            </button>
-            <button
-              key="subtab-btn-status-report"
-              type="button"
-              onClick={() => handleSelectCourtsSubTab("status_report")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                courtsSubTab === "status_report"
-                  ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <FileCheck2 className="w-3.5 h-3.5" />
-              <span>{t("स्थिति रिपोर्ट", "Status Report")}</span>
-            </button>
-            <button
-              key="subtab-btn-court-other"
-              type="button"
-              onClick={() => handleSelectCourtsSubTab("other")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                courtsSubTab === "other"
-                  ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <FolderMinus className="w-3.5 h-3.5" />
-              <span>{t("अन्य", "Other")}</span>
-            </button>
+              <option value="ALL">All Severities</option>
+              <option value="CRITICAL">Critical Only</option>
+              <option value="MAJOR">Major</option>
+              <option value="PROCEDURAL">Procedural</option>
+            </select>
           </div>
         )}
       </div>
@@ -178,10 +271,19 @@ function ProsecutionContent() {
       {/* Main Content Area */}
       <div className="pt-1">
         {mainTab === "challan_scrutiny" && scrutinySubTab === "scrutiny_perform" && (
-          <ScrutinyPerformView />
+          <ScrutinyPerformView
+            searchTerm={searchTerm}
+            statusFilter={statusFilter}
+            isModalOpen={isModalOpen}
+            onCloseModal={() => setIsModalOpen(false)}
+          />
         )}
         {mainTab === "challan_scrutiny" && scrutinySubTab === "common_malpractices" && (
-          <CommonMalpracticesView />
+          <CommonMalpracticesView
+            searchTerm={malpracticeSearch}
+            selectedCategory={malpracticeCategory}
+            selectedSeverity={malpracticeSeverity}
+          />
         )}
         {mainTab === "courts" && courtsSubTab === "bail_reply" && (
           <BailReplyView />
