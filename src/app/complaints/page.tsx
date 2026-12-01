@@ -1393,7 +1393,7 @@ function ComplaintListContent() {
           <button
             type="button"
             onClick={fetchComplaints}
-            className="h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer"
+            className="hidden sm:flex h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -1680,7 +1680,7 @@ function ComplaintListContent() {
                 </div>
 
                 {/* 3. Category Filter */}
-                <div className="shrink-0">
+                <div className="hidden sm:block shrink-0">
                   <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
@@ -2350,9 +2350,6 @@ function ComplaintListContent() {
             </div>
           </div>
 
-          {sortedComplaints.length > 0 && (
-            <div className="cms-pagination"><span>Showing {(page-1)*20+1}–{Math.min(page*20,sortedComplaints.length)} of {sortedComplaints.length} complaints</span><div className="flex gap-2 items-center"><button disabled={page===1} onClick={()=>setRegisterPage({key:pageKey,page:page-1})}>Previous</button><span>Page {page} of {pageCount}</span><button disabled={page===pageCount} onClick={()=>setRegisterPage({key:pageKey,page:page+1})}>Next</button></div></div>
-          )}
           {/* Mobile Card-Based View */}
           <div className="md:hidden space-y-3">
             {sortedComplaints.length === 0 && emptyComplaints}
@@ -2604,6 +2601,26 @@ function ComplaintListContent() {
               </Card>
             ))}
           </div>
+
+          {sortedComplaints.length > 0 && (
+            <div className="cms-pagination max-sm:!px-2.5 max-sm:!py-2 max-sm:!gap-2 max-sm:!text-[11px] max-sm:!flex-nowrap">
+              <span className="truncate">
+                <span className="sm:hidden">{(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} of {sortedComplaints.length}</span>
+                <span className="hidden sm:inline">Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} of {sortedComplaints.length} complaints</span>
+              </span>
+              <div className="flex gap-1.5 sm:gap-2 items-center shrink-0">
+                <button className="max-sm:!px-2 max-sm:!py-1 max-sm:!text-[11px]" disabled={page === 1} onClick={() => setRegisterPage({ key: pageKey, page: page - 1 })}>
+                  <span className="sm:hidden">Prev</span>
+                  <span className="hidden sm:inline">Previous</span>
+                </button>
+                <span className="whitespace-nowrap">
+                  <span className="sm:hidden">{page}/{pageCount}</span>
+                  <span className="hidden sm:inline">Page {page} of {pageCount}</span>
+                </span>
+                <button className="max-sm:!px-2 max-sm:!py-1 max-sm:!text-[11px]" disabled={page === pageCount} onClick={() => setRegisterPage({ key: pageKey, page: page + 1 })}>Next</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

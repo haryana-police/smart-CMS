@@ -108,7 +108,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Station Ledger</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Roznamcha</span>
@@ -147,7 +147,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Petitions &amp; Enquiry</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Complaints</span>
@@ -185,7 +185,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Crime Records</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open FIR Register</span>
@@ -223,7 +223,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Police Registers</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Registrations</span>
@@ -261,7 +261,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Statutory Reports</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Reports</span>
@@ -291,7 +291,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Cyber &amp; Telecom Cell</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Telecom Analysis</span>
@@ -321,7 +321,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Legal Branch</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Prosecution</span>
@@ -360,7 +360,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Authorized Records</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Audits</span>

@@ -2933,18 +2933,18 @@ export default function RegisterComplaintPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <div>
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <div className="hidden w-8 h-8 rounded-lg bg-[#0b192c] text-white items-center justify-center font-bold text-xs shadow-xs">
               <FileCheck className="w-4 h-4 text-amber-400" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-[#0b192c] dark:text-slate-100">Register Citizen Complaint</h1>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 truncate">Register Citizen Complaint</h1>
 
             </div>
           {/* Station auto-computed complaint number preview badge */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="hidden sm:flex mt-2.5 flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md flex items-center gap-1.5 font-mono shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-slate-500 font-sans font-semibold">Station Register Next No:</span>
@@ -2956,17 +2956,17 @@ export default function RegisterComplaintPage() {
         </div>
 
         {/* Top Channel, Priority, Clear & Cancel Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => handleClearForm(false)}
-            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+            className="px-2 sm:px-3 py-1 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             title="Reset and clear all form fields to blank"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
+            <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-600 shrink-0" />
             <span>Clear Form</span>
           </button>
-          <Link href="/complaints">
+          <Link href="/complaints" className="hidden sm:inline-flex">
             <Button variant="outline" size="sm" className="text-xs">
               Cancel
             </Button>
@@ -3147,15 +3147,15 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 1. COMPLAINANT DETAILS
                ========================================================================= */}
-            <div id="sec-complainant" className="space-y-4 p-4 sm:p-6 bg-sky-50/60 dark:bg-slate-900/60 border border-sky-200 dark:border-slate-700 rounded-2xl shadow-2xs">
-              <div className="border-b border-sky-200/80 dark:border-slate-700 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div id="sec-complainant" className="space-y-3 sm:space-y-4 p-3 sm:p-6 bg-sky-50/60 dark:bg-slate-900/60 border border-sky-200 dark:border-slate-700 rounded-2xl shadow-2xs">
+              <div className="border-b border-sky-200/80 dark:border-slate-700 pb-2.5 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>1. Complainant Details</span>
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => autofillFileInputRef.current?.click()}
@@ -3178,29 +3178,37 @@ export default function RegisterComplaintPage() {
                         handleAutofillFileSelect(e.dataTransfer.files);
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs transition-all cursor-pointer min-w-0 whitespace-nowrap ${
                       isDraggingAutofill
                         ? "bg-amber-500 text-slate-900 scale-105 ring-2 ring-amber-300"
                         : "bg-[#0b192c] hover:bg-slate-900 text-white"
                     }`}
                     title="Click or Drag & Drop handwritten photo, scanned PDF, document, or audio to autofill all fields"
                   >
-                    <Upload className="w-3.5 h-3.5 text-amber-400" />
-                    <span>
-                      {isAutofilling
-                        ? "Processing..."
-                        : isDraggingAutofill
-                        ? "Drop File to Autofill"
-                        : "Upload & Autofill Form"}
+                    <Upload className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span className="truncate">
+                      {isAutofilling ? (
+                        "Processing..."
+                      ) : isDraggingAutofill ? (
+                        "Drop File"
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Upload &amp; Autofill</span>
+                          <span className="hidden sm:inline">Upload &amp; Autofill Form</span>
+                        </>
+                      )}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={handleAddComplainant}
-                    className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+                    className="px-2 sm:px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shadow-2xs min-w-0 whitespace-nowrap cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Another Complainant</span>
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      <span className="sm:hidden">Add Complainant</span>
+                      <span className="hidden sm:inline">Add Another Complainant</span>
+                    </span>
                   </button>
                 </div>
               </div>
@@ -3881,20 +3889,51 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 2. ACCUSED DETAILS (Default: NO)
                ========================================================================= */}
-            <div id="sec-accused" className="space-y-4 p-4 sm:p-6 bg-amber-50/60 border border-amber-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-amber-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div id="sec-accused" className="space-y-3 sm:space-y-4 p-3.5 sm:p-6 max-sm:bg-white max-sm:border-slate-200 bg-amber-50/60 border border-amber-200 rounded-2xl shadow-2xs">
+              <div className="sm:border-b sm:border-amber-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                    <Users className="w-4 h-4 text-amber-600" />
+                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 max-sm:normal-case uppercase tracking-wide flex items-center gap-2">
+                    <Users className="hidden sm:inline-block w-4 h-4 text-amber-600" />
                     <span>2. Accused / Suspect Details</span>
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="hidden sm:block text-xs text-slate-500">
                     Select whether the particulars of the suspect(s) are known at this stage
                   </p>
                 </div>
 
-                {/* Accused Known Toggle: Default NO */}
-                <div className={`flex items-center gap-2 bg-white/90 p-1 rounded-lg border shadow-2xs transition-all ${
+                {/* Accused Known Toggle — Mobile View Only */}
+                <div className="sm:hidden space-y-1.5">
+                  <span className="block text-xs font-medium text-slate-800">Accused Known?</span>
+                  <div className={`grid grid-cols-2 p-0.5 rounded-lg bg-slate-200/80 border w-full transition-all ${
+                    isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80" : "border-slate-300"
+                  }`}>
+                    <button
+                      type="button"
+                      onClick={() => setIsAccusedKnown(false)}
+                      className={`py-1.5 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
+                        !isAccusedKnown
+                          ? "bg-[#1d4ed8] text-white shadow-xs"
+                          : "text-slate-800 hover:text-slate-950"
+                      }`}
+                    >
+                      No (Unidentified)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAccusedKnown(true)}
+                      className={`py-1.5 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
+                        isAccusedKnown
+                          ? "bg-[#1d4ed8] text-white shadow-xs"
+                          : "text-slate-800 hover:text-slate-950"
+                      }`}
+                    >
+                      Yes (Known)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Accused Known Toggle — Desktop / Tablet */}
+                <div className={`hidden sm:flex items-center gap-2 bg-white/90 p-1 rounded-lg border shadow-2xs transition-all ${
                   isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : "border-amber-200"
                 }`}>
                   <div className="flex items-center gap-1.5 px-2">
@@ -4603,7 +4642,7 @@ export default function RegisterComplaintPage() {
                     </label>
                   </div>
                   <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
-                    <span className="font-mono font-semibold px-2 py-0.5 bg-white rounded text-slate-700 border border-indigo-200">
+                    <span className="hidden sm:inline-flex font-mono font-semibold px-2 py-0.5 bg-white rounded text-slate-700 border border-indigo-200">
                       {incidentDetails.trim() ? incidentDetails.trim().split(/\s+/).length : 0} words
                     </span>
                     <VoiceInputButton
@@ -4633,7 +4672,7 @@ export default function RegisterComplaintPage() {
                       : "bg-white border-slate-300"
                   }`}
                 />
-                <p className="text-[11px] text-slate-500 flex items-center justify-end pt-0.5">
+                <p className="hidden sm:flex text-[11px] text-slate-500 items-center justify-end pt-0.5">
                   <span className="font-mono text-[10px] text-slate-400">{incidentDetails.length} characters</span>
                 </p>
               </div>
@@ -4647,7 +4686,7 @@ export default function RegisterComplaintPage() {
                     </label>
                   </div>
                   <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
-                    <span className="font-mono font-semibold px-2 py-0.5 bg-white rounded text-slate-700 border border-indigo-200">
+                    <span className="hidden sm:inline-flex font-mono font-semibold px-2 py-0.5 bg-white rounded text-slate-700 border border-indigo-200">
                       {complaintDescription.trim() ? complaintDescription.trim().split(/\s+/).length : 0} words
                     </span>
                     <VoiceInputButton
@@ -4689,7 +4728,7 @@ export default function RegisterComplaintPage() {
                 {validationErrors.complaintDescription && (
                   <p className="text-[11px] text-red-600 mt-0.5">{validationErrors.complaintDescription}</p>
                 )}
-                <p className="text-[11px] text-slate-500 flex items-center justify-end pt-0.5">
+                <p className="hidden sm:flex text-[11px] text-slate-500 items-center justify-end pt-0.5">
                   <span className="font-mono text-[10px] text-slate-400">{complaintDescription.length} characters</span>
                 </p>
               </div>
@@ -4751,8 +4790,8 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 4. EVIDENCE & DIGITAL ATTACHMENTS (ENLARGED PANEL & 20MB LIMIT)
                ========================================================================= */}
-            <div id="sec-evidence-upload" className="space-y-4 p-4 sm:p-6 bg-emerald-50/50 border border-emerald-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-emerald-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div id="sec-evidence-upload" className="space-y-2.5 sm:space-y-4 p-3 sm:p-6 bg-emerald-50/50 border border-emerald-200 rounded-2xl shadow-2xs">
+              <div className="border-b border-emerald-200/80 pb-2 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <Paperclip className="hidden w-4 h-4 text-emerald-700" />
@@ -4823,13 +4862,13 @@ export default function RegisterComplaintPage() {
                   }
                 }}
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative min-h-[190px] border-2 border-dashed rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 ${
+                className={`relative min-h-[84px] sm:min-h-[190px] border-2 border-dashed rounded-xl sm:rounded-2xl p-3 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 ${
                   isDraggingEvidence
                     ? "border-blue-600 bg-blue-100/70 scale-101 shadow-md"
                     : "border-slate-300 hover:border-blue-500 bg-slate-50/70 hover:bg-blue-50/30"
                 }`}
               >
-                <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center mb-3">
+                <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-xs items-center justify-center mb-3">
                   <Upload className="w-7 h-7 text-blue-600" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-900 mb-1">
@@ -5208,11 +5247,11 @@ export default function RegisterComplaintPage() {
                         <UserCheck className="hidden w-4 h-4 text-teal-700" />
                         <span>6. Assign EO</span>
                       </h2>
-                      <span className="text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
+                      <span className="hidden sm:inline-block text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
                         SHO Authority
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="hidden sm:block text-xs text-slate-500">
                       Allocate an Enquiry Officer immediately during complaint registration and issue supervisory directions (Optional)
                     </p>
                   </div>
@@ -5243,7 +5282,7 @@ export default function RegisterComplaintPage() {
                         );
                       })}
                     </select>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="hidden sm:block text-[10px] text-slate-500 mt-1">
                       Officer will receive instant dispatch alert and case docket access upon submission.
                     </p>
                   </div>
@@ -5284,27 +5323,66 @@ export default function RegisterComplaintPage() {
                 </div>
               )}
 
-              {/* Bottom Action Buttons */}
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <Link href="/complaints" className="w-full sm:w-auto">
+              {/* Bottom Action Buttons — Mobile View Only */}
+              <div className="pt-2 flex flex-col gap-2.5 sm:hidden">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={isSubmitting || isFormSubmitted}
+                  isLoading={isSubmitting}
+                  className="w-full justify-center text-sm font-bold bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-xl py-3 shadow-sm transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {isSho && shouldAssignEoNow
+                    ? "Confirm, Register & Assign EO"
+                    : "Confirm & Register Complaint"}
+                </Button>
+
+                <div className="grid grid-cols-2 gap-2.5 w-full">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={handleOpenPreviewOnly}
+                    className="w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
+                  >
+                    Preview
+                  </Button>
+
+                  <Link href="/complaints" className="w-full">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Bottom Action Buttons — Desktop / Tablet */}
+              <div className="hidden sm:flex pt-2 flex-row items-center justify-between gap-3">
+                <Link href="/complaints" className="w-auto">
                   <Button
                     type="button"
                     variant="outline"
                     size="md"
-                    className="text-xs font-semibold gap-1.5 w-full sm:w-auto"
+                    className="text-xs font-semibold gap-1.5 w-auto"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Cancel &amp; Return
                   </Button>
                 </Link>
 
-                <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto justify-end">
+                <div className="flex flex-row items-center gap-2.5 w-auto justify-end">
                   <Button
                     type="button"
                     variant="outline"
                     size="lg"
                     onClick={handleOpenPreviewOnly}
-                    className="text-xs sm:text-sm font-bold gap-2 border-slate-300 text-slate-800 hover:bg-slate-100 w-full sm:w-auto px-5 py-2.5 shadow-xs transition-all active:scale-98 cursor-pointer"
+                    className="text-sm font-bold gap-2 border-slate-300 text-slate-800 hover:bg-slate-100 w-auto px-5 py-2.5 shadow-xs transition-all active:scale-98 cursor-pointer"
                   >
                     <Eye className="w-4 h-4 text-blue-600" />
                     Preview
@@ -5316,7 +5394,7 @@ export default function RegisterComplaintPage() {
                     size="lg"
                     disabled={isSubmitting || isFormSubmitted}
                     isLoading={isSubmitting}
-                    className="text-xs sm:text-sm font-bold gap-2 bg-[#b8001f] hover:bg-[#990000] w-full sm:w-auto px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                    className="text-sm font-bold gap-2 bg-[#b8001f] hover:bg-[#990000] w-auto px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     {isSho && shouldAssignEoNow
