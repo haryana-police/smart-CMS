@@ -114,7 +114,98 @@ export function AccusedChargesheetDialog({ fir, accused, onSave, onClose }: { fi
           <button type="button" className="border px-3 py-2 text-sm" onClick={() => set('convictions', [...draft.convictions, { firNo: '', state: '', district: '', policeStation: '', description: '', outcome: '' }])}>Add Previous Case</button>
         </>}
         {tab === 1 && <>
-          {draft.acts.map((act, index) => <div key={index} className="border p-3 space-y-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={act.selected} onChange={event => set(`acts.${index}.selected`, event.target.checked)} />Include Act & Sections</label><div className="grid sm:grid-cols-2 gap-3">{input(`acts.${index}.act`, 'Act')}{input(`acts.${index}.sections`, 'Sections')}</div><button type="button" className="text-red-700 underline" onClick={() => set('acts', draft.acts.filter((_, i) => i !== index))}>Remove Act</button></div>)}
+          <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th className="p-2.5">Acts</th>
+                  <th className="p-2.5">Sections</th>
+                  <th className="p-2.5 w-20 text-center">Select</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {draft.acts.flatMap((act, index) => {
+                  const selectedSections = act.sections
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const firActRow = (fir.actsAndSectionsList || []).find(
+                    (r) => r.act?.trim().toLowerCase() === act.act?.trim().toLowerCase()
+                  );
+                  const firSections = firActRow?.sections
+                    ? firActRow.sections.split(',').map((s) => s.trim()).filter(Boolean)
+                    : !fir.actsAndSectionsList?.length && fir.actsAndSections
+                    ? fir.actsAndSections.split(',').map((s) => s.trim()).filter(Boolean)
+                    : [];
+                  const allSections = Array.from(new Set([...firSections, ...selectedSections]));
+
+                  if (!act.act.trim()) {
+                    return [
+                      <tr key={`custom-${index}`} className="hover:bg-slate-50/70">
+                        <td className="p-2.5">{input(`acts.${index}.act`, 'Act')}</td>
+                        <td className="p-2.5">{input(`acts.${index}.sections`, 'Sections')}</td>
+                        <td className="p-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={act.selected}
+                            onChange={(event) => set(`acts.${index}.selected`, event.target.checked)}
+                          />
+                        </td>
+                      </tr>,
+                    ];
+                  }
+
+                  if (allSections.length === 0) {
+                    return [
+                      <tr key={`act-${index}`} className="hover:bg-slate-50/70">
+                        <td className="p-2.5 font-semibold text-slate-900">{act.act}</td>
+                        <td className="p-2.5 text-slate-400">—</td>
+                        <td className="p-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={act.selected}
+                            onChange={(event) => set(`acts.${index}.selected`, event.target.checked)}
+                          />
+                        </td>
+                      </tr>,
+                    ];
+                  }
+
+                  return allSections.map((sec) => {
+                    const isChecked = act.selected && selectedSections.includes(sec);
+                    return (
+                      <tr key={`${index}-${sec}`} className="hover:bg-slate-50/70">
+                        <td className="p-2.5 font-semibold text-slate-900">{act.act}</td>
+                        <td className="p-2.5 font-mono font-medium text-slate-700">Section {sec}</td>
+                        <td className="p-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(event) => {
+                              const checked = event.target.checked;
+                              const nextSections = checked
+                                ? Array.from(new Set([...selectedSections, sec]))
+                                : selectedSections.filter((s) => s !== sec);
+                              setDraft((current) => {
+                                touched.current.add(`acts.${index}.sections`);
+                                const next = structuredClone(current);
+                                next.acts[index] = {
+                                  ...next.acts[index],
+                                  sections: nextSections.join(', '),
+                                  selected: nextSections.length > 0,
+                                };
+                                return next;
+                              });
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  });
+                })}
+              </tbody>
+            </table>
+          </div>
           <button type="button" className="border px-3 py-2 text-sm" onClick={() => set('acts', [...draft.acts, { selected: true, act: '', sections: '' }])}>Add Act & Sections</button>
         </>}
         {(tab === 2 || tab === 3) && personalContent}

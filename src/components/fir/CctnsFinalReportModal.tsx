@@ -127,10 +127,17 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
   const reportId = useRef(existing?.id || `final-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const previewRef = useRef<HTMLDivElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
+  const formatEnclosureNames = (enclosures: FinalReportData['enclosures']) =>
+    enclosures
+      .filter((e) => e.selected && e.fileName?.trim())
+      .map((e, i) => `${i + 1}. ${e.fileName.trim()}`)
+      .join('\n');
+
   const change = <K extends keyof FinalReportData>(key: K, value: FinalReportData[K]) => {
     touched.current.add(key);
     setData(d => ({
     ...d, [key]: value, autoFilled: Object.fromEntries(Object.entries(d.autoFilled || {}).filter(([path]) => path !== key)),
+    ...(key === 'enclosures' && !touched.current.has('enclosureNotes') ? { enclosureNotes: formatEnclosureNames(value as FinalReportData['enclosures']) } : {}),
     ...(key === 'reportDate' && !touched.current.has('reportNo') && typeof value === 'string' && /^\d{4}/.test(value) ? { reportNo: nextFinalReportNumber(fir, value) } : {}),
     ...(key === 'formType' ? (value === 'CHARGESHEET' ? { finalReportReason: '', finalReportReasonDetails: '', investigationStatus: '' } : { chargeSheetType: '', ...(value === 'CLOSURE' ? { investigationStatus: 'Completed' } : {}) }) : {}),
     ...(key === 'prosecutorApproved' && value !== 'Yes' ? { approvalDate: '' } : {}),
@@ -145,7 +152,78 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
         : <input className={`${inputClass} ${data.autoFilled?.[key] ? 'cms-autofilled' : ''}`} type={type} min={type === 'number' ? 0 : undefined} value={String(data[key])} onChange={e => change(key, e.target.value as never)} />}
     </label>
   );
-  const rows = <K extends 'accused' | 'witnesses' | 'properties' | 'enclosures'>(key: K, fields: Array<{ key: string; label: string; options?: string[]; type?: string }>) => (
+  const rows = <K extends 'accused' | 'witnesses' | 'properties' | 'enclosures'>(key: K, fields: Array<{ key: string; label: string; options?: string[]; type?: string }>) => {
+    if (key === 'enclosures') {
+      return (
+        <div className="divide-y divide-slate-200">
+          {data.enclosures.map((row, index) => (
+            <div key={index} className="py-2.5 flex flex-wrap md:flex-nowrap items-center gap-3 text-xs">
+              <input
+                type="checkbox"
+                aria-label={`Include enclosure ${index + 1}`}
+                checked={Boolean(row.selected)}
+                onChange={(e) => {
+                  const next = data.enclosures.map((r, i) => (i === index ? { ...r, selected: e.target.checked } : r));
+                  change('enclosures', next);
+                }}
+                className="w-4 h-4 shrink-0 cursor-pointer"
+              />
+              <span className="font-bold text-slate-600 w-5 shrink-0">{index + 1}.</span>
+              <input
+                type="text"
+                aria-label={`File Name ${index + 1}`}
+                placeholder="File Name"
+                value={String(row.fileName || '')}
+                onChange={(e) => {
+                  const next = data.enclosures.map((r, i) => (i === index ? { ...r, fileName: e.target.value } : r));
+                  change('enclosures', next);
+                  setData((current) => ({
+                    ...current,
+                    autoFilled: Object.fromEntries(Object.entries(current.autoFilled || {}).filter(([path]) => path !== `enclosures.${index}.fileName`)),
+                  }));
+                }}
+                className={`flex-1 min-w-[180px] border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white text-slate-900 ${data.autoFilled?.[`enclosures.${index}.fileName`] ? 'cms-autofilled' : ''}`}
+              />
+              <div className="w-40 shrink-0">
+                <DatePickerDDMMYYYY
+                  value={String(row.date || '')}
+                  onValueChange={(val) => {
+                    const next = data.enclosures.map((r, i) => (i === index ? { ...r, date: val } : r));
+                    change('enclosures', next);
+                    setData((current) => ({
+                      ...current,
+                      autoFilled: Object.fromEntries(Object.entries(current.autoFilled || {}).filter(([path]) => path !== `enclosures.${index}.date`)),
+                    }));
+                  }}
+                  size="sm"
+                  placeholder="DD/MM/YYYY"
+                  className={data.autoFilled?.[`enclosures.${index}.date`] ? 'cms-autofilled' : ''}
+                />
+              </div>
+              <label className="inline-flex items-center rounded-md bg-[#203c88] text-white px-3 py-1.5 text-xs font-semibold hover:bg-[#172e70] cursor-pointer shrink-0">
+                {uploading ? 'Uploading…' : 'Upload File'}
+                <input
+                  type="file"
+                  className="sr-only"
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  aria-label={`Upload file for enclosure row ${index + 1}`}
+                  disabled={uploading || saving}
+                  onChange={(event) => uploadFiles(event, index)}
+                />
+              </label>
+              {(data.uploadedFiles || [])
+                .filter((file) => file.id === row.documentId)
+                .map((file) => (
+                  <a key={file.id} className="text-xs text-blue-700 underline shrink-0" href={file.dataUrl} download={file.name}>
+                    {file.name}
+                  </a>
+                ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return (
     <div className="space-y-3">{data[key].map((row, index) => <fieldset key={index} className="border rounded-lg p-3 bg-slate-50"><legend className="px-2 text-xs font-bold">{index + 1}</legend><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{fields.map(f => {
       const value = (row as unknown as Record<string, string | boolean>)[f.key];
       const update = (value: string | boolean) => {
@@ -156,13 +234,6 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
       };
       return <label key={f.key} className="text-xs space-y-1 font-semibold"><span>{f.label}</span>{f.type === 'checkbox' ? <input className="ml-3" type="checkbox" checked={Boolean(value)} onChange={e => update(e.target.checked)} /> : f.options ? <select className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} value={String(value || '')} onChange={e => update(e.target.value)}><option value="">Select</option>{f.options.map(o => <option key={o}>{o}</option>)}</select> : f.type === 'date' ? <DatePickerDDMMYYYY value={String(value || '')} onValueChange={val => update(val)} size="sm" placeholder="DD/MM/YYYY" className={data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''} /> : <input className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} type={f.type || 'text'} value={String(value || '')} onChange={e => update(e.target.value)} />}</label>;
     })}</div>
-    {key === 'enclosures' && <div className="mt-3 flex flex-wrap items-center gap-3">
-      <label className="inline-flex items-center bg-[#203c88] text-white px-3 py-2 text-sm font-semibold hover:bg-[#172e70] cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600">
-        {uploading ? 'Uploading…' : 'Upload File'}
-        <input type="file" className="sr-only" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label={`Upload file for enclosure row ${index + 1}`} disabled={uploading || saving} onChange={event => uploadFiles(event, index)} />
-      </label>
-      {(data.uploadedFiles || []).filter(file => file.id === (row as FinalReportData['enclosures'][number]).documentId).map(file => <a key={file.id} className="text-sm text-blue-700 underline" href={file.dataUrl} download={file.name}>{file.name}</a>)}
-    </div>}
     {key === 'accused' || key === 'witnesses' ? (
       <div className="mt-3 flex items-center justify-end gap-2">
         {key === 'accused' ? (
@@ -200,10 +271,11 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
           <span>View</span>
         </button>
       </div>
-    ) : (
+    ) : key !== 'enclosures' ? (
       <button type="button" disabled={uploading || saving} className="mt-3 text-xs text-red-700 underline" onClick={() => change(key, data[key].filter((_, i) => i !== index) as FinalReportData[K])}>Remove row {index + 1}</button>
-    )}</fieldset>)}</div>
-  );
+    ) : null}</fieldset>)}</div>
+    );
+  };
   const showPreview = () => { if (uploading) return; const next = validateFinalReport(data); setErrors(next); if (!next.length) setPreview(true); };
   const save = async () => {
     if (savingRef.current) return;
@@ -276,7 +348,7 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
 
             </div>}
             {tab === 2 && <>{rows('properties',[{key:'type',label:'Type of Property'},{key:'description',label:'Property details'},{key:'value',label:'Estimated value (INR)'},{key:'recoveredFrom',label:'Person from whom property is recovered'},{key:'disposal',label:'Disposal / Status'}])}<button className={buttonClass} onClick={() => change('properties',[...data.properties,{type:'',description:'',value:'',recoveredFrom:'',disposal:''}])}>Add property</button></>}
-            {tab === 3 && <><p className="text-sm text-slate-600">Select documents to include. FIR documents are listed below; additional entries record enclosure references.</p>{rows('enclosures',[{key:'selected',label:'Checklist — include',type:'checkbox'},{key:'fileName',label:'File Name'},{key:'module',label:'Module Name'},{key:'registrationNo',label:'Reg No.'},{key:'date',label:'Reg Date',type:'date'}])}<button className={buttonClass} onClick={() => change('enclosures',[...data.enclosures,{selected:true,fileName:'',module:'',registrationNo:'',date:''}])}>Add to List</button></>}
+            {tab === 3 && <><p className="text-sm text-slate-600">Select documents to include. FIR documents are listed below; additional entries record enclosure references.</p>{rows('enclosures',[{key:'selected',label:'Checklist — include',type:'checkbox'},{key:'fileName',label:'File Name'},{key:'date',label:'Reg Date',type:'date'}])}<button className={buttonClass} onClick={() => change('enclosures',[...data.enclosures,{selected:true,fileName:'',module:'',registrationNo:'',date:''}])}>Add to List</button></>}
           </div>
         </>}
       </div>
