@@ -3,6 +3,7 @@ import {blankTemplateFacts,recordedCalendarDate} from "@/lib/dataIntegrity";
 
 
 import React, { useState, useEffect, Suspense } from "react";
+import { ActionsDropdown } from "@/components/ui/actions-dropdown";
 import { useSearchParams } from "next/navigation";
 import {
   Printer,
@@ -11,7 +12,6 @@ import {
   Download,
   ShieldAlert,
   User,
-  UserPlus,
   Scale,
   RotateCcw,
   Plus,
@@ -34,7 +34,6 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowRight,
-  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -50,14 +49,6 @@ import {
 } from "@/components/fir-workspace/ArrestMemoForm268";
 import { FIRItem, NoticeFormData, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
-import { InlineAccusedSection, ExtendedAccusedPerson } from "@/components/fir/sections/InlineAccusedSection";
-import { GDLookupDialog, GDLookupResult } from "@/components/fir/dialogs/GDLookupDialog";
-import {
-  isPreviousFormLocked,
-  isAccusedArrestFilled,
-  NEXT_FORM_SUBMITTED_MSG,
-  ARREST_ALREADY_FILLED_MSG,
-} from "@/lib/firWorkflowLock";
 import { formatDate, getTodayIsoIST } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -1434,15 +1425,9 @@ function ArrestDocsContent() {
   } | null>(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
   const [previewHtml, setPreviewHtml] = useState<string>("");
-  const [isAddAccusedOpen, setIsAddAccusedOpen] = useState<boolean>(false);
-  const [selectedGdNumber, setSelectedGdNumber] = useState<string>("");
-  const [isGdLookupOpen, setIsGdLookupOpen] = useState<boolean>(false);
-  const [modalIsAccusedKnown, setModalIsAccusedKnown] = useState<boolean>(true);
-  const [modalAccusedMoreThan, setModalAccusedMoreThan] = useState<string>("no");
 
   useEscapeKey(Boolean(saveSuccessInfo), () => setSaveSuccessInfo(null));
   useEscapeKey(isPreviewModalOpen && !saveSuccessInfo, () => setIsPreviewModalOpen(false));
-  useEscapeKey(isAddAccusedOpen, () => setIsAddAccusedOpen(false));
 
   const witnessTableResize = useTableResize({
     initialColWidths: { 0: 44, 1: 220, 2: 240, 3: 150, 4: 44 },
@@ -1481,19 +1466,6 @@ function ArrestDocsContent() {
     )
   );
 
-  const isNextFormSubmitted = isPreviousFormLocked(activeFir, "IIF_III");
-  const matchedAccusedIdx = (activeFir?.accusedList || []).findIndex(
-    (a, idx) => (a.id || `acc_${idx}`) === selectedAccusedId
-  );
-  const matchedAccusedObj =
-    matchedAccusedIdx >= 0 ? activeFir?.accusedList?.[matchedAccusedIdx] : undefined;
-  const isSelectedAccusedArrestFilled =
-    selectedTemplate === "arrest_memo" &&
-    Boolean(
-      matchedAccusedObj &&
-        isAccusedArrestFilled(activeFir, matchedAccusedObj, matchedAccusedIdx)
-    );
-
   // Sync active FIR with current template and selected accused
   useEffect(() => {
     const baseSource = templateLang === "en" ? DEFAULT_SAMPLE_DATA_EN : DEFAULT_SAMPLE_DATA_HI;
@@ -1512,70 +1484,8 @@ function ArrestDocsContent() {
     const noticeeFather = matchedAccused?.relativeName || matchedAccused?.fatherName || baseSample.noticeeFather;
     const noticeeAddress = matchedAccused?.address || baseSample.noticeeAddress;
 
-    // Auto-fill Witnesses from Crime Details (IIF-II) if available, otherwise keep 3 editable blank rows
-    let crimeDetails: any = (activeFir as any)?.crimeDetailsData;
-    if (!crimeDetails && typeof window !== "undefined" && activeFir?.id) {
-      try {
-        const raw = window.localStorage?.getItem(`haryana_police_cms_fir_crimedetails_${activeFir.id}`);
-        if (raw) crimeDetails = JSON.parse(raw);
-      } catch {}
-    }
-    const rawWitnesses: any[] = Array.isArray(crimeDetails?.witnesses) ? crimeDetails.witnesses : [];
-    const mappedWitnesses: ArrestWitnessItem[] = rawWitnesses
-      .filter((w) => w && (w.name || w.address || w.presentAddress || w.permanentAddress))
-      .map((w, idx) => ({
-        id: w.id || `wit_cd_${idx + 1}`,
-        name: w.name || "",
-        address: w.presentAddress || w.address || w.permanentAddress || "",
-        signature: "",
-      }));
-    while (mappedWitnesses.length < 3) {
-      mappedWitnesses.push({
-        id: `wit_${mappedWitnesses.length + 1}`,
-        name: "",
-        address: "",
-        signature: "",
-      });
-    }
-
-    const defaultJamaTalashi: JamaTalashiItem[] =
-      baseSample.jamaTalashiItems && baseSample.jamaTalashiItems.length > 0
-        ? baseSample.jamaTalashiItems
-        : [
-            { id: "jt_1", srNo: "1.", description: "", quantity: "", identification: "" },
-            { id: "jt_2", srNo: "2.", description: "", quantity: "", identification: "" },
-            { id: "jt_3", srNo: "3.", description: "", quantity: "", identification: "" },
-          ];
-
-    const linkedProps: any[] =
-      activeFir.propertiesList && activeFir.propertiesList.length > 0
-        ? activeFir.propertiesList
-        : Array.isArray(crimeDetails?.propertyOfInterest?.properties)
-        ? crimeDetails.propertyOfInterest.properties
-        : [];
-    const mappedRecoveryItems =
-      linkedProps.length > 0
-        ? linkedProps.map((p, idx) => ({
-            id: p.id || `rec_${idx + 1}`,
-            srNo: `${idx + 1}.`,
-            description: [p.propertyType || p.category, p.description].filter(Boolean).join(" - "),
-            quantity: "1",
-            sealDetails: "",
-          }))
-        : baseSample.recoveryItems;
-
     setFormData({
       ...baseSample,
-      arrestDate: baseSample.arrestDate || formatDate(getTodayIsoIST()),
-      arrestPlace:
-        crimeDetails?.placeOfOccurrence?.description ||
-        crimeDetails?.placeOfOccurrence?.gist ||
-        (activeFir as any)?.seizureFormData?.seizurePlace ||
-        activeFir.incidentPlace ||
-        baseSample.arrestPlace,
-      arrestWitnesses: mappedWitnesses,
-      jamaTalashiItems: defaultJamaTalashi,
-      recoveryItems: mappedRecoveryItems,
       policeStation: activeFir.policeStation || baseSample.policeStation,
       district: activeFir.district || baseSample.district,
       complaintNo: activeFir.firNumber || baseSample.complaintNo,
@@ -1613,8 +1523,11 @@ function ArrestDocsContent() {
     });
   }, [activeFir, selectedTemplate, selectedAccusedId, currentUser, templateLang]);
 
-  const applyAccusedToForm = (accused: ExtendedAccusedPerson, accusedId: string) => {
+  const handleSelectAccused = (accusedId: string) => {
     setSelectedAccusedId(accusedId);
+    if (!activeFir) return;
+    const accused = activeFir.accusedList?.find((a, idx) => (a.id || `acc_${idx}`) === accusedId);
+    if (!accused) return;
     setFormData((prev) => ({
       ...prev,
       noticeeName: accused.name,
@@ -1633,64 +1546,6 @@ function ArrestDocsContent() {
       accusedSign1: accused.name,
       accusedSign2: accused.name,
     }));
-  };
-
-  const handleSelectAccused = (accusedId: string) => {
-    setSelectedAccusedId(accusedId);
-    if (!activeFir) return;
-    const accused = activeFir.accusedList?.find((a, idx) => (a.id || `acc_${idx}`) === accusedId);
-    if (!accused) return;
-    applyAccusedToForm(accused as ExtendedAccusedPerson, accusedId);
-  };
-
-  const handleAddExtraAccused = async (newAccused: ExtendedAccusedPerson) => {
-    if (!activeFir) return;
-    const nextList = [...(activeFir.accusedList || []), newAccused];
-    try {
-      const updated = await firService.updateFir(activeFir.id, { accusedList: nextList });
-      if (updated) {
-        setFirs((prev) => prev.map((f) => (f.id === activeFir.id ? updated : f)));
-      }
-      const newId = newAccused.id || `acc_${nextList.length - 1}`;
-      applyAccusedToForm(newAccused, newId);
-      setIsAddAccusedOpen(false);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to add accused to FIR.");
-    }
-  };
-
-  const handleUpdateExtraAccused = async (updatedAccused: ExtendedAccusedPerson) => {
-    if (!activeFir) return;
-    const nextList = (activeFir.accusedList || []).map((a) =>
-      a.id === updatedAccused.id ? updatedAccused : a
-    );
-    try {
-      const updated = await firService.updateFir(activeFir.id, { accusedList: nextList });
-      if (updated) {
-        setFirs((prev) => prev.map((f) => (f.id === activeFir.id ? updated : f)));
-      }
-      if (selectedAccusedId === updatedAccused.id) {
-        applyAccusedToForm(updatedAccused, updatedAccused.id);
-      }
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to update accused.");
-    }
-  };
-
-  const handleDeleteExtraAccused = async (accusedId: string) => {
-    if (!activeFir) return;
-    const nextList = (activeFir.accusedList || []).filter((a, idx) => (a.id || `acc_${idx}`) !== accusedId);
-    try {
-      const updated = await firService.updateFir(activeFir.id, { accusedList: nextList });
-      if (updated) {
-        setFirs((prev) => prev.map((f) => (f.id === activeFir.id ? updated : f)));
-      }
-      if (selectedAccusedId === accusedId) {
-        setSelectedAccusedId("");
-      }
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to remove accused.");
-    }
   };
 
   const handleFieldChange = (field: keyof ArrestDocsFormData, val: any) => {
@@ -1906,87 +1761,40 @@ function ArrestDocsContent() {
   };
 
   // Dynamic Witnesses (Available in all templates)
-  const getEditableWitnesses = (list?: ArrestWitnessItem[]): ArrestWitnessItem[] =>
-    list && list.length > 0
-      ? list
-      : [
-          { id: "wit_1", name: "", address: "", signature: "" },
-          { id: "wit_2", name: "", address: "", signature: "" },
-          { id: "wit_3", name: "", address: "", signature: "" },
-        ];
-
   const handleAddWitnessRow = () => {
-    setFormData((prev) => {
-      const cur = getEditableWitnesses(prev.arrestWitnesses);
-      return {
-        ...prev,
-        arrestWitnesses: [...cur, { id: `wit_${Date.now()}`, name: "", address: "", signature: "" }],
-      };
-    });
+    const cur = formData.arrestWitnesses || [];
+    const updated = [...cur, { id: `wit_${Date.now()}`, name: "", address: "", signature: "" }];
+    handleFieldChange("arrestWitnesses", updated);
   };
 
   const handleUpdateWitnessRow = (id: string, key: keyof ArrestWitnessItem, val: string) => {
-    setFormData((prev) => {
-      const cur = getEditableWitnesses(prev.arrestWitnesses);
-      return {
-        ...prev,
-        arrestWitnesses: cur.map((w) => (w.id === id ? { ...w, [key]: val } : w)),
-      };
-    });
+    const cur = formData.arrestWitnesses || [];
+    const updated = cur.map((w) => (w.id === id ? { ...w, [key]: val } : w));
+    handleFieldChange("arrestWitnesses", updated);
   };
 
   const handleDeleteWitnessRow = (id: string) => {
-    setFormData((prev) => {
-      const cur = getEditableWitnesses(prev.arrestWitnesses);
-      return {
-        ...prev,
-        arrestWitnesses: cur.filter((w) => w.id !== id),
-      };
-    });
+    const cur = formData.arrestWitnesses || [];
+    handleFieldChange("arrestWitnesses", cur.filter((w) => w.id !== id));
   };
 
   // Dynamic Jama Talashi items
-  const getEditableJamaTalashi = (list?: JamaTalashiItem[]): JamaTalashiItem[] =>
-    list && list.length > 0
-      ? list
-      : [
-          { id: "jt_1", srNo: "1.", description: "", quantity: "", identification: "" },
-          { id: "jt_2", srNo: "2.", description: "", quantity: "", identification: "" },
-          { id: "jt_3", srNo: "3.", description: "", quantity: "", identification: "" },
-        ];
-
   const handleAddJamaTalashiRow = () => {
-    setFormData((prev) => {
-      const cur = getEditableJamaTalashi(prev.jamaTalashiItems);
-      const nextSr = `${cur.length + 1}.`;
-      return {
-        ...prev,
-        jamaTalashiItems: [
-          ...cur,
-          { id: `jt_${Date.now()}`, srNo: nextSr, description: "", quantity: "1", identification: "" },
-        ],
-      };
-    });
+    const cur = formData.jamaTalashiItems || [];
+    const nextSr = `${cur.length + 1}.`;
+    const updated = [...cur, { id: `jt_${Date.now()}`, srNo: nextSr, description: "", quantity: "1", identification: "" }];
+    handleFieldChange("jamaTalashiItems", updated);
   };
 
   const handleUpdateJamaTalashiRow = (id: string, key: keyof JamaTalashiItem, val: string) => {
-    setFormData((prev) => {
-      const cur = getEditableJamaTalashi(prev.jamaTalashiItems);
-      return {
-        ...prev,
-        jamaTalashiItems: cur.map((item) => (item.id === id ? { ...item, [key]: val } : item)),
-      };
-    });
+    const cur = formData.jamaTalashiItems || [];
+    const updated = cur.map((item) => (item.id === id ? { ...item, [key]: val } : item));
+    handleFieldChange("jamaTalashiItems", updated);
   };
 
   const handleDeleteJamaTalashiRow = (id: string) => {
-    setFormData((prev) => {
-      const cur = getEditableJamaTalashi(prev.jamaTalashiItems);
-      return {
-        ...prev,
-        jamaTalashiItems: cur.filter((item) => item.id !== id),
-      };
-    });
+    const cur = formData.jamaTalashiItems || [];
+    handleFieldChange("jamaTalashiItems", cur.filter((item) => item.id !== id));
   };
 
   // Dynamic Recovery items
@@ -2164,14 +1972,6 @@ function ArrestDocsContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
-    if (isNextFormSubmitted) {
-      alert(NEXT_FORM_SUBMITTED_MSG);
-      return;
-    }
-    if (isSelectedAccusedArrestFilled) {
-      alert(ARREST_ALREADY_FILLED_MSG);
-      return;
-    }
 
     if (!isCrimeDetailsFilled) {
       alert(
@@ -2235,28 +2035,15 @@ function ArrestDocsContent() {
       };
 
       if(selectedTemplate === 'arrest_memo'){
-        if(!selectedGdNumber.trim())throw new Error('Select a GD entry (Arrest/Re-Arrest/Surrender) before saving IIF-III.');
         const arrestDate=recordedCalendarDate(formData.arrestDate || '');
         if(!arrestDate)throw new Error('Enter a valid arrest date.');
         const matches=(activeFir.accusedList || []).filter((a,i)=>selectedAccusedId?(a.id || `acc_${i}`)===selectedAccusedId:a.name===formData.noticeeName);
         if(matches.length!==1)throw new Error('Select one accused from this FIR before saving the arrest memo.');
-        const matchIdx = (activeFir.accusedList || []).indexOf(matches[0]);
-        if (isAccusedArrestFilled(activeFir, matches[0], matchIdx)) {
-          throw new Error(ARREST_ALREADY_FILLED_MSG);
-        }
         newDoc.documentType = 'IIF_III';
-        newDoc.arrestAccusedId = matches[0].id || `${activeFir.id}-accused-${matchIdx + 1}`;
+        newDoc.arrestAccusedId = matches[0].id || `${activeFir.id}-accused-${activeFir.accusedList.indexOf(matches[0]) + 1}`;
         newDoc.arrestFormData = structuredClone(formData);
-        await firService.updateFir(activeFir.id,{
-          documents:[newDoc,...(activeFir.documents || [])],
-          accusedList:(activeFir.accusedList || []).map(a=>a===matches[0]?{...a,isArrested:true,arrestDate,arrestTime:formData.arrestTime,arrestGdNo:formData.arrestGdNo}:a),
-          arrestFormData: structuredClone(formData),
-        } as any);
-      }else await firService.updateFir(activeFir.id, {
-        documents: [newDoc, ...(activeFir.documents || [])],
-        arrestFormData: structuredClone(formData),
-      } as any);
-      setFirs(firService.getAllFirs());
+        await firService.updateFir(activeFir.id,{documents:[newDoc,...(activeFir.documents || [])],accusedList:(activeFir.accusedList || []).map(a=>a===matches[0]?{...a,isArrested:true,arrestDate,arrestTime:formData.arrestTime,arrestGdNo:formData.arrestGdNo}:a)});
+      }else await firService.addDocument(activeFir.id, newDoc);
 
       // 4. Audit Trail entry
       await firService.addAuditRecord(
@@ -3143,149 +2930,6 @@ function ArrestDocsContent() {
 
   return (
     <div className="space-y-4">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-700">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-[#0b192c] tracking-tight">
-              Arrest Docs and IIF-III (गिरफ्तारी प्रपत्र स्टूडियो)
-            </h1>
-
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Bilingual Language Switcher (Top Action Bar) */}
-          <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-600 px-2 flex items-center gap-1">
-              <Languages className="w-3.5 h-3.5 text-rose-700" />
-              <span>भाषा / Lang:</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("hi")}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-all cursor-pointer ${
-                templateLang === "hi"
-                  ? "bg-rose-900 text-white shadow-xs"
-                  : "text-slate-600 hover:text-rose-900 hover:bg-slate-100"
-              }`}
-            >
-              हिन्दी
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("en")}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-all cursor-pointer ${
-                templateLang === "en"
-                  ? "bg-rose-900 text-white shadow-xs"
-                  : "text-slate-600 hover:text-rose-900 hover:bg-slate-100"
-              }`}
-            >
-              English
-            </button>
-          </div>
-
-          <Button
-            size="sm"
-            onClick={handleSaveToFir}
-            disabled={isSavingToFir || !isCrimeDetailsFilled || isNextFormSubmitted || isSelectedAccusedArrestFilled}
-            className={`font-bold text-xs gap-1.5 shadow-sm transition-all ${
-              !isCrimeDetailsFilled || isNextFormSubmitted || isSelectedAccusedArrestFilled
-                ? "bg-slate-200 text-slate-500 cursor-not-allowed border border-slate-300"
-                : "bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
-            }`}
-            title={
-              isNextFormSubmitted
-                ? NEXT_FORM_SUBMITTED_MSG
-                : isSelectedAccusedArrestFilled
-                ? ARREST_ALREADY_FILLED_MSG
-                : !isCrimeDetailsFilled
-                ? "IIF-II प्रपत्र दर्ज न होने के कारण सुरक्षित करना प्रतिबंधित है"
-                : "Save this document to FIR Profile Documents with Universal Evidence processing"
-            }
-          >
-            {isSavingToFir ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : isSelectedAccusedArrestFilled ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            <span>
-              {isSavingToFir
-                ? templateLang === "hi"
-                  ? "सहेजा जा रहा है..."
-                  : "Saving..."
-                : isSelectedAccusedArrestFilled
-                ? "Filled ✓"
-                : templateLang === "hi"
-                ? "FIR Profile में सहेजें"
-                : "Save to FIR"}
-            </span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleOpenPreview}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 ${
-              !isCrimeDetailsFilled
-                ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                : "border-blue-300 bg-blue-50/70 hover:bg-blue-100 text-blue-800 cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "4-पृष्ठ पूर्वावलोकन (Preview exact 4 A4 pages)"}
-          >
-            <Eye className="w-3.5 h-3.5 text-blue-700" />
-            <span>{templateLang === "hi" ? "4-पृष्ठ पूर्वावलोकन" : "4-Page Preview"}</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={handlePrint}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 shadow-sm ${
-              !isCrimeDetailsFilled
-                ? "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300"
-                : "bg-rose-700 hover:bg-rose-800 text-white cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Print A4 Document"}
-          >
-            <Printer className="w-3.5 h-3.5" />
-            {templateLang === "hi" ? "प्रिंट A4 प्रपत्र" : "Print A4 Document"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleDownload}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 ${
-              !isCrimeDetailsFilled
-                ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                : "border-slate-300 text-slate-700 cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Download A4"}
-          >
-            <Download className="w-3.5 h-3.5" />
-            {templateLang === "hi" ? "डाउनलोड A4" : "Download A4"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleCopy}
-            className="border-slate-300 text-slate-700 font-bold text-xs gap-1.5"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied
-              ? (templateLang === "hi" ? "कॉपी हो गया" : "Copied")
-              : (templateLang === "hi" ? "टेक्स्ट कॉपी करें" : "Copy Text")}
-          </Button>
-        </div>
-      </div>
-
       {/* FIR Module Workspace Navigation */}
       <FIRWorkspaceNav firId={selectedFirId} />
 
@@ -3352,25 +2996,9 @@ function ArrestDocsContent() {
         </div>
       )}
 
-      {/* Lock Banner when next form (IIF-IV / IIF-V) is already submitted */}
-      {isNextFormSubmitted && activeFir && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-900 flex items-center gap-2 text-xs font-bold shadow-2xs">
-          <Lock className="w-4 h-4 text-red-600 shrink-0" />
-          <span>{NEXT_FORM_SUBMITTED_MSG}</span>
-        </div>
-      )}
-
-      {/* Already Filled Banner for selected accused */}
-      {!isNextFormSubmitted && isSelectedAccusedArrestFilled && activeFir && (
-        <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-emerald-900 flex items-center gap-2 text-xs font-bold shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Filled ✓ — {ARREST_ALREADY_FILLED_MSG}</span>
-        </div>
-      )}
-
       {/* Case & Template Selector Header Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
               {templateLang === "hi" ? "सक्रिय अभियोग (FIR) चुनें *" : "Select Active FIR Case *"}
@@ -3380,7 +3008,6 @@ function ArrestDocsContent() {
               onChange={(e) => {
                 setSelectedFirId(e.target.value);
                 setSelectedAccusedId("");
-                setSelectedGdNumber("");
               }}
               className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
             >
@@ -3391,26 +3018,10 @@ function ArrestDocsContent() {
               </option>
               {firs.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.firNumber}
+                  {f.firNumber} — {f.actsAndSections.slice(0, 40)} ({f.complainantName})
                 </option>
               ))}
             </select>
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
-              {templateLang === "hi" ? "GD चुनें (Select GD) *" : "Select GD *"}
-            </label>
-            <button
-              type="button"
-              onClick={() => setIsGdLookupOpen(true)}
-              className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-bold text-left flex items-center justify-between gap-2 hover:border-slate-400 cursor-pointer"
-            >
-              <span className={selectedGdNumber ? "text-slate-900 font-mono truncate" : "text-slate-400 font-normal"}>
-                {selectedGdNumber || "-- Select GD --"}
-              </span>
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            </button>
           </div>
 
           <div>
@@ -3430,7 +3041,7 @@ function ArrestDocsContent() {
               {(activeFir?.accusedList && activeFir.accusedList.length > 0) &&
                 activeFir.accusedList.map((acc, idx) => (
                   <option key={acc.id || `acc_${idx}`} value={acc.id || `acc_${idx}`}>
-                    {acc.name} {acc.alias ? `(${acc.alias})` : ""} {acc.fatherName ? `s/o ${acc.fatherName}` : ""}{isAccusedArrestFilled(activeFir, acc, idx) ? " — Filled ✓" : ""}
+                    {acc.name} {acc.alias ? `(${acc.alias})` : ""} {acc.fatherName ? `s/o ${acc.fatherName}` : ""}
                   </option>
                 ))}
             </select>
@@ -3498,25 +3109,52 @@ function ArrestDocsContent() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ActionsDropdown label="Document Actions">
+              <button
+                type="button"
+                onClick={handleSaveToFir}
+                disabled={isSavingToFir || !isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-700"
+              >
+                {isSavingToFir ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{isSavingToFir ? (templateLang === "hi" ? "सहेजा जा रहा है..." : "Saving...") : (templateLang === "hi" ? "FIR Profile में सहेजें" : "Save to FIR")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenPreview}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-blue-700"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "4-पृष्ठ पूर्वावलोकन" : "4-Page Preview"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-rose-700"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "प्रिंट A4 प्रपत्र" : "Print A4 Document"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "डाउनलोड A4" : "Download A4"}</span>
+              </button>
+            </ActionsDropdown>
             <button
               type="button"
               onClick={handleResetSample}
-              className="px-2.5 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-slate-200 cursor-pointer"
+              className="px-2.5 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-slate-200"
               title="Reset template to standard default format"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
               <span>{templateLang === "hi" ? "टेम्पलेट रीसेट" : "Reset Template"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAddAccusedOpen(true)}
-              disabled={!activeFir}
-              className="px-2.5 py-1 bg-[#203c88] hover:bg-[#162d6b] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-              title={activeFir ? "Add extra accused to this FIR" : "Select an FIR first"}
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>{templateLang === "hi" ? "अभियुक्त जोड़ें" : "Add Accused"}</span>
             </button>
           </div>
         </div>
@@ -4163,62 +3801,6 @@ function ArrestDocsContent() {
           </div>
         </div>
       )}
-
-      {/* Add Accused Popup Modal */}
-      {isAddAccusedOpen && activeFir && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-300">
-            <div className="px-5 py-3.5 bg-[#0b192c] text-white flex items-center justify-between border-b border-slate-800 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <UserPlus className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm sm:text-base font-black">
-                  Add Accused — {activeFir.cctnsFirNumber || activeFir.firNumber}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddAccusedOpen(false)}
-                aria-label="Close"
-                className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50">
-              <InlineAccusedSection
-                accusedList={(activeFir.accusedList || []) as ExtendedAccusedPerson[]}
-                isAccusedKnown={modalIsAccusedKnown}
-                setIsAccusedKnown={setModalIsAccusedKnown}
-                accusedMoreThan={modalAccusedMoreThan}
-                setAccusedMoreThan={setModalAccusedMoreThan}
-                onAddAccused={handleAddExtraAccused}
-                onUpdateAccused={handleUpdateExtraAccused}
-                onDeleteAccused={handleDeleteExtraAccused}
-                disableAutoEdit={true}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* GD Lookup Dialog (Filtered to Arrest/Re-Arrest/Surrender) */}
-      <GDLookupDialog
-        isOpen={isGdLookupOpen}
-        filterMode="arrest"
-        initialQuery={selectedGdNumber}
-        onClose={() => setIsGdLookupOpen(false)}
-        onSelectEntry={(entry: GDLookupResult) => {
-          const gdNo = entry.gdNumber || entry.diaryNumber || "";
-          setSelectedGdNumber(gdNo);
-          setFormData((prev) => ({
-            ...prev,
-            arrestGdNo: gdNo || prev.arrestGdNo,
-            ...(entry.gdDate || entry.entryDate ? { arrestDate: formatDate(entry.gdDate || entry.entryDate) } : {}),
-            ...(entry.gdTime || entry.entryTime ? { arrestTime: entry.gdTime || entry.entryTime } : {}),
-          }));
-          setIsGdLookupOpen(false);
-        }}
-      />
     </div>
   );
 }

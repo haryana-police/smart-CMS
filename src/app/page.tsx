@@ -244,7 +244,7 @@ export default function PostLoginPortalPage() {
                 <FileBarChart className="w-4 h-4" />
               </div>
               <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
-                Reports & Audit
+                Reports
               </h3>
             </div>
             {/* Status Pills */}
