@@ -1889,30 +1889,36 @@ export const ComplaintService = {
     complaintId: string,
     firNumber: string,
     sections: string,
-    officerName: string
+    officerName: string,
+    iifPdfName?: string
   ): Promise<ComplaintItem> {
     const index = complaintsStore.findIndex((c) => c.id === complaintId || c.complaintNumber === complaintId);
     if (index === -1) throw new Error("Complaint not found");
 
+    const nowIso = new Date().toISOString();
     complaintsStore[index] = {
       ...complaintsStore[index],
-      status: "RECOMMENDED_FOR_FIR",
+      status: "FIR_REGISTERED",
+      workflowState: "FIR_REGISTERED",
       isFirRegistered: true,
       firNumber: firNumber,
       firSections: sections,
-      firDate: new Date().toISOString(),
+      firDate: nowIso,
       firRegisteredBy: officerName,
       dispositionType: "FIR_REGISTERED",
-      updatedAt: new Date().toISOString(),
+      finalCategory: "FIR Registered",
+      finalStatus: "FIR Registered",
+      soActionRequired: false,
+      updatedAt: nowIso,
     };
 
     this.addTimelineEvent(complaintsStore[index].id, {
-      title: `Converted to FIR: ${firNumber}`,
-      description: `Cognizable offense substantiated under BNS sections ${sections}. Formal regular FIR ${firNumber} registered at Police Station by ${officerName}.`,
+      title: `Disposed & Linked to FIR: ${firNumber}`,
+      description: `Complaint linked to already registered FIR ${firNumber}${sections ? ` (${sections})` : ""} by ${officerName}.${iifPdfName ? ` IIF-I Form uploaded: ${iifPdfName}.` : ""}`,
       category: "STATUS_CHANGE",
       officerName,
-      timestamp: new Date().toISOString(),
-      documentName: `FIR-${firNumber}.pdf`,
+      timestamp: nowIso,
+      documentName: iifPdfName || `FIR-${firNumber}.pdf`,
     });
 
     saveComplaintsToStorage(complaintsStore);
@@ -3122,8 +3128,8 @@ PNO: ${shoPno}
       status: isFir ? "REPORT_SUBMITTED" : "COMPLETE",
       workflowState: isFir ? "SHO_APPROVED" : "COMPLETE",
       shoFinalCategory: chosenCategory,
-      finalCategory: isFir ? undefined : displayCategory,
-      finalStatus: isFir ? undefined : displayCategory,
+      finalCategory: displayCategory,
+      finalStatus: displayCategory,
       shoDecision: "APPROVE",
       shoDecisionAt: nowIso,
       shoDecisionBy: shoName,

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 
 export function ActionsDropdown({ children, label = "Report actions" }: { children: ReactNode; label?: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,14 +32,15 @@ export function ActionsDropdown({ children, label = "Report actions" }: { childr
   }, [position]);
 
   return <>
-    <button ref={trigger} type="button" aria-expanded={!!position} aria-label={label}
-      className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:bg-[#172747] dark:text-slate-100 dark:border-[#273b63] dark:hover:bg-[#233760] rounded-md"
+    <button ref={trigger} type="button" aria-expanded={!!position} aria-label={label} title={label}
+      style={{ width: "32px", minWidth: "32px", maxWidth: "32px" }}
+      className="inline-flex h-8 !w-8 shrink-0 items-center justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:bg-[#172747] dark:text-slate-100 dark:border-[#273b63] dark:hover:bg-[#233760] rounded-md"
       onClick={() => {
         if (position) { setPosition(null); return; }
         const rect = trigger.current!.getBoundingClientRect();
         setPosition({ top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 230)), left: Math.max(8, Math.min(rect.right - 180, window.innerWidth - 188)) });
       }}>
-      Actions <ChevronDown className="h-3.5 w-3.5" />
+      <MoreVertical className="h-4 w-4" />
     </button>
     {position && createPortal(<div ref={panel} role="group" aria-label={label}
       className="cms-report-actions fixed z-[160] flex w-[180px] max-h-[220px] overflow-y-auto flex-col gap-1 border border-slate-300 bg-white p-1.5 shadow-lg dark:bg-[#101e38] dark:border-[#273b63] dark:text-slate-100 rounded-lg"
