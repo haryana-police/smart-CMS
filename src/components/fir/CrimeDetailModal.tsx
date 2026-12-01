@@ -607,7 +607,7 @@ export function CrimeDetailModal({
   };
 
   const innerModalContent = (
-    <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl max-h-[95vh] shadow-2xl border border-slate-300"}`}>
+    <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl h-[90vh] shadow-2xl border border-slate-300"}`}>
       {/* Modal Header Strip (CCTNS IIF-II Official Style) */}
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0b192c] via-[#1e3e62] to-[#0b192c] text-white flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -1703,12 +1703,43 @@ export function CrimeDetailModal({
 
             <Button
               type="button"
-              onClick={() => setShowPdfPreview(true)}
-              className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md gap-1.5 cursor-pointer"
+              variant="outline"
+              onClick={() => {
+                try {
+                  localStorage.setItem(
+                    `iif2_draft_${fir.id || fir.firNumber}`,
+                    JSON.stringify({
+                      savedAt: new Date().toISOString(),
+                      activeTab,
+                      isHeinous,
+                      isSensitive,
+                      longitude,
+                      latitude,
+                      visitDateTime,
+                      beatNumber,
+                      majorType,
+                      minorType,
+                      gistOfOccurrence,
+                      descriptionOfCrimeScene,
+                    })
+                  );
+                } catch {}
+              }}
+              className="border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs gap-1.5 cursor-pointer"
             >
-              <Eye className="w-4 h-4" />
-              <span>{isHindi ? "पूर्वावलोकन देखें एवं पुष्टि करें →" : "Preview & Confirm →"}</span>
+              <span>{isHindi ? "ड्राफ्ट सहेजें" : "Save Draft"}</span>
             </Button>
+
+            {activeTab === "property" && (
+              <Button
+                type="button"
+                onClick={() => setShowPdfPreview(true)}
+                className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md gap-1.5 cursor-pointer"
+              >
+                <Eye className="w-4 h-4" />
+                <span>{isHindi ? "पूर्वावलोकन देखें एवं पुष्टि करें →" : "Preview & Confirm →"}</span>
+              </Button>
+            )}
           </div>
         </div>
 
