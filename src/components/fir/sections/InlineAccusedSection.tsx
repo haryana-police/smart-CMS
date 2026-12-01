@@ -122,6 +122,7 @@ export interface InlineAccusedSectionProps {
   onDeleteAccused: (id: string) => void;
   hasValidationErrors?: boolean;
   validationErrorMsg?: string | null;
+  disableAutoEdit?: boolean;
 }
 
 export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
@@ -135,6 +136,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
   onDeleteAccused,
   hasValidationErrors,
   validationErrorMsg,
+  disableAutoEdit = false,
 }) => {
   const { currentUser } = useAuth();
   const defaultDistrict = currentUser?.district || "Panipat";
@@ -423,11 +425,12 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
   // Auto-open first accused only once when external data pre-populates an empty form
   const hasAutoEditedRef = React.useRef(false);
   useEffect(() => {
+    if (disableAutoEdit) return;
     if (accusedList.length > 0 && !hasAutoEditedRef.current && !editingId && !firstName && !lastName && !hasUserResetRef.current) {
       hasAutoEditedRef.current = true;
       handleEdit(accusedList[0]);
     }
-  }, [accusedList]);
+  }, [accusedList, disableAutoEdit]);
 
   const handleYearChange = (yearStr: string) => {
     const cleanYear = yearStr.replace(/\D/g, "").slice(0, 4);
@@ -1955,43 +1958,6 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               </div>
             </div>
           )}
-
-          {/* ACTIONS: ADD / UPDATE / CLEAR */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClear}
-              className="text-xs text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {editingId ? "Cancel Edit" : "Clear Form"}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSubmit}
-              className="text-xs bg-red-700 hover:bg-red-800 text-white font-bold flex items-center gap-1.5 px-4"
-            >
-              {editingId ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  Update Accused Record
-                </>
-              ) : accusedType === "Unknown-Seen" ? (
-                <>
-                  <Plus className="w-3.5 h-3.5" />
-                  Add &ldquo;Accused not known&rdquo; to List
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5" />
-                  Add to Accused List
-                </>
-              )}
-            </Button>
-          </div>
         </CardContent>
       </Card>
 
@@ -2002,9 +1968,6 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
             <Crosshair className="w-4 h-4 text-red-600" />
             Particulars of Accused / Suspect Persons ({accusedList.length})
           </CardTitle>
-          <span className="text-[11px] text-slate-500 font-medium">
-            Edit directly populates the form above
-          </span>
         </CardHeader>
         <CardContent className="p-4 text-xs">
           {accusedList.length > 0 ? (
@@ -2095,6 +2058,43 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
           )}
         </CardContent>
       </Card>
+
+      {/* ACTIONS: ADD / UPDATE / CLEAR */}
+      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleClear}
+          className="text-xs text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          {editingId ? "Cancel Edit" : "Clear Form"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleSubmit}
+          className="text-xs bg-red-700 hover:bg-red-800 text-white font-bold flex items-center gap-1.5 px-4"
+        >
+          {editingId ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              Update Accused Record
+            </>
+          ) : accusedType === "Unknown-Seen" ? (
+            <>
+              <Plus className="w-3.5 h-3.5" />
+              Add &ldquo;Accused not known&rdquo; to List
+            </>
+          ) : (
+            <>
+              <Plus className="w-3.5 h-3.5" />
+              Add to Accused List
+            </>
+          )}
+        </Button>
+      </div>
     </div>
   );
 };

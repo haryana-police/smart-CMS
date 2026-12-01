@@ -702,16 +702,18 @@ function FIRRegisterPageContent() {
                 <span>{fir.firNumber}</span>
               </Link>
 
-              <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
-                <span className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded">
-                  {fir.cctnsFirNumber || "LOCAL"}
-                </span>
-                {fir.cctnsSyncStatus === "SYNCED" && (
-                  <span className="text-emerald-600 font-bold" title="CCTNS Synced">
-                    ✓
+              {fir.cctnsFirNumber && (
+                <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
+                  <span className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded">
+                    {fir.cctnsFirNumber}
                   </span>
-                )}
-              </div>
+                  {fir.cctnsSyncStatus === "SYNCED" && (
+                    <span className="text-emerald-600 font-bold" title="CCTNS Synced">
+                      ✓
+                    </span>
+                  )}
+                </div>
+              )}
 
               {fir.sourceComplaintNumber && (
                 <div className="pt-0.5">

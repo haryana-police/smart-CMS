@@ -165,6 +165,7 @@ export const ArrestMemoForm268: React.FC<ArrestMemoForm268Props> = ({
             <input
               type="text"
               readOnly={readOnly}
+              placeholder="DD/MM/YYYY"
               value={formData.arrestDate || ""}
               onChange={(e) => onChangeField("arrestDate", e.target.value)}
               className="border-b border-dotted border-slate-700 outline-none px-1 w-32 text-center font-medium"

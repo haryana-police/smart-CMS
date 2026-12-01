@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/context/LanguageContext";
+import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -343,6 +344,10 @@ export function CrimeDetailModal({
   };
 
   const handleSaveToFirProfile = async () => {
+    if (isPreviousFormLocked(fir, "IIF_II")) {
+      alert(NEXT_FORM_SUBMITTED_MSG);
+      return;
+    }
     setIsSubmitting(true);
     const el = document.getElementById("cctns-iif2-official-sheet");
     const htmlSnapshot = el ? `<!DOCTYPE html>
@@ -1679,17 +1684,7 @@ export function CrimeDetailModal({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="px-5 py-3.5 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-500 font-medium">
-              {isHindi ? (
-                <>भरे गए विवरण स्वतः आधिकारिक <strong>Crime Detail Form (IIF-II)</strong> के रूप में एफआईआर केस रिकॉर्ड में संलग्न होंगे।</>
-              ) : (
-                <>Entered details will automatically be attached to the FIR case record as the official <strong>Crime Detail Form (IIF-II)</strong>.</>
-              )}
-            </span>
-          </div>
-
+        <div className="px-5 py-3.5 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
             <Button
               type="button"
@@ -1748,89 +1743,51 @@ export function CrimeDetailModal({
         {/* ========================================================================= */}
         {showPdfPreview && (
           <div className="fixed inset-0 z-60 bg-slate-950/85 backdrop-blur-md flex flex-col p-2 sm:p-4 overflow-hidden animate-in fade-in-0 duration-200">
-            {/* Top Toolbar */}
-            <div className="bg-[#0b192c] text-white px-4 py-3 rounded-t-xl border-b border-slate-700 flex flex-wrap items-center justify-between gap-3 shadow-md shrink-0">
-              <div className="flex items-center gap-3">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowPdfPreview(false)}
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-bold gap-1.5 cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>{isHindi ? "वापस संपादन करें" : "Back to Edit"}</span>
-                </Button>
-                <div className="hidden sm:block">
-                  <h4 className="text-xs sm:text-sm font-black text-white">
-                    {isHindi ? "I.I.F.-II / अपराध विवरण प्रपत्र - CCTNS Proforma Preview" : "I.I.F.-II / Crime Detail Form - CCTNS Proforma Preview"}
-                  </h4>
-                  <p className="text-[10px] text-slate-300">
-                    FIR No: {fir.cctnsFirNumber || fir.firNumber} • PS: {fir.policeStation} • Dist: {fir.district}
-                  </p>
+            <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col min-h-0 rounded-xl overflow-hidden shadow-2xl border border-slate-700 bg-white">
+              {/* Top Toolbar */}
+              <div className="bg-[#0b192c] text-white px-4 py-3 border-b border-slate-700 flex flex-wrap items-center justify-end gap-3 shrink-0">
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleDownloadProforma}
+                    className="bg-white hover:bg-slate-100 text-slate-800 border-slate-300 font-bold text-xs gap-1.5 cursor-pointer"
+                    title="Download filled Crime Details Form IIF-II as HTML / A4 Document"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{isHindi ? "डाउनलोड A4 प्रपत्र" : "Download A4"}</span>
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    onClick={handlePrintProforma}
+                    className="bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
+                    title="Print official A4 proforma"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{isHindi ? "प्रिंट A4" : "Print A4"}</span>
+                  </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPdfPreview(false)}
+                    className="p-1.5 text-white hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleDownloadProforma}
-                  className="bg-white hover:bg-slate-100 text-slate-800 border-slate-300 font-bold text-xs gap-1.5 cursor-pointer"
-                  title="Download filled Crime Details Form IIF-II as HTML / A4 Document"
+              {/* Scrollable Proforma Canvas */}
+              <div className="flex-1 overflow-y-auto bg-white">
+                <div
+                  id="cctns-iif2-official-sheet"
+                  data-no-translate="true"
+                  data-processed="true"
+                  data-autofill="true"
+                  className="cms-paper-sheet bg-white text-black p-8 sm:p-14 w-full h-auto overflow-x-auto font-serif space-y-6 page-sheet no-translate user-data"
+                  style={{ minHeight: "1100px", lineHeight: "1.4" }}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{isHindi ? "डाउनलोड A4 प्रपत्र" : "Download A4"}</span>
-                </Button>
-
-                <Button
-                  size="sm"
-                  onClick={handlePrintProforma}
-                  className="bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
-                  title="Print official A4 proforma"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>{isHindi ? "प्रिंट A4" : "Print A4"}</span>
-                </Button>
-
-                <Button
-                  size="sm"
-                  onClick={handleSaveToFirProfile}
-                  disabled={isSubmitting}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs gap-1.5 shadow-lg shadow-emerald-900/40 cursor-pointer animate-pulse"
-                  title="Confirm and Save Crime Details Form to FIR Profile Documents"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    {isSubmitting
-                      ? isHindi
-                        ? "सहेजा जा रहा है..."
-                        : "Saving..."
-                      : isHindi
-                      ? "✓ पुष्टि करें एवं अंतिम सबमिट करें"
-                      : "Confirm & Final Submit"}
-                  </span>
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowPdfPreview(false)}
-                  className="p-1.5 text-white hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Scrollable Proforma Canvas */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-800/60 flex justify-center items-start">
-              <div
-                id="cctns-iif2-official-sheet"
-                data-no-translate="true"
-                data-processed="true"
-                data-autofill="true"
-                className="cms-paper-sheet bg-white text-black p-8 sm:p-14 shadow-2xl rounded-sm max-w-4xl w-full h-fit font-serif border border-slate-400 space-y-6 page-sheet no-translate user-data"
-                style={{ minHeight: "1100px", lineHeight: "1.4" }}
-              >
                 {/* Page 1 */}
                 <div className="page-sheet">
                   {/* Top Right Header */}
@@ -2475,6 +2432,7 @@ export function CrimeDetailModal({
                   </div>
                 </div>
               </div>
+            </div>
             </div>
 
             {/* Save Success Dialog */}

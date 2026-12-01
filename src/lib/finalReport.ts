@@ -51,7 +51,16 @@ export function initialFinalReport(fir: FIRItem): FinalReportData {
     labAnalysis: '', briefFacts: fir.briefFacts || fir.incidentDetails || '', prosecutorApproved: '', approvalDate: '', noticeServed: '', noticeDate: '', enclosureNotes: '',
     accused: firReportAccused(fir).map(({ source: _source, ...person }) => person),
     witnesses: firReportWitnesses(fir).map(({ source: _source, ...person }) => person),
-    properties: (fir.propertiesList || []).map(p => ({ type: p.propertyType, description: p.description, value: p.estimatedValue == null ? '' : String(p.estimatedValue), recoveredFrom: '', disposal: p.status || '' })),
+    properties: (fir.propertiesList || []).map(p => ({
+      type: p.propertyType,
+      description: p.description,
+      value: p.estimatedValue == null ? '' : String(p.estimatedValue),
+      recoveredFrom: [
+        (p as any).recoveredFrom || (fir as any).seizureFormData?.personName,
+        p.recoveredAt || (fir as any).seizureFormData?.seizurePlace,
+      ].filter(Boolean).join(' — '),
+      disposal: p.status || '',
+    })),
     enclosures: (fir.documents || []).map(d => ({ selected: false, documentId: d.id, fileName: d.fileName || d.title, module: d.category, registrationNo: '', date: d.uploadedAt?.slice(0, 10) || '' })),
   };
   const autoFilled: Record<string, string> = {};
@@ -114,7 +123,7 @@ export function toStatutoryFinalReport(fir: FIRItem, data: FinalReportData) {
       sNo: i + 1, name: a.name, whetherVerified: details?.general.verified || '', husbandFatherName: person?.relativeName || a.relativeName,
       dateOrYearOfBirth: person?.dob || person?.birthYear || person?.ageYears || '', sex: person?.gender || '', nationality: person?.nationality || '', passportNo: details?.personal.identifications.find(id => id.type.toLowerCase() === 'passport')?.number || '', passportDateOfIssue: person?.passportIssueDate || '', passportPlaceOfIssue: person?.passportIssuePlace || '', religion: person?.religion || '', scStObc: person?.category || '', occupation: person?.occupation || '',
       addresses: detailedAddresses.length ? detailedAddresses : [{ sNo: 1, addressType: '', address: sourceAccused?.address || '', whetherVerified: '' }],
-      regularCriminalNo: details?.general.regularCrimeNo || '', dateOfArrest: details?.general.arrestDate || '', dateOfReleaseOnBail: details?.general.bailDate || '', dateForwardedToCourt: details?.general.courtForwardedDate || '', underActsSections: details ? details.acts.filter(act => act.selected).map((act, index) => ({ sNo: index + 1, act: act.act, sections: act.sections })) : actRows,
+      regularCriminalNo: details?.general.regularCrimeNo || '', dateOfArrest: details?.general.arrestDate || (sourceAccused as any)?.arrestDate || '', dateOfReleaseOnBail: details?.general.bailDate || '', dateForwardedToCourt: details?.general.courtForwardedDate || '', underActsSections: details ? details.acts.filter(act => act.selected).map((act, index) => ({ sNo: index + 1, act: act.act, sections: act.sections })) : actRows,
       bailerName: bailer ? [bailer.firstName, bailer.middleName, bailer.lastName].filter(Boolean).join(' ') : '', bailerFatherHusbandName: bailer?.relativeName || '', bailerOccupation: bailer?.occupation || '', bailerAddresses: details ? [{ sNo: 1, addressType: 'Present', address: addressText(details.bailer.presentAddress) }] : [],
       identificationDob: person?.dob || '', identificationUid: person?.uid || '', otherIdProofs: details?.personal.identifications.map((id, index) => ({ sNo: index + 1, idType: id.type, idNumber: id.number })) || [],
       previousConvictions: details?.convictions.map((record, index) => ({ sNo: index + 1, firNo: record.firNo, state: record.state, district: record.district, policeStation: record.policeStation, descriptionOfCase: record.description, convictionAcquittal: record.outcome })) || [], statusOfAccused: details?.general.status || a.status,

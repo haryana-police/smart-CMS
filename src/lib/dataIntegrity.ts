@@ -30,9 +30,15 @@ export function escapeDocumentValue<T>(value:T):T {
 
 export function recordedCalendarDate(value:string):string {
   const text=value.replace(/[०-९]/g,digit=>String('०१२३४५६७८९'.indexOf(digit))).trim();
-  const iso=/^(\d{4}-\d{2}-\d{2})/.exec(text);
-  const local=/^(\d{2})[./-](\d{2})[./-](\d{4})/.exec(text);
-  const result=iso?.[1] || (local?`${local[3]}-${local[2]}-${local[1]}`:'');
+  const iso=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+  const local=/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/.exec(text);
+  let result = '';
+  if (iso) {
+    result = `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+  } else if (local) {
+    const year = local[3].length === 2 ? `20${local[3]}` : local[3];
+    result = `${year}-${local[2].padStart(2, '0')}-${local[1].padStart(2, '0')}`;
+  }
   return result && Number.isFinite(Date.parse(result)) && new Date(result).toISOString().slice(0,10)===result?result:'';
 }
 

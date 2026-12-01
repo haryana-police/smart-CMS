@@ -34,6 +34,7 @@ export interface GDLookupDialogProps {
   onSelectRecord?: (record: GDLookupResult) => void;
   onSelectEntry?: (entry: GDLookupResult) => void;
   initialQuery?: string;
+  filterMode?: "criminal" | "arrest";
 }
 
 export const isFinalizedSavedGd = (rec: any): boolean => {
@@ -101,12 +102,36 @@ export const isCriminalCaseGd = (rec: any): boolean => {
   return false;
 };
 
+export const isArrestSurrenderGd = (rec: any): boolean => {
+  if (!rec) return false;
+  const typeCode = String(rec.typeCode || rec.entryType || "").trim().toUpperCase();
+  if (
+    typeCode === "ARREST_RE_ARREST_SURRENDER" ||
+    typeCode === "ARREST_ACCUSED" ||
+    typeCode === "ARREST/RE-ARREST/SURRENDER" ||
+    typeCode.includes("ARREST/RE-ARREST/SURRENDER") ||
+    typeCode.includes("ARREST/REARREST")
+  ) return true;
+
+  const typeDisplay = String(rec.typeDisplay || rec.entryTypeDisplay || "").trim().toLowerCase();
+  if (
+    typeDisplay === "arrest/re-arrest/surrender" ||
+    typeDisplay.includes("arrest/re-arrest/surrender") ||
+    typeDisplay.includes("arrest / re-arrest / surrender")
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
 export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   isOpen,
   onClose,
   onSelectRecord,
   onSelectEntry,
   initialQuery = "",
+  filterMode = "criminal",
 }) => {
   const [diaryNumberQuery, setDiaryNumberQuery] = useState(initialQuery);
   const [dateFrom, setDateFrom] = useState("");
@@ -123,12 +148,13 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
       setDiaryNumberQuery(initialQuery);
     }
     let alive = true;
+    const typeFilter = filterMode === "arrest" ? isArrestSurrenderGd : isCriminalCaseGd;
     GeneralDiaryService.getEntries()
       .then((liveGd) => {
         if (!alive) return;
         const mappedLive = liveGd
           .filter(isFinalizedSavedGd)
-          .filter(isCriminalCaseGd)
+          .filter(typeFilter)
           .map((e) => {
             const parsed = parseGdActivityDateTime(e.activityDateTime);
             return {
@@ -151,10 +177,10 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
             };
           });
 
-        // Merge live entries and mock entries, ensuring unique gdNumbers (only finalized saved Criminal Case records)
+        // Merge live entries and mock entries, ensuring unique gdNumbers (only finalized saved matching records)
         const seen = new Set<string>();
         const combined: any[] = [];
-        const finalizedMocks = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(isCriminalCaseGd);
+        const finalizedMocks = MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(typeFilter);
         for (const item of [...mappedLive, ...finalizedMocks]) {
           if (!seen.has(item.gdNumber)) {
             seen.add(item.gdNumber);
@@ -164,13 +190,13 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
         setAllEntries(combined);
       })
       .catch(() => {
-        if (alive) setAllEntries(MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(isCriminalCaseGd));
+        if (alive) setAllEntries(MOCK_GD_ENTRIES.filter(isFinalizedSavedGd).filter(typeFilter));
       });
 
     return () => {
       alive = false;
     };
-  }, [isOpen, initialQuery]);
+  }, [isOpen, initialQuery, filterMode]);
 
   useEscapeKey(isOpen, onClose);
 
@@ -182,7 +208,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   const filteredRecords = allEntries.filter((gd) => {
     if (!isFinalizedSavedGd(gd)) return false;
-    if (!isCriminalCaseGd(gd)) return false;
+    if (!(filterMode === "arrest" ? isArrestSurrenderGd(gd) : isCriminalCaseGd(gd))) return false;
     if (diaryNumberQuery.trim()) {
       if (!gd.gdNumber.toLowerCase().includes(diaryNumberQuery.toLowerCase().trim())) {
         return false;
@@ -260,7 +286,11 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
               <FileText className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold tracking-tight">General Diary (GD / SD / DD) Lookup</h2>
+              <h2 className="text-sm font-bold tracking-tight">
+                {filterMode === "arrest"
+                  ? "General Diary Lookup — Arrest/Re-Arrest/Surrender"
+                  : "General Diary (GD / SD / DD) Lookup"}
+              </h2>
 
             </div>
           </div>
@@ -351,15 +381,6 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
         {/* Results Table */}
         <div className="p-4 flex-1 overflow-y-auto">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-700">
-              Found {filteredRecords.length} Criminal Case GD Record(s) in Roznamcha Diary
-            </span>
-            <span className="text-[11px] text-slate-500">
-              Select one Criminal Case GD record to auto-populate GD details
-            </span>
-          </div>
-
           {filteredRecords.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-x-auto shadow-2xs">
               <table className="w-full text-left border-collapse text-xs">

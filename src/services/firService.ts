@@ -1339,7 +1339,7 @@ export const firService = {
 
     const crimeDoc: FIRDocumentItem = {
       id: docId,
-      title: `Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र - ${fir.cctnsFirNumber || fir.firNumber}`,
+      title: `Crime Detail Form (IIF-II) - ${fir.cctnsFirNumber || fir.firNumber}`,
       fileName: `Crime_Detail_IIF_II_${fir.firNumber.replace(/[\/\s]/g, "_")}.html`,
       category: "CCTNS_IIF2",
       uploadedBy: filledBy,
@@ -1385,8 +1385,25 @@ export const firService = {
       (d) => !d.title.toLowerCase().includes("crime detail") && d.category !== "CCTNS_IIF2"
     );
 
+    const mergedAccused = Array.isArray(crimeDetailsData?.accusedSuspects) && crimeDetailsData.accusedSuspects.length > 0
+      ? crimeDetailsData.accusedSuspects.map((a: any) => {
+          const existing = (fir.accusedList || []).find((old) => old.id === a.id || (a.name && old.name === a.name));
+          return {
+            ...(existing || {}),
+            ...a,
+            id: a.id || existing?.id || `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: a.name || existing?.name || "",
+          };
+        })
+      : fir.accusedList;
+
     return this.updateFir(firId, {
       ...(Array.isArray(crimeDetailsData?.propertyOfInterest?.properties)?{propertiesList:crimeDetailsData.propertyOfInterest.properties.map((p:any)=>({...(fir.propertiesList?.find(old=>old.id===p.id) || {}),id:p.id,propertyCategory:p.category || '',propertyType:p.propertyType || p.category || '',description:p.description || '',estimatedValue:p.estimatedValue,status:p.status || undefined,recoveredAt:p.recoveredAt || undefined}))}:{}),
+      ...(mergedAccused ? { accusedList: mergedAccused } : {}),
+      ...(Array.isArray(crimeDetailsData?.victims) && crimeDetailsData.victims.length > 0 ? { victimsList: crimeDetailsData.victims } : {}),
+      ...(!fir.incidentPlace && (crimeDetailsData?.placeOfOccurrence?.description || crimeDetailsData?.placeOfOccurrence?.gist)
+        ? { incidentPlace: crimeDetailsData.placeOfOccurrence.description || crimeDetailsData.placeOfOccurrence.gist }
+        : {}),
       crimeDetailsFilled: true,
       crimeDetailsData,
       crimeDetailsFilledAt: new Date().toISOString(),

@@ -34,6 +34,7 @@ import { FIRItem, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { formatDate } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
+import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 
 // Witness Row Item
 export interface PropertyWitnessItem {
@@ -354,6 +355,7 @@ function PropertySeizurePageContent() {
   }, [firIdParam]);
 
   const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+  const isNextFormSubmitted = isPreviousFormLocked(activeFir, "IIF_IV");
 
   // Auto-fill case details when activeFir changes
   useEffect(() => {
@@ -361,24 +363,86 @@ function PropertySeizurePageContent() {
 
     setFormData((prev) => {
       const accusedList = activeFir.accusedList || [];
-      const firstAccused = accusedList.length===1?accusedList[0]:undefined;
+      const arrestData: any = (activeFir as any)?.arrestFormData;
+      const arrestedAccused =
+        accusedList.find((a) => a.isArrested) ||
+        (arrestData?.noticeeName ? accusedList.find((a) => a.name === arrestData.noticeeName) : undefined) ||
+        (accusedList.length === 1 ? accusedList[0] : undefined);
+      let crimeDetails: any = (activeFir as any)?.crimeDetailsData;
+      if (!crimeDetails && typeof window !== "undefined" && activeFir?.id) {
+        try {
+          const raw = window.localStorage?.getItem(`haryana_police_cms_fir_crimedetails_${activeFir.id}`);
+          if (raw) crimeDetails = JSON.parse(raw);
+        } catch {}
+      }
+      const base = blankTemplateFacts(templateLang === "hi" ? DEFAULT_SAMPLE_HI : DEFAULT_SAMPLE_EN);
+      const linkedProps: any[] =
+        activeFir.propertiesList && activeFir.propertiesList.length > 0
+          ? activeFir.propertiesList
+          : Array.isArray(crimeDetails?.propertyOfInterest?.properties)
+          ? crimeDetails.propertyOfInterest.properties
+          : [];
+      const arrestItems: any[] = [
+        ...(Array.isArray(arrestData?.recoveryItems) ? arrestData.recoveryItems : []),
+        ...(Array.isArray(arrestData?.jamaTalashiItems) ? arrestData.jamaTalashiItems : []),
+      ].filter((it) => it && it.description && it.description.trim() && it.description.trim().toLowerCase() !== "nil");
+
+      const mappedSummaryLines = [
+        ...linkedProps.map((p, idx) => ({
+          id: p.id || `prop_${idx + 1}`,
+          text: [p.propertyType || p.category, p.description, p.estimatedValue ? `(Est. ₹${p.estimatedValue})` : ""]
+            .filter(Boolean)
+            .join(" - "),
+        })),
+        ...arrestItems.map((it, idx) => ({
+          id: it.id || `arr_item_${idx + 1}`,
+          text: [it.description, it.quantity ? `(Qty: ${it.quantity})` : ""].filter(Boolean).join(" "),
+        })),
+      ].filter((item) => item.text);
+
+      const totalEstimated = linkedProps.reduce((sum, p) => sum + (Number(p.estimatedValue) || 0), 0);
+      const rawWitnesses: any[] =
+        Array.isArray(arrestData?.arrestWitnesses) && arrestData.arrestWitnesses.some((w: any) => w?.name?.trim())
+          ? arrestData.arrestWitnesses
+          : Array.isArray(crimeDetails?.witnesses)
+          ? crimeDetails.witnesses
+          : [];
+      const mappedWitnesses: PropertyWitnessItem[] = rawWitnesses
+        .filter((w) => w && (w.name || w.address || w.presentAddress))
+        .map((w, idx) => ({
+          id: w.id || `wit_${idx + 1}`,
+          name: w.name || "",
+          addressAndPhone: [w.presentAddress || w.address || w.permanentAddress, w.mobile].filter(Boolean).join(" | "),
+          signatureText: "",
+        }));
 
       return {
-        ...blankTemplateFacts(templateLang === "hi" ? DEFAULT_SAMPLE_HI : DEFAULT_SAMPLE_EN),
+        ...base,
         district: activeFir.district || "",
         policeStation: activeFir.policeStation || "",
         year: activeFir.firDate ? activeFir.firDate.split("-")[0] || "" : prev.year,
         firNumber: activeFir.firNumber || "",
         firDate: activeFir.firDate || "",
         actsAndSections: activeFir.actsAndSections || "",
+        seizureDate: arrestData?.arrestDate || base.seizureDate,
+        seizureTime: arrestData?.arrestTime || base.seizureTime,
+        seizurePlace:
+          arrestData?.arrestPlace ||
+          crimeDetails?.placeOfOccurrence?.description ||
+          crimeDetails?.placeOfOccurrence?.gist ||
+          activeFir.incidentPlace ||
+          "",
 
-        personName: firstAccused?.name || "",
-        fatherName: firstAccused?.fatherName || firstAccused?.relativeName || "",
-        gender: (firstAccused as any)?.gender || "",
-        age: (firstAccused as any)?.age ? `${(firstAccused as any).age}` : prev.age,
-        address: firstAccused?.address || "",
+        personName: arrestedAccused?.name || arrestData?.noticeeName || "",
+        fatherName: arrestedAccused?.fatherName || arrestedAccused?.relativeName || arrestData?.noticeeFather || "",
+        gender: (arrestedAccused as any)?.gender || arrestData?.accusedGender || "",
+        age: (arrestedAccused as any)?.age ? `${(arrestedAccused as any).age}` : arrestData?.noticeeAge || prev.age,
+        address: arrestedAccused?.address || arrestData?.noticeeAddress || "",
+        ...(mappedSummaryLines.length > 0 ? { propertySummaryLines: mappedSummaryLines } : {}),
+        ...(totalEstimated > 0 ? { estimatedValue: `₹ ${totalEstimated.toLocaleString("en-IN")}` } : {}),
+        ...(mappedWitnesses.length > 0 ? { witnesses: mappedWitnesses } : {}),
 
-        accusedSignText: firstAccused?.name || "",
+        accusedSignText: arrestedAccused?.name || arrestData?.noticeeName || "",
         ioName: activeFir.assignedIoName || currentUser.name || "",
         ioRank: activeFir.assignedIoRank || currentUser.rank || "",
         ioBeltNo: activeFir.assignedIoBeltNumber || currentUser.pno || "",
@@ -610,6 +674,10 @@ function PropertySeizurePageContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
+    if (isNextFormSubmitted) {
+      alert(NEXT_FORM_SUBMITTED_MSG);
+      return;
+    }
 
     setIsSavingToFir(true);
     try {
@@ -654,7 +722,30 @@ function PropertySeizurePageContent() {
         fileSize: `${(htmlContent.length / 1024).toFixed(1)} KB`,
       };
 
-      await firService.addDocument(activeFir.id, newDoc);
+      const existingProps = activeFir.propertiesList || [];
+      const syncedProperties =
+        existingProps.length > 0
+          ? existingProps.map((p) => ({
+              ...p,
+              status: p.status || "SEIZED",
+              recoveredAt: p.recoveredAt || formData.seizurePlace || activeFir.incidentPlace || undefined,
+            }))
+          : formData.propertySummaryLines
+              .filter((line) => line.text.trim())
+              .map((line, idx) => ({
+                id: line.id || `seized-${Date.now()}-${idx}`,
+                propertyCategory: formData.propertyTypeOtherText || "Seized Property",
+                propertyType: formData.propertyTypeOtherText || "Seized Property",
+                description: line.text.trim(),
+                status: "SEIZED",
+                recoveredAt: formData.seizurePlace || activeFir.incidentPlace || undefined,
+              }));
+
+      await firService.updateFir(activeFir.id, {
+        documents: [newDoc, ...(activeFir.documents || [])],
+        propertiesList: syncedProperties,
+        seizureFormData: formData,
+      } as any);
 
       // 4. Audit Trail record
       await firService.addAuditRecord(
@@ -815,6 +906,13 @@ function PropertySeizurePageContent() {
           </Button>
         </div>
       </div>
+
+      {/* Lock Notification when Final Form (IIF-V) is already submitted */}
+      {isNextFormSubmitted && activeFir && (
+        <div className="no-print bg-red-50 border border-red-300 text-red-900 p-3 rounded-xl flex items-center gap-2 text-xs font-bold shadow-2xs">
+          <span>{NEXT_FORM_SUBMITTED_MSG}</span>
+        </div>
+      )}
 
       {/* Success Notification */}
       {saveSuccessInfo && (
