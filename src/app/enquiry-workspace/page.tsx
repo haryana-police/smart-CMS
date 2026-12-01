@@ -34,35 +34,13 @@ export default function EnquiryWorkspacePage() {
 
         </div>
 
-        {/* Language Switcher Toggle */}
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs shrink-0 self-start sm:self-auto">
-          <span className="text-[11px] font-bold text-slate-600 px-2 flex items-center gap-1.5">
-            <Languages className="w-3.5 h-3.5 text-blue-700" />
-            <span>{isHindi ? "भाषा:" : "Language:"}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setLanguage("hi")}
-            className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-              isHindi
-                ? "bg-amber-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            हिन्दी
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage("en")}
-            className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-              !isHindi
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            English
-          </button>
-        </div>
+        <Link
+          href="/complaints"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b192c] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors shrink-0 self-start sm:self-auto"
+        >
+          <span>Open Complaint Register</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       {/* 4 Workspace Modules / Tabs */}

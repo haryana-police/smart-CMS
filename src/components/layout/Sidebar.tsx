@@ -425,27 +425,7 @@ export function Sidebar() {
             items: registrationsNavItems,
           })}
 
-          {/* 5. Reports & Audit */}
-          {renderModuleSection({
-            id: "reports",
-            name: "Reports & Audit",
-            href: "/reports",
-            icon: FileBarChart,
-            isPathActive: isReportsPath,
-            items: [],
-          })}
-
-          {/* 6. Telecom Evidence Analysis */}
-          {renderModuleSection({
-            id: "telecom",
-            name: "Telecom Evidence Analysis",
-            href: "/telecom",
-            icon: Radio,
-            isPathActive: isTelecomPath,
-            items: [],
-          })}
-
-          {/* 7. Prosecution & Courts */}
+          {/* 5. Prosecution & Courts */}
           {renderModuleSection({
             id: "prosecution",
             name: "Prosecution & Courts",
@@ -455,7 +435,7 @@ export function Sidebar() {
             items: prosecutionNavItems,
           })}
 
-          {/* 8. Audits & Inspection */}
+          {/* 6. Audits & Inspection */}
           {renderModuleSection({
             id: "audits",
             name: "Audits & Inspection",
@@ -463,6 +443,26 @@ export function Sidebar() {
             icon: Pencil,
             isPathActive: isAuditsPath,
             items: auditsNavItems,
+          })}
+
+          {/* 7. Reports */}
+          {renderModuleSection({
+            id: "reports",
+            name: "Reports",
+            href: "/reports",
+            icon: FileBarChart,
+            isPathActive: isReportsPath,
+            items: [],
+          })}
+
+          {/* 8. Telecom Evidence Analysis */}
+          {renderModuleSection({
+            id: "telecom",
+            name: "Telecom Evidence Analysis",
+            href: "/telecom",
+            icon: Radio,
+            isPathActive: isTelecomPath,
+            items: [],
           })}
         </div>
 

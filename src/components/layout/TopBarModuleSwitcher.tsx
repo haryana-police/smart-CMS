@@ -116,7 +116,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     },
     {
       id: "REPORTS",
-      title: "Reports & Audit",
+      title: "Reports",
       titleHi: "रिपोर्ट्स एवं ऑडिट",
       href: "/reports",
       icon: FileBarChart,

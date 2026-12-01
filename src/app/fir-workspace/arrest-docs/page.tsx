@@ -3,6 +3,7 @@ import {blankTemplateFacts,recordedCalendarDate} from "@/lib/dataIntegrity";
 
 
 import React, { useState, useEffect, Suspense } from "react";
+import { ActionsDropdown } from "@/components/ui/actions-dropdown";
 import { useSearchParams } from "next/navigation";
 import {
   Printer,
@@ -2929,129 +2930,6 @@ function ArrestDocsContent() {
 
   return (
     <div className="space-y-4">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-700">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-[#0b192c] tracking-tight">
-              Arrest Docs and IIF-III (गिरफ्तारी प्रपत्र स्टूडियो)
-            </h1>
-
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Bilingual Language Switcher (Top Action Bar) */}
-          <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-600 px-2 flex items-center gap-1">
-              <Languages className="w-3.5 h-3.5 text-rose-700" />
-              <span>भाषा / Lang:</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("hi")}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-all cursor-pointer ${
-                templateLang === "hi"
-                  ? "bg-rose-900 text-white shadow-xs"
-                  : "text-slate-600 hover:text-rose-900 hover:bg-slate-100"
-              }`}
-            >
-              हिन्दी
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("en")}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-all cursor-pointer ${
-                templateLang === "en"
-                  ? "bg-rose-900 text-white shadow-xs"
-                  : "text-slate-600 hover:text-rose-900 hover:bg-slate-100"
-              }`}
-            >
-              English
-            </button>
-          </div>
-
-          <Button
-            size="sm"
-            onClick={handleSaveToFir}
-            disabled={isSavingToFir || !isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 shadow-sm transition-all ${
-              !isCrimeDetailsFilled
-                ? "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300"
-                : "bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
-            }`}
-            title={
-              !isCrimeDetailsFilled
-                ? "IIF-II प्रपत्र दर्ज न होने के कारण सुरक्षित करना प्रतिबंधित है"
-                : "Save this document to FIR Profile Documents with Universal Evidence processing"
-            }
-          >
-            {isSavingToFir ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{isSavingToFir ? (templateLang === "hi" ? "सहेजा जा रहा है..." : "Saving...") : (templateLang === "hi" ? "FIR Profile में सहेजें" : "Save to FIR")}</span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleOpenPreview}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 ${
-              !isCrimeDetailsFilled
-                ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                : "border-blue-300 bg-blue-50/70 hover:bg-blue-100 text-blue-800 cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "4-पृष्ठ पूर्वावलोकन (Preview exact 4 A4 pages)"}
-          >
-            <Eye className="w-3.5 h-3.5 text-blue-700" />
-            <span>{templateLang === "hi" ? "4-पृष्ठ पूर्वावलोकन" : "4-Page Preview"}</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={handlePrint}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 shadow-sm ${
-              !isCrimeDetailsFilled
-                ? "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300"
-                : "bg-rose-700 hover:bg-rose-800 text-white cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Print A4 Document"}
-          >
-            <Printer className="w-3.5 h-3.5" />
-            {templateLang === "hi" ? "प्रिंट A4 प्रपत्र" : "Print A4 Document"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleDownload}
-            disabled={!isCrimeDetailsFilled}
-            className={`font-bold text-xs gap-1.5 ${
-              !isCrimeDetailsFilled
-                ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                : "border-slate-300 text-slate-700 cursor-pointer"
-            }`}
-            title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Download A4"}
-          >
-            <Download className="w-3.5 h-3.5" />
-            {templateLang === "hi" ? "डाउनलोड A4" : "Download A4"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleCopy}
-            className="border-slate-300 text-slate-700 font-bold text-xs gap-1.5"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied
-              ? (templateLang === "hi" ? "कॉपी हो गया" : "Copied")
-              : (templateLang === "hi" ? "टेक्स्ट कॉपी करें" : "Copy Text")}
-          </Button>
-        </div>
-      </div>
-
       {/* FIR Module Workspace Navigation */}
       <FIRWorkspaceNav firId={selectedFirId} />
 
@@ -3231,6 +3109,44 @@ function ArrestDocsContent() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ActionsDropdown label="Document Actions">
+              <button
+                type="button"
+                onClick={handleSaveToFir}
+                disabled={isSavingToFir || !isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-700"
+              >
+                {isSavingToFir ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{isSavingToFir ? (templateLang === "hi" ? "सहेजा जा रहा है..." : "Saving...") : (templateLang === "hi" ? "FIR Profile में सहेजें" : "Save to FIR")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenPreview}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-blue-700"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "4-पृष्ठ पूर्वावलोकन" : "4-Page Preview"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-rose-700"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "प्रिंट A4 प्रपत्र" : "Print A4 Document"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!isCrimeDetailsFilled}
+                className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-semibold text-left rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{templateLang === "hi" ? "डाउनलोड A4" : "Download A4"}</span>
+              </button>
+            </ActionsDropdown>
             <button
               type="button"
               onClick={handleResetSample}
