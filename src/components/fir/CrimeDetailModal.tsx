@@ -1716,11 +1716,11 @@ export function CrimeDetailModal({
                       longitude,
                       latitude,
                       visitDateTime,
-                      beatNumber,
-                      majorType,
-                      minorType,
-                      gistOfOccurrence,
-                      descriptionOfCrimeScene,
+                      beatNo,
+                      majorPlaceType,
+                      minorPlaceType,
+                      gist,
+                      description,
                     })
                   );
                 } catch {}
