@@ -2777,60 +2777,62 @@ export default function FIRProfilePage() {
                   <Card key={report.id} className="border-slate-200 shadow-xs hover:shadow-md transition-shadow bg-white">
                     <CardContent className="p-4 space-y-3 text-xs">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {/* Type Badge */}
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono flex items-center gap-1">
-                              ⚖️ {report.reportTypeLabel || report.reportType}
-                            </span>
+                        {!report.finalReportData && (
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {/* Type Badge */}
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono flex items-center gap-1">
+                                ⚖️ {report.reportTypeLabel || report.reportType}
+                              </span>
 
-                            {/* Version Number */}
-                            {report.versionNumber && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-mono">
-                                v{report.versionNumber}
-                              </span>
-                            )}
+                              {/* Version Number */}
+                              {report.versionNumber && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-mono">
+                                  v{report.versionNumber}
+                                </span>
+                              )}
 
-                            {/* Status Badge */}
-                            {report.sentToSo ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1">
-                                <Send className="w-3 h-3 text-emerald-600" />
-                                <span>Sent to SO{report.soName ? ` · ${report.soName}` : ""}</span>
-                              </span>
-                            ) : report.sentToSho ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 font-mono flex items-center gap-1">
-                                <Send className="w-3 h-3 text-blue-600" />
-                                <span>Sent to SHO</span>
-                              </span>
-                            ) : isDraftStatus ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono">
-                                Status: Draft
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1">
-                                <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                <span>Saved in Case</span>
-                              </span>
-                            )}
+                              {/* Status Badge */}
+                              {report.sentToSo ? (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1">
+                                  <Send className="w-3 h-3 text-emerald-600" />
+                                  <span>Sent to SO{report.soName ? ` · ${report.soName}` : ""}</span>
+                                </span>
+                              ) : report.sentToSho ? (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 font-mono flex items-center gap-1">
+                                  <Send className="w-3 h-3 text-blue-600" />
+                                  <span>Sent to SHO</span>
+                                </span>
+                              ) : isDraftStatus ? (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono">
+                                  Status: Draft
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1">
+                                  <CheckCircle className="w-3 h-3 text-emerald-600" />
+                                  <span>Saved in Case</span>
+                                </span>
+                              )}
 
-                            {report.isUploaded && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                                Uploaded File
-                              </span>
+                              {report.isUploaded && (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                  Uploaded File
+                                </span>
+                              )}
+                            </div>
+
+                            <h4 className="font-bold text-sm text-slate-900 truncate">
+                              {report.title}
+                            </h4>
+                            {report.dispatchNo && (
+                              <p className="font-mono text-[11px] text-slate-500">
+                                Dispatch: <strong className="text-slate-800">{report.dispatchNo}</strong>
+                              </p>
                             )}
                           </div>
+                        )}
 
-                          <h4 className="font-bold text-sm text-slate-900 truncate">
-                            {report.title}
-                          </h4>
-                          {report.dispatchNo && (
-                            <p className="font-mono text-[11px] text-slate-500">
-                              Dispatch: <strong className="text-slate-800">{report.dispatchNo}</strong>
-                            </p>
-                          )}
-                        </div>
-
-                        <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                        <span className="text-[11px] text-slate-400 font-mono shrink-0 ml-auto">
                           {formatDate(report.generatedDate || report.createdAt || new Date().toISOString())}
                         </span>
                       </div>
