@@ -317,27 +317,27 @@ function NcrWorkspaceContent() {
   };
 
   const referenceControls = selectedComplaint ? (
-    <div className="flex min-w-0 flex-wrap items-end gap-2.5 text-sm">
-      <label className="grid min-w-32 flex-[1_1_8rem] gap-1 font-semibold text-slate-800">
-        <span className="flex items-center gap-1.5">
-          <BadgeAlert className="h-4 w-4 text-emerald-600" />
+    <div className="flex min-w-0 flex-wrap lg:flex-nowrap items-end gap-2 text-xs">
+      <label className="grid w-32 shrink-0 gap-1 font-semibold text-slate-800">
+        <span className="flex items-center gap-1 whitespace-nowrap">
+          <BadgeAlert className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
           NCR Reference
         </span>
         <input
           type="text"
           value={ncrNumber}
           onChange={(e) => setNcrNumber(e.target.value)}
-          className="h-10 w-full min-w-0 rounded border border-emerald-300 bg-emerald-50 px-2.5 font-mono text-sm font-bold text-emerald-800 focus:ring-1 focus:ring-emerald-500"
+          className="h-9 w-full min-w-0 rounded border border-emerald-300 bg-emerald-50 px-2 font-mono text-xs font-bold text-emerald-800 focus:ring-1 focus:ring-emerald-500"
         />
       </label>
 
-      <label className="grid min-w-40 flex-[2_1_10rem] gap-1 font-semibold text-slate-800">
-        <span>GD Rapat</span>
+      <label className="grid w-44 shrink-0 gap-1 font-semibold text-slate-800">
+        <span className="whitespace-nowrap">GD Rapat</span>
         <input
           type="text"
           value={gdEntryNumber}
           onChange={(e) => setGdEntryNumber(e.target.value)}
-          className="h-10 w-full min-w-0 rounded border border-slate-300 bg-slate-50 px-2.5 text-sm font-normal text-slate-700 focus:ring-1 focus:ring-blue-500"
+          className="h-9 w-full min-w-0 rounded border border-slate-300 bg-slate-50 px-2 text-xs font-normal text-slate-700 focus:ring-1 focus:ring-blue-500"
           placeholder="GD Roznamcha Entry"
         />
       </label>
@@ -346,7 +346,7 @@ function NcrWorkspaceContent() {
       <button
         type="button"
         onClick={handleReset}
-        className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded border border-slate-200 px-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+        className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-200 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
         title="Discard edits and reload from complaint docket"
       >
         <RotateCcw className="w-3 h-3 text-slate-500" />
@@ -467,39 +467,44 @@ function NcrWorkspaceContent() {
               Proforma Formatting:
             </span>
 
-            <label className="inline-flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-500 font-medium">Border:</span>
-              <select
-                value={borderStyle}
-                onChange={(e) => setBorderStyle(e.target.value as typeof borderStyle)}
-                className="h-7 min-h-7! border border-slate-300 bg-white px-1.5 text-xs! font-semibold cursor-pointer text-slate-900"
-              >
-                <option value="solid">Solid Black (Official)</option>
-                <option value="double">Double Border</option>
-                <option value="light">Light Gray</option>
-                <option value="none">No Border</option>
-              </select>
-            </label>
-
-            <button
-              type="button"
-              onClick={() => setShowHeader(!showHeader)}
-              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-                showHeader ? "bg-blue-50 text-blue-800 border-blue-200" : "bg-white text-slate-500 border-slate-200"
-              }`}
-            >
-              {showHeader ? "✓ Header: Active" : "✕ Header: Hidden"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSignatures(!showSignatures)}
-              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-                showSignatures ? "bg-blue-50 text-blue-800 border-blue-200" : "bg-white text-slate-500 border-slate-200"
-              }`}
-            >
-              {showSignatures ? "✓ Signatures: Active" : "✕ Signatures: Hidden"}
-            </button>
+            <details className="relative">
+              <summary className="h-7 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
+                <span>Options</span>
+                <span className="text-[10px] text-slate-500">▾</span>
+              </summary>
+              <div className="absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-40 space-y-2 text-xs">
+                <div>
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</div>
+                  {[
+                    { value: "solid", label: "Solid Black (Official)" },
+                    { value: "double", label: "Double Border" },
+                    { value: "light", label: "Light Gray" },
+                    { value: "none", label: "No Border" },
+                  ].map((opt) => (
+                    <label key={opt.value} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={borderStyle === opt.value}
+                        onChange={() => setBorderStyle(opt.value as typeof borderStyle)}
+                        className="rounded border-slate-300"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="border-t border-slate-100 pt-1.5">
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sections</div>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showHeader} onChange={() => setShowHeader(!showHeader)} className="rounded border-slate-300" />
+                    <span>Header</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showSignatures} onChange={() => setShowSignatures(!showSignatures)} className="rounded border-slate-300" />
+                    <span>Signatures</span>
+                  </label>
+                </div>
+              </div>
+            </details>
             <Button
               type="button"
               variant="outline"

@@ -35,6 +35,7 @@ interface ComplaintAnalysisHeaderProps {
   selectedPersonId?: string | null;
   selectionControls?: React.ReactNode;
   actions?: React.ReactNode;
+  iconOnlyDossier?: boolean;
   className?: string;
 }
 
@@ -48,6 +49,7 @@ export function ComplaintAnalysisHeader({
   selectedPersonId,
   selectionControls,
   actions,
+  iconOnlyDossier = false,
   className = "",
 }: ComplaintAnalysisHeaderProps) {
   const { currentUser } = useAuth();
@@ -168,19 +170,16 @@ export function ComplaintAnalysisHeader({
   const selectedComplaintObj = complaints.find((c) => c.id === currentComplaintId);
 
   return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-3.5 ${className}`}>
+    <div className={`bg-white rounded-xl border border-slate-200 shadow-xs px-4 py-2 space-y-2.5 ${className}`}>
       {/* Top Header Row with Selection Dropdowns */}
       <div className={`flex flex-col justify-between gap-3 lg:flex-row ${selectionControls ? "lg:items-end" : "lg:items-center"}`}>
-        <div className={`grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 ${selectionControls ? "md:items-end" : ""}`}>
+        <div className={`min-w-0 flex-1 ${!showPersonDropdown && !selectionControls ? "flex flex-col sm:flex-row sm:items-center gap-2.5" : `grid grid-cols-1 gap-3 md:grid-cols-2 ${selectionControls ? "md:items-end" : "md:items-center"}`}`}>
           {/* 1. Required Complaint Dropdown */}
-          <div>
-            <label className={`mb-1 flex flex-wrap items-center gap-1.5 font-bold text-slate-800 ${selectionControls ? "text-sm" : "text-xs"}`}>
-              <Folder className="w-3.5 h-3.5 text-blue-600" />
+          <div className={!selectionControls ? "flex flex-1 flex-col sm:flex-row sm:items-center gap-2 min-w-0" : ""}>
+            <label className={`flex items-center gap-1.5 whitespace-nowrap font-bold text-slate-800 ${!selectionControls ? "shrink-0 mb-0" : "mb-1"} ${selectionControls ? "text-sm" : "text-xs"}`}>
+              <Folder className="w-3.5 h-3.5 text-blue-600 shrink-0" />
               <span>Select Complaint</span>
               <span className="text-red-500 font-black text-xs">*</span>
-              <span className={`ml-auto font-normal text-slate-500 ${selectionControls ? "text-xs" : "text-[10px]"}`}>
-                (Logged-in Register: {currentUser.role})
-              </span>
             </label>
 
             {loadingComplaints ? (
@@ -221,14 +220,11 @@ export function ComplaintAnalysisHeader({
 
           {/* 2. Required Person Dropdown (for Notice & Report Template Builder) */}
           {showPersonDropdown && (
-            <div>
-              <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-purple-600" />
+            <div className={!selectionControls ? "flex flex-1 flex-col sm:flex-row sm:items-center gap-2 min-w-0" : ""}>
+              <label className={`text-xs font-bold text-slate-800 flex items-center gap-1.5 whitespace-nowrap ${!selectionControls ? "shrink-0 mb-0" : "mb-1"}`}>
+                <User className="w-3.5 h-3.5 text-purple-600 shrink-0" />
                 <span>Select Person</span>
                 <span className="text-red-500 font-black text-xs">*</span>
-                <span className="text-[10px] font-normal text-slate-500 ml-auto">
-                  {analysisReport ? `(${analysisReport.identifiedPersons.length} identified)` : "(Overview & Docs)"}
-                </span>
               </label>
 
               {!currentComplaintId ? (
@@ -270,15 +266,24 @@ export function ComplaintAnalysisHeader({
             <button
               type="button"
               onClick={() => setShowAnalysisDetails((v) => !v)}
-              className="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 transition-all cursor-pointer"
-              title="Toggle Analysis & Evidence Details"
+              className={
+                iconOnlyDossier
+                  ? "h-10 w-10 p-0 inline-flex items-center justify-center text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all cursor-pointer"
+                  : "text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 transition-all cursor-pointer"
+              }
+              title="Analysis Dossier"
+              aria-label="Analysis Dossier"
             >
-              <FileSearch className="w-3.5 h-3.5" />
-              <span>Analysis Dossier</span>
-              {showAnalysisDetails ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
+              <FileSearch className={iconOnlyDossier ? "w-4 h-4" : "w-3.5 h-3.5"} />
+              {!iconOnlyDossier && (
+                <>
+                  <span>Analysis Dossier</span>
+                  {showAnalysisDetails ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </>
               )}
             </button>
           </div>

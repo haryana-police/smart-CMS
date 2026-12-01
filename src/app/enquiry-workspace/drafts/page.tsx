@@ -1417,6 +1417,106 @@ function EnquiryDraftsContent() {
         showPersonDropdown={false}
         onComplaintSelect={handleComplaintSelected}
         selectedComplaintId={complaint?.id}
+        className="[&_select]:h-9 [&_select]:py-1"
+        actions={
+          complaint ? (
+            <>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="text-xs font-bold text-slate-700 whitespace-nowrap">Recommendation:</label>
+                <select
+                  value={selectedClassification || analysisResult?.classification || "REVIEW_REQUIRED"}
+                  onChange={(e) => handleChangeClassification(e.target.value as EnquiryClassificationType)}
+                  className="h-9 text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer max-w-[240px]"
+                >
+                  <option value="REVIEW_REQUIRED">Officer Review Required (Blank / Custom)</option>
+                  <option value="GAMINI">1. Gamini (Land &amp; Boundary Dispute)</option>
+                  <option value="DIWANI">2. Diwani (Civil &amp; Monetary Dispute)</option>
+                  <option value="NCR">3. NCR (Non-Cognizable Report u/s 174 BNSS)</option>
+                  <option value="FIR_RECOMMENDED">4. FIR Recommend (Cognizable Offence)</option>
+                  <option value="NIVARAN">5. Nivaran (Preventive Action u/s 126/170 BNSS)</option>
+                  <option value="RAZINAMA">6. Razinama (Mutual Compromise &amp; Accord)</option>
+                </select>
+              </div>
+              <div className="relative">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadLoading}
+                  className="h-10 w-10 p-0 inline-flex items-center justify-center border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
+                  title="Upload Document (Any Format)"
+                  aria-label="Upload Document (Any Format)"
+                >
+                  {uploadLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  ) : (
+                    <UploadCloud className="w-4 h-4 text-blue-600" />
+                  )}
+                </Button>
+              </div>
+              <CaseDraftButton
+                key={complaint.id + title + columns.length}
+                module="COMPLAINT"
+                caseId={complaint.id}
+                purpose="report"
+                title={title}
+                language={language}
+                disabled={languageBusy}
+                onBusyChange={setDraftBusy}
+                iconOnly
+                onDraft={(text) =>
+                  setRows((current) => {
+                    const findings = current.find((row) =>
+                      ["row_findings", "row_final_report", "row_ncr_findings", "row_ai_findings"].includes(row.id)
+                    );
+                    if (findings) {
+                      const index = columns.length > 1 ? 1 : 0;
+                      return current.map((row) =>
+                        row === findings
+                          ? { ...row, cells: row.cells.map((value, cell) => (cell === index ? text : value)) }
+                          : row
+                      );
+                    }
+                    const cells = columns.length > 1 ? columns.map((_, index) => (index === 1 ? text : "")) : [text];
+                    return [...current, { id: "row_ai_findings", label: "Analysis of Saved Case Records", cells }];
+                  })
+                }
+              />
+              <Button
+                onClick={() => {
+                  if (complaint) {
+                    handleSaveToComplaint();
+                  } else {
+                    setSelectComplaintModalOpen(true);
+                  }
+                }}
+                disabled={saveLoading}
+                variant="primary"
+                size="sm"
+                title={saveSuccess ? "Report Saved in Reports!" : saveLoading ? "Saving..." : "Save in Reports"}
+                aria-label={saveSuccess ? "Report Saved in Reports!" : saveLoading ? "Saving..." : "Save in Reports"}
+                className="h-10 w-10 p-0 bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shadow-xs cursor-pointer"
+              >
+                {saveSuccess ? (
+                  <CheckCircle2 className="w-4 h-4 text-white" />
+                ) : saveLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+              </Button>
+            </>
+          ) : null
+        }
+        iconOnlyDossier
       />
 
       {!complaint && (
@@ -1687,153 +1787,72 @@ function EnquiryDraftsContent() {
               )}
             </div>
 
-            {/* Dictation Toggle (Icon Mode) */}
-            <div className="flex items-center gap-1" title="Dictation Language">
-              <Mic className="w-4 h-4 text-slate-500" />
-              <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setVoiceLang("en-IN")}
-                  title="English Dictation"
-                  aria-label="English Dictation"
-                  className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-black cursor-pointer ${
-                    voiceLang === "en-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
-                  }`}
-                >
-                  A
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVoiceLang("hi-IN")}
-                  title="Hindi Dictation (हिंदी)"
-                  aria-label="Hindi Dictation (हिंदी)"
-                  className={`w-6 h-6 flex items-center justify-center rounded text-[13px] font-black leading-none cursor-pointer ${
-                    voiceLang === "hi-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
-                  }`}
-                >
-                  अ
-                </button>
-              </div>
-            </div>
-
             {/* Reset Button */}
             <button
               type="button"
               onClick={() => handleSelectFormat(activeFormat)}
-              className="px-2 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer"
+              className="h-8 px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer"
               title="Reset this format to standard template"
             >
               <RotateCcw className="w-3 h-3 text-slate-500" />
               <span>Reset</span>
             </button>
 
-            {/* Upload Document in Any Format Button */}
-            <div className="relative">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLoading}
-                className="text-xs font-bold gap-1.5 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
-                title="Upload document in any format (PDF, Word DOCX, Image, Text) to analyze, mirror word-to-word and create new editable template"
-              >
-                {uploadLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                    <span>Processing & Analyzing...</span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Upload Document (Any Format)</span>
-                  </>
-                )}
-              </Button>
-            </div>
+            {/* Combined Border & Sections Dropdown */}
+            <details className="relative">
+              <summary className="h-8 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
+                <span>Options</span>
+                <ChevronDown className="w-3 h-3 text-slate-500" />
+              </summary>
+              <div className="absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-40 space-y-2 text-xs">
+                <div>
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</div>
+                  {[
+                    { value: "solid", label: "Solid Black (Official PDF)" },
+                    { value: "double", label: "Double Border" },
+                    { value: "light", label: "Light Gray" },
+                    { value: "none", label: "No Border" },
+                  ].map((opt) => (
+                    <label key={opt.value} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={borderStyle === opt.value}
+                        onChange={() => setBorderStyle(opt.value as any)}
+                        className="rounded border-slate-300"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="border-t border-slate-100 pt-1.5">
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sections</div>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showHeader} onChange={() => setShowHeader(!showHeader)} className="rounded border-slate-300" />
+                    <span>Header</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showSubHeader} onChange={() => setShowSubHeader(!showSubHeader)} className="rounded border-slate-300" />
+                    <span>Sub-Header</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showSignatures} onChange={() => setShowSignatures(!showSignatures)} className="rounded border-slate-300" />
+                    <span>Signatures</span>
+                  </label>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Recommendation Override Selector (moved up from Legal Classification banner) */}
-            {complaint && (
-              <div className="flex items-center gap-1.5 shrink-0">
-                <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Recommendation:</label>
-                <select
-                  value={selectedClassification || analysisResult?.classification || "REVIEW_REQUIRED"}
-                  onChange={(e) => handleChangeClassification(e.target.value as EnquiryClassificationType)}
-                  className="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer max-w-[260px]"
-                >
-                  <option value="REVIEW_REQUIRED">Officer Review Required (Blank / Custom)</option>
-                  <option value="GAMINI">1. Gamini (Land &amp; Boundary Dispute)</option>
-                  <option value="DIWANI">2. Diwani (Civil &amp; Monetary Dispute)</option>
-                  <option value="NCR">3. NCR (Non-Cognizable Report u/s 174 BNSS)</option>
-                  <option value="FIR_RECOMMENDED">4. FIR Recommend (Cognizable Offence)</option>
-                  <option value="NIVARAN">5. Nivaran (Preventive Action u/s 126/170 BNSS)</option>
-                  <option value="RAZINAMA">6. Razinama (Mutual Compromise &amp; Accord)</option>
-                </select>
-              </div>
-            )}
-            {complaint ? (
-              <Link href={`/complaints/${complaint.id}`}>
-                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Complaint Profile</span>
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/enquiry-workspace">
-                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Enquiry Workspace</span>
-                </Button>
-              </Link>
-            )}
-
-            {complaint && (
-              <CaseDraftButton key={complaint.id + title + columns.length} module="COMPLAINT" caseId={complaint.id} purpose="report" title={title} language={language} disabled={languageBusy} onBusyChange={setDraftBusy} onDraft={text => setRows(current => {
-                const findings = current.find(row => ["row_findings", "row_final_report", "row_ncr_findings", "row_ai_findings"].includes(row.id));
-                if (findings) {
-                  const index = columns.length > 1 ? 1 : 0;
-                  return current.map(row => row === findings
-                    ? { ...row, cells: row.cells.map((value, cell) => cell === index ? text : value) }
-                    : row);
-                }
-                const cells = columns.length > 1 ? columns.map((_, index) => index === 1 ? text : "") : [text];
-                return [...current, { id: "row_ai_findings", label: "Analysis of Saved Case Records", cells }];
-              })} />
-            )}
-            {/* Always-visible Save to Complaint / Save in Reports Button */}
             <Button
-              onClick={() => {
-                if (complaint) {
-                  handleSaveToComplaint();
-                } else {
-                  setSelectComplaintModalOpen(true);
-                }
-              }}
-              disabled={saveLoading}
-              variant="primary"
+              type="button"
+              variant="outline"
               size="sm"
-              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs cursor-pointer"
+              onClick={() => handleAddRow()}
+              className="text-xs font-bold gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer h-8 px-2.5"
             >
-              {saveSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-white" />
-                  <span>Report Saved in Reports!</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>{saveLoading ? "Saving..." : complaint ? "Save in Reports" : "Save to Complaint..."}</span>
-                </>
-              )}
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Row</span>
             </Button>
 
             {/* Send to SHO Button with 3-Option Category Selection Dialog - strictly only assigned EO */}
@@ -1910,98 +1929,11 @@ function EnquiryDraftsContent() {
           </div>
         )}
 
-        {/* Proforma Customization & Control Toolbar */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-700 flex items-center gap-1">
-              <Sliders className="w-3.5 h-3.5 text-blue-600" />
-              Proforma Customization Toolbar:
-            </span>
-
-            {/* Border Style */}
-            <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-2 py-1">
-              <span className="text-[11px] text-slate-500 font-medium">Border Style:</span>
-              <select
-                value={borderStyle}
-                onChange={(e) => setBorderStyle(e.target.value as any)}
-                className="text-[11px] font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900"
-              >
-                <option value="solid">Solid Black (Official PDF)</option>
-                <option value="double">Double Border</option>
-                <option value="light">Light Gray</option>
-                <option value="none">No Border</option>
-              </select>
-            </div>
-
-            {/* Toggle Header */}
-            <button
-              type="button"
-              onClick={() => setShowHeader(!showHeader)}
-              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-                showHeader
-                  ? "bg-blue-50 text-blue-800 border-blue-200"
-                  : "bg-white text-slate-500 border-slate-200"
-              }`}
-            >
-              {showHeader ? "✓ Header: Active" : "✕ Header: Hidden"}
-            </button>
-
-            {/* Toggle Sub-Header */}
-            <button
-              type="button"
-              onClick={() => setShowSubHeader(!showSubHeader)}
-              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-                showSubHeader
-                  ? "bg-blue-50 text-blue-800 border-blue-200"
-                  : "bg-white text-slate-500 border-slate-200"
-              }`}
-            >
-              {showSubHeader ? "✓ Sub-Header: Active" : "✕ Sub-Header: Hidden"}
-            </button>
-
-            {/* Toggle Signatures */}
-            <button
-              type="button"
-              onClick={() => setShowSignatures(!showSignatures)}
-              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-                showSignatures
-                  ? "bg-blue-50 text-blue-800 border-blue-200"
-                  : "bg-white text-slate-500 border-slate-200"
-              }`}
-            >
-              {showSignatures ? "✓ Signatures: Active" : "✕ Signatures: Hidden"}
-            </button>
-            {(languageBusy || languageMessage) && <p role="status" className="w-full text-sm text-slate-700">{languageBusy ? "Translating template and draft… Please wait." : languageMessage}</p>}
-
-          </div>
-
-          {/* Table Row & Column Add Actions */}
-          <div className="flex flex-wrap items-center gap-2">
-            {isMultiCol && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddColumn}
-                className="text-xs bg-white hover:bg-slate-100 text-blue-700 font-bold border-blue-200 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Add Column</span>
-              </Button>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleAddRow()}
-              className="text-xs bg-white hover:bg-slate-100 text-emerald-700 font-bold border-emerald-200 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Row</span>
-            </Button>
-          </div>
-        </div>
+        {(languageBusy || languageMessage) && (
+          <p role="status" className="text-sm text-slate-700 px-1">
+            {languageBusy ? "Translating template and draft… Please wait." : languageMessage}
+          </p>
+        )}
       </div>
 
       {/* ================= 2. THE DOCUMENT SHEET (EXACT POLICE A4 PROFORMA) ================= */}

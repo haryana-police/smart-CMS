@@ -1346,14 +1346,8 @@ function NoticeTemplatesContent() {
         <div className="space-y-4">
           {/* ================= 1. WORKSPACE TOP BAR (NO-PRINT) ================= */}
           <div className="no-print space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {complaint && (
-              <span className="text-[11px] font-bold font-mono text-purple-700 bg-purple-50 px-2.5 py-1 rounded border border-purple-200">
-                Complaint: {complaint.complaintNumber}
-              </span>
-            )}
-
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0">
             {/* Template Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5" ref={templateDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap">
@@ -1548,18 +1542,91 @@ function NoticeTemplatesContent() {
               )}
             </div>
 
-            {/* Reset Template Button */}
+            {/* Reset Button */}
             <button
               type="button"
               onClick={handleResetSample}
-              className="px-2 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer"
+              className="h-8 px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
               title="Reset this template"
             >
               <RotateCcw className="w-3 h-3 text-slate-500" />
-              <span>Reset Template</span>
+              <span>Reset</span>
             </button>
 
-            {/* Upload Document in Any Format Button */}
+            {/* Combined Format & Sections Dropdown (Border, Font, Sections) */}
+            <details className="relative shrink-0">
+              <summary className="h-8 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
+                <span>Options</span>
+                <ChevronDown className="w-3 h-3 text-slate-500" />
+              </summary>
+              <div className="absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-40 space-y-2 text-xs">
+                <div>
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</div>
+                  {[
+                    { value: "solid", label: "Solid Black (Official)" },
+                    { value: "double", label: "Double Border" },
+                    { value: "light", label: "Light Gray" },
+                    { value: "none", label: "No Border" },
+                  ].map((opt) => (
+                    <label key={opt.value} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={borderStyle === opt.value}
+                        onChange={() => setBorderStyle(opt.value as any)}
+                        className="rounded border-slate-300"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="border-t border-slate-100 pt-1.5">
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Font</div>
+                  {[
+                    { value: "compact", label: "Compact (Dense)" },
+                    { value: "normal", label: "Standard A4" },
+                    { value: "large", label: "Large / High-Legibility" },
+                  ].map((opt) => (
+                    <label key={opt.value} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={fontSize === opt.value}
+                        onChange={() => setFontSize(opt.value as any)}
+                        className="rounded border-slate-300"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="border-t border-slate-100 pt-1.5">
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sections</div>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showHeader} onChange={() => setShowHeader(!showHeader)} className="rounded border-slate-300" />
+                    <span>Header Seal</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer font-medium text-slate-800">
+                    <input type="checkbox" checked={showSignatures} onChange={() => setShowSignatures(!showSignatures)} className="rounded border-slate-300" />
+                    <span>Signatures &amp; Seal</span>
+                  </label>
+                </div>
+              </div>
+            </details>
+
+            {/* Add Custom Section (Icon-only) */}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddClause()}
+              className="h-8 w-8 p-0 bg-white hover:bg-purple-50 text-purple-700 border-purple-300 cursor-pointer shrink-0 flex items-center justify-center"
+              title="Add Custom Section"
+              aria-label="Add Custom Section"
+            >
+              <Plus className="w-4 h-4 text-purple-600" />
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+            {/* Upload Document in Any Format (Icon-only) */}
             <div className="relative">
               <input
                 ref={fileInputRef}
@@ -1574,43 +1641,20 @@ function NoticeTemplatesContent() {
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadLoading}
-                className="text-xs font-bold gap-1.5 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
-                title="Upload document in any format (PDF, Word DOCX, Image, Text) to analyze, mirror word-to-word and create new editable template"
+                className="h-8 w-8 p-0 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
+                title="Upload document in any format (PDF, Word DOCX, Image, Text)"
+                aria-label="Upload Document (Any Format)"
               >
                 {uploadLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                    <span>Processing & Analyzing...</span>
-                  </>
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                 ) : (
-                  <>
-                    <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Upload Document (Any Format)</span>
-                  </>
+                  <UploadCloud className="w-4 h-4 text-blue-600" />
                 )}
               </Button>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {complaint ? (
-              <Link href={`/complaints/${complaint.id}`}>
-                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Complaint Profile</span>
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/enquiry-workspace">
-                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Enquiry Workspace</span>
-                </Button>
-              </Link>
-            )}
-
-            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" language={language} title={activeTemplate.replace(/_/g, " ")} onDraft={text => handleFieldChange("allegationsBrief", text)} />}
-            {/* Always-visible Save to Complaint Button */}
+            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" language={language} title={activeTemplate.replace(/_/g, " ")} iconOnly onDraft={text => handleFieldChange("allegationsBrief", text)} />}
+            {/* Always-visible Save to Complaint Button (Icon-only) */}
             <Button
               onClick={() => {
                 if (complaint) {
@@ -1622,18 +1666,14 @@ function NoticeTemplatesContent() {
               disabled={saveLoading}
               variant="primary"
               size="sm"
-              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="h-8 w-8 p-0 bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs cursor-pointer"
+              title={saveLoading ? "Saving..." : complaint ? "Save to Complaint" : "Save to Complaint..."}
+              aria-label={saveLoading ? "Saving..." : "Save to Complaint"}
             >
               {saveSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-white" />
-                  <span>Saved to Docket!</span>
-                </>
+                <CheckCircle2 className="w-4 h-4 text-white" />
               ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>{saveLoading ? "Saving..." : complaint ? "Save to Complaint" : "Save to Complaint..."}</span>
-                </>
+                <Save className="w-4 h-4" />
               )}
             </Button>
 
@@ -1685,84 +1725,6 @@ function NoticeTemplatesContent() {
             </Link>
           </div>
         )}
-      </div>
-
-      {/* Template Customization Toolbar (matching Drafts) */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-slate-700 flex items-center gap-1">
-            <Sliders className="w-3.5 h-3.5 text-blue-600" />
-            Document Customization Toolbar:
-          </span>
-
-          {/* Border Style */}
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-2 py-1">
-            <span className="text-[11px] text-slate-500 font-medium">Border Style:</span>
-            <select
-              value={borderStyle}
-              onChange={(e) => setBorderStyle(e.target.value as any)}
-              className="text-[11px] font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900"
-            >
-              <option value="solid">Solid Black (Official)</option>
-              <option value="double">Double Border</option>
-              <option value="light">Light Gray</option>
-              <option value="none">No Border</option>
-            </select>
-          </div>
-
-          {/* Font Size */}
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-2 py-1">
-            <span className="text-[11px] text-slate-500 font-medium">Font:</span>
-            <select
-              value={fontSize}
-              onChange={(e) => setFontSize(e.target.value as any)}
-              className="text-[11px] font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900"
-            >
-              <option value="compact">Compact (Dense)</option>
-              <option value="normal">Standard A4</option>
-              <option value="large">Large / High-Legibility</option>
-            </select>
-          </div>
-
-          {/* Toggle Header Seal */}
-          <button
-            type="button"
-            onClick={() => setShowHeader(!showHeader)}
-            className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-              showHeader
-                ? "bg-blue-50 text-blue-800 border-blue-200"
-                : "bg-white text-slate-500 border-slate-200"
-            }`}
-          >
-            {showHeader ? "✓ Header Seal: Active" : "✕ Header Seal: Hidden"}
-          </button>
-
-          {/* Toggle Signatures */}
-          <button
-            type="button"
-            onClick={() => setShowSignatures(!showSignatures)}
-            className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-all cursor-pointer ${
-              showSignatures
-                ? "bg-blue-50 text-blue-800 border-blue-200"
-                : "bg-white text-slate-500 border-slate-200"
-            }`}
-          >
-            {showSignatures ? "✓ Signatures & Seal: Active" : "✕ Signatures: Hidden"}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => handleAddClause()}
-            className="text-xs bg-white hover:bg-slate-100 text-purple-700 font-bold border-purple-300 gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-purple-600" />
-            <span>Add Custom Section</span>
-          </Button>
-        </div>
       </div>
 
       {/* ================= 2. IN-PLACE DOCUMENT EDITOR & PREVIEW ================= */}
