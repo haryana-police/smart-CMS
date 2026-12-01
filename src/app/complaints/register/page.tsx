@@ -5243,8 +5243,8 @@ export default function RegisterComplaintPage() {
                 <div id="sec-assign-eo" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 px-4 py-2 sm:px-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
                   <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                    <label htmlFor="assign-eo-officer" className="text-xs font-bold text-slate-800">
-                      Select Enquiry Officer <span className="font-normal">(Optional)</span>
+                    <label htmlFor="assign-eo-officer" className="text-xs font-normal text-slate-800">
+                      <span className="sr-only">Select Enquiry Officer </span>(Optional)
                     </label>
                     <select
                       id="assign-eo-officer"
