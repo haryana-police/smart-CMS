@@ -1,4 +1,4 @@
-export type RegistrationType = "UIDB" | "MISSING_PERSON" | "MISSING_CATTLE" | "LOST_PROPERTY";
+export type RegistrationType = "UIDB" | "MISSING_PERSON" | "MISSING_CATTLE" | "LOST_PROPERTY" | "NCR";
 
 export type RegistrationStatus = "OPEN" | "TRACED" | "CLOSED" | "RESTORED";
 

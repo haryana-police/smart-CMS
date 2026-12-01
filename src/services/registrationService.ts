@@ -454,6 +454,7 @@ export const RegistrationService = {
       MISSING_PERSON: "MP",
       MISSING_CATTLE: "MC",
       LOST_PROPERTY: "LP",
+      NCR: "NCR",
     };
     const prefix = prefixMap[type];
     const year = new Date().getFullYear();
@@ -469,6 +470,28 @@ export const RegistrationService = {
     }
     const nextSeq = maxNum + 1;
     return `${prefix}-${year}/${String(nextSeq).padStart(2, "0")}`;
+  },
+
+  generateNextNcrNumber: (stationName: string, dateStr?: string): { firNumber: string; firYear: number } => {
+    const year = dateStr ? new Date(dateStr).getFullYear() || new Date().getFullYear() : new Date().getFullYear();
+    const normalizedStation = (stationName || "").trim().toLowerCase();
+    const all = RegistrationService.getEntriesByType("NCR").filter(
+      (item) => (item.stationName || "").trim().toLowerCase() === normalizedStation
+    );
+    let maxNum = 0;
+    for (const item of all) {
+      if (!item.regNumber) continue;
+      const match = item.regNumber.match(new RegExp(`^(?:NCR-)?(\\d+)/${year}$`));
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNum) maxNum = num;
+      }
+    }
+    const nextSeq = maxNum + 1;
+    return {
+      firNumber: `NCR-${String(nextSeq).padStart(3, "0")}/${year}`,
+      firYear: year,
+    };
   },
 };
 

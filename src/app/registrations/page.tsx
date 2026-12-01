@@ -55,6 +55,7 @@ const STATUS_OPTIONS_BY_TYPE: Record<RegistrationType, RegistrationStatus[]> = {
   MISSING_PERSON: ["OPEN", "TRACED", "CLOSED"],
   LOST_PROPERTY: ["OPEN", "TRACED", "CLOSED"],
   MISSING_CATTLE: ["OPEN", "RESTORED", "CLOSED"],
+  NCR: ["OPEN", "CLOSED"],
 };
 
 function RegistrationsContent() {
@@ -130,6 +131,8 @@ function RegistrationsContent() {
       setActiveTab("MISSING_CATTLE");
     else if (tabParam === "LOST_PROPERTY" || tabParam === "LOST-PROPERTY")
       setActiveTab("LOST_PROPERTY");
+    else if (tabParam === "NCR")
+      setActiveTab("NCR");
   }, [searchParams]);
 
   // Load entries from service & IndexedDB, merging and sorting newest first so refreshed records NEVER disappear
@@ -196,6 +199,7 @@ function RegistrationsContent() {
       MISSING_PERSON: accessibleEntries.filter((e) => e.type === "MISSING_PERSON").length,
       MISSING_CATTLE: accessibleEntries.filter((e) => e.type === "MISSING_CATTLE").length,
       LOST_PROPERTY: accessibleEntries.filter((e) => e.type === "LOST_PROPERTY").length,
+      NCR: accessibleEntries.filter((e) => e.type === "NCR").length,
     };
   }, [accessibleEntries]);
 
@@ -789,6 +793,7 @@ function RegistrationsContent() {
           { key: "MISSING_PERSON", label: "Missing Person", count: counts.MISSING_PERSON },
           { key: "MISSING_CATTLE", label: "Missing Cattle", count: counts.MISSING_CATTLE },
           { key: "LOST_PROPERTY", label: "Lost Property", count: counts.LOST_PROPERTY },
+          { key: "NCR", label: "NCR", count: counts.NCR },
         ].map((tab) => {
           const isActive = activeTab === tab.key;
           return (
@@ -911,6 +916,17 @@ function RegistrationsContent() {
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Register Lost Property</span>
+            </button>
+          )}
+
+          {activeTab === "NCR" && (
+            <button
+              type="button"
+              onClick={() => router.push("/fir/register?type=NCR")}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register NCR</span>
             </button>
           )}
         </div>

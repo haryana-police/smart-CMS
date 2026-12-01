@@ -1,5 +1,7 @@
 "use client";
 
+import { RegistrationService } from "@/services/registrationService";
+
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback } from "react";
 import Link from "next/link";
@@ -247,16 +249,24 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [firDate, setFirDate] = useState(() => getNowLocal().date);
   const [firTime, setFirTime] = useState(() => getNowLocal().time);
 
-  // Generated FIR Number for display (Strictly per Police Station and Year)
+  const isNcrMode = searchParams.get("type")?.toUpperCase() === "NCR";
+
+  // Generated FIR/NCR Number for display (Strictly per Police Station and Year)
   const [autoFirNumber, setAutoFirNumber] = useState<{ firNumber: string; firYear: number }>(() => {
-    return firService.generateNextFirNumber(currentUser?.stationName || "PS City Panipat", getNowLocal().date);
+    const station = currentUser?.stationName || "PS City Panipat";
+    const date = getNowLocal().date;
+    return isNcrMode
+      ? RegistrationService.generateNextNcrNumber(station, date)
+      : firService.generateNextFirNumber(station, date);
   });
 
-  // Keep FIR number reactive to policeStation or firDate changes
+  // Keep FIR/NCR number reactive to policeStation or firDate changes
   useEffect(() => {
-    const next = firService.generateNextFirNumber(policeStation, firDate);
+    const next = isNcrMode
+      ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
+      : firService.generateNextFirNumber(policeStation, firDate);
     setAutoFirNumber(next);
-  }, [policeStation, firDate]);
+  }, [policeStation, firDate, isNcrMode]);
 
   // Auto-populate latest date and time on initial mount
   useEffect(() => {
@@ -1756,7 +1766,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         confirmLabel: "Discard & Exit",
         onConfirm: () => {
           discardDraft();
-          router.push("/fir");
+          router.push(isNcrMode ? "/registrations?tab=NCR" : "/fir");
         },
       });
     } else {
@@ -6108,7 +6118,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             setRegisteredFir(null);
             if (receiptMode === "registered") {
               setReceiptMode(null);
-              router.push("/fir");
+              router.push(isNcrMode ? "/registrations?tab=NCR" : "/fir");
               return;
             }
             // Preview (IIF-I): stay on the registration form with all data intact.
