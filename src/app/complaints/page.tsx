@@ -1659,11 +1659,51 @@ function ComplaintListContent() {
                         })}
                       </div>
 
+                      {/* Category Filter inside All Complaints Dropdown */}
+                      <div className="pt-2 mt-2 border-t border-slate-100 space-y-1">
+                        {[
+                          { value: "NCR", label: "NCR" },
+                          { value: "FIR_RECOMMEND", label: "FIR Recommend" },
+                          { value: "CLOSURE", label: "Closure" },
+                        ].map((cat) => {
+                          const isSelected = categoryFilter === cat.value;
+                          return (
+                            <div
+                              key={cat.value}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => setCategoryFilter(isSelected ? "ALL" : cat.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") setCategoryFilter(isSelected ? "ALL" : cat.value);
+                              }}
+                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors select-none ${
+                                isSelected
+                                  ? "bg-slate-100 text-slate-900 font-semibold"
+                                  : "hover:bg-slate-50 text-slate-700"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => {}}
+                                  className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 pointer-events-none"
+                                />
+                                <span className="text-xs">{cat.label}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
                       {/* Dropdown Footer */}
                       <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
                         <button
                           type="button"
-                          onClick={() => setSelectedStatuses([...ALL_STATUS_KEYS])}
+                          onClick={() => {
+                            setSelectedStatuses([...ALL_STATUS_KEYS]);
+                            setCategoryFilter("ALL");
+                          }}
                           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                         >
                           Reset Filter
@@ -1678,20 +1718,6 @@ function ComplaintListContent() {
                       </div>
                     </div>
                   )}
-                </div>
-
-                {/* 3. Category Filter */}
-                <div className="hidden sm:block shrink-0">
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="h-8.5 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none font-medium cursor-pointer"
-                  >
-                    <option value="ALL">All Categories</option>
-                    <option value="NCR">NCR</option>
-                    <option value="FIR_RECOMMEND">FIR Recommend</option>
-                    <option value="CLOSURE">Closure</option>
-                  </select>
                 </div>
 
                 {/* 4. Compact Date Range Filter (Single Inline Row — never stacks) */}
