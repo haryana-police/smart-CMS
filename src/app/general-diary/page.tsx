@@ -925,7 +925,7 @@ function GeneralDiaryContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-6">
           <div className="flex w-full items-center justify-between gap-2 lg:contents">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#0b192c] tracking-tight">
+            <h1 className="hidden text-lg sm:text-2xl font-bold text-[#0b192c] tracking-tight">
               General Diary
             </h1>
             {activeTab === "REGISTER" && (

@@ -18,7 +18,8 @@ export const ComplaintSummaryService = {
   async generateSummary(
     complaint: ComplaintItem,
     existingSummary?: InvestigationSummaryReport | null,
-    generatedByName: string = "Investigative Analysis AI Engine"
+    generatedByName: string = "Investigative Analysis AI Engine",
+    language: "en" | "hi" = "en"
   ): Promise<InvestigationSummaryReport> {
     // Try calling the AI endpoint first if available
     try {
@@ -29,6 +30,7 @@ export const ComplaintSummaryService = {
           complaint,
           existingSummary,
           generatedByName,
+          language,
         }),
       });
 
@@ -43,7 +45,7 @@ export const ComplaintSummaryService = {
     }
 
     // Local deterministic high-precision engine fallback
-    return this.buildLocalSummary(complaint, existingSummary, generatedByName);
+    return this.buildLocalSummary(complaint, existingSummary, generatedByName, language);
   },
 
   /**
@@ -52,8 +54,10 @@ export const ComplaintSummaryService = {
   buildLocalSummary(
     complaint: ComplaintItem,
     existingSummary?: InvestigationSummaryReport | null,
-    generatedByName: string = "CMS Investigative Intelligence"
+    generatedByName: string = "CMS Investigative Intelligence",
+    language: "en" | "hi" = "en"
   ): InvestigationSummaryReport {
+    const isHi = language === "hi";
     const now = new Date().toISOString();
     const isUpdate = Boolean(existingSummary);
     const version = isUpdate ? (existingSummary?.version || 1) + 1 : 1;
@@ -419,47 +423,90 @@ export const ComplaintSummaryService = {
       Math.max(15, Math.round((completedActions.length / Math.max(totalCheckpoints, 1)) * 100))
     );
 
-    // 8. Compile Executive Texts - Strictly factual synthesis
-    const docText = allDocsCount > 0 
-      ? `कुल ${allDocsCount} दस्तावेजी साक्ष्य संलग्न हैं।`
-      : `कोई दस्तावेजी साक्ष्य संलग्न नहीं मिला (दस्तावेज़ उपलब्ध नहीं)।`;
-    const eoText = complaint.assignedEoName 
-      ? `जांच अधिकारी (${eoName}) को जांच सौंपी गई है।`
-      : `जांच अधिकारी की नियुक्ति अभी लंबित है।`;
-    const noteText = notes.length > 0
-      ? `${notes.length} जांच नोट केस डायरी में दर्ज हैं।`
-      : `केस डायरी में अभी कोई फील्ड नोट या बयान दर्ज नहीं है।`;
+    // 8. Compile Executive Texts - Strictly factual synthesis in selected language
+    const docText = isHi
+      ? allDocsCount > 0
+        ? `कुल ${allDocsCount} दस्तावेजी साक्ष्य संलग्न हैं।`
+        : `कोई दस्तावेजी साक्ष्य संलग्न नहीं मिला (दस्तावेज़ उपलब्ध नहीं)।`
+      : allDocsCount > 0
+      ? `${allDocsCount} documentary evidence item(s) attached.`
+      : `No documentary evidence attached (no documents found on record).`;
+    const eoText = isHi
+      ? complaint.assignedEoName
+        ? `जांच अधिकारी (${eoName}) को जांच सौंपी गई है।`
+        : `जांच अधिकारी की नियुक्ति अभी लंबित है।`
+      : complaint.assignedEoName
+      ? `Assigned to Enquiry Officer (${eoName}).`
+      : `Enquiry Officer assignment is still pending.`;
+    const noteText = isHi
+      ? notes.length > 0
+        ? `${notes.length} जांच नोट केस डायरी में दर्ज हैं।`
+        : `केस डायरी में अभी कोई फील्ड नोट या बयान दर्ज नहीं है।`
+      : notes.length > 0
+      ? `${notes.length} enquiry note(s) recorded in the case diary.`
+      : `No field notes or statements recorded in the case diary yet.`;
 
-    const workDoneSummary = `शिकायत #${complaint.complaintNumber} दर्ज है। ${cName ? `प्रार्थी: ${cName}।` : "प्रार्थी का नाम दस्तावेज़ में उल्लेख नहीं है।"} ${docText} ${eoText} ${noteText}`;
+    const workDoneSummary = isHi
+      ? `शिकायत #${complaint.complaintNumber} दर्ज है। ${cName ? `प्रार्थी: ${cName}।` : "प्रार्थी का नाम दस्तावेज़ में उल्लेख नहीं है।"} ${docText} ${eoText} ${noteText}`
+      : `Complaint #${complaint.complaintNumber} is registered. ${cName ? `Complainant: ${cName}.` : "Complainant name not recorded."} ${docText} ${eoText} ${noteText}`;
 
-    const pendingWorkSummary = pendingActions.length > 0
-      ? `लंबित कार्यवाहियों में: ${pendingActions.map(p => p.title).join("; ")} सम्मिलित हैं। जो साक्ष्य या जानकारी उपलब्ध नहीं है, उसका सत्यापन किया जाना बाकी है।`
-      : `सभी प्राथमिक कार्यवाहियां पूर्ण कर ली गई हैं। अंतिम पर्यवेक्षी निर्णय प्रतीक्षित है।`;
+    const pendingWorkSummary = isHi
+      ? pendingActions.length > 0
+        ? `लंबित कार्यवाहियों में: ${pendingActions.map(p => p.title).join("; ")} सम्मिलित हैं। जो साक्ष्य या जानकारी उपलब्ध नहीं है, उसका सत्यापन किया जाना बाकी है।`
+        : `सभी प्राथमिक कार्यवाहियां पूर्ण कर ली गई हैं। अंतिम पर्यवेक्षी निर्णय प्रतीक्षित है।`
+      : pendingActions.length > 0
+      ? `Pending actions include: ${pendingActions.map(p => p.title).join("; ")}. Any missing evidence or unverified facts remain to be verified.`
+      : `All preliminary actions have been completed. Final supervisory decision is awaited.`;
 
     const urgentDeadlines: string[] = [];
     const bnssRemainingDays = Math.max(0, 14 - daysPending);
     if (daysPending >= 14) {
-      urgentDeadlines.push(`🚨 BNSS धारा 173(3) की 14-दिवसीय प्रारंभिक जांच अवधि पूर्ण/अतिलंबित हो चुकी है (${daysPending} दिन व्यतीत)। अविलंब अंतिम रिपोर्ट प्रस्तुत करें।`);
+      urgentDeadlines.push(
+        isHi
+          ? `🚨 BNSS धारा 173(3) की 14-दिवसीय प्रारंभिक जांच अवधि पूर्ण/अतिलंबित हो चुकी है (${daysPending} दिन व्यतीत)। अविलंब अंतिम रिपोर्ट प्रस्तुत करें।`
+          : `🚨 The 14-day preliminary enquiry period under Section 173(3) BNSS has elapsed/exceeded (${daysPending} days elapsed). Submit final report immediately.`
+      );
     } else {
-      urgentDeadlines.push(`⏳ BNSS धारा 173(3) प्रारंभिक जांच समय-सीमा: 14 दिनों में से ${bnssRemainingDays} दिन शेष हैं।`);
+      urgentDeadlines.push(
+        isHi
+          ? `⏳ BNSS धारा 173(3) प्रारंभिक जांच समय-सीमा: 14 दिनों में से ${bnssRemainingDays} दिन शेष हैं।`
+          : `⏳ Section 173(3) BNSS preliminary enquiry timeline: ${bnssRemainingDays} of 14 days remaining.`
+      );
     }
 
     if (complaint.progressReportRequested) {
-      urgentDeadlines.push(`⚠️ SHO द्वारा प्रगति आख्या (Progress Report) तलब की गई है: "${complaint.progressReportRemarks || "Provide updated investigation status immediately"}".`);
+      urgentDeadlines.push(
+        isHi
+          ? `⚠️ SHO द्वारा प्रगति आख्या (Progress Report) तलब की गई है: "${complaint.progressReportRemarks || "अद्यतन जांच स्थिति तत्काल प्रस्तुत करें"}".`
+          : `⚠️ Progress Report requested by SHO: "${complaint.progressReportRemarks || "Provide updated investigation status immediately"}".`
+      );
     }
 
-    const recommendedEoActions: string[] = [
-      "घटनास्थल का मौका मुआयना (Spot Inspection) कर पंचनामा / नक्शा मौका तैयार करें।",
-      "आरोपी पक्ष को धारा 35(3) BNSS के तहत नोटिस तामील कराकर उनका लिखित स्पष्टीकरण प्राप्त करें।",
-      "शिकायत से जुड़े स्वतंत्र गवाहों व पड़ोसियों के बयान धारा 180 BNSS के तहत लिपिबद्ध करें।",
-      "बैंक/तकनीकी/मेडिकल साक्ष्यों का संबंधित संस्थान से आधिकारिक सत्यापन कराएं।",
-    ];
+    const recommendedEoActions: string[] = isHi
+      ? [
+          "घटनास्थल का मौका मुआयना (Spot Inspection) कर पंचनामा / नक्शा मौका तैयार करें।",
+          "आरोपी पक्ष को धारा 35(3) BNSS के तहत नोटिस तामील कराकर उनका लिखित स्पष्टीकरण प्राप्त करें।",
+          "शिकायत से जुड़े स्वतंत्र गवाहों व पड़ोसियों के बयान धारा 180 BNSS के तहत लिपिबद्ध करें।",
+          "बैंक/तकनीकी/मेडिकल साक्ष्यों का संबंधित संस्थान से आधिकारिक सत्यापन कराएं।",
+        ]
+      : [
+          "Conduct spot inspection of the scene of occurrence and prepare Panchnama / Site Plan.",
+          "Serve notice under Section 35(3) BNSS to the accused/suspect and obtain their written explanation.",
+          "Record statements of independent witnesses and neighbors under Section 180 BNSS.",
+          "Obtain official verification of bank, technical, or medical evidence from the concerned institutions.",
+        ];
 
-    const recommendedShoDirections: string[] = [
-      "जांच अधिकारी को समयबद्ध (48 घंटे में) प्रगति रिपोर्ट प्रस्तुत करने के निर्देश दें।",
-      "यदि संज्ञेय अपराध (Cognizable Offence) स्पष्ट प्रमाणित होता है तो विलंब न करते हुए FIR दर्ज कराएं।",
-      "पारस्परिक विवाद अथवा दीवानी प्रकृति के मामलों में निष्पक्ष समझौता अथवा धारा 173 BNSS के तहत निस्तारण सुनिश्चित करें।",
-    ];
+    const recommendedShoDirections: string[] = isHi
+      ? [
+          "जांच अधिकारी को समयबद्ध (48 घंटे में) प्रगति रिपोर्ट प्रस्तुत करने के निर्देश दें।",
+          "यदि संज्ञेय अपराध (Cognizable Offence) स्पष्ट प्रमाणित होता है तो विलंब न करते हुए FIR दर्ज कराएं।",
+          "पारस्परिक विवाद अथवा दीवानी प्रकृति के मामलों में निष्पक्ष समझौता अथवा धारा 173 BNSS के तहत निस्तारण सुनिश्चित करें।",
+        ]
+      : [
+          "Direct the Enquiry Officer to submit a time-bound progress report within 48 hours.",
+          "If a cognizable offence is clearly disclosed, ensure immediate FIR registration without delay.",
+          "For mutual disputes or civil-nature matters, ensure fair resolution or disposal under Section 173 BNSS.",
+        ];
 
     // Determine Prima Facie Standing
     let evidenceStrength: "STRONG" | "MODERATE" | "PRELIMINARY" | "INSUFFICIENT" = "MODERATE";
@@ -489,7 +536,9 @@ export const ComplaintSummaryService = {
       updatedAt: now,
       version,
       generatedBy: generatedByName,
-      caseSynopsis: `शिकायत संख्या ${complaint.complaintNumber}: प्रार्थी ${cName} द्वारा ${place} स्थित घटना को लेकर दर्ज कराई गई शिकायत। कुल ${accusedCount} नामजद/अज्ञात आरोपी। विषय: ${complaint.complaintSubject || category}. वर्तमान में मामला ${complaint.status} स्तर पर है।`,
+      caseSynopsis: isHi
+        ? `शिकायत संख्या ${complaint.complaintNumber}: प्रार्थी ${cName} द्वारा ${place} स्थित घटना को लेकर दर्ज कराई गई शिकायत। कुल ${accusedCount} नामजद/अज्ञात आरोपी। विषय: ${complaint.complaintSubject || category}. वर्तमान में मामला ${complaint.status} स्तर पर है।`
+        : `Complaint #${complaint.complaintNumber} filed by ${cName} regarding an incident at ${place}. Total ${accusedCount} named/unknown accused. Subject: ${complaint.complaintSubject || category}. Current stage: ${complaint.status}.`,
       currentStage: complaint.status,
       progressPercentage,
       workDoneSummary,
@@ -503,9 +552,13 @@ export const ComplaintSummaryService = {
       recommendedEoActions,
       recommendedShoDirections,
       evidenceStrength,
-      primaFacieObservation: `प्रारंभिक तथ्यों ও संलग्न साक्ष्यों के विश्लेषण से प्रकट होता है कि शिकायत में लगाए गए आरोप ${evidenceStrength === "STRONG" ? "मजबूत दस्तावेजी साक्ष्यों द्वारा पुष्ट" : "सत्यापन एवं अग्रिम जांच के योग्य"} हैं।`,
+      primaFacieObservation: isHi
+        ? `प्रारंभिक तथ्यों व संलग्न साक्ष्यों के विश्लेषण से प्रकट होता है कि शिकायत में लगाए गए आरोप ${evidenceStrength === "STRONG" ? "मजबूत दस्तावेजी साक्ष्यों द्वारा पुष्ट" : "सत्यापन एवं अग्रिम जांच के योग्य"} हैं।`
+        : `Analysis of preliminary facts and attached evidence indicates that the allegations in the complaint are ${evidenceStrength === "STRONG" ? "supported by strong documentary evidence" : "subject to verification and further enquiry"}.`,
       suggestedOutcome,
-      suggestedOutcomeReason: `आरोपों की प्रकृति (${category}) तथा उपलब्ध साक्ष्यों के आधार पर ${suggestedOutcome === "REGISTER_FIR" ? "संज्ञेय अपराध बनता प्रतीत होता है, अतः FIR दर्ज करना समीचीन होगा" : "अग्रिम गवाहों के बयान व आरोपी के पक्ष का परीक्षण आवश्यक है"}।`,
+      suggestedOutcomeReason: isHi
+        ? `आरोपों की प्रकृति (${category}) तथा उपलब्ध साक्ष्यों के आधार पर ${suggestedOutcome === "REGISTER_FIR" ? "संज्ञेय अपराध बनता प्रतीत होता है, अतः FIR दर्ज करना समीचीन होगा" : "अग्रिम गवाहों के बयान व आरोपी के पक्ष का परीक्षण आवश्यक है"}।`
+        : `Based on the nature of allegations (${category}) and available evidence, ${suggestedOutcome === "REGISTER_FIR" ? "a cognizable offence appears to be disclosed, warranting FIR registration" : "further witness statements and verification of the accused's version are required"}.`,
       lastUpdateNotes,
       newItemsDetectedSinceLastUpdate: newItemsDetected,
     };

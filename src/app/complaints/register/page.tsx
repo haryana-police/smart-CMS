@@ -2936,7 +2936,7 @@ export default function RegisterComplaintPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#0b192c] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="hidden w-8 h-8 rounded-lg bg-[#0b192c] text-white items-center justify-center font-bold text-xs shadow-xs">
               <FileCheck className="w-4 h-4 text-amber-400" />
             </div>
             <div>
@@ -2949,7 +2949,7 @@ export default function RegisterComplaintPage() {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-slate-500 font-sans font-semibold">Station Register Next No:</span>
               <span className="text-slate-900 font-bold">{autoStationComplaintNo || "Loading..."}</span>
-              <span className="text-[10px] text-slate-400 font-sans">({currentUser?.stationName || "PS City Panipat"})</span>
+              <span className="hidden text-[10px] text-slate-400 font-sans">({currentUser?.stationName || "PS City Panipat"})</span>
             </span>
           </div>
           </div>
@@ -3644,7 +3644,7 @@ export default function RegisterComplaintPage() {
                     <div className="pt-2">
                       <div className="flex items-center justify-between w-64 h-5 mb-1">
                         <label className="text-xs font-semibold text-slate-700 leading-none">
-                          Mobile Number {comp.nationalityChoice === "Indian" ? "(Strictly 10 Digits)" : "(Contact Phone)"} *
+                          Mobile Number {comp.nationalityChoice === "Indian" ? "" : "(Contact Phone)"} *
                         </label>
                         <VoiceInputButton
                           onTranscript={(val) => {
@@ -3931,7 +3931,7 @@ export default function RegisterComplaintPage() {
                   <p className="text-xs font-bold text-slate-700">
                     Suspect(s) Unidentified / Unknown at this stage
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="hidden text-[11px] text-slate-500">
                     The complaint will be registered against unknown persons. The designated Enquiry Officer (EO) will
                     determine the identity of the suspects during spot enquiry and evidence examination.
                   </p>
@@ -4138,7 +4138,7 @@ export default function RegisterComplaintPage() {
                   </h2>
 
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-white px-2.5 py-1 rounded-full border border-indigo-200 self-start sm:self-auto shadow-2xs">
+                <span className="hidden text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-white px-2.5 py-1 rounded-full border border-indigo-200 self-start sm:self-auto shadow-2xs">
                   BNSS Sec 173(3) Particulars
                 </span>
               </div>
@@ -4755,7 +4755,7 @@ export default function RegisterComplaintPage() {
               <div className="border-b border-emerald-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                    <Paperclip className="w-4 h-4 text-emerald-700" />
+                    <Paperclip className="hidden w-4 h-4 text-emerald-700" />
                     <span>4. Evidence &amp; Digital Attachments</span>
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -4839,19 +4839,19 @@ export default function RegisterComplaintPage() {
 
                 {/* Formats and Size Limit Badges */}
                 <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-xl text-[10px]">
-                  <span className="px-2 py-0.5 rounded-md font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                  <span className="hidden px-2 py-0.5 rounded-md font-bold bg-purple-50 text-purple-700 border border-purple-200">
                     PDF, DOC, DOCX
                   </span>
-                  <span className="px-2 py-0.5 rounded-md font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="hidden px-2 py-0.5 rounded-md font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     JPG, PNG, WEBP
                   </span>
-                  <span className="px-2 py-0.5 rounded-md font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="hidden px-2 py-0.5 rounded-md font-bold bg-amber-50 text-amber-700 border border-amber-200">
                     MP3, WAV, M4A
                   </span>
-                  <span className="px-2 py-0.5 rounded-md font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="hidden px-2 py-0.5 rounded-md font-bold bg-blue-50 text-blue-700 border border-blue-200">
                     MP4, AVI, MOV
                   </span>
-                  <span className="px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  <span className="hidden px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700 border border-slate-200">
                     CSV, TXT
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md font-extrabold bg-red-100 text-red-800 border border-red-300">
@@ -5002,7 +5002,7 @@ export default function RegisterComplaintPage() {
               <div className="border-b border-purple-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                    <Search className="w-4 h-4 text-purple-600" />
+                    <Search className="hidden w-4 h-4 text-purple-600" />
                     <span>5. Run Intelligence Check</span>
                   </h2>
                 </div>
@@ -5205,7 +5205,7 @@ export default function RegisterComplaintPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                        <UserCheck className="w-4 h-4 text-teal-700" />
+                        <UserCheck className="hidden w-4 h-4 text-teal-700" />
                         <span>6. Assign EO</span>
                       </h2>
                       <span className="text-[10px] font-bold bg-white text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full shadow-2xs">
@@ -5222,7 +5222,7 @@ export default function RegisterComplaintPage() {
                   {/* Enquiry Officer Selection */}
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-slate-800">
-                      Select Enquiry Officer (From Active Station Roster)
+                      Select Enquiry Officer
                     </label>
                     <select
                       value={selectedEoId}

@@ -13,11 +13,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { complaint: input, existingSummary, generatedByName } = body as {
+    const { complaint: input, existingSummary, generatedByName, language: reqLang } = body as {
       complaint: ComplaintItem;
       existingSummary?: InvestigationSummaryReport;
       generatedByName?: string;
+      language?: "en" | "hi";
     };
+    const language: "en" | "hi" = reqLang === "hi" ? "hi" : "en";
 
     if (!input?.id) {
       return NextResponse.json({ error: "Complaint data is required" }, { status: 400 });
@@ -29,7 +31,8 @@ export async function POST(req: NextRequest) {
     const baseSummary = ComplaintSummaryService.buildLocalSummary(
       complaint,
       existingSummary,
-      generatedByName || "CMS Intelligence Engine"
+      generatedByName || "CMS Intelligence Engine",
+      language
     );
 
     if (processingAIAvailable()) {
@@ -68,10 +71,10 @@ HISTORY & TIMELINE:
 ${complaint.timeline?.map((t, i) => `${i + 1}. [${t.timestamp}] ${t.title} by ${t.officerName}: ${t.description || ""}`).join("\n") || "Registration on record"}
 
 TASK:
-Produce an authoritative, high-level executive investigative summary in Hindi (formal official police Hindi / देवनागरी लिपि) addressing:
-1. "kitnaKaamHuaHai" (Work completed so far - कितना काम हुआ है अब तक): Clear synthesis of what has been done by police/EO, documents received, statements taken.
-2. "kyaBaakiHai" (Pending work - क्या बाकी है): Clear breakdown of what investigation steps, notices, forensics, or approvals are still pending.
-3. "executiveSynopsis" (Case synopsis in Hindi): 2-3 sentences concise case briefing.
+Produce an authoritative, high-level executive investigative summary strictly in ${language === "hi" ? "Hindi (formal official police Hindi / देवनागरी लिपि)" : "English (clear, formal official police English — do NOT mix Hindi words)"} addressing:
+1. "kitnaKaamHuaHai" (Work completed so far): Clear synthesis of what has been done by police/EO, documents received, statements taken.
+2. "kyaBaakiHai" (Pending work): Clear breakdown of what investigation steps, notices, forensics, or approvals are still pending.
+3. "executiveSynopsis" (Case synopsis): 2-3 sentences concise case briefing.
 4. "primaFacieObservation": Legal assessment of whether allegations disclose a cognizable offence under BNS 2023 or civil dispute.
 
 Return ONLY a valid JSON object matching this schema:

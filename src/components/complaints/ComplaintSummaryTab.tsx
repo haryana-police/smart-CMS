@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/utils";
 import { printA4Element } from "@/utils/printElement";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ComplaintSummaryTabProps {
   complaint: ComplaintItem;
@@ -54,6 +55,7 @@ export function ComplaintSummaryTab({
   onUpdateComplaint,
   currentUser,
 }: ComplaintSummaryTabProps) {
+  const { language, t } = useLanguage();
   const [summary, setSummary] = useState<InvestigationSummaryReport | null>(
     complaint.investigationSummary || null
   );
@@ -126,7 +128,8 @@ export function ComplaintSummaryTab({
       const summaryPromise = ComplaintSummaryService.generateSummary(
         complaint,
         summary,
-        currentUser?.name ? `${currentUser.role || "Officer"} ${currentUser.name}` : "CMS Investigative Intelligence"
+        currentUser?.name ? `${currentUser.role || "Officer"} ${currentUser.name}` : "CMS Investigative Intelligence",
+        language
       );
 
       inFlightComplaintSummaryMap.set(complaint.id, { promise: summaryPromise, startTime: Date.now() });
@@ -366,21 +369,21 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
       {!summary && !isProcessing && (
         <Card className="border-slate-200 shadow-sm text-center py-12 px-4 bg-white">
           <CardContent className="max-w-xl mx-auto space-y-5">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
+            <div className="hidden w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 items-center justify-center mx-auto shadow-inner">
               <Sparkles className="w-8 h-8" />
             </div>
             <div className="space-y-2">
               <h3 className="text-lg font-bold text-slate-900">
                 No Summary Generated Yet
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="hidden text-xs text-slate-600 leading-relaxed">
                 शिकायत का पूर्ण सारांश निकालने के लिए <strong>Generate Summary</strong> पर क्लिक करें। सिस्टम स्वतः शिकायत के
                 <strong> Overview</strong>, संलग्न <strong>दस्तावेजों/साक्ष्यों</strong>, और केस की <strong>हिस्ट्री/टाइमलाइन</strong>
                 को प्रोसेस करके बताएगा कि <strong>अब तक कितना काम हुआ है</strong> और <strong>आगे क्या बाकी है</strong>।
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
+            <div className="hidden grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                   <Eye className="w-3.5 h-3.5 text-blue-600" />
@@ -510,7 +513,12 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 className="text-xs h-8 cursor-pointer gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>कितना काम हुआ है ({summary.completedActions.length})</span>
+                <span>
+                  {t(
+                    `कितना काम हुआ है (${summary.completedActions.length})`,
+                    `Work Done (${summary.completedActions.length})`
+                  )}
+                </span>
               </Button>
               <Button
                 variant={activeSection === "pending" ? "primary" : "outline"}
@@ -519,7 +527,12 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 className="text-xs h-8 cursor-pointer gap-1.5"
               >
                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>क्या बाकी है ({summary.pendingActions.length})</span>
+                <span>
+                  {t(
+                    `क्या बाकी है (${summary.pendingActions.length})`,
+                    `Pending Work (${summary.pendingActions.length})`
+                  )}
+                </span>
               </Button>
             </div>
             <div className="text-xs text-slate-500 font-medium">

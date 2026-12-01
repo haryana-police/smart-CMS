@@ -2375,7 +2375,7 @@ export default function ComplaintProfilePage() {
             <span>Back</span>
           </Link>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <div className="hidden w-9 h-9 rounded-xl bg-blue-600 text-white items-center justify-center shadow-xs shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -2390,7 +2390,7 @@ export default function ComplaintProfilePage() {
           </div>
         </div>
 
-        <span className="text-xs font-mono text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0">
+        <span className="hidden text-xs font-mono text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0">
           Police Station: <strong className="text-slate-800">{complaint.policeStation}</strong>
         </span>
       </div>
@@ -2826,7 +2826,7 @@ export default function ComplaintProfilePage() {
               <Card className="border-slate-200 shadow-xs">
                 <CardContent className="p-4 sm:p-5 space-y-3">
                   <h3 className="font-bold text-xs uppercase tracking-wider text-[#0b192c] border-b border-slate-100 pb-2 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-blue-600" />
+                    <User className="hidden w-3.5 h-3.5 text-blue-600" />
                     <span>1. Complainant Particulars</span>
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -2862,7 +2862,7 @@ export default function ComplaintProfilePage() {
               <Card className="border-slate-200 shadow-xs">
                 <CardContent className="p-4 sm:p-5 space-y-3">
                   <h3 className="font-bold text-xs uppercase tracking-wider text-[#0b192c] border-b border-slate-100 pb-2 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-blue-600" />
+                    <FileText className="hidden w-3.5 h-3.5 text-blue-600" />
                     <span>2. Incident Facts & Statement</span>
                   </h3>
                   <div className="space-y-2 text-xs">
@@ -2900,7 +2900,7 @@ export default function ComplaintProfilePage() {
               <Card className="border-slate-200 shadow-xs">
                 <CardContent className="p-4 sm:p-5 space-y-3">
                   <h3 className="font-bold text-xs uppercase tracking-wider text-[#0b192c] border-b border-slate-100 pb-2 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-amber-600" />
+                    <Shield className="hidden w-3.5 h-3.5 text-amber-600" />
                     <span>3. Accused / Suspect Information</span>
                   </h3>
                   {complaint.accusedList && complaint.accusedList.length > 0 ? (
@@ -2933,7 +2933,7 @@ export default function ComplaintProfilePage() {
               {/* Enquiry Officer & Directions Card */}
               <Card className="border-slate-200 shadow-xs overflow-visible">
                 <CardContent className="p-4 sm:p-5 space-y-3 overflow-visible">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <div className="hidden items-center justify-between border-b border-slate-100 pb-2">
                     <h3 className="font-bold text-xs uppercase tracking-wider text-[#0b192c] flex items-center gap-1.5">
                       <UserCheck className="w-3.5 h-3.5 text-blue-600" />
                       <span>Supervisory Roster & Directions</span>
@@ -3053,7 +3053,7 @@ export default function ComplaintProfilePage() {
                               Assigned to You
                             </span>
                           ) : (
-                            <span className="text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                            <span className="hidden text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
                               Allocated
                             </span>
                           )}
@@ -3215,7 +3215,7 @@ export default function ComplaintProfilePage() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <h3 className="hidden font-bold text-slate-900 text-sm sm:text-base items-center gap-2">
                   <UploadCloud className="w-5 h-5 text-blue-600" />
                   <span>Official Documents &amp; Evidence Repository</span>
                 </h3>
@@ -3319,7 +3319,7 @@ export default function ComplaintProfilePage() {
                             <td className="py-3 px-4 font-semibold text-slate-900">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div
-                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                  className={`hidden w-7 h-7 rounded-lg items-center justify-center shrink-0 ${
                                     cat === "image"
                                       ? "bg-emerald-100 text-emerald-700"
                                       : cat === "video"
@@ -4312,7 +4312,7 @@ export default function ComplaintProfilePage() {
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <HistoryIcon className="w-4 h-4 text-blue-600" />
                   <span>Case History &amp; Proceedings Timeline</span>
-                  <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="hidden text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                     {combinedHistory.length} Steps
                   </span>
                 </h3>
@@ -4348,7 +4348,7 @@ export default function ComplaintProfilePage() {
                       <span className="text-xs sm:text-sm font-bold text-blue-600 tracking-wider uppercase">
                         {item.title}
                       </span>
-                      <span className="text-[10px] font-mono font-semibold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
+                      <span className="hidden text-[10px] font-mono font-semibold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
                         Step #{index + 1}
                       </span>
                     </div>
@@ -4360,7 +4360,7 @@ export default function ComplaintProfilePage() {
 
                     {/* Description / Details Line */}
                     <div className="text-xs sm:text-sm text-slate-800 font-medium font-sans leading-relaxed">
-                      {item.details}
+                      {item.details.replace(/\s*\(REGISTERED COMPLAINT DOCKET\)/gi, "")}
                     </div>
                   </div>
                 </div>

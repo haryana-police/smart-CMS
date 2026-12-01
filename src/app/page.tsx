@@ -73,7 +73,7 @@ export default function PostLoginPortalPage() {
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
           Select Operational Module
         </h2>
-        <span className="text-xs text-slate-400 font-medium">8 Operational Modules Active</span>
+        <span className="hidden text-xs text-slate-400 font-medium">8 Operational Modules Active</span>
       </div>
 
       {/* Primary operational modules: four cards per row on desktop. */}
@@ -100,7 +100,7 @@ export default function PostLoginPortalPage() {
                 <Clock className="w-3 h-3 text-slate-400" />
                 {gdCount ?? "—"} Entries Today
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Lock className="w-3 h-3 text-emerald-600" />
                 Tamper-Evident Active
               </span>
@@ -108,7 +108,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Station Ledger</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Roznamcha</span>
@@ -139,7 +139,7 @@ export default function PostLoginPortalPage() {
                 <FileText className="w-3 h-3 text-slate-400" />
                 {complaintCount ?? "—"} Active Complaints
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Clock className="w-3 h-3 text-amber-500" />
                 Under Enquiry
               </span>
@@ -147,7 +147,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Petitions &amp; Enquiry</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Complaints</span>
@@ -177,7 +177,7 @@ export default function PostLoginPortalPage() {
                 <Scale className="w-3 h-3 text-slate-400" />
                 {firCount ?? "—"} Registered FIRs
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Clock className="w-3 h-3 text-rose-500" />
                 Investigation Active
               </span>
@@ -185,7 +185,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Crime Records</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open FIR Register</span>
@@ -215,7 +215,7 @@ export default function PostLoginPortalPage() {
                 <ClipboardList className="w-3 h-3 text-slate-400" />
                 {regCount ?? "—"} Total Entries
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Clock className="w-3 h-3 text-indigo-500" />
                 4 Active Registers
               </span>
@@ -223,7 +223,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Police Registers</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Registrations</span>
@@ -249,11 +249,11 @@ export default function PostLoginPortalPage() {
             </div>
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <FileBarChart className="w-3 h-3 text-slate-400" />
                 3 Official Formats
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Clock className="w-3 h-3 text-purple-600" />
                 Live Portal Audit
               </span>
@@ -261,7 +261,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Statutory Reports</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Reports</span>
@@ -285,13 +285,13 @@ export default function PostLoginPortalPage() {
                 Telecom Evidence Analysis
               </h3>
             </div>
-            <span className="inline-block font-mono text-[9px] text-cyan-800 bg-cyan-50 border border-cyan-200/70 px-2 py-0.5 rounded-md font-semibold">
+            <span className="hidden font-mono text-[9px] text-cyan-800 bg-cyan-50 border border-cyan-200/70 px-2 py-0.5 rounded-md font-semibold">
                 CDR / IPDR / GIS
               </span>
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Cyber &amp; Telecom Cell</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Telecom Analysis</span>
@@ -315,13 +315,13 @@ export default function PostLoginPortalPage() {
                 Prosecution & Courts
               </h3>
             </div>
-            <span className="inline-block font-mono text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-md font-semibold">
+            <span className="hidden font-mono text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-md font-semibold">
                 BNSS / Courts
               </span>
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Legal Branch</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Prosecution</span>
@@ -348,11 +348,11 @@ export default function PostLoginPortalPage() {
 
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Clock className="w-3 h-3 text-slate-400" />
                 Case Pendency
               </span>
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
+              <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
                 <Lock className="w-3 h-3 text-blue-600" />
                 Compliance Review
               </span>
@@ -360,7 +360,7 @@ export default function PostLoginPortalPage() {
           </div>
 
           {/* Action Button */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="hidden mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[11px] text-slate-400">Authorized Records</span>
             <div className="text-xs font-medium text-slate-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Open Audits</span>
@@ -371,7 +371,7 @@ export default function PostLoginPortalPage() {
       </div>
 
       {/* Police Station Profile Info Strip */}
-      <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]">
+      <div className="hidden bg-white border border-slate-200/80 rounded-xl p-4 flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]">
         <div className="flex items-center gap-2">
           <Building className="w-3.5 h-3.5 text-slate-400" />
           <span>
