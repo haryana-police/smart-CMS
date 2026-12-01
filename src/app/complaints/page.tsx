@@ -571,7 +571,12 @@ function ComplaintListContent() {
       setShoApproveModalComplaint(null);
       setShoApproveRemarks("");
       fetchComplaints();
-      alert(`SHO recommendation recorded: ${payload?.finalCategory || "selected category"}. Open the complaint and click “Send To SO” on the generated SHO report to forward it for the final decision.`);
+      if (payload?.finalCategory === "FIR_RECOMMEND") {
+        alert(`SHO recommendation recorded: FIR Recommend. Open the complaint and click “Send To SO” or “Dispose” on the generated SHO report.`);
+      } else {
+        const label = payload?.finalCategory === "CLOSURE" ? "Closure" : "NCR";
+        alert(`SHO decision recorded: ${label}. Complaint status is now Complete.`);
+      }
     } catch (e) {
       console.error(e);
       alert("Error approving report");
@@ -1012,8 +1017,8 @@ function ComplaintListContent() {
     return (
       <div className="space-y-1 relative" data-column-search-box="true">
         <div className="flex items-center justify-between gap-1">
-          {/* Grab Handle + Column Name */}
-          <div className="flex items-center gap-1 min-w-0">
+          {/* Grab Handle + Column Name / Inline Search */}
+          <div className="flex items-center gap-1 min-w-0 flex-1">
             <span
               className="text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
               title="Grab & drag to reorder position"
@@ -1021,23 +1026,76 @@ function ComplaintListContent() {
               <GripVertical className="w-3 h-3" />
             </span>
 
-            {/* Column Name Click -> Toggles Search */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveSearchCol(isSearching ? null : field);
-              }}
-              title="Click to Search Column"
-              className="flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 transition-colors text-left group cursor-pointer leading-tight"
-            >
-              <span className="whitespace-normal break-words leading-tight">{label}</span>
-              {filterValue ? (
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
-              ) : (
-                <Search className="w-3 h-3 text-slate-400 opacity-30 group-hover:opacity-100 group-hover:text-blue-600 transition-opacity shrink-0" />
-              )}
-            </button>
+            {isSearching ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                data-filter-control="true"
+                className="flex-1 min-w-0 animate-in fade-in-50"
+              >
+                <div className="relative">
+                  <input
+                    type="text"
+                    autoFocus
+                    inputMode={colKey === "dateTime" ? "numeric" : undefined}
+                    value={filterValue}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      if (colKey === "dateTime") {
+                        const digits = val.replace(/\D/g, "").slice(0, 8);
+                        if (digits.length <= 2) {
+                          val = digits;
+                        } else if (digits.length <= 4) {
+                          val = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+                        } else {
+                          val = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+                        }
+                      }
+                      setColumnSearch((prev) => ({ ...prev, [field]: val }));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" || e.key === "Enter") {
+                        setActiveSearchCol(null);
+                      }
+                    }}
+                    placeholder={colKey === "dateTime" ? "DD/MM/YYYY" : `Search ${label}...`}
+                    maxLength={colKey === "dateTime" ? 10 : undefined}
+                    className="w-full text-[11px] px-2 py-0.5 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-6 !text-slate-900 shadow-2xs"
+                  />
+                  {filterValue && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setColumnSearch((prev) => {
+                          const next = { ...prev };
+                          delete next[field];
+                          return next;
+                        });
+                      }}
+                      title="Clear column search"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 !text-slate-500 hover:!text-red-600 hover:bg-slate-100 rounded transition-colors flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveSearchCol(field);
+                }}
+                title="Click to Search Column"
+                className="flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 transition-colors text-left group cursor-pointer leading-tight min-w-0"
+              >
+                <span className="whitespace-normal break-words leading-tight">{label}</span>
+                {filterValue && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
+                )}
+              </button>
+            )}
           </div>
 
           {/* Arrow Click -> Sorts */}
@@ -1064,62 +1122,8 @@ function ComplaintListContent() {
           </button>
         </div>
 
-        {/* Inline Search Input or Active Filter Badge */}
-        {isSearching ? (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            data-filter-control="true"
-            className="pt-1 animate-in fade-in-50"
-          >
-            <div className="relative">
-              <input
-                type="text"
-                autoFocus
-                inputMode={colKey === "dateTime" ? "numeric" : undefined}
-                value={filterValue}
-                onChange={(e) => {
-                  let val = e.target.value;
-                  if (colKey === "dateTime") {
-                    const digits = val.replace(/\D/g, "").slice(0, 8);
-                    if (digits.length <= 2) {
-                      val = digits;
-                    } else if (digits.length <= 4) {
-                      val = `${digits.slice(0, 2)}/${digits.slice(2)}`;
-                    } else {
-                      val = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-                    }
-                  }
-                  setColumnSearch((prev) => ({ ...prev, [field]: val }));
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" || e.key === "Enter") {
-                    setActiveSearchCol(null);
-                  }
-                }}
-                placeholder={colKey === "dateTime" ? "DD/MM/YYYY" : `Search ${label}...`}
-                maxLength={colKey === "dateTime" ? 10 : undefined}
-                className="w-full text-[11px] px-2 py-1 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-7 !text-slate-900 shadow-2xs"
-              />
-              {filterValue && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setColumnSearch((prev) => {
-                      const next = { ...prev };
-                      delete next[field];
-                      return next;
-                    });
-                  }}
-                  title="Clear column search"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 !text-slate-500 hover:!text-red-600 hover:bg-slate-100 rounded transition-colors flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        ) : filterValue ? (
+        {/* Active Filter Badge */}
+        {!isSearching && filterValue && (
           <div
             data-filter-control="true"
             className="flex items-center gap-1.5 text-[11px] font-medium !text-slate-900 bg-white px-2 py-0.5 rounded shadow-xs border border-slate-300"
@@ -1141,7 +1145,7 @@ function ComplaintListContent() {
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-        ) : null}
+        )}
       </div>
     );
   };
@@ -1274,9 +1278,6 @@ function ComplaintListContent() {
               </div>
             ) : (
               <div className="space-y-1">
-                <span className="text-amber-700 bg-amber-50 border border-amber-200 font-bold text-[10px] px-2 py-0.5 rounded-full inline-block">
-                  Not Assigned
-                </span>
                 {isSho && !isMhc && !c.directSendToFir && c.status !== "FIR_REGISTERED" && c.workflowState !== "FIR_REGISTERED" && (
                   <div className="relative inline-block mt-1" data-assign-dropdown>
                     <button
@@ -2192,7 +2193,7 @@ function ComplaintListContent() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex flex-col items-end gap-1.5 min-w-[130px]">
-<Link href={`/complaints/${c.id}`} className="cms-open-case">Open case <Eye className="w-3.5 h-3.5"/></Link>
+
 {isSho && !isMhc && !c.isFirRegistered && (c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER") && (
                               <Link href={`/fir/register?complaintId=${c.id}`} className="w-full">
                                 <Button

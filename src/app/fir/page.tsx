@@ -582,7 +582,7 @@ function FIRRegisterPageContent() {
     return (
       <div className="space-y-1 relative" data-column-search-box="true">
         <div className="flex items-center justify-between gap-1.5 min-w-0">
-          {/* Grab Handle + Column Name */}
+          {/* Grab Handle + Column Name / Inline Search */}
           <div className="flex items-center gap-1 min-w-0 flex-1">
             <span
               className="text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
@@ -591,23 +591,60 @@ function FIRRegisterPageContent() {
               <GripVertical className="w-3 h-3" />
             </span>
 
-            {/* Column Name Click -> Toggles Search */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveSearchCol(isSearching ? null : field);
-              }}
-              title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
-              className="flex items-center gap-1 min-w-0 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer leading-tight"
-            >
-              <span className="whitespace-normal break-words leading-tight text-left">{label}</span>
-              {filterValue ? (
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
-              ) : (
-                <Search className="w-3 h-3 text-slate-400 opacity-30 group-hover:opacity-100 group-hover:text-blue-600 transition-opacity shrink-0" />
-              )}
-            </button>
+            {isSearching ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex-1 min-w-0 animate-in fade-in-50"
+              >
+                <div className="relative">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={filterValue}
+                    onChange={(e) =>
+                      setColumnSearch((prev) => ({ ...prev, [field]: e.target.value }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" || e.key === "Enter") {
+                        setActiveSearchCol(null);
+                      }
+                    }}
+                    placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
+                    className="w-full text-[11px] px-2 py-0.5 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-5 text-slate-800 shadow-2xs normal-case"
+                  />
+                  {filterValue && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setColumnSearch((prev) => {
+                          const next = { ...prev };
+                          delete next[field];
+                          return next;
+                        })
+                      }
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveSearchCol(field);
+                }}
+                title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
+                className="flex items-center gap-1 font-bold text-slate-700 hover:text-blue-700 transition-colors text-left uppercase text-[11px] tracking-wider group cursor-pointer leading-tight min-w-0"
+              >
+                <span className="whitespace-normal break-words leading-tight">{label}</span>
+                {filterValue && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
+                )}
+              </button>
+            )}
           </div>
 
           {/* Arrow Click -> Sorts */}
@@ -628,46 +665,8 @@ function FIRRegisterPageContent() {
           </button>
         </div>
 
-        {/* Inline Search Input or Active Filter Badge */}
-        {isSearching ? (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="pt-1 animate-in fade-in-50"
-          >
-            <div className="relative">
-              <input
-                type="text"
-                autoFocus
-                value={filterValue}
-                onChange={(e) =>
-                  setColumnSearch((prev) => ({ ...prev, [field]: e.target.value }))
-                }
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" || e.key === "Enter") {
-                    setActiveSearchCol(null);
-                  }
-                }}
-                placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
-                className="w-full text-[11px] px-2 py-1 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-5 text-slate-800 shadow-2xs normal-case"
-              />
-              {filterValue && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setColumnSearch((prev) => {
-                      const next = { ...prev };
-                      delete next[field];
-                      return next;
-                    })
-                  }
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                >
-                  &times;
-                </button>
-              )}
-            </div>
-          </div>
-        ) : filterValue ? (
+        {/* Active Filter Badge */}
+        {!isSearching && filterValue ? (
           <div className="flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono border border-blue-200">
             <span className="truncate max-w-[90px] normal-case">&ldquo;{filterValue}&rdquo;</span>
             <button

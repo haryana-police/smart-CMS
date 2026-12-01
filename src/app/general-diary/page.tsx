@@ -651,8 +651,8 @@ function GeneralDiaryContent() {
     return (
       <div className={`space-y-1 relative ${isGdNum ? "text-center" : ""}`} data-column-search-box="true">
         <div className={`flex items-center ${isGdNum ? "justify-center" : "justify-between"} gap-1`}>
-          {/* Grab Handle + Column Name */}
-          <div className="flex items-center gap-1 min-w-0">
+          {/* Grab Handle + Column Name / Inline Search */}
+          <div className="flex items-center gap-1 min-w-0 flex-1">
             <span
               className="text-slate-400 hover:text-white cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
               title={t("कॉलम पकड़कर इधर-उधर खींचें (Grab & drag to reorder position)", "Drag the column header to reorder it")}
@@ -660,23 +660,68 @@ function GeneralDiaryContent() {
               <GripVertical className="w-3 h-3" />
             </span>
 
-            {/* Column Name Click -> Toggles Search */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveSearchCol(isSearching ? null : field);
-              }}
-              title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
-              className="flex items-center gap-1 font-bold text-white hover:text-cyan-200 transition-colors text-left uppercase text-[11px] tracking-wider cursor-pointer group truncate"
-            >
-              <span className="truncate">{label}</span>
-              {filterValue ? (
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
-              ) : (
-                <Search className="w-2.5 h-2.5 text-slate-400 opacity-40 group-hover:opacity-100 group-hover:text-cyan-300 transition-opacity shrink-0" />
-              )}
-            </button>
+            {isSearching ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex-1 min-w-0 animate-in fade-in-50"
+              >
+                <div className="relative flex items-center gap-1">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={filterValue}
+                    onChange={(e) =>
+                      setColumnSearch((prev) => ({ ...prev, [field]: e.target.value }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" || e.key === "Enter") {
+                        setActiveSearchCol(null);
+                      }
+                    }}
+                    placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
+                    className="w-full text-[11px] px-2 py-0.5 bg-white border border-cyan-400 rounded focus:outline-none focus:ring-1 focus:ring-cyan-500 font-normal pr-5 text-slate-900 shadow-2xs normal-case"
+                  />
+                  <VoiceInputButton
+                    onTranscript={(text) =>
+                      setColumnSearch((prev) => ({ ...prev, [field]: text }))
+                    }
+                    fieldLabel={label}
+                    iconOnly={true}
+                    className="bg-white/90 border-cyan-300"
+                  />
+                  {filterValue && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setColumnSearch((prev) => {
+                          const next = { ...prev };
+                          delete next[field];
+                          return next;
+                        })
+                      }
+                      className="text-slate-300 hover:text-white text-xs font-bold shrink-0"
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveSearchCol(field);
+                }}
+                title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
+                className="flex items-center gap-1 font-bold text-white hover:text-cyan-200 transition-colors text-left uppercase text-[11px] tracking-wider cursor-pointer group truncate min-w-0"
+              >
+                <span className="truncate">{label}</span>
+                {filterValue && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+                )}
+              </button>
+            )}
           </div>
 
           {/* Arrow Click -> Sorts */}
@@ -703,54 +748,8 @@ function GeneralDiaryContent() {
           </button>
         </div>
 
-        {/* Inline Search Input or Active Filter Badge */}
-        {isSearching ? (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="pt-1 animate-in fade-in-50"
-          >
-            <div className="relative flex items-center gap-1">
-              <input
-                type="text"
-                autoFocus
-                value={filterValue}
-                onChange={(e) =>
-                  setColumnSearch((prev) => ({ ...prev, [field]: e.target.value }))
-                }
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" || e.key === "Enter") {
-                    setActiveSearchCol(null);
-                  }
-                }}
-                placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
-                className="w-full text-[11px] px-2 py-1 bg-white border border-cyan-400 rounded focus:outline-none focus:ring-1 focus:ring-cyan-500 font-normal pr-5 text-slate-900 shadow-2xs normal-case"
-              />
-              <VoiceInputButton
-                onTranscript={(text) =>
-                  setColumnSearch((prev) => ({ ...prev, [field]: text }))
-                }
-                fieldLabel={label}
-                iconOnly={true}
-                className="bg-white/90 border-cyan-300"
-              />
-              {filterValue && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setColumnSearch((prev) => {
-                      const next = { ...prev };
-                      delete next[field];
-                      return next;
-                    })
-                  }
-                  className="text-slate-400 hover:text-slate-700 text-xs font-bold"
-                >
-                  &times;
-                </button>
-              )}
-            </div>
-          </div>
-        ) : filterValue ? (
+        {/* Active Filter Badge */}
+        {!isSearching && filterValue ? (
           <div className="flex items-center gap-1 text-[10px] text-cyan-200 bg-cyan-950/80 px-1.5 py-0.5 rounded font-mono border border-cyan-700">
             <span className="truncate max-w-[90px] normal-case">&ldquo;{filterValue}&rdquo;</span>
             <button
