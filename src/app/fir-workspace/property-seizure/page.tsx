@@ -320,13 +320,12 @@ function PropertySeizurePageContent() {
   const searchParams = useSearchParams();
   const firIdParam = searchParams.get("firId");
   const { currentUser } = useAuth();
-  const { language: globalLang } = useLanguage();
+  const { language: templateLang } = useLanguage();
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
   const [selectedFirId, setSelectedFirId] = useState<string>(firIdParam || "");
-  const [templateLang, setTemplateLang] = useState<"hi" | "en">(globalLang === "en" ? "en" : "hi");
   const [formData, setFormData] = useState<PropertySeizureFormData>(
-    globalLang === "en" ? DEFAULT_SAMPLE_EN : DEFAULT_SAMPLE_HI
+    templateLang === "en" ? DEFAULT_SAMPLE_EN : DEFAULT_SAMPLE_HI
   );
 
   const [isSavingToFir, setIsSavingToFir] = useState(false);
@@ -451,48 +450,32 @@ function PropertySeizurePageContent() {
     });
   }, [activeFir, currentUser]);
 
-  // Handle language switch (strictly local to this form template, does NOT change whole website)
-  const handleToggleLanguage = (newLang: "hi" | "en") => {
-    setTemplateLang(newLang);
-    const targetBase = newLang === "hi" ? DEFAULT_SAMPLE_HI : DEFAULT_SAMPLE_EN;
-
-    // If viewing official sample case (or no active FIR chosen), swap all fields to target language
-    if (!selectedFirId) {
-      setFormData((prev) => ({
-        ...targetBase,
-        accusedSignImg: prev.accusedSignImg,
-        ioSignImg: prev.ioSignImg,
-        stampImg: prev.stampImg,
-      }));
-      return;
-    }
-
-    // If an active FIR is selected, translate clauses, options, and boilerplate items
+  useEffect(() => {
     setFormData((prev) => {
       const updated = { ...prev };
 
       // Option fields (Yes / No, Gender)
       if (prev.isProfessionalReceiver === "हाँ" || prev.isProfessionalReceiver === "Yes") {
-        updated.isProfessionalReceiver = newLang === "hi" ? "हाँ" : "Yes";
+        updated.isProfessionalReceiver = templateLang === "hi" ? "हाँ" : "Yes";
       } else if(prev.isProfessionalReceiver === "नहीं" || prev.isProfessionalReceiver === "No") {
-        updated.isProfessionalReceiver = newLang === "hi" ? "नहीं" : "No";
+        updated.isProfessionalReceiver = templateLang === "hi" ? "नहीं" : "No";
       }
 
       if (prev.isIdentificationRequired === "हाँ" || prev.isIdentificationRequired === "Yes") {
-        updated.isIdentificationRequired = newLang === "hi" ? "हाँ" : "Yes";
+        updated.isIdentificationRequired = templateLang === "hi" ? "हाँ" : "Yes";
       } else if(prev.isIdentificationRequired === "नहीं" || prev.isIdentificationRequired === "No") {
-        updated.isIdentificationRequired = newLang === "hi" ? "नहीं" : "No";
+        updated.isIdentificationRequired = templateLang === "hi" ? "नहीं" : "No";
       }
 
       if (prev.gender === "Male" || prev.gender === "पुरुष") {
-        updated.gender = newLang === "hi" ? "पुरुष" : "Male";
+        updated.gender = templateLang === "hi" ? "पुरुष" : "Male";
       } else if (prev.gender === "Female" || prev.gender === "महिला") {
-        updated.gender = newLang === "hi" ? "महिला" : "Female";
+        updated.gender = templateLang === "hi" ? "महिला" : "Female";
       }
 
       return updated;
     });
-  };
+  }, [templateLang]);
 
   const handleFieldChange = (field: keyof PropertySeizureFormData, val: any) => {
     setFormData((prev) => ({ ...prev, [field]: val }));
@@ -823,27 +806,6 @@ function PropertySeizurePageContent() {
             </select>
           </div>
 
-          {/* Template Language Toggle (Only changes document form language) */}
-          <div className="flex items-center gap-1 border border-slate-200 rounded-lg p-0.5 bg-slate-50" title="Template Language (प्रपत्र भाषा)">
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("hi")}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors ${
-                templateLang === "hi" ? "bg-teal-700 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Hindi
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleLanguage("en")}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors ${
-                templateLang === "en" ? "bg-teal-700 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              English
-            </button>
-          </div>
         </div>
 
         {/* Action Buttons */}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/context/LanguageContext";
 import React, { useState } from "react";
 import {
   FileText,
@@ -38,7 +39,7 @@ export function InteractiveTemplateDraftCard({
   address = "Sector 14, Hisar, Haryana",
   onApproveAndSave,
 }: InteractiveTemplateDraftCardProps) {
-  const [language, setLanguage] = useState<"en" | "hi">("en");
+  const { language } = useLanguage();
   const [complainantName, setComplainantName] = useState(initialComplainantName);
   const [caseNumber, setCaseNumber] = useState(initialCaseNumber);
   const [showLivePreview, setShowLivePreview] = useState(false);
@@ -73,37 +74,12 @@ export function InteractiveTemplateDraftCard({
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 transition-all duration-200">
-      {/* 1. Header Bar: Title & Bilingual Pill Switcher */}
+      {/* 1. Header Bar: Title */}
       <div className="flex items-center justify-between gap-3 pb-3">
         <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
           <span>Templates &amp; Drafts</span>
         </h3>
 
-        {/* Pill Language Switcher — Exact style from UI mock */}
-        <div className="inline-flex items-center bg-slate-100/90 rounded-full p-0.5 border border-slate-200/80">
-          <button
-            type="button"
-            onClick={() => setLanguage("hi")}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-              language === "hi"
-                ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            हिंदी
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage("en")}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-              language === "en"
-                ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            English
-          </button>
-        </div>
       </div>
 
       {/* 2. Subheader Row: Template Name & Language Pill */}

@@ -3,18 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { FileCheck2, ScrollText, Sparkles, ArrowLeft, FileText, Languages } from "lucide-react";
+import { FileCheck2, ScrollText, Sparkles, ArrowLeft, FileText } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface EnquiryWorkspaceNavProps {
   complaintId?: string | null;
   rightAction?: React.ReactNode;
-  documentLanguage?: "hi" | "en";
-  onDocumentLanguageChange?: (language: "hi" | "en") => void;
-  languageBusy?: boolean;
 }
 
-export function EnquiryWorkspaceNav({ complaintId, rightAction, documentLanguage, onDocumentLanguageChange, languageBusy }: EnquiryWorkspaceNavProps) {
+export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspaceNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isHindi } = useLanguage();
@@ -83,32 +80,6 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction, documentLanguage
       {/* Right Actions */}
       <div className="flex items-center gap-2">
         {rightAction}
-
-        {onDocumentLanguageChange && <div role="group" aria-label="Template and draft language" className="flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200">
-          <Languages className="w-3.5 h-3.5 text-blue-700 ml-1" />
-          <button
-            type="button"
-            disabled={languageBusy} aria-pressed={documentLanguage === "hi"}
-            onClick={() => onDocumentLanguageChange("hi")}
-            className={`px-2 py-0.5 rounded text-xs font-bold transition-all cursor-pointer ${documentLanguage === "hi"
-                ? "bg-amber-600 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-            }`}
-          >
-            हिन्दी
-          </button>
-          <button
-            type="button"
-            disabled={languageBusy} aria-pressed={documentLanguage === "en"}
-            onClick={() => onDocumentLanguageChange("en")}
-            className={`px-2 py-0.5 rounded text-xs font-bold transition-all cursor-pointer ${documentLanguage === "en"
-                ? "bg-blue-700 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-            }`}
-          >
-            English
-          </button>
-        </div>}
 
         <Link href="/enquiry-workspace">
           <button

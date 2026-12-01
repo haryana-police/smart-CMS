@@ -1998,6 +1998,7 @@ export function generateNoticeDocumentHtml(
 }
 
 export interface HaryanaPoliceProformaData {
+  language?: "hi" | "en";
   headerLeft?: string; // e.g. "पुलिस विभाग"
   headerRight?: string; // e.g. "जिला पानीपत"
   subHeaderLeft?: string; // e.g. "श्रीमान जी"
@@ -2080,7 +2081,7 @@ export function generateHaryanaPoliceProformaHtml(data: HaryanaPoliceProformaDat
   </tbody>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${data.language === "hi" ? "hi" : "en"}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

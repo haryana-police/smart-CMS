@@ -203,7 +203,7 @@ export function printA4Element(
   iframeDoc.open();
   iframeDoc.write(`
     <!DOCTYPE html>
-    <html lang="hi">
+    <html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
     <head>
       <meta charset="utf-8" />
       <title>${title}</title>
@@ -555,7 +555,7 @@ export function getZimniPagedHtml(el: HTMLElement): string {
         for (const row of Array.from(child.children)) appendBlock(row as HTMLElement, true);
       } else appendBlock(child as HTMLElement, false);
     }
-    return `<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><style>
+    return `<!DOCTYPE html><html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}"><head><meta charset="utf-8"><style>
       @page { size:A4 portrait; margin:8mm 10mm; }
       * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       html,body { margin:0; padding:0; background:#e2e8f0; }
@@ -678,7 +678,7 @@ export function printHtmlContent(
   } else {
     finalDocumentHtml = `
       <!DOCTYPE html>
-      <html lang="hi">
+      <html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
       <head>
         <meta charset="utf-8" />
         <title>${title}</title>
@@ -744,7 +744,7 @@ export function downloadA4DocumentAsHtml(
   const contentHtml = cloned.outerHTML;
 
   const fullHtml = `<!DOCTYPE html>
-<html lang="hi">
+<html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
 <head>
   <meta charset="utf-8" />
   <title>${title}</title>
@@ -1248,7 +1248,7 @@ export function getA4DocumentHtml(
   const contentHtml = cloned.outerHTML;
 
   return `<!DOCTYPE html>
-<html lang="hi">
+<html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
 <head>
   <meta charset="utf-8" />
   <title>${title}</title>

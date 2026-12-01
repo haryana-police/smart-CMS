@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/context/LanguageContext";
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
@@ -441,7 +442,8 @@ function NoticeTemplatesContent() {
       : "haryana_notice";
 
   const [activeTemplate, setActiveTemplate] = useState<string>(initialTemplateKey);
-  const [voiceLang, setVoiceLang] = useState<"en-IN" | "hi-IN">("en-IN");
+  const { language } = useLanguage();
+  const voiceLang = language === "hi" ? "hi-IN" : "en-IN";
   const [formData, setFormData] = useState<NoticeFormData>(
     DEFAULT_SAMPLE_DATA[initialTemplateKey as PresetTemplateType] || DEFAULT_SAMPLE_DATA["haryana_notice"]
   );
@@ -1546,31 +1548,6 @@ function NoticeTemplatesContent() {
               )}
             </div>
 
-            {/* Dictation Toggle */}
-            <div className="flex items-center gap-1 text-xs pl-1">
-              <span className="text-slate-500 font-medium text-[11px]">Dictation:</span>
-              <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setVoiceLang("en-IN")}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    voiceLang === "en-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVoiceLang("hi-IN")}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    voiceLang === "hi-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Hindi
-                </button>
-              </div>
-            </div>
-
             {/* Reset Template Button */}
             <button
               type="button"
@@ -1632,7 +1609,7 @@ function NoticeTemplatesContent() {
               </Link>
             )}
 
-            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" title={activeTemplate.replace(/_/g, " ")} onDraft={text => handleFieldChange("allegationsBrief", text)} />}
+            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" language={language} title={activeTemplate.replace(/_/g, " ")} onDraft={text => handleFieldChange("allegationsBrief", text)} />}
             {/* Always-visible Save to Complaint Button */}
             <Button
               onClick={() => {
@@ -1986,7 +1963,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("haryanaNoticeFullText", (formData.haryanaNoticeFullText || "") + " " + text)}
                       fieldLabel="मुख्य सूचना-पत्र"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                   </div>
@@ -2015,7 +1992,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("complainantName", text)}
                       fieldLabel="परिवादी नाम"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                     <span> वासी </span>
@@ -2071,7 +2048,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeName", text)}
                       fieldLabel="नोटिस प्राप्तकर्ता का नाम"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                     <span> आत्मज/पत्नी </span>
@@ -2086,7 +2063,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeFather", text)}
                       fieldLabel="पिता/पति का नाम"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                     <span> वासी </span>
@@ -2101,7 +2078,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeAddress", text)}
                       fieldLabel="पता"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                     <span> (मोबाईल: </span>
@@ -2174,7 +2151,7 @@ function NoticeTemplatesContent() {
                       <VoiceInputButton
                         onTranscript={(text) => handleFieldChange("statutoryClarification", text)}
                         fieldLabel="वैधानिक स्पष्टीकरण"
-                        preferredLang="hi-IN"
+                        preferredLang={voiceLang}
                         iconOnly={true}
                       />
                     </div>
@@ -2219,7 +2196,7 @@ function NoticeTemplatesContent() {
                 <VoiceInputButton
                   onTranscript={(text) => handleFieldChange("annexureText", text)}
                   fieldLabel="संलग्न दस्तावेज"
-                  preferredLang="hi-IN"
+                  preferredLang={voiceLang}
                   iconOnly={true}
                 />
               </div>
@@ -4443,7 +4420,7 @@ function NoticeTemplatesContent() {
                     <VoiceInputButton
                       onTranscript={(text) => handleUpdateClauseTitle(clause.id, text)}
                       fieldLabel="Clause Title"
-                      preferredLang="hi-IN"
+                      preferredLang={voiceLang}
                       iconOnly={true}
                     />
                     <div className="flex items-center gap-1">
@@ -4488,7 +4465,7 @@ function NoticeTemplatesContent() {
                           )
                         }
                         fieldLabel="Clause Content"
-                        preferredLang="hi-IN"
+                        preferredLang={voiceLang}
                         iconOnly={true}
                       />
                     </div>

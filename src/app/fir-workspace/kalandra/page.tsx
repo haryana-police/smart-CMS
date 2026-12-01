@@ -61,15 +61,13 @@ type ActiveTab = "templates" | "create" | "drafts" | "prepared" | "manager";
 
 function KalandraWorkspaceContent() {
   const { currentUser } = useAuth();
-  const { language } = useLanguage();
+  const { language: lang } = useLanguage();
   const defaultDistrict = currentUser?.district || "Panipat";
   const defaultPs = currentUser?.stationName || "PS City Panipat";
   const searchParams = useSearchParams();
   const linkedFirId = searchParams.get("firId");
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("templates");
-  const [lang, setLang] = useState<"hi" | "en">(language === "en" ? "en" : "hi");
-  useEffect(() => { setLang(language === "en" ? "en" : "hi"); }, [language]);
   const isHi = lang === "hi";
 
   // Data state
@@ -632,28 +630,8 @@ function KalandraWorkspaceContent() {
             </div>
           </div>
 
-          {/* Right Action: Language toggle + New Kalandra */}
+          {/* Right Action: New Kalandra */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setLang("hi")}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                  lang === "hi" ? "bg-white text-slate-900 shadow-2xs font-bold" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                हिन्दी
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                  lang === "en" ? "bg-white text-slate-900 shadow-2xs font-bold" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                English
-              </button>
-            </div>
 
             <Button
               size="sm"

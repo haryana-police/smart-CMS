@@ -1,9 +1,10 @@
 "use client";
 
+import { useLanguage } from "@/context/LanguageContext";
 import { translateCaseDraft } from "@/lib/caseWritingClient";
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
 
-import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useRef, useCallback, useEffectEvent, Suspense } from "react";
 import Link from "next/link";
 import { EnquiryWorkspaceNav } from "@/components/enquiry-workspace/EnquiryWorkspaceNav";
 import { ComplaintAnalysisHeader } from "@/components/enquiry-workspace/ComplaintAnalysisHeader";
@@ -640,28 +641,20 @@ function EnquiryDraftsContent() {
   const [officerName, setOfficerName] = useState(TEMPLATE_PRESETS[initialFormat].officerName);
   const [officerRank, setOfficerRank] = useState(TEMPLATE_PRESETS[initialFormat].officerRank);
   const [officerLocation, setOfficerLocation] = useState(TEMPLATE_PRESETS[initialFormat].officerLocation);
-  const [documentLanguage, setDocumentLanguage] = useState<"hi" | "en">("en");
+  const { language } = useLanguage();
+  const [documentLanguage, setDocumentLanguage] = useState<"hi" | "en" | null>("en");
   const [languageBusy, setLanguageBusy] = useState(false);
   const [draftBusy, setDraftBusy] = useState(false);
   const [languageMessage, setLanguageMessage] = useState("");
   const currentDocument = JSON.stringify({ complaintId: complaint?.id, activeFormat, headerLeft, headerRight,
     subHeaderLeft, title, subTitle, closingLine, officerName, officerRank, officerLocation, columns, rows });
-  const latestDocument = useRef(currentDocument);
-  useEffect(() => { latestDocument.current = currentDocument; }, [currentDocument]);
-
-  async function changeDocumentLanguage(language: "hi" | "en") {
-    if (languageBusy || draftBusy) return;
-    setLanguageBusy(true);
-    setLanguageMessage("");
+  const translateDocument = useEffectEvent(async (signal: AbortSignal) => {
     try {
       const translated = await translateCaseDraft([
         headerLeft, headerRight, subHeaderLeft, title, subTitle, closingLine, officerRank, officerLocation,
         ...columns, ...rows.flatMap(row => [row.label, ...row.cells]),
-      ], language);
-      if (latestDocument.current !== currentDocument) {
-        setLanguageMessage("The draft changed during translation. Select a language again to translate your latest edits.");
-        return;
-      }
+      ], language, signal);
+      if (signal.aborted) return;
       const [left, right, subHeader, heading, subtitle, closing, rank, location, ...table] = translated;
       setHeaderLeft(left);
       setHeaderRight(right);
@@ -681,11 +674,29 @@ function EnquiryDraftsContent() {
       }));
       setDocumentLanguage(language);
     } catch (error) {
+      if (signal.aborted) return;
       setLanguageMessage(error instanceof Error ? error.message : "Draft translation failed.");
     } finally {
-      setLanguageBusy(false);
+      if (!signal.aborted) setLanguageBusy(false);
     }
-  }
+  });
+
+  useEffect(() => {
+    setLanguageMessage("");
+    if (!complaint || draftBusy || documentLanguage === language) {
+      setLanguageBusy(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLanguageBusy(true);
+    const timer = window.setTimeout(() => { void translateDocument(controller.signal); }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [language, documentLanguage, currentDocument, draftBusy, complaint]);
+
   const [reportDate, setReportDate] = useState(`Dated: ${formatDate(new Date())}`);
 
   // Appearance & Border Controls
@@ -713,6 +724,7 @@ function EnquiryDraftsContent() {
     targetReportId?: string | null,
     isNewVer?: boolean
   ) => {
+    setDocumentLanguage("en");
     setComplaint(found);
     const mappedCustom = customClass || mapRecommendationParam(recommendationParam);
     const analysis = analyzeComplaintForEnquiry(found);
@@ -849,6 +861,7 @@ function EnquiryDraftsContent() {
 
   // Construct Data for HTML Generator
   const getProformaData = (): HaryanaPoliceProformaData => ({
+    language: documentLanguage ?? language,
     headerLeft: showHeader ? headerLeft : undefined,
     headerRight: showHeader ? headerRight : undefined,
     subHeaderLeft: showSubHeader ? subHeaderLeft : undefined,
@@ -1166,6 +1179,7 @@ function EnquiryDraftsContent() {
           return updated;
         });
 
+        setDocumentLanguage(null);
         setActiveFormat(customKey);
         setHeaderLeft(newTemplate.headerLeft);
         setHeaderRight(newTemplate.headerRight);
@@ -1238,6 +1252,7 @@ function EnquiryDraftsContent() {
     }
     const tmpl = customDrafts[formatKey] || TEMPLATE_PRESETS[formatKey as EnquiryProformaType];
     if (!tmpl) return;
+    setDocumentLanguage(customDrafts[formatKey] ? null : "en");
     setHeaderLeft(tmpl.headerLeft);
     setHeaderRight(tmpl.headerRight);
     setSubHeaderLeft(tmpl.subHeaderLeft);
@@ -1374,6 +1389,7 @@ function EnquiryDraftsContent() {
   const handleDiscardDraft = () => {
     if (!confirm("Are you sure you want to discard this draft report? All changes will be reset to default.")) return;
     const initialTmpl = TEMPLATE_PRESETS[initialFormat] || TEMPLATE_PRESETS.standard_4row;
+    setDocumentLanguage("en");
     setHeaderLeft(initialTmpl.headerLeft);
     setHeaderRight(initialTmpl.headerRight);
     setSubHeaderLeft(initialTmpl.subHeaderLeft);
@@ -1781,7 +1797,7 @@ function EnquiryDraftsContent() {
             )}
 
             {complaint && (
-              <CaseDraftButton key={complaint.id + title + columns.length} module="COMPLAINT" caseId={complaint.id} purpose="report" title={title} language={documentLanguage} disabled={languageBusy} onBusyChange={setDraftBusy} onDraft={text => setRows(current => {
+              <CaseDraftButton key={complaint.id + title + columns.length} module="COMPLAINT" caseId={complaint.id} purpose="report" title={title} language={language} disabled={languageBusy} onBusyChange={setDraftBusy} onDraft={text => setRows(current => {
                 const findings = current.find(row => ["row_findings", "row_final_report", "row_ncr_findings", "row_ai_findings"].includes(row.id));
                 if (findings) {
                   const index = columns.length > 1 ? 1 : 0;
@@ -1955,15 +1971,6 @@ function EnquiryDraftsContent() {
             >
               {showSignatures ? "✓ Signatures: Active" : "✕ Signatures: Hidden"}
             </button>
-            <div role="group" aria-label="Template and draft language" className="flex items-center gap-1 border rounded p-1">
-              <span className="text-xs mr-1">Template / Draft:</span>
-              {(["hi", "en"] as const).map(language => <button key={language} type="button"
-                disabled={languageBusy || draftBusy} aria-pressed={documentLanguage === language}
-                onClick={() => changeDocumentLanguage(language)}
-                className={documentLanguage === language ? "px-2 py-1 text-xs rounded bg-blue-900 text-white disabled:opacity-50" : "px-2 py-1 text-xs rounded bg-white text-slate-700 disabled:opacity-50"}>
-                {language === "hi" ? "हिन्दी" : "English"}
-              </button>)}
-            </div>
             {(languageBusy || languageMessage) && <p role="status" className="w-full text-sm text-slate-700">{languageBusy ? "Translating template and draft… Please wait." : languageMessage}</p>}
 
           </div>

@@ -15,6 +15,7 @@ import { GDEntryTypeConfig, GDTemplate } from "@/types/generalDiary";
 import { Button } from "@/components/ui/button";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface GDTemplateModalProps {
   types: GDEntryTypeConfig[];
@@ -38,7 +39,7 @@ export function GDTemplateModal({
   // New Custom Template Form State
   const [newTitle, setNewTitle] = useState("");
   const [newTitleHi, setNewTitleHi] = useState("");
-  const [newLang, setNewLang] = useState<"hi" | "en" | "mixed">("hi");
+  const { language } = useLanguage();
   const [newSubject, setNewSubject] = useState("");
   const [newBody, setNewBody] = useState("");
 
@@ -58,8 +59,8 @@ export function GDTemplateModal({
       typeCode: selectedType,
       title: newTitle,
       titleHi: newTitleHi || newTitle,
-      language: newLang,
-      subjectTemplate: newSubject || "बाबत {{subject}}",
+      language,
+      subjectTemplate: newSubject || (language === "hi" ? "बाबत {{subject}}" : "Regarding {{subject}}"),
       bodyTemplate: newBody,
       variables: [],
       isUserSaved: true,

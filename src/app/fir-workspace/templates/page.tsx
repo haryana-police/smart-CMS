@@ -25,8 +25,6 @@ import {
   Loader2,
   CheckCircle2,
   Clock,
-  Globe,
-  Languages,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -1458,28 +1456,9 @@ function FIRTemplatesContent() {
             </select>
           </div>
         </div>
-        {/* Toolbar: Template Language Switcher, Font Size, Dictation, Reset */}
+        {/* Toolbar: Font Size, Dictation, Reset */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {/* Template Language Dropdown */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-600 font-semibold text-[11px] flex items-center gap-1">
-                <Globe className="w-3.5 h-3.5 text-purple-700" />
-                <span>{templateLang === "hi" ? "टेम्पलेट भाषा:" : "Template Language:"}</span>
-              </span>
-              <select
-                aria-label="Template Language"
-                value={templateLang}
-                onChange={(e) => handleToggleLanguage(e.target.value as TemplateLanguage)}
-                className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 bg-white shadow-2xs cursor-pointer"
-              >
-                <option value="hi">हिन्दी</option>
-                <option value="en">English</option>
-              </select>
-            </div>
-
-            <span className="text-slate-300 hidden sm:inline">|</span>
-
             {/* Font Size Dropdown */}
             <div className="flex items-center gap-1.5">
               <span className="text-slate-600 font-semibold text-[11px]">

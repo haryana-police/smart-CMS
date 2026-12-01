@@ -1613,7 +1613,8 @@ function ArrestDocsContent() {
       officerPno: activeFir.assignedIoBeltNumber || currentUser.pno || baseSample.officerPno,
       officerPhone: activeFir.assignedIoPhone || (currentUser as any)?.phone || baseSample.officerPhone,
     });
-  }, [activeFir, selectedTemplate, selectedAccusedId, currentUser, templateLang]);
+    // Language changes update boilerplate separately, preserving in-progress edits.
+  }, [activeFir, selectedTemplate, selectedAccusedId, currentUser]);
 
   const applyAccusedToForm = (accused: ExtendedAccusedPerson, accusedId: string) => {
     setSelectedAccusedId(accusedId);
@@ -1756,10 +1757,13 @@ function ArrestDocsContent() {
         });
       }
 
-      if (prev.stateVsName && prev.noticeeName) {
+      if (prev.noticeeName && prev.stateVsName === (templateLang === "hi" ? `सरकार बनाम ${prev.noticeeName}` : `State vs. ${prev.noticeeName}`)) {
         updated.stateVsName = newLang === "hi" ? `सरकार बनाम ${prev.noticeeName}` : `State vs. ${prev.noticeeName}`;
       }
-      if (prev.caseBanam && prev.noticeeName) {
+      const previousCaseName = prev.noticeeFather
+        ? `${prev.noticeeName}${templateLang === "hi" ? " सुपुत्र " : " s/o "}${prev.noticeeFather}`
+        : prev.noticeeName;
+      if (prev.noticeeName && prev.caseBanam === previousCaseName) {
         updated.caseBanam = prev.noticeeFather
           ? newLang === "hi" ? `${prev.noticeeName} सुपुत्र ${prev.noticeeFather}` : `${prev.noticeeName} s/o ${prev.noticeeFather}`
           : prev.noticeeName;
@@ -3334,26 +3338,6 @@ function ArrestDocsContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded border border-slate-200">
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("hi")}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                  templateLang === "hi" ? "bg-white text-rose-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                हिन्दी
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("en")}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                  templateLang === "en" ? "bg-white text-rose-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                English
-              </button>
-            </div>
           </div>
 
           <div className="flex items-center gap-2">

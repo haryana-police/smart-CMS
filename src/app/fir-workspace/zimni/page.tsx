@@ -824,7 +824,7 @@ function ZimniWorkspaceContent() {
             </button>
           </div>
 
-          {/* Right: Actions, Language & Controls */}
+          {/* Right: Actions & Controls */}
           <div className="flex items-center gap-2 flex-wrap justify-start lg:justify-end">
             {saveStatus && (
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg animate-in fade-in">
@@ -832,31 +832,6 @@ function ZimniWorkspaceContent() {
               </span>
             )}
 
-            {/* Language Pill */}
-            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("hi")}
-                className={`px-2 py-0.5 rounded transition-all ${
-                  templateLang === "hi"
-                    ? "bg-white text-slate-900 shadow-2xs font-black"
-                    : "text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                हिन्दी
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("en")}
-                className={`px-2 py-0.5 rounded transition-all ${
-                  templateLang === "en"
-                    ? "bg-white text-slate-900 shadow-2xs font-black"
-                    : "text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                EN
-              </button>
-            </div>
 
             {/* Customize Borders & Layout Toggle */}
             <button

@@ -33,7 +33,7 @@ export async function summarizeCase(input: CaseWritingInput): Promise<
   return { ...result.summary, generatedBy: `OpenRouter (${result.modelUsed}) & CMS Intelligence` };
 }
 
-export async function translateCaseDraft(fields: string[], language: 'hi' | 'en'): Promise<string[]> {
+export async function translateCaseDraft(fields: string[], language: 'hi' | 'en', signal?: AbortSignal): Promise<string[]> {
   const unique = [...new Set(fields.filter(value => value.trim()))];
   const translated = new Map<string, string>();
   const batches: string[][] = [];
@@ -50,17 +50,17 @@ export async function translateCaseDraft(fields: string[], language: 'hi' | 'en'
   await Promise.all(Array.from({ length: Math.min(2, batches.length) }, async () => {
     while (cursor < batches.length) {
       const values = batches[cursor++];
-      const result = await translateBatch(values, language);
+      const result = await translateBatch(values, language, signal);
       values.forEach((value, index) => translated.set(value, result[index]));
     }
   }));
   return fields.map(value => translated.get(value) ?? value);
 }
 
-async function translateBatch(fields: string[], language: 'hi' | 'en'): Promise<string[]> {
+async function translateBatch(fields: string[], language: 'hi' | 'en', signal?: AbortSignal): Promise<string[]> {
   const response = await fetch('/api/case-writing', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(170000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(170000)]) : AbortSignal.timeout(170000),
     body: JSON.stringify({ purpose: 'translate-draft', fields, language }),
   });
   const result = await response.json();
