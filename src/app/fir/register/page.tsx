@@ -3453,7 +3453,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <div
                         onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute left-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 p-2.5 space-y-2.5"
+                        className="absolute left-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-[120] p-2.5 space-y-2.5"
                       >
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
@@ -3619,7 +3619,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <div
                         onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute left-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 p-2.5 space-y-2.5"
+                        className="absolute left-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-[120] p-2.5 space-y-2.5"
                       >
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
@@ -6002,7 +6002,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
         {/* BOTTOM NAVIGATION FOOTER */}
         {/* Keep the mobile actions above the bottom nav and its safe area. */}
-        <div className="sticky bottom-[calc(var(--cms-mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem+1px)] lg:bottom-0 z-20 bg-white/95 backdrop-blur-xs border-t border-slate-200 p-3.5 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="sticky bottom-[calc(var(--cms-mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem+1px)] lg:bottom-0 z-[5] bg-white/95 backdrop-blur-xs border-t border-slate-200 p-3.5 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3">
           {/* Step Indicator on Left */}
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">

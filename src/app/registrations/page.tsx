@@ -922,7 +922,7 @@ function RegistrationsContent() {
           {activeTab === "NCR" && (
             <button
               type="button"
-              onClick={() => router.push("/fir/register?type=NCR")}
+              onClick={() => router.push("/registrations/ncr/new")}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
