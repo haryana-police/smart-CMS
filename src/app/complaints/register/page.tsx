@@ -5037,250 +5037,252 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 5. RUN INTELLIGENCE CHECK (LOCAL ENGINE WITHOUT AI MODEL)
                ========================================================================= */}
-            <div id="sec-intel" className="space-y-4 p-4 sm:p-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-purple-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                    <Search className="hidden w-4 h-4 text-purple-600" />
-                    <span>5. Run Intelligence Check</span>
-                  </h2>
-                </div>
-
-                {/* Dropdown Format Button */}
-                <div className="relative" ref={dropdownRef}>
-                  <div className="inline-flex rounded-lg shadow-2xs">
-                    <button
-                      type="button"
-                      onClick={() => handleRunIntelCheck("all")}
-                      className="px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{intelResult ? "Re-Run All Checks" : "Run All Checks"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIntelDropdownOpen((prev) => !prev)}
-                      className="px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
-                      title="Select Intelligence Check"
-                    >
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
-                    </button>
+            <div className="grid gap-3">
+              <div id="sec-intel" className="space-y-3 px-4 py-2 sm:px-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                      <Search className="hidden w-4 h-4 text-purple-600" />
+                      <span>5. Run Intelligence Check</span>
+                    </h2>
                   </div>
 
-                  {intelDropdownOpen && (
-                    <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in-50">
-                      <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                        <span>Select Check Type</span>
-                        <span className="text-emerald-700 font-mono text-[9px] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">Local Only</span>
-                      </div>
+                  {/* Dropdown Format Button */}
+                  <div className="relative" ref={dropdownRef}>
+                    <div className="inline-flex rounded-lg shadow-2xs">
                       <button
                         type="button"
                         onClick={() => handleRunIntelCheck("all")}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer"
                       >
-                        <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900">Run All Checks</div>
-                          <div className="text-[10px] text-slate-500 font-normal">Full local check on all filled fields</div>
-                        </div>
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{intelResult ? "Re-Run All Checks" : "Run All Checks"}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleRunIntelCheck("cross")}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-red-50 hover:text-red-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        onClick={() => setIntelDropdownOpen((prev) => !prev)}
+                        className="px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
+                        title="Select Intelligence Check"
                       >
-                        <span className="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900">Cross-Complaint Check</div>
-                          <div className="text-[10px] text-slate-500 font-normal">Counter complaints by accused / opposite party</div>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRunIntelCheck("repeat")}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-amber-50 hover:text-amber-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900">Repeat Complainant Check</div>
-                          <div className="text-[10px] text-slate-500 font-normal">Scan past filings by complainant mobile &amp; name</div>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRunIntelCheck("linked")}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-purple-50 hover:text-purple-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900">Linked &amp; Similar Cases</div>
-                          <div className="text-[10px] text-slate-500 font-normal">Match crime category, incident spot &amp; facts</div>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRunIntelCheck("fir")}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900">Prior FIR Records Check</div>
-                          <div className="text-[10px] text-slate-500 font-normal">Check prior historical FIR registry</div>
-                        </div>
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
                       </button>
                     </div>
-                  )}
+
+                    {intelDropdownOpen && (
+                      <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in-50">
+                        <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                          <span>Select Check Type</span>
+                          <span className="text-emerald-700 font-mono text-[9px] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">Local Only</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRunIntelCheck("all")}
+                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900">Run All Checks</div>
+                            <div className="text-[10px] text-slate-500 font-normal">Full local check on all filled fields</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRunIntelCheck("cross")}
+                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-red-50 hover:text-red-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900">Cross-Complaint Check</div>
+                            <div className="text-[10px] text-slate-500 font-normal">Counter complaints by accused / opposite party</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRunIntelCheck("repeat")}
+                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-amber-50 hover:text-amber-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900">Repeat Complainant Check</div>
+                            <div className="text-[10px] text-slate-500 font-normal">Scan past filings by complainant mobile &amp; name</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRunIntelCheck("linked")}
+                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-purple-50 hover:text-purple-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900">Linked &amp; Similar Cases</div>
+                            <div className="text-[10px] text-slate-500 font-normal">Match crime category, incident spot &amp; facts</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRunIntelCheck("fir")}
+                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900">Prior FIR Records Check</div>
+                            <div className="text-[10px] text-slate-500 font-normal">Check prior historical FIR registry</div>
+                          </div>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {/* Status Display if Check was executed */}
+                {intelResult && (
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2.5 animate-in fade-in-50">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveIntelTab("cross");
+                          setShowIntelModal(true);
+                        }}
+                        className={`p-2 rounded-lg border text-left transition-all ${
+                          intelResult.crossComplaints.length > 0
+                            ? "bg-red-50 border-red-200 text-red-900"
+                            : "bg-slate-50 border-slate-200 text-slate-600"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                          <span>Cross-Cases</span>
+                          <span className={`px-1.5 py-0.5 rounded-full ${intelResult.crossComplaints.length > 0 ? "bg-red-600 text-white" : "bg-slate-200 text-slate-600"}`}>
+                            {intelResult.crossComplaints.length}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold mt-1">
+                          {intelResult.crossComplaints.length > 0 ? "Detected" : "Clean"}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveIntelTab("repeat");
+                          setShowIntelModal(true);
+                        }}
+                        className={`p-2 rounded-lg border text-left transition-all ${
+                          intelResult.repeatHistory.totalPreviousComplaints > 0
+                            ? "bg-amber-50 border-amber-200 text-amber-900"
+                            : "bg-slate-50 border-slate-200 text-slate-600"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                          <span>Repeat Files</span>
+                          <span className={`px-1.5 py-0.5 rounded-full ${intelResult.repeatHistory.totalPreviousComplaints > 0 ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-600"}`}>
+                            {intelResult.repeatHistory.totalPreviousComplaints}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold mt-1">
+                          {intelResult.repeatHistory.totalPreviousComplaints > 0 ? `${intelResult.repeatHistory.totalPreviousComplaints} Found` : "First Time"}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveIntelTab("linked");
+                          setShowIntelModal(true);
+                        }}
+                        className="p-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 text-left"
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                          <span>Linked</span>
+                          <span className="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                            {intelResult.linkedComplaints.length}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold mt-1">
+                          {intelResult.linkedComplaints.length > 0 ? "Links Found" : "No Match"}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveIntelTab("fir");
+                          setShowIntelModal(true);
+                        }}
+                        className="p-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 text-left"
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                          <span>Prior FIRs</span>
+                          <span className="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700">
+                            {intelResult.priorFirs.length}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold mt-1">
+                          {intelResult.priorFirs.length > 0 ? "Records Exist" : "Clean"}
+                        </p>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      <span className="text-[11px] text-slate-500">
+                        Checked locally at: {new Date(intelResult.scannedAt).toLocaleTimeString()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowIntelModal(true)}
+                        className="text-xs text-blue-700 hover:text-blue-900 font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>View Results Details</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-
-              {/* Status Display if Check was executed */}
-              {intelResult && (
-                <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2.5 animate-in fade-in-50">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveIntelTab("cross");
-                        setShowIntelModal(true);
+              {isSho && !isMhc ? (
+                <div id="sec-assign-eo" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 px-4 py-2 sm:px-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
+                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <label htmlFor="assign-eo-officer" className="text-xs font-bold text-slate-800">
+                      Select Enquiry Officer <span className="font-normal">(Optional)</span>
+                    </label>
+                    <select
+                      id="assign-eo-officer"
+                      value={selectedEoId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSelectedEoId(val);
+                        setShouldAssignEoNow(Boolean(val));
                       }}
-                      className={`p-2 rounded-lg border text-left transition-all ${
-                        intelResult.crossComplaints.length > 0
-                          ? "bg-red-50 border-red-200 text-red-900"
-                          : "bg-slate-50 border-slate-200 text-slate-600"
-                      }`}
+                      className="w-full sm:w-64 max-w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800"
                     >
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                        <span>Cross-Cases</span>
-                        <span className={`px-1.5 py-0.5 rounded-full ${intelResult.crossComplaints.length > 0 ? "bg-red-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                          {intelResult.crossComplaints.length}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold mt-1">
-                        {intelResult.crossComplaints.length > 0 ? "Detected" : "Clean"}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveIntelTab("repeat");
-                        setShowIntelModal(true);
-                      }}
-                      className={`p-2 rounded-lg border text-left transition-all ${
-                        intelResult.repeatHistory.totalPreviousComplaints > 0
-                          ? "bg-amber-50 border-amber-200 text-amber-900"
-                          : "bg-slate-50 border-slate-200 text-slate-600"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                        <span>Repeat Files</span>
-                        <span className={`px-1.5 py-0.5 rounded-full ${intelResult.repeatHistory.totalPreviousComplaints > 0 ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                          {intelResult.repeatHistory.totalPreviousComplaints}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold mt-1">
-                        {intelResult.repeatHistory.totalPreviousComplaints > 0 ? `${intelResult.repeatHistory.totalPreviousComplaints} Found` : "First Time"}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveIntelTab("linked");
-                        setShowIntelModal(true);
-                      }}
-                      className="p-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 text-left"
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                        <span>Linked</span>
-                        <span className="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
-                          {intelResult.linkedComplaints.length}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold mt-1">
-                        {intelResult.linkedComplaints.length > 0 ? "Links Found" : "No Match"}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveIntelTab("fir");
-                        setShowIntelModal(true);
-                      }}
-                      className="p-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 text-left"
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                        <span>Prior FIRs</span>
-                        <span className="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700">
-                          {intelResult.priorFirs.length}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold mt-1">
-                        {intelResult.priorFirs.length > 0 ? "Records Exist" : "Clean"}
-                      </p>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <span className="text-[11px] text-slate-500">
-                      Checked locally at: {new Date(intelResult.scannedAt).toLocaleTimeString()}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowIntelModal(true)}
-                      className="text-xs text-blue-700 hover:text-blue-900 font-bold flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>View Results Details</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
+                      <option value="">{eoRosterLoading ? "Loading station officers…" : eoRosterError || (eoRoster.length ? "Select EO" : "No active EO/IO at this station")}</option>
+                      {eoRoster.map((eo) => {
+                        const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                        return (
+                          <option key={eo.id} value={eo.id}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
                   </div>
                 </div>
-              )}
+              ) : isMhc ? (
+                <div id="sec-assign-eo-notice" className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 shadow-2xs">
+                  <div className="flex items-center gap-2.5">
+                    <UserCheck className="w-4 h-4 text-slate-500 shrink-0" />
+                    <div>
+                      <span className="font-bold text-slate-800 block text-xs">6. Enquiry Officer Allocation (PPR Rule 22.48)</span>
+                      <span className="text-[11px] text-slate-500">MHC cannot assign EO/IO. Allocation will be made by SHO upon review.</span>
+                    </div>
+                  </div>
+                  <span className="font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full text-[10px] shrink-0 self-start sm:self-auto">
+                    Pending SHO Allocation
+                  </span>
+                </div>
+              ) : null}
             </div>
-            {isSho && !isMhc ? (
-              <div id="sec-assign-eo" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center p-4 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
-                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <label htmlFor="assign-eo-officer" className="text-xs font-bold text-slate-800">
-                    Select Enquiry Officer <span className="font-normal">(Optional)</span>
-                  </label>
-                  <select
-                    id="assign-eo-officer"
-                    value={selectedEoId}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSelectedEoId(val);
-                      setShouldAssignEoNow(Boolean(val));
-                    }}
-                    className="w-full sm:w-64 max-w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800"
-                  >
-                    <option value="">{eoRosterLoading ? "Loading station officers…" : eoRosterError || (eoRoster.length ? "Select EO" : "No active EO/IO at this station")}</option>
-                    {eoRoster.map((eo) => {
-                      const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
-                      return (
-                        <option key={eo.id} value={eo.id}>
-                          {label}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-              </div>
-            ) : isMhc ? (
-              <div id="sec-assign-eo-notice" className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 shadow-2xs">
-                <div className="flex items-center gap-2.5">
-                  <UserCheck className="w-4 h-4 text-slate-500 shrink-0" />
-                  <div>
-                    <span className="font-bold text-slate-800 block text-xs">6. Enquiry Officer Allocation (PPR Rule 22.48)</span>
-                    <span className="text-[11px] text-slate-500">MHC cannot assign EO/IO. Allocation will be made by SHO upon review.</span>
-                  </div>
-                </div>
-                <span className="font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full text-[10px] shrink-0 self-start sm:self-auto">
-                  Pending SHO Allocation
-                </span>
-              </div>
-            ) : null}
 
             {/* =========================================================================
                 7. STATUTORY CERTIFICATION & FORM SUBMISSION
