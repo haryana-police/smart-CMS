@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/context/LanguageContext";
+
 import React, { useState, useEffect } from "react";
 import {
   X,
@@ -56,6 +58,7 @@ export function CrimeDetailModal({
   mode = "modal",
 }: CrimeDetailModalProps) {
   const isPageMode = mode === "page";
+  const { isHindi } = useLanguage();
   const [activeTab, setActiveTab] = useState<
     "place" | "modus" | "accused" | "victim" | "witness" | "property"
   >("place");
@@ -604,32 +607,16 @@ export function CrimeDetailModal({
   };
 
   const innerModalContent = (
-    <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-5xl max-h-[95vh] shadow-2xl border border-slate-300"}`}>
+    <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl max-h-[95vh] shadow-2xl border border-slate-300"}`}>
       {/* Modal Header Strip (CCTNS IIF-II Official Style) */}
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0b192c] via-[#1e3e62] to-[#0b192c] text-white flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
-            <ShieldAlert className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded">
-                FORM IIF-II
-              </span>
-              <h3 className="text-sm sm:text-base font-black truncate">
-                Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र
-              </h3>
-            </div>
-            <p className="text-[11px] text-slate-300 truncate">
-              CCTNS Standard Investigation Proforma • FIR: {fir.firNumber} • PS: {fir.policeStation}
-            </p>
-          </div>
+          <h3 className="text-sm sm:text-base font-black truncate">
+            Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र
+          </h3>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-block text-[11px] font-mono text-amber-300 bg-amber-950/50 border border-amber-500/40 px-2 py-0.5 rounded">
-            {fir.actsAndSections}
-          </span>
           {!isPageMode && onClose && (
             <button
               type="button"
@@ -1695,7 +1682,11 @@ export function CrimeDetailModal({
         <div className="px-5 py-3.5 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-500 font-medium">
-              भरे गए विवरण स्वतः आधिकारिक <strong>Crime Detail Form (IIF-II)</strong> के रूप में एफआईआर केस रिकॉर्ड में संलग्न होंगे।
+              {isHindi ? (
+                <>भरे गए विवरण स्वतः आधिकारिक <strong>Crime Detail Form (IIF-II)</strong> के रूप में एफआईआर केस रिकॉर्ड में संलग्न होंगे।</>
+              ) : (
+                <>Entered details will automatically be attached to the FIR case record as the official <strong>Crime Detail Form (IIF-II)</strong>.</>
+              )}
             </span>
           </div>
 
@@ -1707,7 +1698,7 @@ export function CrimeDetailModal({
               disabled={isSubmitting}
               className="text-xs font-semibold cursor-pointer"
             >
-              रद्द करें (Cancel)
+              {isHindi ? "रद्द करें" : "Cancel"}
             </Button>
 
             <Button
@@ -1716,7 +1707,7 @@ export function CrimeDetailModal({
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md gap-1.5 cursor-pointer"
             >
               <Eye className="w-4 h-4" />
-              <span>पूर्वावलोकन देखें एवं पुष्टि करें (Preview &amp; Confirm) →</span>
+              <span>{isHindi ? "पूर्वावलोकन देखें एवं पुष्टि करें →" : "Preview & Confirm →"}</span>
             </Button>
           </div>
         </div>
@@ -1736,11 +1727,11 @@ export function CrimeDetailModal({
                   className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-bold gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>वापस संपादन करें (Back to Edit)</span>
+                  <span>{isHindi ? "वापस संपादन करें" : "Back to Edit"}</span>
                 </Button>
                 <div className="hidden sm:block">
                   <h4 className="text-xs sm:text-sm font-black text-white">
-                    I.I.F.-II / अपराध विवरण प्रपत्र - CCTNS Proforma Preview
+                    {isHindi ? "I.I.F.-II / अपराध विवरण प्रपत्र - CCTNS Proforma Preview" : "I.I.F.-II / Crime Detail Form - CCTNS Proforma Preview"}
                   </h4>
                   <p className="text-[10px] text-slate-300">
                     FIR No: {fir.cctnsFirNumber || fir.firNumber} • PS: {fir.policeStation} • Dist: {fir.district}
@@ -1757,7 +1748,7 @@ export function CrimeDetailModal({
                   title="Download filled Crime Details Form IIF-II as HTML / A4 Document"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>डाउनलोड A4 प्रपत्र (Download)</span>
+                  <span>{isHindi ? "डाउनलोड A4 प्रपत्र" : "Download A4"}</span>
                 </Button>
 
                 <Button
@@ -1767,7 +1758,7 @@ export function CrimeDetailModal({
                   title="Print official A4 proforma"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>प्रिंट A4 (Print)</span>
+                  <span>{isHindi ? "प्रिंट A4" : "Print A4"}</span>
                 </Button>
 
                 <Button
@@ -1778,7 +1769,15 @@ export function CrimeDetailModal({
                   title="Confirm and Save Crime Details Form to FIR Profile Documents"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{isSubmitting ? "सहेजा जा रहा है..." : "✓ पुष्टि करें एवं अंतिम सबमिट करें (Confirm & Final Submit)"}</span>
+                  <span>
+                    {isSubmitting
+                      ? isHindi
+                        ? "सहेजा जा रहा है..."
+                        : "Saving..."
+                      : isHindi
+                      ? "✓ पुष्टि करें एवं अंतिम सबमिट करें"
+                      : "Confirm & Final Submit"}
+                  </span>
                 </Button>
 
                 <button
@@ -1792,13 +1791,13 @@ export function CrimeDetailModal({
             </div>
 
             {/* Scrollable Proforma Canvas */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-800/60 flex justify-center">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-800/60 flex justify-center items-start">
               <div
                 id="cctns-iif2-official-sheet"
                 data-no-translate="true"
                 data-processed="true"
                 data-autofill="true"
-                className="cms-paper-sheet bg-white text-black p-8 sm:p-14 shadow-2xl rounded-sm max-w-4xl w-full font-serif border border-slate-400 space-y-6 page-sheet no-translate user-data"
+                className="cms-paper-sheet bg-white text-black p-8 sm:p-14 shadow-2xl rounded-sm max-w-4xl w-full h-fit font-serif border border-slate-400 space-y-6 page-sheet no-translate user-data"
                 style={{ minHeight: "1100px", lineHeight: "1.4" }}
               >
                 {/* Page 1 */}
@@ -2406,10 +2405,12 @@ export function CrimeDetailModal({
                     <div className="space-y-1">
                       <h5 className="font-bold text-sm text-emerald-950 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>प्रपत्र पूर्वावलोकन सत्यापन (Crime Details Proforma Verification)</span>
+                        <span>{isHindi ? "प्रपत्र पूर्वावलोकन सत्यापन" : "Crime Details Proforma Verification"}</span>
                       </h5>
                       <p className="text-xs text-emerald-800">
-                        कृपया ऊपर भरे गए समस्त विवरणों की भली-भांति जाँच कर लें। सबमिट करने पर यह अपराध विवरण प्रपत्र FIR प्रोफाइल के दस्तावेजों में पंजीकृत हो जाएगा।
+                        {isHindi
+                          ? "कृपया ऊपर भरे गए समस्त विवरणों की भली-भांति जाँच कर लें। सबमिट करने पर यह अपराध विवरण प्रपत्र FIR प्रोफाइल के दस्तावेजों में पंजीकृत हो जाएगा।"
+                          : "Please carefully verify all entered details above. Upon submission, this Crime Detail Form will be registered in the FIR profile documents."}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -2420,7 +2421,7 @@ export function CrimeDetailModal({
                         className="text-xs font-semibold bg-white hover:bg-slate-50 cursor-pointer"
                       >
                         <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-                        वापस संपादन करें
+                        {isHindi ? "वापस संपादन करें" : "Back to Edit"}
                       </Button>
                       <Button
                         type="button"
@@ -2429,7 +2430,15 @@ export function CrimeDetailModal({
                         className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md gap-1.5 cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
-                        <span>{isSubmitting ? "सहेजा जा रहा है..." : "✓ पुष्टि करें एवं अंतिम सबमिट करें"}</span>
+                        <span>
+                          {isSubmitting
+                            ? isHindi
+                              ? "सहेजा जा रहा है..."
+                              : "Saving..."
+                            : isHindi
+                            ? "✓ पुष्टि करें एवं अंतिम सबमिट करें"
+                            : "Confirm & Final Submit"}
+                        </span>
                       </Button>
                     </div>
                   </div>

@@ -1165,12 +1165,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         await handleSearchAndAutofillGD(gdNumberParam);
       }
 
-      // Auto-restore draft on mount only if complaintId or gdNumber was specified in URL
-      if (complaintIdParam || gdNumberParam) {
-        const savedDraft = typeof firService?.getFirDraft === "function" ? firService.getFirDraft(draftKey) : null;
-        if (savedDraft && savedDraft.savedAt) {
-          applyDraftData(savedDraft);
-        }
+      // Auto-restore draft on mount
+      const savedDraft = typeof firService?.getFirDraft === "function" ? firService.getFirDraft(draftKey) : null;
+      if (savedDraft && savedDraft.savedAt) {
+        applyDraftData(savedDraft);
       }
 
       setIsDraftLoaded(true);
@@ -1206,7 +1204,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      handleBeforeUnload();
+    };
   }, [isDraftLoaded, draftKey, hasData]);
 
   // Continuous auto-save with 700ms debounce whenever any field is filled or updated
@@ -2683,7 +2684,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-16 animate-in fade-in-50 text-slate-800">
+    <div className="max-w-6xl mx-auto space-y-5 pb-28 animate-in fade-in-50 text-slate-800">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
         <div className="flex items-center gap-3">
@@ -3535,12 +3536,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                                                 {act.name}
                                               </div>
                                               <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                                                <span className="font-mono text-blue-700 font-bold">
-                                                  {act.sections.length} Sections
-                                                </span>
                                                 {act.isCustom && (
                                                   <span className="text-amber-700 font-medium">
-                                                    • [Custom Bare Act]
+                                                    [Custom Bare Act]
                                                   </span>
                                                 )}
                                               </div>

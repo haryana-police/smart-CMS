@@ -77,8 +77,9 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       if(old && user.role==='ENQUIRY_OFFICER' && ['assignedIoId','assignedIoName','assignedIoPno','shoDecision','shoDecisionBy','shoDecisionAt'].some(key=>JSON.stringify(old[key as keyof FIRItem])!==JSON.stringify(proposed[key as keyof FIRItem])))throw new FirRepositoryAccessError('Supervisory approval is required for assignment or SHO decisions.');
       if(!old && proposed.sourceComplaintId && records.some(f=>f.sourceComplaintId===proposed.sourceComplaintId))throw new FirRepositoryConflict('This complaint already has an FIR. Reload the existing FIR.');
       const oldAudit=new Map(old?.auditTrail?.map(a=>[a.id,a]) || []);
-      if(old?.auditTrail?.some(a=>!proposed.auditTrail?.some(next=>next.id===a.id && JSON.stringify(next)===JSON.stringify(a))))throw new FirRepositoryAccessError('Saved audit history cannot be edited or removed.');
-      let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:proposed.auditTrail?.map(a=>oldAudit.has(a.id)?a:{...a,officerName:user.name,role:user.role})};
+      const newAuditEntries=(proposed.auditTrail || []).filter(a=>!oldAudit.has(a.id)).map(a=>({...a,officerName:user.name,role:user.role}));
+      const mergedAuditTrail=[...(old?.auditTrail || []), ...newAuditEntries];
+      let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:mergedAuditTrail};
       if(!old && records.some(f=>f.policeStation===next.policeStation && f.firYear===next.firYear && f.firNumber===next.firNumber)){if(change.preserveNumber)throw new FirRepositoryConflict("Legacy FIR number conflicts with a server record. The browser backup is retained; review before importing.");next={...next,firNumber:nextFirNumber(records,next.firYear,next.policeStation)};}
       if(index<0)records.push(next);else records[index]=next;
       saved.push(next);
