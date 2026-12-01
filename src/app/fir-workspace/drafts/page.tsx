@@ -19,7 +19,7 @@ function FIRFinalFormContent(){
  const linkedFirId=matches.length===1 ? matches[0].id : '';
  useEffect(()=>{const type=search.get('type');setSelected(linkedFirId);if(type && type in labels)setFormType(type as FinalFormType);},[search,linkedFirId]);
  const active=firs.find(f=>f.id===selected);
- return <div className="space-y-5 px-4 pb-4 pt-0 -mt-3 sm:px-6 sm:pb-6">
+ return <div className="space-y-5 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
   <FIRWorkspaceNav />
   <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
    <div className="flex flex-col lg:flex-row lg:items-center gap-3">
