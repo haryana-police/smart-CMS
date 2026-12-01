@@ -87,10 +87,10 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
 
             {/* Officer Notifications Bell */}
             <TopBarNotifications isMobile={true} />
-            <TopBarHindiAutocorrect />
 
             {/* Tablet-only inline utilities; kept inside drawer on <640px phones to prevent overlap */}
             <div className="hidden sm:flex items-center gap-1.5">
+              <TopBarHindiAutocorrect />
               <TopBarModuleSwitcher isMobile={true} />
               <TopBarThemeToggle />
               <TopBarDictation isMobile={true} />
@@ -142,7 +142,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="contents sm:hidden">
-                  <TopBarModuleSwitcher isMobile={true} />
                   <TopBarThemeToggle />
                   <TopBarDictation isMobile={true} />
                 </div>
@@ -163,6 +162,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Bot className="size-5" aria-hidden="true" />
                 </button>
                 <div className="contents sm:hidden">
+                  <TopBarHindiAutocorrect />
                   <TopBarPersonaSwitcher isMobile={true} />
                 </div>
               </div>

@@ -36,6 +36,8 @@ import {
   ChevronDown,
   Pencil,
   Clock,
+  Table2,
+  List,
 } from "lucide-react";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
@@ -314,6 +316,22 @@ function GeneralDiaryContent() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [persistentRegisterCount, setPersistentRegisterCount] = useState<number | null>(null);
   const [persistentSuggestionsCount, setPersistentSuggestionsCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const registerCount =
+      activeTab === "REGISTER"
+        ? paginatedData.total
+        : (persistentRegisterCount ?? paginatedData.registerCount ?? paginatedData.todayCount ?? paginatedData.lockedCount);
+    const suggestionsCount =
+      activeTab === "SUGGESTIONS_DRAFTS"
+        ? paginatedData.total
+        : (persistentSuggestionsCount ?? paginatedData.suggestionsCount ?? (paginatedData.suggestedCount + paginatedData.draftCount));
+    window.dispatchEvent(
+      new CustomEvent("cms-gd-counts-updated", {
+        detail: { registerCount, suggestionsCount },
+      })
+    );
+  }, [activeTab, paginatedData, persistentRegisterCount, persistentSuggestionsCount]);
 
   // Modals State
   const [selectedRecord, setSelectedRecord] = useState<GeneralDiaryRecord | null>(null);
@@ -920,30 +938,13 @@ function GeneralDiaryContent() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-3 sm:space-y-4">
-      {/* Top Banner Header (compact stack on <640px mobile per UI-01) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 border-b border-slate-200 pb-2.5 sm:pb-4">
+      {/* Top Banner Header (hidden on <lg mobile where MobileBottomNav handles GD Diary & Drafts) */}
+      <div className="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-6">
-          <div className="flex w-full items-center justify-between gap-2 lg:contents">
+          <div className="hidden lg:contents">
             <h1 className="hidden text-lg sm:text-2xl font-bold text-[#0b192c] tracking-tight">
               General Diary
             </h1>
-            {activeTab === "REGISTER" && (
-              <div role="group" aria-label="GD register view" className="flex shrink-0 rounded-md border border-slate-200 bg-slate-100 p-0.5 lg:hidden">
-                {(["table", "list"] as const).map((view) => (
-                  <button
-                    key={view}
-                    type="button"
-                    aria-pressed={mobileRegisterView === view}
-                    onClick={() => setMobileRegisterView(view)}
-                    className={`min-h-8 rounded px-2.5 text-xs font-semibold ${
-                      mobileRegisterView === view ? "bg-[#203c88] text-white" : "text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {view === "table" ? "Table" : "List"}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Tabs Navigation next to Title */}
@@ -1047,7 +1048,7 @@ function GeneralDiaryContent() {
         {/* 1. Keyword Search */}
         <div className="col-span-2 sm:col-span-4 min-w-0">
           <div className="relative flex items-center gap-1.5">
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />
               <input
                 type="text"
@@ -1484,10 +1485,27 @@ function GeneralDiaryContent() {
         </div>
 
           {/* Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 pt-2">
-            <span>
-              Showing Page <strong>{paginatedData.page}</strong> of <strong>{paginatedData.totalPages}</strong> (Total <strong>{paginatedData.total}</strong> records)
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-500 pt-2">
+            <div className="w-full lg:w-auto flex items-center justify-between gap-2">
+              <span>
+                Showing Page <strong>{paginatedData.page}</strong> of <strong>{paginatedData.totalPages}</strong> (Total <strong>{paginatedData.total}</strong> records)
+              </span>
+              {activeTab === "REGISTER" && (
+                <button
+                  type="button"
+                  onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
+                  title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+                  aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+                  className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
+                >
+                  {mobileRegisterView === "list" ? (
+                    <Table2 className="w-4 h-4" />
+                  ) : (
+                    <List className="w-4 h-4" />
+                  )}
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-1.5">
               <Button
                 type="button"

@@ -2015,8 +2015,47 @@ function NewGDEntryContent() {
             />
           </div>
 
-          {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          {/* Action Buttons — Mobile View Only */}
+          <div className="pt-3 border-t border-slate-200 flex flex-col gap-2.5 sm:hidden">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={handleSaveAndLock}
+              disabled={isSubmitting}
+              className="w-full justify-center bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-4 py-2.5 shadow-md gap-2 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{isSubmitting ? "Locking..." : "✓ Save & Lock GD Entry"}</span>
+            </Button>
+
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSaveDraft}
+                className="w-full justify-center text-slate-700 gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5 shrink-0" />
+                <span>Save as Draft</span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleReset}
+                className="w-full justify-center text-slate-600 gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Clear Form</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Action Buttons — Desktop / Tablet */}
+          <div className="hidden sm:flex pt-4 border-t border-slate-200 flex-wrap items-center justify-between gap-3">
             <Button
               type="button"
               variant="outline"
