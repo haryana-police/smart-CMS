@@ -205,29 +205,29 @@ export function DatePickerDDMMYYYY({
 
   const sizeStyles = {
     sm: {
-      input: "h-8 text-[11px] sm:text-[11.5px] pl-2 pr-7 py-1 tracking-tight font-mono font-bold",
-      button: "right-1 w-6 h-6 p-0.5",
+      input: "min-h-[44px] sm:min-h-0 h-8 text-[11px] sm:text-[11.5px] pl-2 pr-11 sm:pr-7 py-1 tracking-tight font-mono font-bold",
+      button: "right-0 sm:right-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-6 sm:h-6 p-0.5",
       icon: "w-3.5 h-3.5 shrink-0",
     },
     md: {
-      input: "h-9 text-xs sm:text-[12.5px] pl-2.5 pr-8 py-1.5 tracking-tight font-mono font-bold",
-      button: "right-1.5 w-6 h-6 p-0.5",
+      input: "min-h-[44px] sm:min-h-0 h-9 text-xs sm:text-[12.5px] pl-2.5 pr-11 sm:pr-8 py-1.5 tracking-tight font-mono font-bold",
+      button: "right-0 sm:right-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-6 sm:h-6 p-0.5",
       icon: "w-3.5 h-3.5 shrink-0",
     },
     lg: {
-      input: "h-11 text-sm sm:text-base pl-3.5 pr-9 py-2.5 tracking-normal font-mono font-bold",
-      button: "right-2 w-7 h-7 p-1",
+      input: "min-h-[44px] h-11 text-sm sm:text-base pl-3.5 pr-11 sm:pr-9 py-2.5 tracking-normal font-mono font-bold",
+      button: "right-0 sm:right-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 p-1",
       icon: "w-4 h-4 shrink-0",
     },
   }[size] || {
-    input: "h-9 text-xs sm:text-[12.5px] pl-2.5 pr-8 py-1.5 tracking-tight font-mono font-bold",
-    button: "right-1.5 w-6 h-6 p-0.5",
+    input: "min-h-[44px] sm:min-h-0 h-9 text-xs sm:text-[12.5px] pl-2.5 pr-11 sm:pr-8 py-1.5 tracking-tight font-mono font-bold",
+    button: "right-0 sm:right-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-6 sm:h-6 p-0.5",
     icon: "w-3.5 h-3.5 shrink-0",
   };
 
   return (
     <div className={`relative inline-flex items-center w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
-      {/* Anchored native input for calendar pop-up (avoids clipping behind sticky headers) */}
+      {/* Anchored native input for calendar pop-up (left-aligned on mobile to avoid right-edge clipping) */}
       <input
         ref={hiddenDateRef}
         type="date"
@@ -253,7 +253,7 @@ export function DatePickerDDMMYYYY({
             triggerChange("");
           }
         }}
-        className="opacity-0 pointer-events-none absolute right-2 top-full mt-1 w-1 h-1 z-[70]"
+        className="opacity-0 pointer-events-none absolute left-2 sm:left-auto sm:right-2 top-full mt-1 w-1 h-1 z-[70]"
       />
 
       {/* Visible Input strictly showing DD/MM/YYYY */}

@@ -29,6 +29,7 @@ import {
   Info,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatDate } from "@/lib/utils";
 import { printA4Element } from "@/utils/printElement";
 import { ActionsDropdown } from "@/components/ui/actions-dropdown";
@@ -53,6 +54,7 @@ export interface NcrRowState {
 
 function NcrWorkspaceContent() {
   const { currentUser } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const complaintIdParam = searchParams.get("complaintId");
@@ -317,27 +319,27 @@ function NcrWorkspaceContent() {
   };
 
   const referenceControls = selectedComplaint ? (
-    <div className="flex min-w-0 flex-wrap lg:flex-nowrap items-end gap-2 text-xs">
-      <label className="grid w-32 shrink-0 gap-1 font-semibold text-slate-800">
-        <span className="flex items-center gap-1 whitespace-nowrap">
-          <BadgeAlert className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-2.5 text-sm w-full min-w-0">
+      <label className="grid w-full min-w-0 lg:min-w-32 lg:flex-[1_1_8rem] gap-1 font-semibold text-slate-800">
+        <span className="flex items-center gap-1.5">
+          <BadgeAlert className="h-4 w-4 text-emerald-600" />
           NCR Reference
         </span>
         <input
           type="text"
           value={ncrNumber}
           onChange={(e) => setNcrNumber(e.target.value)}
-          className="h-9 w-full min-w-0 rounded border border-emerald-300 bg-emerald-50 px-2 font-mono text-xs font-bold text-emerald-800 focus:ring-1 focus:ring-emerald-500"
+          className="min-h-[44px] md:min-h-0 h-10 w-full min-w-0 rounded border border-emerald-300 bg-emerald-50 px-2.5 font-mono text-sm font-bold text-emerald-800 focus:ring-1 focus:ring-emerald-500"
         />
       </label>
 
-      <label className="grid w-44 shrink-0 gap-1 font-semibold text-slate-800">
-        <span className="whitespace-nowrap">GD Rapat</span>
+      <label className="grid w-full min-w-0 lg:min-w-40 lg:flex-[2_1_10rem] gap-1 font-semibold text-slate-800">
+        <span>GD Rapat</span>
         <input
           type="text"
           value={gdEntryNumber}
           onChange={(e) => setGdEntryNumber(e.target.value)}
-          className="h-9 w-full min-w-0 rounded border border-slate-300 bg-slate-50 px-2 text-xs font-normal text-slate-700 focus:ring-1 focus:ring-blue-500"
+          className="min-h-[44px] md:min-h-0 h-10 w-full min-w-0 rounded border border-slate-300 bg-slate-50 px-2.5 text-sm font-normal text-slate-700 focus:ring-1 focus:ring-blue-500"
           placeholder="GD Roznamcha Entry"
         />
       </label>
@@ -346,7 +348,7 @@ function NcrWorkspaceContent() {
       <button
         type="button"
         onClick={handleReset}
-        className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-200 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+        className="flex min-h-[44px] md:min-h-0 h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded border border-slate-200 px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer sm:col-span-2 lg:col-span-1"
         title="Discard edits and reload from complaint docket"
       >
         <RotateCcw className="w-3 h-3 text-slate-500" />
@@ -414,7 +416,9 @@ function NcrWorkspaceContent() {
   return (
     <div className="space-y-4 animate-in fade-in-50 pb-20">
       {/* 4-Tab Navigation */}
-      <EnquiryWorkspaceNav complaintId={selectedComplaint?.id} />
+      <EnquiryWorkspaceNav
+        complaintId={selectedComplaint?.id}
+      />
 
       {/* 1. REQUIRED COMPLAINT DROPDOWN & ANALYSIS HEADER */}
       <ComplaintAnalysisHeader
@@ -461,14 +465,14 @@ function NcrWorkspaceContent() {
           )}
 
           {/* Styling Toolbar */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
             <span className="font-bold text-slate-700 flex items-center gap-1">
               <Sliders className="w-3.5 h-3.5 text-blue-600" />
               Proforma Formatting:
             </span>
 
             <details className="relative">
-              <summary className="h-7 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
+              <summary className="min-h-[44px] md:min-h-0 md:h-7 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
                 <span>Options</span>
                 <span className="text-[10px] text-slate-500">▾</span>
               </summary>
@@ -510,7 +514,7 @@ function NcrWorkspaceContent() {
               variant="outline"
               size="sm"
               onClick={handleAddRow}
-              className="ml-auto h-7 min-h-7 px-2 text-xs bg-white hover:bg-slate-100 text-emerald-700 font-bold border-emerald-300 gap-1 cursor-pointer"
+              className="ml-auto min-h-[44px] md:min-h-7 md:h-7 px-2.5 text-xs bg-white hover:bg-slate-100 text-emerald-700 font-bold border-emerald-300 gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-emerald-600" />
               <span>Add Row</span>
@@ -522,13 +526,13 @@ function NcrWorkspaceContent() {
             {/* Header */}
             {showHeader && (
               <div className="text-center space-y-1 mb-6 border-b pb-4 border-slate-300">
-                <div className="flex items-center justify-between gap-4 pb-3 text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  <div className="flex items-center gap-1 w-1/2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <div className="flex items-center gap-1 w-full sm:w-1/2 min-w-0">
                     <input
                       type="text"
                       value={headerLeft}
                       onChange={(e) => setHeaderLeft(e.target.value)}
-                      className="font-bold border-b border-dashed border-transparent hover:border-slate-400 outline-none w-full text-left"
+                      className="font-bold border-b border-dashed border-transparent hover:border-slate-400 outline-none w-full min-w-0 text-left"
                     />
                     <VoiceInputButton
                       onTranscript={(text) => setHeaderLeft(text)}
@@ -536,12 +540,12 @@ function NcrWorkspaceContent() {
                       iconOnly={true}
                     />
                   </div>
-                  <div className="flex items-center justify-end gap-1 w-1/3">
+                  <div className="flex items-center sm:justify-end gap-1 w-full sm:w-1/2 min-w-0">
                     <input
                       type="text"
                       value={headerRight}
                       onChange={(e) => setHeaderRight(e.target.value)}
-                      className="font-bold border-b border-dashed border-transparent hover:border-slate-400 outline-none w-full text-right"
+                      className="font-bold border-b border-dashed border-transparent hover:border-slate-400 outline-none w-full min-w-0 text-left sm:text-right"
                     />
                     <VoiceInputButton
                       onTranscript={(text) => setHeaderRight(text)}
@@ -551,11 +555,11 @@ function NcrWorkspaceContent() {
                   </div>
                 </div>
                 <div className="flex items-center justify-center gap-1 text-base">
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full text-center font-black text-sm text-slate-900 border-b border-dashed border-transparent hover:border-slate-400 outline-none uppercase tracking-tight py-1"
+                    className="w-full min-w-0 text-center font-black text-sm text-slate-900 border-b border-dashed border-transparent hover:border-slate-400 outline-none uppercase tracking-tight py-1 resize-none leading-snug"
                   />
                   <VoiceInputButton
                     onTranscript={(text) => setTitle(text)}
@@ -582,7 +586,7 @@ function NcrWorkspaceContent() {
             {/* Editable 2-Column Table */}
             <div className="overflow-x-auto my-4">
               <table
-                className={`w-full text-xs border-collapse ${
+                className={`block md:table w-full text-xs border-collapse ${
                   borderStyle === "solid"
                     ? "border border-black"
                     : borderStyle === "double"
@@ -592,16 +596,16 @@ function NcrWorkspaceContent() {
                     : "border-0"
                 }`}
               >
-                <tbody>
+                <tbody className="block md:table-row-group">
                   {rows.map((row) => (
                     <tr
                       key={row.id}
-                      className="group border-b border-slate-200 last:border-b-0"
+                      className="block md:table-row group border-b border-slate-200 last:border-b-0"
                     >
                       {/* Row Label (Left Column) */}
                       <td
-                        className={`w-[36%] p-2 font-bold align-top sm:w-1/4 sm:px-3 ${
-                          borderStyle !== "none" ? "border-r border-slate-200" : ""
+                        className={`block md:table-cell w-full md:w-1/4 p-2 font-bold align-top sm:px-3 bg-slate-50/70 md:bg-transparent ${
+                          borderStyle !== "none" ? "border-b md:border-b-0 md:border-r border-slate-200" : ""
                         }`}
                       >
                         <div className="flex items-start justify-between gap-1">
@@ -609,12 +613,13 @@ function NcrWorkspaceContent() {
                             value={row.label}
                             onChange={(e) => handleUpdateRowLabel(row.id, e.target.value)}
                             rows={Math.max(1, row.label.split("\n").length)}
-                            className="w-full font-bold"
+                            className="w-full min-w-0 font-bold"
                           />
                           <button
                             type="button"
                             onClick={() => handleDeleteRow(row.id)}
-                            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 p-1 text-slate-400 hover:text-red-700 transition-opacity cursor-pointer shrink-0 print:hidden"
+                            aria-label="Delete Row"
+                            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1 text-slate-400 hover:text-red-700 transition-opacity cursor-pointer shrink-0 print:hidden"
                             title="Delete Row"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -623,7 +628,7 @@ function NcrWorkspaceContent() {
                       </td>
 
                       {/* Row Content (Right Column) */}
-                      <td className="p-2 align-top sm:px-3">
+                      <td className="block md:table-cell w-full md:w-auto p-2 align-top sm:px-3">
                         <div className="relative">
                           <textarea
                             value={row.cells[0] || ""}

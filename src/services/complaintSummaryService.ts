@@ -109,25 +109,31 @@ export const ComplaintSummaryService = {
     const cAddress = complaint.complainantAddress ? String(complaint.complainantAddress).trim() : "Not Found / Not Provided (उल्लेख नहीं)";
     const cRelation = complaint.complainantRelationType && complaint.complainantRelativeName
       ? `${complaint.complainantRelationType} ${complaint.complainantRelativeName}`
-      : "Not Mentioned in Document (उल्लेख नहीं)";
+      : "Not Mentioned in Document";
     
     const accusedList = complaint.accusedList || [];
     const isAccusedIdentified = complaint.isAccusedKnown && accusedList.length > 0 && accusedList.some(a => Boolean(a.name?.trim()));
     const accusedCount = isAccusedIdentified ? accusedList.filter(a => Boolean(a.name?.trim())).length : 0;
     const accusedNames = isAccusedIdentified
       ? accusedList.map((a) => a.name).filter(Boolean).join(", ")
-      : "Not Found / Unidentified Suspect(s) (नामजद नहीं)";
+      : "Unidentified / Not Named";
 
-    const place = complaint.incidentPlace ? String(complaint.incidentPlace).trim() : "Not Specified in Document (उल्लेख नहीं)";
-    const date = complaint.incidentDate ? String(complaint.incidentDate).trim() : "Not Specified in Document (उल्लेख नहीं)";
+    const place = complaint.incidentPlace ? String(complaint.incidentPlace).trim() : "Not Specified";
+    const date = complaint.incidentDate && complaint.incidentDate.trim().toLowerCase() !== "undated"
+      ? String(complaint.incidentDate).trim()
+      : "Undated";
     const category = complaint.categoryDisplay || complaint.category || "General";
-    const eoName = complaint.assignedEoName ? `${complaint.assignedEoRank || "EO"} ${complaint.assignedEoName} (${complaint.assignedEoBeltNumber || "Belt N/A"})` : "Not Assigned (लंबित / नियुक्त नहीं)";
+    const eoRankFormatted = (complaint.assignedEoRank || "EO")
+      .replace(/\bHEAD_CONSTABLE\b/g, "Head Constable")
+      .replace(/\bSUB_INSPECTOR\b/g, "Sub-Inspector")
+      .replace(/\bASSISTANT_SUB_INSPECTOR\b/g, "Assistant Sub-Inspector");
+    const eoName = complaint.assignedEoName ? `${eoRankFormatted} ${complaint.assignedEoName} (${complaint.assignedEoBeltNumber || "Belt N/A"})` : "Not Assigned";
     const daysPending = complaint.daysPending || 0;
 
     const scannedOverviewHighlights: string[] = [
-      `Complainant: ${cName} ${cRelation !== "Not Mentioned in Document (उल्लेख नहीं)" ? `(${cRelation})` : ""} • Mobile: ${cMobile}`,
+      `Complainant: ${cName} ${cRelation !== "Not Mentioned in Document" ? `(${cRelation})` : ""} • Mobile: ${cMobile}`,
       `Address: ${cAddress}${complaint.complainantCity ? ", " + complaint.complainantCity : ""}${complaint.complainantDistrict ? ", " + complaint.complainantDistrict : ""}`,
-      `Accused / Suspects: ${accusedNames} (${accusedCount > 0 ? `${accusedCount} individual(s) named` : "No individual named in document"})`,
+      `Accused / Suspects: ${accusedCount > 0 ? `${accusedNames} (${accusedCount} individual(s) named)` : accusedNames}`,
       `Incident Classification: ${category} • Location: ${place} • Date: ${date}`,
       `Assigned Enquiry Officer: ${eoName}`,
       `Inquiry Age: ${daysPending} day(s) elapsed under Police Station ${complaint.policeStation || "Kurukshetra"}`,

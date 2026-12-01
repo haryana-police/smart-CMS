@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import { X, Mic, Send, Paperclip, Loader2, Maximize2, Minimize2, Volume2, Square, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { WebsiteOperatorSession } from '@/services/agent/websiteOperatorSession';
 import { newExperience, type OperatorExperience } from '@/services/agent/operatorExperience';
 import { readOperatorAttachment } from '@/services/agent/operatorAttachment';
@@ -24,13 +25,13 @@ const welcomeMessages: Record<AgentLanguage, string> = {
 };
 
 const placeholders: Record<AgentLanguage, string> = {
-  "en-IN": "“Hey Parth” or type your command (speaking stops playback)...",
-  "hinglish": "“Hey Parth” bolein ya type karein (bolte hi agent rukega)...",
-  "hi-IN": "“Hey Parth” बोलें या सीधे टाइप करें (बोलते ही एजेंट रुकेगा)...",
+  "en-IN": "“Hey Parth” or type your command...",
+  "hinglish": "“Hey Parth” bolein ya type karein...",
+  "hi-IN": "“Hey Parth” बोलें या टाइप करें...",
 };
 
 export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
-  const router=useRouter();const {currentUser,isAuthenticated}=useAuth();
+  const router=useRouter();const {currentUser,isAuthenticated}=useAuth();const {t}=useLanguage();
   const [lang,setLang]=useState<AgentLanguage>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('cms_voice_lang') as AgentLanguage;
@@ -489,12 +490,12 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
             maxHeight: 'calc(100vh - 32px)',
           }
     }
-    className={`fixed z-50 flex flex-col bg-white border border-slate-300 shadow-2xl rounded-2xl select-none ${
+    className={`fixed z-50 flex flex-col bg-white border border-slate-300 shadow-2xl rounded-2xl select-none max-lg:!left-2 max-lg:!right-2 max-lg:!bottom-[calc(var(--cms-mobile-nav-height,61px)+env(safe-area-inset-bottom,0px)+8px)] max-lg:!w-auto max-lg:!max-w-none ${
       isResizing || isDraggingModal ? 'transition-none select-none pointer-events-auto' : 'transition-[width,height] duration-75'
     } ${
       expanded
-        ? 'inset-4 sm:inset-8 max-w-6xl mx-auto'
-        : ''
+        ? 'inset-4 sm:inset-8 max-w-6xl mx-auto max-lg:!top-2 max-lg:!h-auto max-lg:!max-h-none'
+        : 'max-lg:!top-auto max-lg:!h-[62dvh] max-lg:!max-h-[calc(100dvh-var(--cms-mobile-nav-height,61px)-env(safe-area-inset-bottom,0px)-16px)]'
     }`}
   >
     {/* Resizing handles (edges & corners) - enabled when not expanded, transparent with NO blue highlight */}
@@ -564,16 +565,16 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
       <div className="flex items-center gap-2 select-none pointer-events-none">
         <div>
           <h2 className="font-bold text-sm flex items-center gap-1.5 text-blue-200">
-            Parth · AI Police Agent
+            {t("पार्थ · एआई पुलिस एजेंट", "Parth · AI Police Agent")}
           </h2>
-          <p className="text-[10px] text-slate-300">{currentUser.stationName} · {experience.phase}</p>
+          <p className="text-[10px] text-slate-300">{t(currentUser.stationName)} · {experience.phase}</p>
         </div>
       </div>
-      <div className="flex gap-2 items-center pointer-events-auto">
+      <div className="flex gap-1 lg:gap-2 items-center pointer-events-auto">
         <CmsVoiceBadge compact />
-        <button type="button" aria-label={spoken?'Disable spoken replies':'Enable spoken replies'} aria-pressed={spoken} onClick={()=>{setSpoken(!spoken);CmsVoiceEngine.stopSpeaking();}}><Volume2 size={17}/></button>
-        <button type="button" aria-label={expanded?'Minimize workspace':'Expand workspace'} onClick={()=>setExpanded(!expanded)}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
-        <button type="button" aria-label="Close agent" onClick={onClose}><X size={18}/></button>
+        <button type="button" aria-label={spoken?'Disable spoken replies':'Enable spoken replies'} aria-pressed={spoken} onClick={()=>{setSpoken(!spoken);CmsVoiceEngine.stopSpeaking();}} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"><Volume2 size={17}/></button>
+        <button type="button" aria-label={expanded?'Minimize workspace':'Expand workspace'} onClick={()=>setExpanded(!expanded)} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors">{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
+        <button type="button" aria-label="Close agent" onClick={onClose} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"><X size={18}/></button>
       </div>
     </header>
     <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50 select-text">
@@ -679,9 +680,9 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
           </select>
         </div>
       </div>
-      <form className="flex items-center gap-2" onSubmit={e=>{e.preventDefault();void send();}}>
+      <form className="flex items-center gap-1.5 lg:gap-2" onSubmit={e=>{e.preventDefault();void send();}}>
         <input ref={uploadRef} type="file" accept=".txt,.csv,.md,.json,.docx,.pdf,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.webm,.ogg" className="hidden" onChange={upload}/>
-        <button type="button" disabled={loading} aria-label="Attach document or audio" onClick={()=>uploadRef.current?.click()}><Paperclip size={18}/></button>
+        <button type="button" disabled={loading} aria-label="Attach document or audio" onClick={()=>uploadRef.current?.click()} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors shrink-0"><Paperclip size={18}/></button>
         <button
           type="button"
           aria-label={listening ? 'Microphone active (listening)' : 'Start microphone'}
@@ -695,7 +696,7 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
             }
           }}
           title={CmsVoiceEngine.isEnabled() ? 'Hands-free mic active (Click to pause)' : 'Hands-free mic paused (Click to start)'}
-          className={`p-1 rounded-full transition-all ${
+          className={`min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center p-1 rounded-full transition-all shrink-0 ${
             CmsVoiceEngine.isEnabled() ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500/50' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -707,7 +708,7 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
             placeholder={placeholders[lang]}
             value={input}
             onChange={e=>{setInput(e.target.value);}}
-            className="w-full border rounded-lg p-2 text-xs pr-14"
+            className="w-full min-h-[44px] lg:min-h-9 border rounded-lg px-2.5 py-2 text-xs pr-14"
           />
           {autoSendCountdown !== null && (
             <span
@@ -719,7 +720,7 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
             </span>
           )}
         </div>
-        {loading?<button type="button" aria-label="Stop task" onClick={stop}><Square size={18}/></button>:<button type="submit" aria-label="Send command" disabled={!input.trim()}><Send size={18}/></button>}
+        {loading?<button type="button" aria-label="Stop task" onClick={stop} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 transition-colors shrink-0"><Square size={18}/></button>:<button type="submit" aria-label="Send command" disabled={!input.trim()} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-blue-700 hover:bg-blue-50 disabled:text-slate-300 transition-colors shrink-0"><Send size={18}/></button>}
       </form>
     </footer>
   </section>;

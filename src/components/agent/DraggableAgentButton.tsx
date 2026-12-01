@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Sparkles, Shield, Bot } from "lucide-react";
 import { CmsAgentModal } from "./CmsAgentModal";
+import { useLanguage } from "@/context/LanguageContext";
 
 const MOBILE_VIEW = "(width < 64rem)";
 const LONG_PRESS_MS = 650;
@@ -11,6 +12,7 @@ export function DraggableAgentButton({ hiddenOnMobile, onHideOnMobile }: {
   hiddenOnMobile: boolean;
   onHideOnMobile: () => void;
 }) {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 24, y: 120 });
@@ -179,7 +181,7 @@ export function DraggableAgentButton({ hiddenOnMobile, onHideOnMobile }: {
                 <Sparkles className="w-3.5 h-3.5 text-amber-300 absolute -top-1 -right-1.5 animate-spin" style={{ animationDuration: "8s" }} />
               </div>
               <span className="text-[9px] font-black tracking-tighter text-blue-100 uppercase mt-0.5 font-mono">
-                PARTH
+                {t("पार्थ", "PARTH")}
               </span>
             </div>
 

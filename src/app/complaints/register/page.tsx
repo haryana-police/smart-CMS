@@ -49,6 +49,8 @@ import {
   Scale,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { ComplaintService } from "@/services/complaintService";
 import { complaintAutoFillService, ProcessedComplaintDocumentRecord } from "@/services/complaintAutoFillService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -291,6 +293,7 @@ function summarizeComplaintText(
 export default function RegisterComplaintPage() {
   const router = useRouter();
   const { currentUser } = useAuth();
+  const { t } = useLanguage();
   const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(currentUser.stationName, currentUser.district, currentUser.role === "SHO");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -319,6 +322,7 @@ export default function RegisterComplaintPage() {
   const canRegisterComplaint = isMhc || isSho || isSuperior;
   const [shouldAssignEoNow, setShouldAssignEoNow] = useState(false);
   const [selectedEoId, setSelectedEoId] = useState("");
+  const [showEoDropdown, setShowEoDropdown] = useState(false);
   const [directionTemplate, setDirectionTemplate] = useState("SPOT_VERIFY");
   const [assignedDirections, setAssignedDirections] = useState(DIRECTION_TEMPLATES[0].text);
   const [targetDays, setTargetDays] = useState(14);
@@ -2880,13 +2884,10 @@ export default function RegisterComplaintPage() {
               <button
                 type="button"
                 onClick={() => setShowReceiptModal(true)}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-emerald-200" />
-                <span>
-                  Print Official Receipt of registered complaints
-                  {!createdComplaint.assignedEoName ? " (SHO Supervision • IO Not Assigned)" : " (EO Assigned)"}
-                </span>
+                <Printer className="w-4 h-4 text-emerald-200 shrink-0" />
+                <span>{t("रसीद प्रिंट करें", "Print Receipt")}</span>
               </button>
               <Link href="/complaints">
                 <Button variant="outline" size="md" className="text-xs">
@@ -2910,19 +2911,21 @@ export default function RegisterComplaintPage() {
   // Access Guard: Only MHC, SHO, and Superior officers can register complaints
   if (!canRegisterComplaint) {
     return (
-      <div className="max-w-2xl mx-auto my-12 p-8 bg-white border border-slate-200 rounded-2xl shadow-sm text-center space-y-4">
+      <div className="max-w-2xl mx-auto my-8 sm:my-12 p-5 sm:p-8 bg-white border border-slate-200 rounded-2xl shadow-sm text-center space-y-4">
         <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200 shadow-inner">
           <ShieldAlert className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
+        <h2 className="text-xl font-bold text-slate-900">{t("पहुँच प्रतिबंधित", "Access Restricted")}</h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          Complaint registration is restricted to Station MHC, SHO, and Supervisory officers.
-          As an Enquiry Officer ({currentUser?.name}), your role is to conduct enquiry and submit enquiry reports on assigned cases.
+          {t(
+            `शिकायत पंजीकरण केवल थाना MHC, SHO और पर्यवेक्षी अधिकारियों तक सीमित है। जांच अधिकारी (${currentUser?.name || ""}) के रूप में आपकी भूमिका आवंटित मामलों की जांच करना और जांच रिपोर्ट प्रस्तुत करना है।`,
+            `Complaint registration is restricted to Station MHC, SHO, and Supervisory officers. As an Enquiry Officer (${currentUser?.name}), your role is to conduct enquiry and submit enquiry reports on assigned cases.`
+          )}
         </p>
         <div className="pt-2">
           <Link href="/complaints">
-            <Button variant="primary" className="bg-[#0b192c] hover:bg-slate-800 text-white cursor-pointer">
-              Return to Complaints Register
+            <Button variant="primary" className="min-h-[44px] bg-[#0b192c] hover:bg-slate-800 text-white cursor-pointer">
+              {t("शिकायत रजिस्टर पर लौटें", "Return to Complaints Register")}
             </Button>
           </Link>
         </div>
@@ -2940,15 +2943,15 @@ export default function RegisterComplaintPage() {
               <FileCheck className="w-4 h-4 text-amber-400" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 truncate">Register Citizen Complaint</h1>
+              <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 truncate">{t("नागरिक शिकायत दर्ज करें", "Register Citizen Complaint")}</h1>
 
             </div>
           {/* Station auto-computed complaint number preview badge */}
           <div className="hidden sm:flex mt-2.5 flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md flex items-center gap-1.5 font-mono shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="text-slate-500 font-sans font-semibold">Station Register Next No:</span>
-              <span className="text-slate-900 font-bold">{autoStationComplaintNo || "Loading..."}</span>
+              <span className="text-slate-500 font-sans font-semibold">{t("थाना रजिस्टर अगला क्रमांक:", "Station Register Next No:")}</span>
+              <span className="text-slate-900 font-bold">{autoStationComplaintNo || t("लोड हो रहा है...", "Loading...")}</span>
               <span className="hidden text-[10px] text-slate-400 font-sans">({currentUser?.stationName || "PS City Panipat"})</span>
             </span>
           </div>
@@ -2960,15 +2963,15 @@ export default function RegisterComplaintPage() {
           <button
             type="button"
             onClick={() => handleClearForm(false)}
-            className="px-2 sm:px-3 py-1 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-0 px-2.5 sm:px-3 py-1 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             title="Reset and clear all form fields to blank"
           >
             <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-600 shrink-0" />
-            <span>Clear Form</span>
+            <span>{t("फ़ॉर्म साफ़ करें", "Clear Form")}</span>
           </button>
           <Link href="/complaints" className="hidden sm:inline-flex">
             <Button variant="outline" size="sm" className="text-xs">
-              Cancel
+              {t("रद्द करें", "Cancel")}
             </Button>
           </Link>
         </div>
@@ -3129,8 +3132,8 @@ export default function RegisterComplaintPage() {
       )}
 
 
-      <Card className="border-slate-200 shadow-xs">
-        <CardContent className="p-5 sm:p-7">
+      <Card className="border-0 shadow-none bg-transparent sm:border sm:border-slate-200 sm:bg-white sm:shadow-xs">
+        <CardContent className="p-0 sm:p-7">
           <form
             onSubmit={handleInitiateRegister}
             onKeyDown={(e) => {
@@ -3141,18 +3144,18 @@ export default function RegisterComplaintPage() {
                 }
               }
             }}
-            className="space-y-8"
+            className="space-y-5 sm:space-y-8"
           >
 
             {/* =========================================================================
                 1. COMPLAINANT DETAILS
                ========================================================================= */}
-            <div id="sec-complainant" className="space-y-3 sm:space-y-4 p-3 sm:p-6 bg-sky-50/60 dark:bg-slate-900/60 border border-sky-200 dark:border-slate-700 rounded-2xl shadow-2xs">
+            <div id="sec-complainant" className="space-y-3 sm:space-y-4 p-2.5 sm:p-6 bg-sky-50/60 dark:bg-slate-900/60 border border-sky-200 dark:border-slate-700 rounded-2xl shadow-2xs">
               <div className="border-b border-sky-200/80 dark:border-slate-700 pb-2.5 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span>1. Complainant Details</span>
+                    <span>{t("1. शिकायतकर्ता का विवरण", "1. Complainant Details")}</span>
                   </h2>
                 </div>
                 <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
@@ -3178,7 +3181,7 @@ export default function RegisterComplaintPage() {
                         handleAutofillFileSelect(e.dataTransfer.files);
                       }
                     }}
-                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs transition-all cursor-pointer min-w-0 whitespace-nowrap ${
+                    className={`min-h-[44px] sm:min-h-0 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs transition-all cursor-pointer min-w-0 whitespace-nowrap ${
                       isDraggingAutofill
                         ? "bg-amber-500 text-slate-900 scale-105 ring-2 ring-amber-300"
                         : "bg-[#0b192c] hover:bg-slate-900 text-white"
@@ -3188,13 +3191,13 @@ export default function RegisterComplaintPage() {
                     <Upload className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="truncate">
                       {isAutofilling ? (
-                        "Processing..."
+                        t("प्रोसेस हो रहा है...", "Processing...")
                       ) : isDraggingAutofill ? (
-                        "Drop File"
+                        t("फ़ाइल छोड़ें", "Drop File")
                       ) : (
                         <>
-                          <span className="sm:hidden">Upload &amp; Autofill</span>
-                          <span className="hidden sm:inline">Upload &amp; Autofill Form</span>
+                          <span className="sm:hidden">{t("अपलोड व ऑटोफिल", "Upload & Autofill")}</span>
+                          <span className="hidden sm:inline">{t("अपलोड करें व फ़ॉर्म ऑटोफिल करें", "Upload & Autofill Form")}</span>
                         </>
                       )}
                     </span>
@@ -3202,12 +3205,12 @@ export default function RegisterComplaintPage() {
                   <button
                     type="button"
                     onClick={handleAddComplainant}
-                    className="px-2 sm:px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shadow-2xs min-w-0 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-2 sm:px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shadow-2xs min-w-0 whitespace-nowrap cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">
-                      <span className="sm:hidden">Add Complainant</span>
-                      <span className="hidden sm:inline">Add Another Complainant</span>
+                      <span className="sm:hidden">{t("शिकायतकर्ता जोड़ें", "Add Complainant")}</span>
+                      <span className="hidden sm:inline">{t("एक और शिकायतकर्ता जोड़ें", "Add Another Complainant")}</span>
                     </span>
                   </button>
                 </div>
@@ -3216,7 +3219,11 @@ export default function RegisterComplaintPage() {
               {complainants.map((comp, idx) => (
                 <div
                   key={comp.id}
-                  className="p-4 sm:p-5 bg-white border border-slate-200 rounded-xl shadow-xs space-y-4 hover:border-slate-300 transition-colors"
+                  className={`space-y-4 transition-colors ${
+                    complainants.length > 1
+                      ? "p-2.5 sm:p-5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-slate-300"
+                      : "p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-slate-200 sm:rounded-xl sm:shadow-xs sm:hover:border-slate-300"
+                  }`}
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div className="flex items-center gap-2">
@@ -3224,17 +3231,17 @@ export default function RegisterComplaintPage() {
                         {idx + 1}
                       </span>
                       <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Complainant #{idx + 1} Particulars
+                        {t(`शिकायतकर्ता #${idx + 1} विवरण`, `Complainant #${idx + 1} Particulars`)}
                       </h4>
                     </div>
                     {complainants.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveComplainant(idx)}
-                        className="text-red-600 hover:text-red-800 text-xs font-semibold flex items-center gap-1 transition-colors"
+                        className="min-h-[44px] sm:min-h-0 text-red-600 hover:text-red-800 text-xs font-semibold flex items-center gap-1 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove Complainant</span>
+                        <span>{t("शिकायतकर्ता हटाएं", "Remove Complainant")}</span>
                       </button>
                     )}
                   </div>
@@ -3244,7 +3251,7 @@ export default function RegisterComplaintPage() {
                     <div className="sm:col-span-5">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="text-xs font-semibold text-slate-700 leading-none">
-                          Complainant Full Name *
+                          {t("शिकायतकर्ता का पूरा नाम *", "Complainant Full Name *")}
                         </label>
                         <VoiceInputButton
                           onTranscript={(val) => {
@@ -3889,45 +3896,45 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 2. ACCUSED DETAILS (Default: NO)
                ========================================================================= */}
-            <div id="sec-accused" className="space-y-3 sm:space-y-4 p-3.5 sm:p-6 max-sm:bg-white max-sm:border-slate-200 bg-amber-50/60 border border-amber-200 rounded-2xl shadow-2xs">
+            <div id="sec-accused" className="space-y-3 sm:space-y-4 p-2.5 sm:p-6 bg-amber-50/60 border border-amber-200 rounded-2xl shadow-2xs">
               <div className="sm:border-b sm:border-amber-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 max-sm:normal-case uppercase tracking-wide flex items-center gap-2">
                     <Users className="hidden sm:inline-block w-4 h-4 text-amber-600" />
-                    <span>2. Accused / Suspect Details</span>
+                    <span>{t("2. आरोपी / संदिग्ध का विवरण", "2. Accused / Suspect Details")}</span>
                   </h2>
                   <p className="hidden sm:block text-xs text-slate-500">
-                    Select whether the particulars of the suspect(s) are known at this stage
+                    {t("चुनें कि इस चरण में संदिग्ध(ओं) का विवरण ज्ञात है या नहीं", "Select whether the particulars of the suspect(s) are known at this stage")}
                   </p>
                 </div>
 
                 {/* Accused Known Toggle — Mobile View Only */}
                 <div className="sm:hidden space-y-1.5">
-                  <span className="block text-xs font-medium text-slate-800">Accused Known?</span>
+                  <span className="block text-xs font-medium text-slate-800">{t("क्या आरोपी ज्ञात है?", "Accused Known?")}</span>
                   <div className={`grid grid-cols-2 p-0.5 rounded-lg bg-slate-200/80 border w-full transition-all ${
                     isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80" : "border-slate-300"
                   }`}>
                     <button
                       type="button"
                       onClick={() => setIsAccusedKnown(false)}
-                      className={`py-1.5 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
+                      className={`min-h-[44px] py-2 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
                         !isAccusedKnown
                           ? "bg-[#1d4ed8] text-white shadow-xs"
                           : "text-slate-800 hover:text-slate-950"
                       }`}
                     >
-                      No (Unidentified)
+                      {t("नहीं (अज्ञात)", "No (Unidentified)")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsAccusedKnown(true)}
-                      className={`py-1.5 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
+                      className={`min-h-[44px] py-2 px-2 rounded-md text-xs font-semibold text-center transition-all cursor-pointer ${
                         isAccusedKnown
                           ? "bg-[#1d4ed8] text-white shadow-xs"
                           : "text-slate-800 hover:text-slate-950"
                       }`}
                     >
-                      Yes (Known)
+                      {t("हाँ (ज्ञात)", "Yes (Known)")}
                     </button>
                   </div>
                 </div>
@@ -3937,7 +3944,7 @@ export default function RegisterComplaintPage() {
                   isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : "border-amber-200"
                 }`}>
                   <div className="flex items-center gap-1.5 px-2">
-                    <span className="text-xs font-bold text-slate-700">Accused Known?</span>
+                    <span className="text-xs font-bold text-slate-700">{t("क्या आरोपी ज्ञात है?", "Accused Known?")}</span>
                   </div>
                   <button
                     type="button"
@@ -3948,7 +3955,7 @@ export default function RegisterComplaintPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    No (Unidentified)
+                    {t("नहीं (अज्ञात)", "No (Unidentified)")}
                   </button>
                   <button
                     type="button"
@@ -3959,16 +3966,16 @@ export default function RegisterComplaintPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Yes (Accused Known)
+                    {t("हाँ (आरोपी ज्ञात)", "Yes (Accused Known)")}
                   </button>
                 </div>
               </div>
 
               {!isAccusedKnown ? (
                 /* Default NO View */
-                <div className="p-4 bg-white/80 border border-amber-200 rounded-xl text-center space-y-1.5 shadow-2xs">
+                <div className="p-3 sm:p-4 bg-white/80 border border-amber-200 rounded-xl text-center space-y-1.5 shadow-2xs">
                   <p className="text-xs font-bold text-slate-700">
-                    Suspect(s) Unidentified / Unknown at this stage
+                    {t("इस चरण में संदिग्ध अज्ञात / अपरिचित हैं", "Suspect(s) Unidentified / Unknown at this stage")}
                   </p>
                   <p className="hidden text-[11px] text-slate-500">
                     The complaint will be registered against unknown persons. The designated Enquiry Officer (EO) will
@@ -4168,12 +4175,12 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 3. INCIDENT DETAILS (COMBINED INCIDENT & COMPLAINT DETAILS)
                ========================================================================= */}
-            <div id="sec-incident" className="space-y-5 p-4 sm:p-6 bg-indigo-50/50 border border-indigo-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-indigo-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div id="sec-incident" className="space-y-4 sm:space-y-5 p-2.5 sm:p-6 bg-indigo-50/50 border border-indigo-200 rounded-2xl shadow-2xs">
+              <div className="border-b border-indigo-200/80 pb-2.5 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <FileText className="w-4 h-4 text-blue-600" />
-                    <span>3. Incident &amp; Complaint Details</span>
+                    <span>{t("3. घटना एवं शिकायत का विवरण", "3. Incident & Complaint Details")}</span>
                   </h2>
 
                 </div>
@@ -4183,13 +4190,13 @@ export default function RegisterComplaintPage() {
               </div>
 
               {/* Combined Row: Place of Incident, Crime Category, and Date / Time of Incident */}
-              <div className="p-3 bg-white/90 border border-indigo-200 rounded-xl shadow-2xs">
+              <div className="p-0 border-0 bg-transparent shadow-none sm:p-3 sm:bg-white/90 sm:border sm:border-indigo-200 sm:rounded-xl sm:shadow-2xs">
                 <div className="flex flex-col lg:flex-row lg:items-center gap-3">
                   {/* (a) Place of Incident (Crime Spot) */}
                   <div className="flex-1 min-w-[220px]">
                     <div className="flex items-center justify-between h-5 mb-1">
                       <label className="text-xs font-semibold text-slate-700 leading-none">
-                        (a) Place of Incident (Crime Spot) *
+                        {t("(क) घटना स्थल (अपराध स्थान) *", "(a) Place of Incident (Crime Spot) *")}
                       </label>
                       <VoiceInputButton
                         onTranscript={(val) => {
@@ -4304,36 +4311,36 @@ export default function RegisterComplaintPage() {
 
                   {/* (c) Date / Time of Incident Known toggle & Inputs */}
                   <div className="shrink-0 flex flex-col justify-end">
-                    <div className="flex items-center justify-between h-5 mb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <label className="text-xs font-semibold text-slate-700 leading-none whitespace-nowrap">
-                        (c) Date/Time Known?
+                        {t("(ग) क्या दिनांक/समय ज्ञात है?", "(c) Date/Time Known?")}
                       </label>
-                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs ml-2">
+                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs ml-auto sm:ml-2">
                         <button
                           type="button"
                           onClick={() => setIsDateTimeKnown(true)}
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2 py-2 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
                             isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
-                          Yes
+                          {t("हाँ", "Yes")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setIsDateTimeKnown(false)}
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2 py-2 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
                             !isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
-                          No
+                          {t("नहीं", "No")}
                         </button>
                       </div>
                     </div>
 
                     {isDateTimeKnown ? (
-                      <div className="flex items-center gap-2">
+                      <div className="grid grid-cols-2 gap-2 w-full">
                         {/* Date Input */}
-                        <div className="w-[145px] shrink-0">
+                        <div className="min-w-0 w-full">
                           <DatePickerDDMMYYYY
                             value={incidentDate}
                             onChange={(e) => {
@@ -4347,7 +4354,7 @@ export default function RegisterComplaintPage() {
                         </div>
 
                         {/* Time Input */}
-                        <div className="w-[125px] shrink-0">
+                        <div className="min-w-0 w-full">
                           <input
                             type="time"
                             value={incidentTime}
@@ -4355,7 +4362,7 @@ export default function RegisterComplaintPage() {
                               setIncidentTime(e.target.value);
                               markFieldAsEdited("incidentTime");
                             }}
-                            className={`w-full h-10 px-2.5 py-1.5 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                            className={`w-full min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-2.5 py-1.5 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
                               isAutofilled("incidentTime")
                                 ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                                 : "border-slate-300"
@@ -4790,20 +4797,20 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 4. EVIDENCE & DIGITAL ATTACHMENTS (ENLARGED PANEL & 20MB LIMIT)
                ========================================================================= */}
-            <div id="sec-evidence-upload" className="space-y-2.5 sm:space-y-4 p-3 sm:p-6 bg-emerald-50/50 border border-emerald-200 rounded-2xl shadow-2xs">
+            <div id="sec-evidence-upload" className="space-y-2.5 sm:space-y-4 p-2.5 sm:p-6 bg-emerald-50/50 border border-emerald-200 rounded-2xl shadow-2xs">
               <div className="border-b border-emerald-200/80 pb-2 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <Paperclip className="hidden w-4 h-4 text-emerald-700" />
-                    <span>4. Evidence &amp; Digital Attachments</span>
+                    <span>{t("4. साक्ष्य एवं डिजिटल संलग्नक", "4. Evidence & Digital Attachments")}</span>
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Upload supporting case evidence up to 20 MB per file (PDF, Docs, CCTV Videos, Audio, Images, Records)
+                    {t("प्रत्येक फ़ाइल 20 MB तक सहायक केस साक्ष्य अपलोड करें (PDF, दस्तावेज़, CCTV वीडियो, ऑडियो, चित्र)", "Upload supporting case evidence up to 20 MB per file (PDF, Docs, CCTV Videos, Audio, Images, Records)")}
                   </p>
                 </div>
                 {attachments.length > 0 && (
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-white text-emerald-800 border border-emerald-300 self-start sm:self-auto shadow-2xs">
-                    {attachments.length} {attachments.length === 1 ? "File Attached" : "Files Attached"}
+                    {attachments.length} {attachments.length === 1 ? t("फ़ाइल संलग्न", "File Attached") : t("फ़ाइलें संलग्न", "Files Attached")}
                   </span>
                 )}
               </div>
@@ -4928,8 +4935,8 @@ export default function RegisterComplaintPage() {
                         key={file.id}
                         className="p-3 sm:p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2 hover:border-slate-300 transition-colors"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
+                          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                             <div
                               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${
                                 file.category === "video"
@@ -4950,9 +4957,9 @@ export default function RegisterComplaintPage() {
                               {file.category === "other" && <File className="w-4 h-4" />}
                             </div>
 
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{file.name}</p>
-                              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 mt-0.5">
                                 <span className="uppercase font-bold text-slate-700">{file.category}</span>
                                 <span>•</span>
                                 <span>{formatFileSize(file.size)}</span>
@@ -4969,7 +4976,7 @@ export default function RegisterComplaintPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t border-slate-100 sm:border-t-0">
                             {file.dataUrl && (
                               <button
                                 type="button"
@@ -5037,106 +5044,114 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 5. RUN INTELLIGENCE CHECK (LOCAL ENGINE WITHOUT AI MODEL)
                ========================================================================= */}
-            <div className="grid gap-3">
-              <div id="sec-intel" className="space-y-3 px-4 py-2 sm:px-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
-                      <Search className="hidden w-4 h-4 text-purple-600" />
-                      <span>5. Run Intelligence Check</span>
-                    </h2>
+            <div id="sec-intel" className="space-y-4 p-2.5 sm:p-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
+              <div className="border-b border-purple-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                    <Search className="hidden w-4 h-4 text-purple-600" />
+                    <span>{t("5. इंटेलिजेंस जांच चलाएं", "5. Run Intelligence Check")}</span>
+                  </h2>
+                </div>
+
+                {/* Dropdown Format Button */}
+                <div className="relative" ref={dropdownRef}>
+                  <div className="inline-flex rounded-lg shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => handleRunIntelCheck("all")}
+                      className="min-h-[44px] sm:min-h-0 px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <span>{intelResult ? t("सभी जांच पुनः चलाएं", "Re-Run All Checks") : t("सभी जांच चलाएं", "Run All Checks")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIntelDropdownOpen((prev) => !prev)}
+                      aria-label={t("जांच प्रकार चुनें", "Select Intelligence Check")}
+                      aria-expanded={intelDropdownOpen}
+                      className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
+                      title="Select Intelligence Check"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
+                    </button>
                   </div>
 
-                  {/* Dropdown Format Button */}
-                  <div className="relative" ref={dropdownRef}>
-                    <div className="inline-flex rounded-lg shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => handleRunIntelCheck("all")}
-                        className="px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{intelResult ? "Re-Run All Checks" : "Run All Checks"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIntelDropdownOpen((prev) => !prev)}
-                        className="px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
-                        title="Select Intelligence Check"
-                      >
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
-                      </button>
-                    </div>
-
-                    {intelDropdownOpen && (
-                      <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in-50">
+                  {intelDropdownOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px]"
+                        onClick={() => setIntelDropdownOpen(false)}
+                        aria-hidden="true"
+                      />
+                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 sm:w-64 max-h-[60dvh] overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in-50">
                         <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                          <span>Select Check Type</span>
-                          <span className="text-emerald-700 font-mono text-[9px] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">Local Only</span>
+                          <span>{t("जांच प्रकार चुनें", "Select Check Type")}</span>
+                          <span className="text-emerald-700 font-mono text-[9px] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">{t("केवल स्थानीय", "Local Only")}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleRunIntelCheck("all")}
-                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900">Run All Checks</div>
-                            <div className="text-[10px] text-slate-500 font-normal">Full local check on all filled fields</div>
+                            <div className="font-bold text-slate-900">{t("सभी जांच चलाएं", "Run All Checks")}</div>
+                            <div className="text-[10px] text-slate-500 font-normal">{t("भरे गए सभी विवरणों की पूर्ण स्थानीय जांच", "Full local check on all filled fields")}</div>
                           </div>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRunIntelCheck("cross")}
-                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-red-50 hover:text-red-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-left text-xs text-slate-700 hover:bg-red-50 hover:text-red-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <span className="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900">Cross-Complaint Check</div>
-                            <div className="text-[10px] text-slate-500 font-normal">Counter complaints by accused / opposite party</div>
+                            <div className="font-bold text-slate-900">{t("क्रॉस-शिकायत जांच", "Cross-Complaint Check")}</div>
+                            <div className="text-[10px] text-slate-500 font-normal">{t("आरोपी / विपक्षी द्वारा दर्ज प्रति-शिकायतें", "Counter complaints by accused / opposite party")}</div>
                           </div>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRunIntelCheck("repeat")}
-                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-amber-50 hover:text-amber-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-left text-xs text-slate-700 hover:bg-amber-50 hover:text-amber-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <span className="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900">Repeat Complainant Check</div>
-                            <div className="text-[10px] text-slate-500 font-normal">Scan past filings by complainant mobile &amp; name</div>
+                            <div className="font-bold text-slate-900">{t("पुनरावृत्ति शिकायतकर्ता जांच", "Repeat Complainant Check")}</div>
+                            <div className="text-[10px] text-slate-500 font-normal">{t("मोबाइल और नाम से पिछली शिकायतें जांचें", "Scan past filings by complainant mobile & name")}</div>
                           </div>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRunIntelCheck("linked")}
-                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-purple-50 hover:text-purple-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-left text-xs text-slate-700 hover:bg-purple-50 hover:text-purple-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900">Linked &amp; Similar Cases</div>
-                            <div className="text-[10px] text-slate-500 font-normal">Match crime category, incident spot &amp; facts</div>
+                            <div className="font-bold text-slate-900">{t("संबद्ध एवं समान मामले", "Linked & Similar Cases")}</div>
+                            <div className="text-[10px] text-slate-500 font-normal">{t("अपराध श्रेणी, घटना स्थल और तथ्य मिलाएं", "Match crime category, incident spot & facts")}</div>
                           </div>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRunIntelCheck("fir")}
-                          className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-left text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900">Prior FIR Records Check</div>
-                            <div className="text-[10px] text-slate-500 font-normal">Check prior historical FIR registry</div>
+                            <div className="font-bold text-slate-900">{t("पूर्व FIR रिकॉर्ड जांच", "Prior FIR Records Check")}</div>
+                            <div className="text-[10px] text-slate-500 font-normal">{t("पूर्व ऐतिहासिक FIR रजिस्टर जांचें", "Check prior historical FIR registry")}</div>
                           </div>
                         </button>
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
+              </div>
 
-                {/* Status Display if Check was executed */}
-                {intelResult && (
-                  <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2.5 animate-in fade-in-50">
+              {/* Status Display if Check was executed */}
+              {intelResult && (
+                <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-2.5 animate-in fade-in-50">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                       <button
                         type="button"
@@ -5239,62 +5254,143 @@ export default function RegisterComplaintPage() {
                   </div>
                 )}
               </div>
+
               {isSho && !isMhc ? (
-                <div id="sec-assign-eo" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 px-4 py-2 sm:px-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide">6. Assign EO</h2>
-                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                    <label htmlFor="assign-eo-officer" className="text-xs font-normal text-slate-800">
-                      <span className="sr-only">Select Enquiry Officer </span>(Optional)
-                    </label>
-                    <select
-                      id="assign-eo-officer"
-                      value={selectedEoId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSelectedEoId(val);
-                        setShouldAssignEoNow(Boolean(val));
-                      }}
-                      className="w-full sm:w-64 max-w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800"
-                    >
-                      <option value="">{eoRosterLoading ? "Loading station officers…" : eoRosterError || (eoRoster.length ? "Select EO" : "No active EO/IO at this station")}</option>
-                      {eoRoster.map((eo) => {
-                        const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                <div id="sec-assign-eo" className="space-y-4 p-2.5 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
+                  <div className="border-b border-teal-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                        <UserCheck className="hidden w-4 h-4 text-teal-700" />
+                        <span>{t("6. जांच अधिकारी (EO) आवंटित करें", "6. Assign EO")}</span>
+                      </h2>
+                      <p className="hidden sm:block text-xs text-slate-500">
+                        {t("शिकायत पंजीकरण के समय तुरंत जांच अधिकारी आवंटित करें और पर्यवेक्षी निर्देश जारी करें (वैकल्पिक)", "Allocate an Enquiry Officer immediately during complaint registration and issue supervisory directions (Optional)")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-teal-200 sm:rounded-xl space-y-3 animate-in fade-in-50 sm:shadow-2xs">
+                    {/* Enquiry Officer Selection */}
+                    <div className="space-y-2 relative">
+                      {(() => {
+                        const sortedEoRoster = sortOfficersByRankAndName(eoRoster);
+                        const activeEo = sortedEoRoster.find((eo) => eo.id === selectedEoId);
+                        const triggerText = activeEo
+                          ? formatOfficerLabel(activeEo.rank, activeEo.name)
+                          : eoRosterLoading
+                          ? t("थाना अधिकारी लोड हो रहे हैं…", "Loading station officers…")
+                          : eoRosterError ||
+                            (sortedEoRoster.length
+                              ? t("जांच अधिकारी चुनें (वैकल्पिक)", "Select EO (Optional)")
+                              : t("इस थाने में कोई सक्रिय EO/IO नहीं", "No active EO/IO at this station"));
+
                         return (
-                          <option key={eo.id} value={eo.id}>
-                            {label}
-                          </option>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              aria-label={t("जांच अधिकारी चुनें", "Select Enquiry Officer")}
+                              aria-haspopup="listbox"
+                              aria-expanded={showEoDropdown}
+                              onClick={() => setShowEoDropdown((prev) => !prev)}
+                              className="w-full min-h-[44px] px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 flex items-center justify-between gap-2 text-left cursor-pointer"
+                            >
+                              <span className={activeEo ? "text-slate-900 truncate" : "text-slate-500 truncate"}>
+                                {triggerText}
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+                                  showEoDropdown ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
+
+                            {showEoDropdown && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-30"
+                                  onClick={() => setShowEoDropdown(false)}
+                                />
+                                <div
+                                  role="listbox"
+                                  aria-label={t("जांच अधिकारी चुनें", "Select Enquiry Officer")}
+                                  className="absolute left-0 right-0 bottom-full mb-1.5 z-40 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
+                                >
+                                  <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected={!selectedEoId}
+                                    onClick={() => {
+                                      setSelectedEoId("");
+                                      setShouldAssignEoNow(false);
+                                      setShowEoDropdown(false);
+                                    }}
+                                    className={`w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-slate-50 cursor-pointer ${
+                                      !selectedEoId ? "bg-teal-50 text-teal-900 font-bold" : "text-slate-500"
+                                    }`}
+                                  >
+                                    <span>{t("जांच अधिकारी चुनें (वैकल्पिक)", "Select EO (Optional)")}</span>
+                                  </button>
+                                  {sortedEoRoster.map((eo) => {
+                                    const label = formatOfficerLabel(eo.rank, eo.name);
+                                    const isSelected = selectedEoId === eo.id;
+                                    return (
+                                      <button
+                                        key={eo.id}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={isSelected}
+                                        onClick={() => {
+                                          setSelectedEoId(eo.id);
+                                          setShouldAssignEoNow(true);
+                                          setShowEoDropdown(false);
+                                        }}
+                                        className={`w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-teal-50/70 transition-colors cursor-pointer ${
+                                          isSelected ? "bg-teal-50 text-teal-900 font-bold" : "text-slate-800 font-semibold"
+                                        }`}
+                                      >
+                                        <span className="truncate">{label}</span>
+                                        {isSelected && <Check className="w-4 h-4 text-teal-700 shrink-0" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </>
+                            )}
+                          </div>
                         );
-                      })}
-                    </select>
+                      })()}
+                      <p className="hidden sm:block text-[10px] text-slate-500 mt-1">
+                        {t("जमा करने पर अधिकारी को तुरंत सूचना और केस डॉकेट एक्सेस मिल जाएगा।", "Officer will receive instant dispatch alert and case docket access upon submission.")}
+                      </p>
+                    </div>
                   </div>
                 </div>
               ) : isMhc ? (
-                <div id="sec-assign-eo-notice" className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 shadow-2xs">
+                <div id="sec-assign-eo-notice" className="p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 shadow-2xs">
                   <div className="flex items-center gap-2.5">
                     <UserCheck className="w-4 h-4 text-slate-500 shrink-0" />
                     <div>
-                      <span className="font-bold text-slate-800 block text-xs">6. Enquiry Officer Allocation (PPR Rule 22.48)</span>
-                      <span className="text-[11px] text-slate-500">MHC cannot assign EO/IO. Allocation will be made by SHO upon review.</span>
+                      <span className="font-bold text-slate-800 block text-xs">{t("6. जांच अधिकारी आवंटन (PPR नियम 22.48)", "6. Enquiry Officer Allocation (PPR Rule 22.48)")}</span>
+                      <span className="text-[11px] text-slate-500">{t("MHC द्वारा EO/IO आवंटित नहीं किया जा सकता। समीक्षा के बाद SHO द्वारा आवंटन किया जाएगा।", "MHC cannot assign EO/IO. Allocation will be made by SHO upon review.")}</span>
                     </div>
                   </div>
                   <span className="font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full text-[10px] shrink-0 self-start sm:self-auto">
-                    Pending SHO Allocation
+                    {t("SHO आवंटन लंबित", "Pending SHO Allocation")}
                   </span>
                 </div>
               ) : null}
-            </div>
 
             {/* =========================================================================
                 7. STATUTORY CERTIFICATION & FORM SUBMISSION
                ========================================================================= */}
-            <div id="sec-submission" className="space-y-4 p-4 sm:p-6 bg-slate-100/70 border border-slate-200 rounded-2xl shadow-2xs">
+            <div id="sec-submission" className="space-y-4 p-2.5 sm:p-6 bg-slate-100/70 border border-slate-200 rounded-2xl shadow-2xs">
 
               {/* Validation Errors Alert Banner */}
               {Object.keys(validationErrors).length > 0 && (
                 <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-start gap-2.5 animate-in fade-in-50">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Please correct the highlighted mandatory fields before registering:</p>
+                    <p className="font-bold">{t("पंजीकरण से पहले कृपया हाइलाइट किए गए अनिवार्य फ़ील्ड ठीक करें:", "Please correct the highlighted mandatory fields before registering:")}</p>
                     <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px] text-red-700 font-medium">
                       {Object.entries(validationErrors).map(([key, msg]) => (
                         <li key={key}>{msg}</li>
@@ -5312,11 +5408,11 @@ export default function RegisterComplaintPage() {
                   size="lg"
                   disabled={isSubmitting || isFormSubmitted}
                   isLoading={isSubmitting}
-                  className="w-full justify-center text-sm font-bold bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-xl py-3 shadow-sm transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                  className="min-h-[44px] w-full justify-center text-sm font-bold bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-xl py-3 shadow-sm transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                 >
                   {isSho && shouldAssignEoNow
-                    ? "Confirm, Register & Assign EO"
-                    : "Confirm & Register Complaint"}
+                    ? t("पुष्टि करें, दर्ज करें और EO आवंटित करें", "Confirm, Register & Assign EO")
+                    : t("पुष्टि करें और शिकायत दर्ज करें", "Confirm & Register Complaint")}
                 </Button>
 
                 <div className="grid grid-cols-2 gap-2.5 w-full">
@@ -5325,9 +5421,9 @@ export default function RegisterComplaintPage() {
                     variant="outline"
                     size="lg"
                     onClick={handleOpenPreviewOnly}
-                    className="w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
+                    className="min-h-[44px] w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
                   >
-                    Preview
+                    {t("पूर्वावलोकन", "Preview")}
                   </Button>
 
                   <Link href="/complaints" className="w-full">
@@ -5335,9 +5431,9 @@ export default function RegisterComplaintPage() {
                       type="button"
                       variant="outline"
                       size="lg"
-                      className="w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
+                      className="min-h-[44px] w-full justify-center text-sm font-semibold bg-white border-slate-400 text-slate-900 hover:bg-slate-50 rounded-xl py-2.5 cursor-pointer"
                     >
-                      Cancel
+                      {t("रद्द करें", "Cancel")}
                     </Button>
                   </Link>
                 </div>
@@ -5353,7 +5449,7 @@ export default function RegisterComplaintPage() {
                     className="text-xs font-semibold gap-1.5 w-auto"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    Cancel &amp; Return
+                    {t("रद्द करें और वापस जाएं", "Cancel & Return")}
                   </Button>
                 </Link>
 
@@ -5366,7 +5462,7 @@ export default function RegisterComplaintPage() {
                     className="text-sm font-bold gap-2 border-slate-300 text-slate-800 hover:bg-slate-100 w-auto px-5 py-2.5 shadow-xs transition-all active:scale-98 cursor-pointer"
                   >
                     <Eye className="w-4 h-4 text-blue-600" />
-                    Preview
+                    {t("पूर्वावलोकन", "Preview")}
                   </Button>
 
                   <Button
@@ -5379,8 +5475,8 @@ export default function RegisterComplaintPage() {
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     {isSho && shouldAssignEoNow
-                      ? "Confirm, Register & Assign EO"
-                      : "Confirm & Register Complaint"}
+                      ? t("पुष्टि करें, दर्ज करें और EO आवंटित करें", "Confirm, Register & Assign EO")
+                      : t("पुष्टि करें और शिकायत दर्ज करें", "Confirm & Register Complaint")}
                   </Button>
                 </div>
               </div>
@@ -5394,15 +5490,15 @@ export default function RegisterComplaintPage() {
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs animate-in fade-in-50">
           <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 overflow-hidden">
             {/* Modal Header */}
-            <div className="px-5 py-4 bg-[#0b192c] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-bold">
-                  <Search className="w-5 h-5" />
+            <div className="px-4 py-3 sm:px-5 sm:py-4 bg-[#0b192c] text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-bold shrink-0">
+                  <Search className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-amber-300">
-                      Police Database Intelligence Scan
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300">
+                      Intelligence Scan
                     </span>
                     {intelResult?.hasAlerts && (
                       <span className="px-1.5 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded">
@@ -5410,139 +5506,37 @@ export default function RegisterComplaintPage() {
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base font-black text-white">
-                    Cross-Complaints, Repeat Complainants &amp; Prior FIR Dossier
+                  <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
+                    Cross-Complaints &amp; Prior Records
                   </h3>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="Close intelligence scan"
                 onClick={() => setShowIntelModal(false)}
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Scanned Parameters Bar */}
-            <div className="px-5 py-2.5 bg-slate-100 border-b border-slate-200 text-xs flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700">
-              <span className="text-[10px] font-bold uppercase text-slate-500">Query Parameters:</span>
+            {/* Scanned Summary Bar */}
+            <div className="px-4 py-2 sm:px-5 sm:py-2.5 bg-slate-100 border-b border-slate-200 text-xs flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
               <span>
-                <strong className="text-slate-900">Complainant:</strong> {complainants[0]?.name || "—"} (
-                {complainants[0]?.mobile || "No Mobile"})
+                <strong className="text-slate-900">Complainant:</strong>{" "}
+                {complainants[0]?.name || "Not entered"}
+                {complainants[0]?.mobile ? ` (${complainants[0].mobile})` : ""}
               </span>
               <span>
                 <strong className="text-slate-900">Accused:</strong>{" "}
-                {isAccusedKnown ? accusedList[0]?.name || "—" : "Unknown / Unidentified"}
+                {isAccusedKnown ? accusedList[0]?.name || "Not entered" : "Unknown"}
               </span>
-              <span>
-                <strong className="text-slate-900">Location:</strong> {incidentPlace || "—"}
-              </span>
-            </div>
-
-            {/* Sub-Tabs Nav */}
-            <div className="px-5 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto bg-slate-50">
-              <button
-                type="button"
-                onClick={() => setActiveIntelTab("all")}
-                className={`pb-2.5 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  activeIntelTab === "all"
-                    ? "border-[#0b192c] dark:border-amber-400 text-[#0b192c] dark:text-slate-100"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Overview</span>
-                {intelResult?.hasAlerts && <span className="w-2 h-2 rounded-full bg-red-600"></span>}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveIntelTab("cross")}
-                className={`pb-2.5 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  activeIntelTab === "cross"
-                    ? "border-red-600 text-red-700"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
-                <span>Cross Complaints</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    (intelResult?.crossComplaints.length || 0) > 0
-                      ? "bg-red-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {intelResult?.crossComplaints.length || 0}
+              {incidentPlace && (
+                <span>
+                  <strong className="text-slate-900">Location:</strong> {incidentPlace}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveIntelTab("repeat")}
-                className={`pb-2.5 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  activeIntelTab === "repeat"
-                    ? "border-amber-600 text-amber-700"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-                <span>Repeat History</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    (intelResult?.repeatHistory.totalPreviousComplaints || 0) > 0
-                      ? "bg-amber-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {intelResult?.repeatHistory.totalPreviousComplaints || 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveIntelTab("linked")}
-                className={`pb-2.5 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  activeIntelTab === "linked"
-                    ? "border-blue-600 text-blue-700"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <Link2 className="w-3.5 h-3.5 text-blue-600" />
-                <span>Linked Cases</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    (intelResult?.linkedComplaints.length || 0) > 0
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {intelResult?.linkedComplaints.length || 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveIntelTab("fir")}
-                className={`pb-2.5 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  activeIntelTab === "fir"
-                    ? "border-emerald-700 text-emerald-800"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <FileCheck2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Prior FIRs</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    (intelResult?.priorFirs.length || 0) > 0
-                      ? "bg-purple-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {intelResult?.priorFirs.length || 0}
-                </span>
-              </button>
+              )}
             </div>
 
             {/* Modal Body */}
@@ -5550,12 +5544,12 @@ export default function RegisterComplaintPage() {
               {/* CROSS COMPLAINTS VIEW */}
               {(activeIntelTab === "cross" || activeIntelTab === "all") && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-red-950 uppercase tracking-wider flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-red-600" />
-                      <span>Cross-Complaints Against Current Complainant</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-red-950 flex items-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                      <span>Cross-Complaints</span>
                     </h4>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap shrink-0">
                       {intelResult?.crossComplaints.length || 0} found
                     </span>
                   </div>
@@ -5601,8 +5595,8 @@ export default function RegisterComplaintPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
-                      No cross-complaints filed by the opposite party detected in police station archives.
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
+                      No cross-complaints found.
                     </div>
                   )}
                 </div>
@@ -5611,11 +5605,14 @@ export default function RegisterComplaintPage() {
               {/* REPEAT COMPLAINANT HISTORY */}
               {(activeIntelTab === "repeat" || activeIntelTab === "all") && (
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
-                      <RotateCcw className="w-4 h-4 text-amber-600" />
-                      <span>Complainant Previous Registry Records</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                      <RotateCcw className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Previous Complaints</span>
                     </h4>
+                    <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap shrink-0">
+                      {intelResult?.repeatHistory.totalPreviousComplaints || 0} found
+                    </span>
                   </div>
 
                   {intelResult && intelResult.repeatHistory.totalPreviousComplaints > 0 ? (
@@ -5646,8 +5643,8 @@ export default function RegisterComplaintPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
-                      First-time complainant. No prior complaint records found for this citizen mobile or name.
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
+                      No prior complaints found for this complainant.
                     </div>
                   )}
                 </div>
@@ -5656,12 +5653,12 @@ export default function RegisterComplaintPage() {
               {/* LINKED COMPLAINTS VIEW */}
               {(activeIntelTab === "linked" || activeIntelTab === "all") && (
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
-                      <Link2 className="w-4 h-4 text-blue-600" />
-                      <span>Linked / Related Complaints</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-blue-950 dark:text-blue-200 flex items-center gap-1.5">
+                      <Link2 className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span>Linked Complaints</span>
                     </h4>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap shrink-0">
                       {intelResult?.linkedComplaints.length || 0} found
                     </span>
                   </div>
@@ -5713,8 +5710,8 @@ export default function RegisterComplaintPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
-                      No similar or related complaints matched by location, accused, or allegation keywords.
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
+                      No related complaints found.
                     </div>
                   )}
                 </div>
@@ -5723,12 +5720,12 @@ export default function RegisterComplaintPage() {
               {/* PRIOR FIRS VIEW */}
               {(activeIntelTab === "fir" || activeIntelTab === "all") && (
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider flex items-center gap-1.5">
-                      <FileCheck2 className="w-4 h-4 text-purple-600" />
-                      <span>Prior / Historical FIR Records</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 flex items-center gap-1.5">
+                      <FileCheck2 className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span>Prior FIRs</span>
                     </h4>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap shrink-0">
                       {intelResult?.priorFirs.length || 0} found
                     </span>
                   </div>
@@ -5764,8 +5761,8 @@ export default function RegisterComplaintPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
-                      No matching prior FIR history found in central crime archives.
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center">
+                      No matching prior FIRs found.
                     </div>
                   )}
                 </div>
@@ -5773,12 +5770,12 @@ export default function RegisterComplaintPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3 bg-slate-100 border-t border-slate-200 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500">
-                PPR Rule 22.48 / Automated Central Intelligence Dossier
+            <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-100 border-t border-slate-200 flex items-center justify-end sm:justify-between gap-2">
+              <span className="hidden sm:inline text-[11px] text-slate-500">
+                PPR Rule 22.48
               </span>
-              <Button size="sm" variant="outline" onClick={() => setShowIntelModal(false)} className="text-xs">
-                Close Dossier
+              <Button size="sm" variant="outline" onClick={() => setShowIntelModal(false)} className="text-xs whitespace-nowrap min-h-[44px] sm:min-h-0 px-4">
+                Close
               </Button>
             </div>
           </div>

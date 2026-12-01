@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn, getTodayIsoIST } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 
 interface MobileNavItem {
@@ -69,6 +70,7 @@ function StackedRegisterIcon({ className }: { className?: string }) {
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { currentUser } = useAuth();
+  const { t } = useLanguage();
 
   const isFir = pathname.startsWith("/fir") || pathname.startsWith("/fir-workspace");
   const isComplaints = !isFir && (pathname.startsWith("/complaints") || pathname.startsWith("/enquiry-workspace"));
@@ -256,18 +258,20 @@ export function MobileBottomNav() {
 
           if (item.isPrimaryAction) {
             return (
-              <div key={item.name} className="flex flex-col items-center justify-center h-full py-1">
+              <div key={item.name} className="flex flex-col items-center justify-center h-full">
                 <Link
                   href={item.href}
-                  className="flex items-center justify-center w-8 h-8 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xs active:scale-95 transition-all"
-                  aria-label={item.name}
-                  title={item.name}
+                  className="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] px-1 rounded-xl text-red-600 active:scale-95 transition-all"
+                  aria-label={t(item.name)}
+                  title={t(item.name)}
                 >
-                  <PlusCircle className="w-5 h-5" />
+                  <span className="flex items-center justify-center w-8 h-8 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xs">
+                    <PlusCircle className="w-5 h-5" />
+                  </span>
+                  <span className="text-[8.5px] font-bold text-red-600 mt-0.5 text-center leading-none tracking-tight uppercase whitespace-nowrap">
+                    {t(item.name)}
+                  </span>
                 </Link>
-                <span className="text-[8.5px] font-bold text-red-600 mt-0.5 text-center leading-none tracking-tight uppercase whitespace-nowrap">
-                  {item.name}
-                </span>
               </div>
             );
           }
@@ -303,7 +307,7 @@ export function MobileBottomNav() {
                   </span>
                 )}
               </span>
-              <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{item.name}</span>
+              <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{t(item.name)}</span>
             </Link>
           );
         })}

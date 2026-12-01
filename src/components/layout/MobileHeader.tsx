@@ -18,6 +18,23 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { cn } from "@/lib/utils";
 
+function formatMobileRankBadge(rank?: string | null): string {
+  if (!rank) return "OFF";
+  const upper = rank.trim().toUpperCase();
+  const map: Record<string, string> = {
+    HEAD_CONSTABLE: "HC",
+    CONSTABLE: "CONST",
+    ASSISTANT_SUB_INSPECTOR: "ASI",
+    SUB_INSPECTOR: "SI",
+    INSPECTOR: "INSP",
+    DEPUTY_SUPERINTENDENT: "DSP",
+    DSP_SUBDIV: "DSP",
+    SP_DISTRICT: "SP",
+    SUPER_ADMIN: "ADMIN",
+  };
+  return map[upper] || upper.slice(0, 4);
+}
+
 export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
   mobileParthHidden: boolean;
   onToggleMobileParth: () => void;
@@ -59,13 +76,13 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   {isRoznamcha ? t("Roznamcha GD") : isFir ? t("FIR Module") : isComplaints ? t("Complaints") : isRegistrations ? t("Registrations") : isReports ? t("Reports") : isProsecution ? t("Prosecution") : "HP CMS"}
                 </span>
                 <span
-                  className="text-[10px] bg-[#eef1ff] !text-[#203c88] dark:!bg-[#1e3a8a] dark:!text-[#ffffff] dark:!border-[#3b82f6] px-1.5 py-0.5 rounded border border-[#6d85bd]/60 font-mono font-bold shrink-0"
+                  className="hidden md:inline-block text-[10px] bg-[#eef1ff] !text-[#203c88] dark:!bg-[#1e3a8a] dark:!text-[#ffffff] dark:!border-[#3b82f6] px-1.5 py-0.5 rounded border border-[#6d85bd]/60 font-mono font-bold shrink-0"
                 >
-                  {currentUser.rank.slice(0, 3)}
+                  {formatMobileRankBadge(currentUser.rank)}
                 </span>
               </div>
               <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {currentUser.stationName}
+                {t(currentUser.stationName)}
               </h2>
             </div>
           </div>
@@ -75,11 +92,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
             {/* Direct Home Link */}
             <Link
               href="/"
-              title="Home"
-              aria-label="Home"
+              title={t("Home")}
+              aria-label={t("Home")}
               className={cn(
                 "min-w-[44px] min-h-[44px] sm:min-w-9 sm:min-h-9 rounded-md border transition-colors flex items-center justify-center shrink-0",
-                pathname === "/" ? "bg-[#203c88] text-white border-[#203c88]" : "bg-white text-slate-800 hover:bg-slate-100 border-slate-200 dark:bg-[#172747] dark:border-[#3b5284] dark:text-white"
+                pathname === "/" ? "bg-[#203c88] text-white border-[#203c88]" : "hover:bg-white/10 text-inherit dark:text-slate-100 border-current/25 dark:border-[#273b63]"
               )}
             >
               <Home className="w-4 h-4" />
@@ -127,7 +144,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </div>
                 <div>
                   <h3 className="text-xs font-semibold text-slate-900">{t("Haryana Police CMS")}</h3>
-                  <p className="text-[10px] text-slate-400">{currentUser.stationName}</p>
+                  <p className="text-[10px] text-slate-400">{t(currentUser.stationName)}</p>
                 </div>
               </div>
               <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700">
@@ -191,7 +208,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               <Link
                 href="/"
                 onClick={() => setDrawerOpen(false)}
-                className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-md bg-white hover:bg-slate-100 text-slate-800 text-xs font-medium border border-slate-200/80 transition-colors"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-white hover:bg-slate-100 text-slate-800 text-xs font-medium border border-slate-200/80 transition-colors"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-slate-600" />
                 <span>&larr; {t("Modules Portal")}</span>
@@ -248,7 +265,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/complaints"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
                     {t("Complaints Register")}
                   </Link>
@@ -256,7 +273,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <Link
                       href="/complaints/register"
                       onClick={() => setDrawerOpen(false)}
-                      className="block px-2.5 py-1.5 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
+                      className="min-h-[44px] px-2.5 py-2 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
                       {t("Register Complaint")}
@@ -265,7 +282,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/enquiry-workspace"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
                     {t("Field Enquiry Workspace")}
                   </Link>
@@ -467,7 +484,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   setDrawerOpen(false);
                   window.dispatchEvent(new CustomEvent("cms-open-role-switcher"));
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"
+                className="w-full min-h-[44px] text-left px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"
               >
                 <UserCog className="w-3.5 h-3.5 text-slate-500" /> {t("Switch Police Role")}
               </button>
@@ -479,7 +496,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   setDrawerOpen(false);
                   setShowSignOutModal(true);
                 }}
-                className="w-full flex items-center justify-center gap-2 py-1.5 rounded-md bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/80 text-xs font-medium transition-colors cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 rounded-md bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/80 text-xs font-medium transition-colors cursor-pointer"
               >
                 {t("Sign Out")}
               </button>

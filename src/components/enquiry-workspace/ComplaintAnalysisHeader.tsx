@@ -193,7 +193,7 @@ export function ComplaintAnalysisHeader({
                 <button
                   type="button"
                   onClick={loadComplaints}
-                  className="font-bold underline text-red-700 hover:text-red-900 cursor-pointer flex items-center gap-1"
+                  className="min-h-[44px] md:min-h-0 px-2 font-bold underline text-red-700 hover:text-red-900 cursor-pointer flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Retry
                 </button>
@@ -202,7 +202,7 @@ export function ComplaintAnalysisHeader({
               <select
                 value={currentComplaintId}
                 onChange={(e) => { if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange(e.target.value); }}
-                className={`w-full font-medium rounded-lg px-3 py-2 border outline-none transition-all cursor-pointer ${selectionControls ? "h-10 text-sm" : "text-xs"} ${
+                className={`w-full min-h-[44px] md:min-h-0 font-medium rounded-lg px-3 py-2 border outline-none transition-all cursor-pointer ${selectionControls ? "md:h-10 text-sm" : "text-xs"} ${
                   currentComplaintId
                     ? "bg-blue-50/50 border-blue-400 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500"
                     : "bg-white border-amber-300 text-slate-600 focus:ring-2 focus:ring-amber-500"
@@ -240,7 +240,7 @@ export function ComplaintAnalysisHeader({
                 <select
                   value={currentPersonId}
                   onChange={(e) => { if (!beforeSelectionChange || beforeSelectionChange()) handlePersonChange(e.target.value); }}
-                  className="w-full text-xs font-bold rounded-lg px-3 py-2 border bg-purple-50/40 border-purple-400 text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                  className="w-full min-h-[44px] md:min-h-0 text-xs font-bold rounded-lg px-3 py-2 border bg-purple-50/40 border-purple-400 text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
                 >
                   <option value="">-- Select Person (Required) --</option>
                   {analysisReport.identifiedPersons.map((p) => (
@@ -261,15 +261,15 @@ export function ComplaintAnalysisHeader({
 
         {/* Analysis Dossier Toggle */}
         {currentComplaintId && selectedComplaintObj && (
-          <div className={`flex shrink-0 flex-wrap items-center gap-2 ${selectionControls ? "[&>button]:h-10 [&>button]:text-sm" : ""}`}>
+          <div className={`flex shrink-0 flex-wrap items-center gap-2 ${selectionControls ? "[&>button]:min-h-[44px] md:[&>button]:h-10 [&>button]:text-sm" : ""}`}>
             {actions}
             <button
               type="button"
               onClick={() => setShowAnalysisDetails((v) => !v)}
               className={
                 iconOnlyDossier
-                  ? "h-10 w-10 p-0 inline-flex items-center justify-center text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all cursor-pointer"
-                  : "text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 transition-all cursor-pointer"
+                  ? "min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 h-10 w-10 p-0 inline-flex items-center justify-center text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all cursor-pointer"
+                  : "min-h-[44px] md:min-h-0 text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 transition-all cursor-pointer"
               }
               title="Analysis Dossier"
               aria-label="Analysis Dossier"
@@ -361,24 +361,24 @@ export function ComplaintAnalysisHeader({
                     >
                       <div className="flex items-center justify-between font-bold">
                         <span>{p.name}</span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border">
                           {p.role}
                         </span>
                       </div>
                       {p.fatherOrSpouse && (
-                        <div className="text-[10px] text-slate-500 truncate">
+                        <div className="text-[11px] text-slate-500 truncate">
                           Relative: {p.fatherOrSpouse}
                         </div>
                       )}
                       {p.phone && (
-                        <div className="text-[10px] text-slate-500">Phone: {p.phone}</div>
+                        <div className="text-[11px] text-slate-500">Phone: {p.phone}</div>
                       )}
                       {p.address && (
-                        <div className="text-[10px] text-slate-500 truncate" title={p.address}>
+                        <div className="text-[11px] text-slate-500 truncate" title={p.address}>
                           Address: {p.address}
                         </div>
                       )}
-                      <div className="text-[9px] text-slate-400 mt-1 flex items-center justify-between">
+                      <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
                         <span>Source: {p.source}</span>
                         {p.documentName && <span className="truncate max-w-[120px]">{p.documentName}</span>}
                       </div>
@@ -390,19 +390,19 @@ export function ComplaintAnalysisHeader({
               {/* Verified Incident Details */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] pt-1">
                 <div className="p-2 bg-white rounded border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">Incident Date</span>
+                  <span className="text-slate-500 block text-[11px]">Incident Date</span>
                   <span className="font-bold text-slate-800">
                     {analysisReport.incidentDate || "Not recorded"}
                   </span>
                 </div>
                 <div className="p-2 bg-white rounded border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">Occurrence Place</span>
+                  <span className="text-slate-500 block text-[11px]">Occurrence Place</span>
                   <span className="font-bold text-slate-800 truncate block">
                     {analysisReport.incidentPlace || "Not recorded"}
                   </span>
                 </div>
                 <div className="p-2 bg-white rounded border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">Sections of Law</span>
+                  <span className="text-slate-500 block text-[11px]">Sections of Law</span>
                   <span className="font-bold text-slate-800 truncate block">
                     {analysisReport.sectionsOfLaw || "Section 173(3) BNSS, 2023"}
                   </span>

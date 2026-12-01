@@ -664,7 +664,11 @@ export function ComplaintLegalAssistant({
                 {report.suggestedSections.length}
               </div>
               <div className="text-[11px] text-slate-500 truncate">
-                {report.suggestedSections.filter((s) => s.recommendationType === "PRIMARY_OFFENCE").length} {isHindi ? "मुख्य धाराएं" : "Primary Sections"}
+                {report.suggestedSections.length > 0
+                  ? `${report.suggestedSections.filter((s) => s.recommendationType === "PRIMARY_OFFENCE").length} ${isHindi ? "मुख्य धाराएं" : "Primary Sections"}`
+                  : isHindi
+                  ? "कोई धारा चयनित नहीं"
+                  : "No sections matched"}
               </div>
             </div>
           </div>
@@ -677,35 +681,38 @@ export function ComplaintLegalAssistant({
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
               <button
                 onClick={() => setSelectedActFilter("ALL")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   selectedActFilter === "ALL"
                     ? "bg-slate-900 text-white shadow-xs"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {isHindi ? "सभी अधिनियम" : "All Acts"} ({report.suggestedSections.length})
+                {isHindi ? "सभी अधिनियम" : "All Acts"}
+                {report.suggestedSections.length > 0 ? ` (${report.suggestedSections.length})` : ""}
               </button>
 
               {availableActs.map((act) => (
                 <button
                   key={act.actId}
                   onClick={() => setSelectedActFilter(act.actId)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                     selectedActFilter === act.actId
                       ? "bg-indigo-600 text-white shadow-xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   <span>{act.shortName}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      selectedActFilter === act.actId
-                        ? "bg-indigo-800 text-white"
-                        : "bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {act.count}
-                  </span>
+                  {act.count > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                        selectedActFilter === act.actId
+                          ? "bg-indigo-800 text-white"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {act.count}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -718,12 +725,13 @@ export function ComplaintLegalAssistant({
                 placeholder={isHindi ? "धारा संख्या या कीवर्ड खोजें..." : "Search section number or keyword..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white"
+                className="w-full min-h-[44px] sm:min-h-0 pl-8 pr-10 sm:pr-8 py-2 sm:py-1.5 rounded-lg text-xs border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -739,7 +747,8 @@ export function ComplaintLegalAssistant({
               <div className="flex items-center gap-2">
                 <Scale className="w-4 h-4 text-amber-600" />
                 <h3 className="text-sm font-black text-slate-900 tracking-tight">
-                  {isHindi ? "लागू धाराओं का विधिक विवरण एवं औचित्य" : "Applicable Legal Sections & Rationale"} ({filteredSections.length} {isHindi ? "धाराएं" : "Sections"})
+                  {isHindi ? "लागू धाराओं का विधिक विवरण एवं औचित्य" : "Applicable Legal Sections & Rationale"}
+                  {filteredSections.length > 0 ? ` (${filteredSections.length} ${isHindi ? "धाराएं" : "Sections"})` : ""}
                 </h3>
               </div>
 
@@ -750,7 +759,7 @@ export function ComplaintLegalAssistant({
                   <button
                     type="button"
                     onClick={() => setViewMode("table")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1 rounded-md transition-colors cursor-pointer ${
                       viewMode === "table"
                         ? "bg-white text-indigo-950 font-bold shadow-2xs"
                         : "text-slate-600 hover:text-slate-900"
@@ -762,7 +771,7 @@ export function ComplaintLegalAssistant({
                   <button
                     type="button"
                     onClick={() => setViewMode("cards")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1 rounded-md transition-colors cursor-pointer ${
                       viewMode === "cards"
                         ? "bg-white text-indigo-950 font-bold shadow-2xs"
                         : "text-slate-600 hover:text-slate-900"

@@ -253,33 +253,53 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
 
       {/* Dropdown Menu Popover */}
       {isOpen && (
-        <div
-          className={`absolute z-50 mt-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in-0 zoom-in-95 ${
-            isMobile
-              ? "right-0 w-[88vw] max-w-[340px]"
-              : "right-0 w-88 sm:w-96"
-          }`}
-        >
-          {/* Header */}
-          <div className="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="w-4 h-4 text-amber-400" />
-              <span className="font-bold text-xs tracking-wide">
-                {t("Officer Notifications")} {unreadCount > 0 && `(${unreadCount})`}
-              </span>
+        <>
+          {isMobile && (
+            <div
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+              onClick={() => setIsOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <div
+            className={`absolute z-50 mt-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in-0 zoom-in-95 ${
+              isMobile
+                ? "right-0 w-[88vw] max-w-[340px]"
+                : "right-0 w-88 sm:w-96"
+            }`}
+          >
+            {/* Header */}
+            <div className="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bell className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="font-bold text-xs tracking-wide truncate">
+                  {t("Officer Notifications")} {unreadCount > 0 && `(${unreadCount})`}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="min-h-[44px] sm:min-h-0 px-2 text-[11px] text-slate-300 hover:text-white flex items-center gap-1 font-semibold cursor-pointer transition-colors"
+                    title={t("Mark all read")}
+                  >
+                    <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{t("Mark all read")}</span>
+                  </button>
+                )}
+                {isMobile && (
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    aria-label={t("Close notifications")}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-8 sm:min-h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={handleMarkAllRead}
-                className="text-[11px] text-slate-300 hover:text-white flex items-center gap-1 font-semibold cursor-pointer transition-colors"
-                title={t("Mark all read")}
-              >
-                <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{t("Mark all read")}</span>
-              </button>
-            )}
-          </div>
 
           {/* List */}
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
@@ -352,6 +372,7 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
           </div>
 
         </div>
+        </>
       )}
     </div>
   );

@@ -130,7 +130,7 @@ export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitche
   };
 
   const activeRoleInfo = getRoleBadge(currentUser);
-  if (!isDeveloper) return <span className="text-xs px-2" title={currentUser.pno}>{currentUser.name}</span>;
+  if (!isDeveloper) return isMobile ? null : <span className="text-xs px-2" title={currentUser.pno}>{currentUser.name}</span>;
 
   return (
     <div className="relative" ref={dropdownRef}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -140,6 +141,58 @@ function normalizeComplaintTab(rawTab: string | null | undefined): ActiveTab | n
   if (cleaned === "dossier") return "confidential_dossier";
   if (cleaned === "evidence") return "documents";
   return (VALID_COMPLAINT_TABS as readonly string[]).includes(cleaned) ? (cleaned as ActiveTab) : null;
+}
+
+const RANK_DISPLAY_MAP: Record<string, string> = {
+  HEAD_CONSTABLE: "Head Constable",
+  CONSTABLE: "Constable",
+  ASSISTANT_SUB_INSPECTOR: "Assistant Sub-Inspector",
+  SUB_INSPECTOR: "Sub-Inspector",
+  INSPECTOR: "Inspector",
+  DEPUTY_SUPERINTENDENT: "DSP",
+  DSP_SUBDIV: "DSP",
+  SP_DISTRICT: "SP",
+  SUPER_ADMIN: "Admin",
+  SHO: "SHO",
+  MHC: "MHC",
+  MM: "MM",
+  ENQUIRY_OFFICER: "Enquiry Officer",
+};
+
+function formatRankLabel(rank?: string | null): string {
+  if (!rank) return "";
+  const trimmed = rank.trim();
+  const upper = trimmed.toUpperCase();
+  if (RANK_DISPLAY_MAP[upper]) return RANK_DISPLAY_MAP[upper];
+  if (/^[A-Z0-9_]+$/.test(trimmed)) {
+    return trimmed
+      .split("_")
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(" ");
+  }
+  return trimmed;
+}
+
+function formatDocumentDisplayName(fileName?: string | null): string {
+  if (!fileName) return "Document";
+  const lastDot = fileName.lastIndexOf(".");
+  const base = lastDot > 0 ? fileName.slice(0, lastDot) : fileName;
+  const ext = lastDot > 0 ? fileName.slice(lastDot).toLowerCase() : "";
+  if (base === base.toUpperCase() && base.includes("_")) {
+    const formattedBase = base
+      .split("_")
+      .filter(Boolean)
+      .map((part) => {
+        if (/^(HAR|PNP|CMP|FIR|NCR|DDR|GD|S\d+|\d+)$/i.test(part) || part.includes("-")) {
+          return part.toUpperCase();
+        }
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      })
+      .join(" ");
+    return `${formattedBase}${ext}`;
+  }
+  return `${base}${ext}`;
 }
 
 const DIRECTION_TEMPLATES = [
@@ -468,13 +521,14 @@ export default function ComplaintProfilePage() {
   const [generateReportDropdownOpen, setGenerateReportDropdownOpen] = useState(false);
   const generateReportDropdownRef = useRef<HTMLDivElement>(null);
   const handleNavigateToReportDraft = (
-    recType: string = "GAMINI",
+    recType: string = "JAMINI_LAND_DISPUTE",
     reportItem?: ComplaintReportItem | null,
     isNewVersion?: boolean
   ) => {
     if (!complaint) return;
     setGenerateReportDropdownOpen(false);
-    let url = `/enquiry-workspace/drafts?complaintId=${encodeURIComponent(complaint.id)}&recommendation=${encodeURIComponent(recType)}`;
+    const normalizedRec = recType.toUpperCase() === "GAMINI" ? "JAMINI_LAND_DISPUTE" : recType;
+    let url = `/enquiry-workspace/drafts?complaintId=${encodeURIComponent(complaint.id)}&recommendation=${encodeURIComponent(normalizedRec)}`;
     if (isSho) {
       url += `&shoReport=true`;
     }
@@ -2406,22 +2460,27 @@ export default function ComplaintProfilePage() {
   return (
     <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-5">
       {/* Top Header & Navigation Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/complaints"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0b192c] transition-colors bg-slate-50 hover:bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
-          </Link>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <Link
+              href="/complaints"
+              className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0b192c] transition-colors bg-slate-50 hover:bg-slate-100 px-3 min-h-[44px] sm:min-h-0 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span>{t("वापस", "Back")}</span>
+            </Link>
+            <h1 className="text-base font-bold text-slate-900 tracking-tight leading-tight sm:hidden">
+              {t("शिकायत प्रोफ़ाइल", "Complaint Profile")}
+            </h1>
+          </div>
           <div className="flex items-center gap-2.5">
             <div className="hidden w-9 h-9 rounded-xl bg-blue-600 text-white items-center justify-center shadow-xs shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
-                Complaint Profile
+              <h1 className="hidden sm:block text-lg font-bold text-slate-900 tracking-tight leading-tight">
+                {t("शिकायत प्रोफ़ाइल", "Complaint Profile")}
               </h1>
               <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                 {complaint.complaintNumber}
@@ -2449,7 +2508,8 @@ export default function ComplaintProfilePage() {
           <button
             type="button"
             onClick={() => setProfileAssignToast(null)}
-            className="p-1 text-emerald-600 hover:text-emerald-900 rounded cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1 text-emerald-600 hover:text-emerald-900 rounded cursor-pointer"
+            aria-label="Close notification"
           >
             <X className="w-4 h-4" />
           </button>
@@ -2758,28 +2818,28 @@ export default function ComplaintProfilePage() {
       <div className="border-b border-slate-200 bg-white rounded-xl px-2 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <nav className="flex space-x-2 sm:space-x-4 overflow-x-auto no-scrollbar flex-1" aria-label="Tabs">
           {[
-            { key: "overview", label: "Overview", icon: Eye, count: null },
-            { key: "documents", label: "Documents", icon: UploadCloud, count: combinedDocuments.length },
+            { key: "overview", label: t("अवलोकन", "Overview"), icon: Eye, count: null },
+            { key: "documents", label: t("दस्तावेज़", "Documents"), icon: UploadCloud, count: combinedDocuments.length },
             {
               key: "legal_assistant",
-              label: "Legal Assistant",
+              label: t("विधिक सहायक", "Legal Assistant"),
               icon: Scale,
               count: complaint.legalAnalysis?.suggestedSections?.length || null,
             },
             {
               key: "summary",
-              label: "Summary",
+              label: t("संक्षेप", "Summary"),
               icon: Sparkles,
               count: complaint.investigationSummary ? 1 : null,
             },
-            { key: "links", label: "Links", icon: Link2, count: complaint.isCrossComplaint || complaint.linkedComplaintNumber ? 1 : 0 },
-            { key: "reports", label: "Reports", icon: FileCheck2, count: complaint.reports?.length || 0 },
-            { key: "history", label: "History", icon: HistoryIcon, count: combinedHistory.length },
+            { key: "links", label: t("लिंक", "Links"), icon: Link2, count: complaint.isCrossComplaint || complaint.linkedComplaintNumber ? 1 : 0 },
+            { key: "reports", label: t("रिपोर्ट्स", "Reports"), icon: FileCheck2, count: complaint.reports?.length || 0 },
+            { key: "history", label: t("इतिहास", "History"), icon: HistoryIcon, count: combinedHistory.length },
             ...(canViewConfidentialDossier
               ? [
                   {
                     key: "confidential_dossier",
-                    label: "Confidential Dossier",
+                    label: t("गोपनीय डोज़ियर", "Confidential Dossier"),
                     icon: Lock,
                     count: complaint.confidentialDossier?.length || 0,
                   },
@@ -2792,7 +2852,7 @@ export default function ComplaintProfilePage() {
               <button
                 key={tab.key}
                 onClick={() => handleTabSelect(tab.key as ActiveTab)}
-                className={`flex items-center gap-1.5 py-3 px-3 border-b-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center gap-1.5 min-h-[44px] py-2.5 px-3 border-b-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
                     ? "border-blue-600 text-blue-600"
                     : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
@@ -2886,7 +2946,17 @@ export default function ComplaintProfilePage() {
                     <div>
                       <span className="text-slate-500 block">Gender & Age:</span>
                       <strong data-no-translate="true" className="text-slate-800 user-data">
-                        {complaint.complainantGender} • {complaint.complainantAge ? `${complaint.complainantAge} Years` : "Age not specified"}
+                        {complaint.complainantGender === "MALE"
+                          ? t("पुरुष", "MALE")
+                          : complaint.complainantGender === "FEMALE"
+                          ? t("महिला", "FEMALE")
+                          : complaint.complainantGender === "OTHER"
+                          ? t("अन्य", "OTHER")
+                          : complaint.complainantGender}{" "}
+                        •{" "}
+                        {complaint.complainantAge
+                          ? `${complaint.complainantAge} ${t("वर्ष", "Years")}`
+                          : t("आयु दर्ज नहीं", "Age not specified")}
                       </strong>
                     </div>
                     <div className="sm:col-span-2">
@@ -2919,7 +2989,12 @@ export default function ComplaintProfilePage() {
                     )}
                     <div className="flex flex-wrap items-center gap-4 text-slate-600">
                       <span>
-                        <strong>Date:</strong> <span data-no-translate="true" className="user-data">{complaint.incidentDate || t("दर्ज नहीं है", "Not recorded")}</span>
+                        <strong>{t("दिनांक:", "Date:")}</strong>{" "}
+                        <span data-no-translate="true" className="user-data">
+                          {!complaint.incidentDate || complaint.incidentDate.trim().toLowerCase() === "undated"
+                            ? t("तिथि दर्ज नहीं", "Undated")
+                            : complaint.incidentDate}
+                        </span>
                       </span>
                       <span>
                         <strong>Occurrence Place:</strong> <span data-no-translate="true" className="user-data">{complaint.incidentPlace}</span>
@@ -2991,7 +3066,7 @@ export default function ComplaintProfilePage() {
                           </span>
                         </div>
                         <p className="text-slate-600 text-[11px]">
-                          {complaint.assignedEoRank} • PNO: {complaint.assignedEoPno}
+                          {formatRankLabel(complaint.assignedEoRank)} • PNO: {complaint.assignedEoPno}
                         </p>
                         <p className="text-blue-900 font-semibold text-[11px]">
                           Roster Duty: {complaint.assignedRosterDuty || "Field Enquiry"}
@@ -3109,11 +3184,11 @@ export default function ComplaintProfilePage() {
                                 size="sm"
                                 variant="primary"
                                 onClick={() => setProgressModalOpen(true)}
-                                className="w-full text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-2xs cursor-pointer justify-center"
-                                title="Ask Enquiry Officer for Interim Progress Report"
+                                className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-2xs cursor-pointer justify-center"
+                                title={t("जांच अधिकारी से अंतरिम प्रगति रिपोर्ट मांगें", "Ask Enquiry Officer for Interim Progress Report")}
                               >
-                                <Send className="w-3.5 h-3.5" />
-                                <span>Ask Progress Report</span>
+                                <Send className="w-3.5 h-3.5 shrink-0" />
+                                <span>{t("प्रगति रिपोर्ट मांगें", "Ask Progress Report")}</span>
                               </Button>
                             )}
                             <div className="relative w-full" data-assign-eo-dropdown>
@@ -3122,26 +3197,26 @@ export default function ComplaintProfilePage() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => setAssignEoDropdownOpen((prev) => !prev)}
-                                className="w-full text-xs font-semibold gap-1 text-slate-700 hover:bg-slate-50 border-slate-200 cursor-pointer justify-center"
-                                title="Reassign to another Enquiry Officer"
+                                className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1 text-slate-700 hover:bg-slate-50 border-slate-200 cursor-pointer justify-center"
+                                title={t("दूसरे जांच अधिकारी को सौंपें", "Reassign to another Enquiry Officer")}
                               >
-                                <UserCheck className="w-3.5 h-3.5 text-slate-500" />
-                                <span>Reassign EO ▾</span>
+                                <UserCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                <span>{t("ईओ बदलें ▾", "Reassign EO ▾")}</span>
                               </Button>
                               {assignEoDropdownOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 z-50 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
+                                <div className="absolute left-0 right-0 sm:left-auto sm:right-0 bottom-full mb-1.5 sm:bottom-auto sm:top-full sm:mt-1.5 z-[60] sm:w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
                                   <div className="px-3 py-2 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between bg-slate-50/70 rounded-t-xl">
-                                    <span>Select EO / IO</span>
-                                    <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                                    <span>{t("ईओ / आईओ चुनें", "Select EO / IO")}</span>
+                                    <span className="text-slate-400 font-mono text-[9px]">{t("रैंक व नाम", "Rank & Name")}</span>
                                   </div>
-                                  <div className="max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
+                                  <div className="max-h-56 sm:max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
                                     {eoRoster.length === 0 && (
                             <p role="status" className="px-3 py-2 text-xs text-slate-600">
                               {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
                             </p>
                           )}
-                          {eoRoster.map((eo) => {
-                                      const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                                      const label = formatOfficerLabel(eo.rank, eo.name);
                                       const isSelected = complaint.assignedEoId === eo.id || complaint.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
                                       return (
                                         <button
@@ -3149,7 +3224,7 @@ export default function ComplaintProfilePage() {
                                           type="button"
                                           disabled={isQuickAssigning}
                                           onClick={() => handleQuickAssignEO(eo)}
-                                          className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                          className={`w-full min-h-[44px] text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                                             isSelected
                                               ? "bg-blue-50 text-blue-900 font-bold"
                                               : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
@@ -3193,24 +3268,24 @@ export default function ComplaintProfilePage() {
                             size="sm"
                             variant="primary"
                             onClick={() => setAssignEoDropdownOpen((prev) => !prev)}
-                            className="w-full text-xs font-semibold gap-1 justify-center bg-[#0b192c] text-white hover:bg-slate-800 cursor-pointer shadow-2xs"
+                            className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1 justify-center bg-[#0b192c] text-white hover:bg-slate-800 cursor-pointer shadow-2xs"
                           >
-                            <UserCheck className="w-3.5 h-3.5 text-amber-300" /> Assign Enquiry Officer ▾
+                            <UserCheck className="w-3.5 h-3.5 text-amber-300" /> {t("जांच अधिकारी सौंपें ▾", "Assign Enquiry Officer ▾")}
                           </Button>
                           {assignEoDropdownOpen && (
-                            <div className="absolute left-0 right-0 top-full mt-1.5 z-50 w-full min-w-[260px] bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
+                            <div className="absolute left-0 right-0 bottom-full mb-1.5 sm:bottom-auto sm:top-full sm:mt-1.5 z-[60] w-full min-w-[260px] bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
                               <div className="px-3 py-2 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between bg-slate-50/70 rounded-t-xl">
-                                <span>Select EO / IO</span>
-                                <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                                <span>{t("ईओ / आईओ चुनें", "Select EO / IO")}</span>
+                                <span className="text-slate-400 font-mono text-[9px]">{t("रैंक व नाम", "Rank & Name")}</span>
                               </div>
-                              <div className="max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
+                              <div className="max-h-56 sm:max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
                                 {eoRoster.length === 0 && (
                             <p role="status" className="px-3 py-2 text-xs text-slate-600">
                               {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
                             </p>
                           )}
-                          {eoRoster.map((eo) => {
-                                  const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                                  const label = formatOfficerLabel(eo.rank, eo.name);
                                   const isSelected = complaint.assignedEoId === eo.id || complaint.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
                                   return (
                                     <button
@@ -3218,7 +3293,7 @@ export default function ComplaintProfilePage() {
                                       type="button"
                                       disabled={isQuickAssigning}
                                       onClick={() => handleQuickAssignEO(eo)}
-                                      className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                      className={`w-full min-h-[44px] text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                                         isSelected
                                           ? "bg-blue-50 text-blue-900 font-bold"
                                           : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
@@ -3269,15 +3344,15 @@ export default function ComplaintProfilePage() {
                       variant="outline"
                       size="sm"
                       onClick={() => setGenerateDocDropdownOpen(!generateDocDropdownOpen)}
-                      className="gap-1.5 text-xs font-semibold border-purple-300 text-purple-800 bg-purple-50 hover:bg-purple-100 cursor-pointer shadow-2xs"
+                      className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold border-purple-300 text-purple-800 bg-purple-50 hover:bg-purple-100 cursor-pointer shadow-2xs"
                     >
                       <ScrollText className="w-3.5 h-3.5 text-purple-700" />
-                      <span>Generate Document</span>
+                      <span>{t("दस्तावेज़ तैयार करें", "Generate Document")}</span>
                       <ChevronDown className={`w-3 h-3 text-purple-600 transition-transform duration-200 ${generateDocDropdownOpen ? "rotate-180" : ""}`} />
                     </Button>
 
                     {generateDocDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-84 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-40 animate-in fade-in-50 zoom-in-95">
+                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(21rem,calc(100vw-2rem))] sm:w-84 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 animate-in fade-in-50 zoom-in-95">
                         <div className="px-3 py-2 border-b border-slate-100">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
                             Select Notice / Document Template
@@ -3297,7 +3372,7 @@ export default function ComplaintProfilePage() {
                                   setGenerateDocDropdownOpen(false);
                                   router.push(`/enquiry-workspace/templates?complaintId=${complaint.id}&template=${tmpl.key}`);
                                 }}
-                                className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-purple-50 hover:text-purple-900 transition-colors flex items-center gap-2.5 group cursor-pointer"
+                                className="w-full min-h-[44px] text-left px-3 py-2 rounded-lg text-xs hover:bg-purple-50 hover:text-purple-900 transition-colors flex items-center gap-2.5 group cursor-pointer"
                               >
                                 <div className="p-1.5 rounded-md bg-purple-50 text-purple-700 group-hover:bg-purple-100 shrink-0">
                                   <IconComponent className="w-3.5 h-3.5" />
@@ -3323,10 +3398,10 @@ export default function ComplaintProfilePage() {
                     variant="primary"
                     size="sm"
                     onClick={() => setDocumentModalOpen(true)}
-                    className="gap-1.5 text-xs font-semibold self-start sm:self-auto cursor-pointer"
+                    className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold self-start sm:self-auto cursor-pointer"
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span>Upload Document</span>
+                    <span>{t("दस्तावेज़ अपलोड करें", "Upload Document")}</span>
                   </Button>
                 )}
               </div>
@@ -3334,7 +3409,148 @@ export default function ComplaintProfilePage() {
 
             {combinedDocuments && combinedDocuments.length > 0 ? (
               <Card className="border-slate-200 shadow-xs overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobile Card View (< md) */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {combinedDocuments.map((doc) => {
+                    const cat = detectCategory(doc.fileName, doc.fileCategory);
+                    const cleanDocId = doc.id?.replace(/^(?:att_|doc_|doc_att_)/, "");
+                    const evidenceRec =
+                      universalEvidenceService.getByFileId(doc.id) ||
+                      (cleanDocId ? universalEvidenceService.getByFileId(cleanDocId) : null) ||
+                      (doc.fileName ? universalEvidenceService.getByFileName(doc.fileName, complaint.id) : null);
+                    const displayFileName = formatDocumentDisplayName(doc.fileName);
+                    const canDeleteThisDoc =
+                      complaint &&
+                      !doc.isPermanentRegistrationDoc &&
+                      doc.fileCategory !== "REGISTERED COMPLAINT DOCKET" &&
+                      doc.fileCategory !== "INTAKE VERIFICATION PROFORMA" &&
+                      !doc.fileName?.toLowerCase().includes("registered_complaint") &&
+                      !doc.fileName?.toLowerCase().includes("intake_verification") &&
+                      canDeleteDocument(currentUser, doc, complaint).allowed;
+
+                    return (
+                      <div key={doc.id} className="p-3.5 space-y-2.5 bg-white">
+                        <div className="flex items-start gap-2.5">
+                          <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                              cat === "image"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : cat === "video"
+                                ? "bg-purple-100 text-purple-700"
+                                : cat === "audio"
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-blue-100 text-blue-700"
+                            }`}
+                          >
+                            {cat === "image" && <ImageIcon className="w-4 h-4" />}
+                            {cat === "video" && <Video className="w-4 h-4" />}
+                            {cat === "audio" && <Music className="w-4 h-4" />}
+                            {cat === "document" && <FileText className="w-4 h-4" />}
+                            {cat === "other" && <Paperclip className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="font-semibold text-xs text-slate-900 break-words leading-snug" title={doc.fileName}>
+                              {displayFileName}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                {doc.fileCategory}
+                              </span>
+                              {(evidenceRec?.rawDocument?.sha256Hash || doc.dataUrl || doc.fileUrl) && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+                                  <ShieldCheck className="w-2.5 h-2.5 text-blue-600" />
+                                  Original
+                                </span>
+                              )}
+                              {evidenceRec?.verificationStatus === "HUMAN_VERIFIED" && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-300 px-1.5 py-0.5 rounded">
+                                  <CheckCircle className="w-2.5 h-2.5 text-blue-600" />
+                                  Verified Case Data
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+                          <div className="truncate">
+                            <span className="text-slate-400">By: </span>
+                            <span className="font-medium text-slate-700">{doc.uploadedBy}</span>
+                          </div>
+                          <div className="text-right font-mono text-slate-500">
+                            {doc.fileSize}
+                          </div>
+                          <div className="col-span-2 font-mono text-[10px] text-slate-500">
+                            {formatDateTime(doc.uploadedAt)}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {evidenceRec?.processingStatus === "FAILED" && (
+                            <button
+                              type="button"
+                              disabled={retryingEvidenceIds.has(evidenceRec.id)}
+                              onClick={() => handleRetryEvidence(evidenceRec.id)}
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                            >
+                              {retryingEvidenceIds.has(evidenceRec.id) ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 text-amber-700 animate-spin" />
+                                  <span>Processing...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                                  <span>Retry</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewDocument(doc)}
+                            className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4 text-blue-600" />
+                            <span>{t("पूर्वावलोकन", "Preview")}</span>
+                          </button>
+                          <a
+                            href={
+                              evidenceRec
+                                ? `/api/evidence/download?id=${evidenceRec.id}&type=original`
+                                : doc.dataUrl || doc.fileUrl || "#"
+                            }
+                            download={doc.fileName}
+                            onClick={(e) => {
+                              if (!evidenceRec && (!doc.dataUrl || !doc.fileUrl)) {
+                                e.preventDefault();
+                                handleDownloadDocument(doc);
+                              }
+                            }}
+                            className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Download className="w-4 h-4 text-slate-600" />
+                            <span>{t("डाउनलोड", "Download")}</span>
+                          </a>
+                          {canDeleteThisDoc && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDocument(doc.id)}
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                              title="Delete document"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                              <span>{t("हटाएं", "Delete")}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table View (>= md) */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                       <tr>
@@ -3379,7 +3595,7 @@ export default function ComplaintProfilePage() {
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <p className="truncate font-semibold text-slate-900" title={doc.fileName}>
-                                      {doc.fileName}
+                                      {formatDocumentDisplayName(doc.fileName)}
                                     </p>
                                     {evidenceRec?.processingStatus === "PROCESSING" || (evidenceRec?.id && retryingEvidenceIds.has(evidenceRec.id)) ? (
                                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded animate-pulse">
@@ -3666,7 +3882,7 @@ export default function ComplaintProfilePage() {
                   <button
                     type="button"
                     onClick={() => setReportsViewMode("table")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       reportsViewMode === "table"
                         ? "bg-white text-slate-900 shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
@@ -3674,12 +3890,12 @@ export default function ComplaintProfilePage() {
                     title="Tabular Table View"
                   >
                     <Table className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Table</span>
+                    <span>{t("तालिका", "Table")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setReportsViewMode("cards")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       reportsViewMode === "cards"
                         ? "bg-white text-slate-900 shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
@@ -3687,7 +3903,7 @@ export default function ComplaintProfilePage() {
                     title="Card Docket View"
                   >
                     <LayoutList className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Cards</span>
+                    <span>{t("कार्ड्स", "Cards")}</span>
                   </button>
                 </div>
 
@@ -3696,10 +3912,10 @@ export default function ComplaintProfilePage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setUploadReportModalOpen(true)}
-                    className="gap-1.5 text-xs font-semibold border-slate-300 text-slate-800 bg-slate-50 hover:bg-slate-100 cursor-pointer shadow-2xs"
+                    className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold border-slate-300 text-slate-800 bg-slate-50 hover:bg-slate-100 cursor-pointer shadow-2xs"
                   >
                     <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Upload Report</span>
+                    <span>{t("रिपोर्ट अपलोड करें", "Upload Report")}</span>
                   </Button>
                 )}
 
@@ -3709,24 +3925,25 @@ export default function ComplaintProfilePage() {
                       <Button
                         variant="primary"
                         size="sm"
-                        onClick={() => handleNavigateToReportDraft("GAMINI")}
-                        className="gap-1.5 text-xs font-bold bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-none cursor-pointer"
+                        onClick={() => handleNavigateToReportDraft("JAMINI_LAND_DISPUTE")}
+                        className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-bold bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-none cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Generate Report</span>
+                        <span>{t("रिपोर्ट तैयार करें", "Generate Report")}</span>
                       </Button>
                       <button
                         type="button"
                         onClick={() => setGenerateReportDropdownOpen(!generateReportDropdownOpen)}
-                        className="px-2 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white border-l border-slate-700 rounded-r-lg transition-colors cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-2 sm:px-2 sm:py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white border-l border-slate-700 rounded-r-lg transition-colors cursor-pointer flex items-center justify-center"
                         title="Select Recommendation Report Type"
+                        aria-label="Select Recommendation Report Type"
                       >
                         <ChevronDown className={`w-3.5 h-3.5 text-amber-300 transition-transform duration-200 ${generateReportDropdownOpen ? "rotate-180" : ""}`} />
                       </button>
                     </div>
 
                     {generateReportDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-40 animate-in fade-in-50 zoom-in-95">
+                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in-50 zoom-in-95">
                         <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                           <div>
                             <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 flex items-center gap-1">
@@ -4338,7 +4555,7 @@ export default function ComplaintProfilePage() {
                       Generate a category-specific police report (Civil dispute, Financial fraud, NCR, Matrimonial, Cyber crime) or upload a signed report copy.
                     </p>
                   </div>
-                  <div className="flex items-center justify-center gap-2 pt-2">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-2">
                     {canGenerateReport && (
                       <Button
                         size="sm"
@@ -4347,10 +4564,10 @@ export default function ComplaintProfilePage() {
                           window.scrollTo({ top: 0, behavior: "smooth" });
                           setGenerateReportDropdownOpen(true);
                         }}
-                        className="gap-1 text-xs font-bold bg-[#0b192c]"
+                        className="min-h-[44px] h-auto py-2.5 px-4 gap-1.5 text-xs font-bold bg-[#0b192c] whitespace-normal text-center leading-snug justify-center cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Generate Report Now</span>
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>{t("अभी रिपोर्ट तैयार करें", "Generate Report Now")}</span>
                       </Button>
                     )}
                     {canUploadDocument && (
@@ -4358,10 +4575,10 @@ export default function ComplaintProfilePage() {
                         size="sm"
                         variant="outline"
                         onClick={() => setUploadReportModalOpen(true)}
-                        className="gap-1 text-xs font-semibold"
+                        className="min-h-[44px] h-auto py-2.5 px-4 gap-1.5 text-xs font-semibold whitespace-normal text-center leading-snug justify-center cursor-pointer"
                       >
-                        <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Upload Signed File</span>
+                        <UploadCloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>{t("हस्ताक्षरित फ़ाइल अपलोड करें", "Upload Signed File")}</span>
                       </Button>
                     )}
                   </div>
@@ -4390,14 +4607,14 @@ export default function ComplaintProfilePage() {
                 <button
                   type="button"
                   onClick={() => setHistorySortOrder(historySortOrder === "asc" ? "desc" : "asc")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
-                  title="Toggle Chronological Order"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+                  title={t("कालानुक्रमिक क्रम बदलें", "Toggle Chronological Order")}
                 >
                   <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
                   <span>
                     {historySortOrder === "asc"
-                      ? "Earliest First (Pehle hua kaam pehle)"
-                      : "Latest First (Naya kaam pehle)"}
+                      ? t("सबसे पुराना पहले", "Earliest First")
+                      : t("नवीनतम पहले", "Latest First")}
                   </span>
                 </button>
               </div>
@@ -4427,7 +4644,12 @@ export default function ComplaintProfilePage() {
 
                     {/* Description / Details Line */}
                     <div className="text-xs sm:text-sm text-slate-800 font-medium font-sans leading-relaxed">
-                      {item.details.replace(/\s*\(REGISTERED COMPLAINT DOCKET\)/gi, "")}
+                      {item.details
+                        .replace(/\s*\(REGISTERED COMPLAINT DOCKET\)/gi, "")
+                        .replace(/\s*Creator ID:\s*usr_[^\s.]+\.?/gi, "")
+                        .replace(/\bHEAD_CONSTABLE\b/g, "Head Constable")
+                        .replace(/\bSUB_INSPECTOR\b/g, "Sub-Inspector")
+                        .replace(/\bASSISTANT_SUB_INSPECTOR\b/g, "Assistant Sub-Inspector")}
                     </div>
                   </div>
                 </div>

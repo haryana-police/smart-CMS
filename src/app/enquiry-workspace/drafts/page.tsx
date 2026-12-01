@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { translateCaseDraft } from "@/lib/caseWritingClient";
@@ -1408,7 +1408,9 @@ function EnquiryDraftsContent() {
   return (
     <div className="space-y-5 animate-in fade-in-50 pb-20">
       {/* Top Workspace Navigation Tabs */}
-      <EnquiryWorkspaceNav complaintId={complaint?.id} />
+      <EnquiryWorkspaceNav
+        complaintId={complaint?.id}
+      />
 
 
       {/* 1. REQUIRED COMPLAINT DROPDOWN & ANALYSIS HEADER */}
@@ -1576,7 +1578,7 @@ function EnquiryDraftsContent() {
               {proformaDropdownOpen && (
                 <div className="absolute left-0 top-full mt-1.5 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5 overflow-hidden animate-in fade-in-50 zoom-in-95">
                   {/* Preset Standard Templates */}
-                  <div className="px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50">
+                  <div className="px-3 py-1 text-[11px] font-black uppercase tracking-wider text-slate-400 bg-slate-50">
                     Standard Proforma Templates
                   </div>
                   <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
@@ -1608,7 +1610,7 @@ function EnquiryDraftsContent() {
 
                   {/* Uploaded Documents Section */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
-                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-50">
+                    <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-amber-700 bg-amber-50">
                       <span>📁 Uploaded Documents ({Object.keys(customDrafts).length})</span>
                     </div>
 
@@ -1640,7 +1642,7 @@ function EnquiryDraftsContent() {
                                 <span className="shrink-0 text-amber-600 font-mono text-[11px]">📁</span>
                                 <span className="truncate">{tmpl.name}</span>
                                 {tmpl.badge && (
-                                  <span className="shrink-0 text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
+                                  <span className="shrink-0 text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
                                     {tmpl.badge}
                                   </span>
                                 )}
@@ -1665,14 +1667,14 @@ function EnquiryDraftsContent() {
 
                   {/* Section 3: Built Case Drafts (from Template & Draft Builder) */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
-                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-50">
+                    <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-amber-800 bg-amber-50">
                       <span className="flex items-center gap-1">
                         <FileCheck2 className="w-3 h-3 text-amber-700" />
                         <span>Built Drafts ({builtDrafts.length})</span>
                       </span>
                       <Link
                         href={`/enquiry-workspace/builder${complaint ? `?complaintId=${complaint.id}` : ""}`}
-                        className="text-[9px] font-bold text-amber-800 hover:text-amber-950 underline lowercase"
+                        className="text-[11px] font-bold text-amber-800 hover:text-amber-950 underline lowercase"
                         onClick={() => setProformaDropdownOpen(false)}
                       >
                         + new
@@ -1684,7 +1686,7 @@ function EnquiryDraftsContent() {
                         <span>No built drafts yet.</span>
                         <Link
                           href={`/enquiry-workspace/builder${complaint ? `?complaintId=${complaint.id}` : ""}`}
-                          className="text-[10px] text-amber-700 font-bold hover:underline"
+                          className="text-[11px] text-amber-700 font-bold hover:underline"
                           onClick={() => setProformaDropdownOpen(false)}
                         >
                           Draft in Builder
@@ -1706,7 +1708,7 @@ function EnquiryDraftsContent() {
                               <span className="shrink-0 text-amber-600 font-mono text-[11px]">📄</span>
                               <span className="truncate font-medium">{bd.name}</span>
                               {bd.complaintNumber && (
-                                <span className="shrink-0 text-[9px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-mono">
+                                <span className="shrink-0 text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-mono">
                                   {bd.complaintNumber}
                                 </span>
                               )}
@@ -1730,14 +1732,14 @@ function EnquiryDraftsContent() {
 
                   {/* Section 4: Built Custom Templates (from Template & Draft Builder) */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
-                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50">
+                    <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-50">
                       <span className="flex items-center gap-1">
                         <Sparkles className="w-3 h-3 text-blue-600" />
                         <span>Built Templates ({builtTemplates.length})</span>
                       </span>
                       <Link
                         href={`/enquiry-workspace/builder${complaint ? `?complaintId=${complaint.id}` : ""}`}
-                        className="text-[9px] font-bold text-blue-600 hover:text-blue-800 underline lowercase"
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline lowercase"
                         onClick={() => setProformaDropdownOpen(false)}
                       >
                         + new
@@ -1763,7 +1765,7 @@ function EnquiryDraftsContent() {
                             >
                               <span className="shrink-0 text-blue-600 font-mono text-[11px]">📝</span>
                               <span className="truncate font-medium">{bt.name}</span>
-                              <span className="shrink-0 text-[9px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
+                              <span className="shrink-0 text-[11px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
                                 v{bt.version || 1}
                               </span>
                             </Link>
@@ -1787,11 +1789,40 @@ function EnquiryDraftsContent() {
               )}
             </div>
 
+            {/* Dictation Toggle (Icon Mode) */}
+            <div className="flex items-center gap-1" title="Dictation Language">
+              <Mic className="w-4 h-4 text-slate-500" />
+              <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setVoiceLang("en-IN")}
+                  title="English Dictation"
+                  aria-label="English Dictation"
+                  className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 flex items-center justify-center rounded text-xs font-black cursor-pointer ${
+                    voiceLang === "en-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                  }`}
+                >
+                  A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVoiceLang("hi-IN")}
+                  title="Hindi Dictation (हिंदी)"
+                  aria-label="Hindi Dictation (हिंदी)"
+                  className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 flex items-center justify-center rounded text-[13px] font-black leading-none cursor-pointer ${
+                    voiceLang === "hi-IN" ? "bg-[#0b192c] text-white" : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                  }`}
+                >
+                  अ
+                </button>
+              </div>
+            </div>
+
             {/* Reset Button */}
             <button
               type="button"
               onClick={() => handleSelectFormat(activeFormat)}
-              className="h-8 px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer"
+              className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer"
               title="Reset this format to standard template"
             >
               <RotateCcw className="w-3 h-3 text-slate-500" />
@@ -1844,6 +1875,90 @@ function EnquiryDraftsContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+=======
+            {/* Upload Document in Any Format Button */}
+            <div className="relative">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadLoading}
+                className="min-h-[44px] md:min-h-0 text-xs font-bold gap-1.5 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
+                title="Upload document in any format (PDF, Word DOCX, Image, Text) to analyze, mirror word-to-word and create new editable template"
+              >
+                {uploadLoading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                    <span>Processing & Analyzing...</span>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Upload Document (Any Format)</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
+            {/* Recommendation Override Selector (moved up from Legal Classification banner) */}
+            {complaint && (
+              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <label className="text-xs font-bold text-slate-700 whitespace-nowrap">Recommendation:</label>
+                <select
+                  value={selectedClassification || analysisResult?.classification || "REVIEW_REQUIRED"}
+                  onChange={(e) => handleChangeClassification(e.target.value as EnquiryClassificationType)}
+                  className="min-h-[44px] md:min-h-0 w-full sm:w-auto sm:max-w-[260px] min-w-0 text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer"
+                >
+                  <option value="REVIEW_REQUIRED">Officer Review Required (Blank / Custom)</option>
+                  <option value="GAMINI">1. Gamini (Land &amp; Boundary Dispute)</option>
+                  <option value="DIWANI">2. Diwani (Civil &amp; Monetary Dispute)</option>
+                  <option value="NCR">3. NCR (Non-Cognizable Report u/s 174 BNSS)</option>
+                  <option value="FIR_RECOMMENDED">4. FIR Recommend (Cognizable Offence)</option>
+                  <option value="NIVARAN">5. Nivaran (Preventive Action u/s 126/170 BNSS)</option>
+                  <option value="RAZINAMA">6. Razinama (Mutual Compromise &amp; Accord)</option>
+                </select>
+              </div>
+            )}
+            {complaint ? (
+              <Link href={`/complaints/${complaint.id}`}>
+                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Complaint Profile</span>
+                </Button>
+              </Link>
+            ) : (
+              <Link href="/enquiry-workspace">
+                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300">
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Enquiry Workspace</span>
+                </Button>
+              </Link>
+            )}
+
+            {complaint && (
+              <CaseDraftButton key={complaint.id + title + columns.length} module="COMPLAINT" caseId={complaint.id} purpose="report" title={title} language={documentLanguage ?? undefined} disabled={languageBusy} onBusyChange={setDraftBusy} onDraft={text => setRows(current => {
+                const findings = current.find(row => ["row_findings", "row_final_report", "row_ncr_findings", "row_ai_findings"].includes(row.id));
+                if (findings) {
+                  const index = columns.length > 1 ? 1 : 0;
+                  return current.map(row => row === findings
+                    ? { ...row, cells: row.cells.map((value, cell) => cell === index ? text : value) }
+                    : row);
+                }
+                const cells = columns.length > 1 ? columns.map((_, index) => index === 1 ? text : "") : [text];
+                return [...current, { id: "row_ai_findings", label: "Analysis of Saved Case Records", cells }];
+              })} />
+            )}
+            {/* Always-visible Save to Complaint / Save in Reports Button */}
             <Button
               type="button"
               variant="outline"
@@ -1940,7 +2055,7 @@ function EnquiryDraftsContent() {
       <div className="w-full max-w-4xl mx-auto space-y-4">
         <div
           ref={documentRef}
-          className="cms-paper-sheet bg-white border-2 border-slate-300 rounded-2xl p-6 sm:p-14 shadow-lg text-black font-sans transition-all space-y-4"
+          className="cms-paper-sheet bg-white border-2 border-slate-300 rounded-2xl p-4 sm:p-14 shadow-lg text-black font-sans transition-all space-y-4 overflow-x-hidden"
           style={{
             minHeight: "1050px",
             lineHeight: "1.65",
@@ -1950,49 +2065,51 @@ function EnquiryDraftsContent() {
         >
           {/* Header Row: Top Left (POLICE DEPARTMENT) & Top Right (DISTRICT PANIPAT) */}
           {showHeader && (
-            <div className="flex items-center justify-between text-sm sm:text-base font-bold pb-2 border-b border-transparent">
-              <div className="flex items-center gap-1 group relative">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm sm:text-base font-bold pb-2 border-b border-transparent">
+              <div className="flex items-center gap-1 group relative min-w-0 flex-1">
                 <input
                   type="text"
                   value={headerLeft}
                   onChange={(e) => setHeaderLeft(e.target.value)}
-                  className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base uppercase"
+                  className="w-full min-w-0 font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base uppercase"
                   placeholder="POLICE DEPARTMENT"
                 />
                 <VoiceInputButton
                   onTranscript={(text) => setHeaderLeft(text)}
                   fieldLabel="Department Header"
                   iconOnly={true}
-                  className="opacity-0 group-hover:opacity-100"
+                  className="opacity-0 group-hover:opacity-100 shrink-0"
                 />
                 <button
                   type="button"
                   onClick={() => setHeaderLeft("")}
-                  className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 text-xs cursor-pointer"
+                  aria-label="Remove Department Header"
+                  className="no-print opacity-0 group-hover:opacity-100 focus:opacity-100 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center text-slate-400 hover:text-red-500 text-xs cursor-pointer shrink-0"
                   title="Remove Header"
                 >
                   ✕
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 group relative">
+              <div className="flex items-center gap-1 group relative min-w-0 flex-1">
                 <input
                   type="text"
                   value={headerRight}
                   onChange={(e) => setHeaderRight(e.target.value)}
-                  className="font-bold text-slate-950 text-right bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base uppercase"
+                  className="w-full min-w-0 font-bold text-slate-950 sm:text-right bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base uppercase"
                   placeholder="DISTRICT PANIPAT"
                 />
                 <VoiceInputButton
                   onTranscript={(text) => setHeaderRight(text)}
                   fieldLabel="District Header"
                   iconOnly={true}
-                  className="opacity-0 group-hover:opacity-100"
+                  className="opacity-0 group-hover:opacity-100 shrink-0"
                 />
                 <button
                   type="button"
                   onClick={() => setHeaderRight("")}
-                  className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 text-xs cursor-pointer"
+                  aria-label="Remove District Header"
+                  className="no-print opacity-0 group-hover:opacity-100 focus:opacity-100 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center text-slate-400 hover:text-red-500 text-xs cursor-pointer shrink-0"
                   title="Remove District"
                 >
                   ✕
@@ -2030,11 +2147,11 @@ function EnquiryDraftsContent() {
           {/* Report Title Center */}
           <div className="my-2 text-center space-y-1">
             <div className="relative group flex items-center justify-center gap-1">
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full text-center text-sm sm:text-base font-black tracking-wide text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-1 uppercase"
+                className="w-full min-w-0 text-center text-sm sm:text-base font-black tracking-wide text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-1 uppercase resize-none leading-snug"
                 placeholder="ENQUIRY REPORT ON COMPLAINT NO..."
               />
               <VoiceInputButton
@@ -2067,7 +2184,7 @@ function EnquiryDraftsContent() {
           {/* ================= THE OFFICIAL PROFORMA TABLE ================= */}
           <div className="pt-1">
             <table
-              className="w-full border-collapse"
+              className="block md:table w-full border-collapse"
               style={{
                 border:
                   borderStyle === "none"
@@ -2081,12 +2198,12 @@ function EnquiryDraftsContent() {
             >
               {/* Optional Table Header (Multi-Column Format) */}
               {isMultiCol && (
-                <thead>
-                  <tr className="bg-slate-50/80">
+                <thead className="block md:table-header-group">
+                  <tr className="block md:table-row bg-slate-50/80">
                     {columns.map((colTitle, colIdx) => (
                       <th
                         key={colIdx}
-                        className="p-2 sm:p-2.5 text-left text-xs sm:text-sm font-black text-black align-top relative group"
+                        className="block md:table-cell w-full md:w-auto p-2 sm:p-2.5 text-left text-xs sm:text-sm font-black text-black align-top relative group"
                         style={{
                           border:
                             borderStyle === "none"
@@ -2106,7 +2223,7 @@ function EnquiryDraftsContent() {
                           <button
                             type="button"
                             onClick={() => handleDeleteColumn(colIdx)}
-                            className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 p-0.5 text-[10px] cursor-pointer"
+                            className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 p-0.5 text-[11px] cursor-pointer"
                             title="Delete this column"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -2119,15 +2236,15 @@ function EnquiryDraftsContent() {
               )}
 
               {/* Table Body Rows */}
-              <tbody>
+              <tbody className="block md:table-row-group">
                 {rows.map((row, rowIdx) => (
-                  <tr key={row.id} className="group/row">
+                  <tr key={row.id} className="block md:table-row group/row">
                     {/* If Multi-Column */}
                     {isMultiCol ? (
                       columns.map((_, colIdx) => (
                         <td
                           key={colIdx}
-                          className="p-2 sm:p-2.5 text-xs sm:text-sm text-black align-top relative"
+                          className="block md:table-cell w-full md:w-auto p-2 sm:p-2.5 text-xs sm:text-sm text-black align-top relative"
                           style={{
                             border:
                               borderStyle === "none"
@@ -2195,7 +2312,7 @@ function EnquiryDraftsContent() {
                       <>
                         {/* Col 1: Label (Complainant, Substance, Opposite Party, Findings) */}
                         <td
-                          className="w-36 sm:w-52 p-2 sm:p-2.5 text-xs sm:text-sm font-black text-black align-top relative group"
+                          className="block md:table-cell w-full md:w-52 p-2 sm:p-2.5 text-xs sm:text-sm font-black text-black align-top relative group bg-slate-50/70 md:bg-transparent"
                           style={{
                             border:
                               borderStyle === "none"
@@ -2206,11 +2323,11 @@ function EnquiryDraftsContent() {
                           }}
                         >
                           <div className="flex items-start justify-between gap-1">
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={row.label}
                               onChange={(e) => handleUpdateRowLabel(row.id, e.target.value)}
-                              className="w-full font-black text-xs sm:text-sm text-black bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5"
+                              className="w-full min-w-0 font-black text-xs sm:text-sm text-black bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 resize-none leading-snug"
                               placeholder="Label"
                             />
                           </div>
@@ -2240,7 +2357,7 @@ function EnquiryDraftsContent() {
 
                         {/* Col 2: Content */}
                         <td
-                          className="p-2 sm:p-2.5 text-xs sm:text-sm text-black align-top relative"
+                          className="block md:table-cell w-full md:w-auto p-2 sm:p-2.5 text-xs sm:text-sm text-black align-top relative"
                           style={{
                             border:
                               borderStyle === "none"
@@ -2288,7 +2405,7 @@ function EnquiryDraftsContent() {
 
           {/* Preset Quick Row Adders (No-print) */}
           <div className="no-print pt-2 pb-1 border-t border-dashed border-slate-300 flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">
+            <span className="text-[11px] font-bold text-slate-500 uppercase mr-1">
               + Quick Rows:
             </span>
             <Button
@@ -2301,7 +2418,7 @@ function EnquiryDraftsContent() {
                   "1. Statement of Witness 1: Sh. ... r/o ... was recorded.\n2. Statement of Independent Eye-Witness: Sh. ... recorded stating that ..."
                 )
               }
-              className="text-[11px] h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="text-xs min-h-[44px] md:min-h-0 md:h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
             >
               + Witness Statements
             </Button>
@@ -2315,7 +2432,7 @@ function EnquiryDraftsContent() {
                   "Spot inspection was conducted on ... in presence of independent panch witnesses. Topography and observations noted at scene: ..."
                 )
               }
-              className="text-[11px] h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="text-xs min-h-[44px] md:min-h-0 md:h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
             >
               + Spot Panchnama
             </Button>
@@ -2329,7 +2446,7 @@ function EnquiryDraftsContent() {
                   "Both parties appeared voluntarily with family respectables and settled the controversy amicably. Written compromise deed executed."
                 )
               }
-              className="text-[11px] h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="text-xs min-h-[44px] md:min-h-0 md:h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
             >
               + Settlement Agreement
             </Button>
@@ -2343,7 +2460,7 @@ function EnquiryDraftsContent() {
                   "1. Certified Bank Statement & Transaction Receipts\n2. Call Detail Records (CDR) / CCTV Footage analysis"
                 )
               }
-              className="text-[11px] h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="text-xs min-h-[44px] md:min-h-0 md:h-7 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
             >
               + Documentary Evidence
             </Button>
@@ -2352,7 +2469,7 @@ function EnquiryDraftsContent() {
               variant="outline"
               size="sm"
               onClick={() => handleAddRow()}
-              className="text-[11px] h-7 bg-[#0b192c] text-white hover:bg-slate-800 font-bold cursor-pointer"
+              className="text-xs min-h-[44px] md:min-h-0 md:h-7 bg-[#0b192c] text-white hover:bg-slate-800 font-bold cursor-pointer"
             >
               + Custom Row
             </Button>
@@ -2361,12 +2478,12 @@ function EnquiryDraftsContent() {
           {/* Closing Line: 'Report is submitted for perusal and orders.' */}
           {showClosingLine && (
             <div className="pt-2 flex items-center justify-between text-sm sm:text-base font-bold">
-              <div className="flex items-center gap-1 group">
+              <div className="flex items-center gap-1 group w-full min-w-0">
                 <input
                   type="text"
                   value={closingLine}
                   onChange={(e) => setClosingLine(e.target.value)}
-                  className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base w-80"
+                  className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 text-sm sm:text-base w-full max-w-80 min-w-0"
                   placeholder="Report is submitted for perusal and orders."
                 />
                 <VoiceInputButton
@@ -2561,7 +2678,7 @@ function EnquiryDraftsContent() {
                   <Shield className="w-5 h-5 text-amber-400" />
                   <div>
                     <h3 className="font-bold text-sm">Official Enquiry Report Preview</h3>
-                    <p className="text-[10px] text-slate-300 font-mono">
+                    <p className="text-[11px] text-slate-300 font-mono">
                       {title} {complaint ? `• Complaint: ${complaint.complaintNumber}` : ""}
                     </p>
                   </div>

@@ -373,12 +373,12 @@ export function TransferComplaintModal({
             <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-blue-300">
               <ArrowRightLeft className="w-5 h-5 text-blue-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h2 className="text-base sm:text-lg font-bold tracking-tight">
                   Transfer Complaint
                 </h2>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full whitespace-nowrap">
                   BNSS / Police Jurisdiction
                 </span>
               </div>
@@ -388,7 +388,8 @@ export function TransferComplaintModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-white hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="text-white hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -536,8 +537,8 @@ export function TransferComplaintModal({
                         setIsDropdownOpen(true);
                       }}
                       onFocus={() => setIsDropdownOpen(true)}
-                      placeholder="Search by complaint number, name, or phone number..."
-                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
+                      placeholder="Search complaint no., name, or phone"
+                      className="w-full min-h-[36px] text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
                     />
                   )}
                 </div>

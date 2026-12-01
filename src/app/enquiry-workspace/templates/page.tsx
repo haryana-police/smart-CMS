@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
@@ -56,6 +56,14 @@ import { IdentifiedPerson, ComplaintAnalysisReport } from "@/services/complaintD
 import { BuilderService, BuilderTemplateItem } from "@/services/builderService";
 
 export type PresetTemplateType = "haryana_notice";
+
+function localizeIncidentDateForTemplate(value: string | undefined, templateType: PresetTemplateType): string {
+  const trimmed = (value || "").trim();
+  if (templateType === "haryana_notice" && trimmed.toLowerCase() === "undated") {
+    return "अदिनांकित";
+  }
+  return trimmed;
+}
 
 export type TemplateType = PresetTemplateType | string;
 
@@ -469,7 +477,7 @@ function NoticeTemplatesContent() {
   const [noticeEditMode, setNoticeEditMode] = useState<"guided" | "fulltext">("guided");
 
   const buildDefaultHaryanaNoticeText = useCallback(() => {
-    const p1 = `आपको इस नोटिस के माध्यम से सूचित किया जाता है कि परिवादी ${formData.complainantName || "..................."} वासी ${formData.complainantAddress || "...................................................."} से शिकायत संख्या ${formData.complaintNo || "..................................."} दिनांक ${formData.incidentDate || "............................."} को थाना/यूनिट ${formData.policeStation || "...................................................."} में प्राप्त हुई है। (छायाप्रति साथ संलग्न है)`;
+    const p1 = `आपको इस नोटिस के माध्यम से सूचित किया जाता है कि परिवादी ${formData.complainantName || "..................."} वासी ${formData.complainantAddress || "...................................................."} से शिकायत संख्या ${formData.complaintNo || "..................................."} दिनांक ${localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice") || "............................."} को थाना/यूनिट ${formData.policeStation || "...................................................."} में प्राप्त हुई है। (छायाप्रति साथ संलग्न है)`;
 
     const p2 = `इसलिये आप ${formData.noticeeName ? `${formData.noticeeName}${formData.noticeeFather ? ` आत्मज/पत्नी ${formData.noticeeFather}` : ""}${formData.noticeeAddress ? ` वासी ${formData.noticeeAddress}` : ""}${formData.noticeePhone ? ` (मोबाईल: ${formData.noticeePhone})` : ""}` : "....................................................................................."} को निर्देश दिये जाते है कि आप दिनांक ${formData.appearanceDate || "............................."} को थाना/यूनिट ${formData.appearancePlace || formData.policeStation || "................................."} में समय ${formData.appearanceTime || "........................"} पर प्रारम्भिक जांच में सभी प्रासंगिक दस्तावेजो, साक्ष्यों और रिकार्ड सहित व्यक्तिगत तौर पर या अपने प्रतिनिधि के माध्यम से शामिल होवें।`;
 
@@ -544,7 +552,10 @@ function NoticeTemplatesContent() {
       complaintNo: comp.complaintNumber,
       complainantName: comp.complainantName,
       complainantAddress: comp.complainantAddress || "",
-      incidentDate: comp.incidentDate || (comp as any).dateReported || sample.incidentDate,
+      incidentDate: localizeIncidentDateForTemplate(
+        comp.incidentDate || (comp as any).dateReported || sample.incidentDate,
+        currentType
+      ),
       allegationsBrief: comp.complaintDescription || (comp as any).description || sample.allegationsBrief,
       officerName: comp.assignedEoName || currentUser.name || sample.officerName,
       officerRank: comp.assignedEoRank || currentUser.rankDisplay || sample.officerRank,
@@ -694,7 +705,10 @@ function NoticeTemplatesContent() {
             complaintNo: found.complaintNumber,
             complainantName: found.complainantName,
             complainantAddress: found.complainantAddress || "",
-            incidentDate: found.incidentDate || (found as any).dateReported || sample.incidentDate,
+            incidentDate: localizeIncidentDateForTemplate(
+              found.incidentDate || (found as any).dateReported || sample.incidentDate,
+              currentType
+            ),
             sectionsOfLaw: sample.sectionsOfLaw,
             allegationsBrief: found.complaintDescription || (found as any).description || sample.allegationsBrief,
 
@@ -1316,7 +1330,9 @@ function NoticeTemplatesContent() {
     <div className="space-y-5 animate-in fade-in-50 pb-20">
       {validationError && <div role="alert" className="p-3 border border-red-300 bg-red-50 text-red-800 rounded">{validationError}</div>}
       {/* Top Workspace Navigation Tabs */}
-      <EnquiryWorkspaceNav complaintId={complaint?.id} />
+      <EnquiryWorkspaceNav
+        complaintId={complaint?.id}
+      />
 
       {/* 1. REQUIRED COMPLAINT & PERSON SELECTION ANALYSIS HEADER */}
       <ComplaintAnalysisHeader
@@ -1388,7 +1404,7 @@ function NoticeTemplatesContent() {
               {templateDropdownOpen && (
                 <div id="police-template-options" className="absolute left-0 top-full mt-1.5 w-84 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5 overflow-hidden animate-in fade-in-50 zoom-in-95">
                   {/* Preset Standard Templates */}
-                  <div className="px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50">
+                  <div className="px-3 py-1 text-[11px] font-black uppercase tracking-wider text-slate-400 bg-slate-50">
                     Standard Notice &amp; Report Templates
                   </div>
                   <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
@@ -1421,7 +1437,7 @@ function NoticeTemplatesContent() {
 
                   {/* Uploaded Documents Section */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
-                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-50">
+                    <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-amber-700 bg-amber-50">
                       <span>📁 Uploaded Templates ({Object.keys(customTemplates).length})</span>
                     </div>
 
@@ -1453,7 +1469,7 @@ function NoticeTemplatesContent() {
                                 <span className="shrink-0 text-amber-600 font-mono text-[11px]">📁</span>
                                 <span className="truncate">{tmpl.name}</span>
                                 {tmpl.badge && (
-                                  <span className="shrink-0 text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
+                                  <span className="shrink-0 text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
                                     {tmpl.badge}
                                   </span>
                                 )}
@@ -1478,14 +1494,14 @@ function NoticeTemplatesContent() {
 
                   {/* Section 3: Built Templates (from Template & Draft Builder) */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
-                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50">
+                    <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-50">
                       <span className="flex items-center gap-1">
                         <Sparkles className="w-3 h-3 text-blue-600" />
                         <span>Built Templates ({builtTemplates.length})</span>
                       </span>
                       <Link
                         href={`/enquiry-workspace/builder${complaint ? `?complaintId=${complaint.id}` : ""}`}
-                        className="text-[9px] font-bold text-blue-600 hover:text-blue-800 underline lowercase"
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline lowercase"
                         onClick={() => setTemplateDropdownOpen(false)}
                       >
                         + new
@@ -1497,7 +1513,7 @@ function NoticeTemplatesContent() {
                         <span>No built templates yet.</span>
                         <Link
                           href={`/enquiry-workspace/builder${complaint ? `?complaintId=${complaint.id}` : ""}`}
-                          className="text-[10px] text-blue-600 font-bold hover:underline"
+                          className="text-[11px] text-blue-600 font-bold hover:underline"
                           onClick={() => setTemplateDropdownOpen(false)}
                         >
                           Build One
@@ -1518,7 +1534,7 @@ function NoticeTemplatesContent() {
                             >
                               <span className="shrink-0 text-blue-600 font-mono text-[11px]">📝</span>
                               <span className="truncate font-medium">{bt.name}</span>
-                              <span className="shrink-0 text-[9px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
+                              <span className="shrink-0 text-[11px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
                                 v{bt.version || 1}
                               </span>
                             </Link>
@@ -1546,7 +1562,7 @@ function NoticeTemplatesContent() {
             <button
               type="button"
               onClick={handleResetSample}
-              className="h-8 px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
+              className="min-h-[44px] md:min-h-0 md:h-8 px-2.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
               title="Reset this template"
             >
               <RotateCcw className="w-3 h-3 text-slate-500" />
@@ -1641,7 +1657,7 @@ function NoticeTemplatesContent() {
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadLoading}
-                className="h-8 w-8 p-0 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:h-8 md:w-8 p-0 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
                 title="Upload document in any format (PDF, Word DOCX, Image, Text)"
                 aria-label="Upload Document (Any Format)"
               >
@@ -1731,7 +1747,7 @@ function NoticeTemplatesContent() {
       <div className="w-full max-w-5xl mx-auto space-y-4">
         <div
           ref={documentRef}
-          className={`cms-paper-sheet bg-white rounded-2xl p-6 sm:p-12 text-slate-900 font-sans transition-all space-y-6 ${
+          className={`cms-paper-sheet bg-white rounded-2xl p-4 sm:p-12 text-slate-900 font-sans transition-all space-y-6 overflow-x-hidden ${
             borderStyle === "solid"
               ? "border-2 border-slate-900 shadow-md"
               : borderStyle === "double"
@@ -1800,11 +1816,11 @@ function NoticeTemplatesContent() {
                   <span className="font-bold text-slate-900">सूचना-पत्र संपादन (Notice Editing Mode):</span>
                   <span className="text-[11px] text-slate-700 hidden md:inline">अपनी आवश्यकतानुसार किसी भी वाक्य, खंड या प्रारूप को संपादित करें</span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setNoticeEditMode("guided")}
-                    className={`px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                    className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                       noticeEditMode === "guided"
                         ? "bg-blue-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
@@ -1821,7 +1837,7 @@ function NoticeTemplatesContent() {
                       }
                       setNoticeEditMode("fulltext");
                     }}
-                    className={`px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                    className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                       noticeEditMode === "fulltext"
                         ? "bg-purple-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
@@ -1837,7 +1853,7 @@ function NoticeTemplatesContent() {
                         handleFieldChange("haryanaNoticeFullText", refreshed);
                       }}
                       title="मूल प्रारूप टेक्स्ट पुनः लोड करें"
-                      className="px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-950 bg-white border border-slate-300 rounded cursor-pointer"
+                      className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-950 bg-white border border-slate-300 rounded cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3 inline mr-1" />
                       रीसेट
@@ -1858,24 +1874,24 @@ function NoticeTemplatesContent() {
               </div>
 
               {/* 2. थाना/यूनिट एवं जिला अम्बाला। पंक्ति */}
-              <div className="flex items-baseline justify-between gap-4 font-bold text-base text-slate-950 pt-2">
-                <div className="flex items-center gap-1.5 flex-1 max-w-md">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 sm:gap-4 font-bold text-base text-slate-950 pt-2">
+                <div className="flex items-center gap-1.5 w-full sm:flex-1 sm:max-w-md min-w-0">
                   <span className="whitespace-nowrap">थाना/यूनिट</span>
                   <input
                     type="text"
                     value={formData.policeStation || ""}
                     onChange={(e) => handleFieldChange("policeStation", e.target.value)}
                     placeholder="............................................"
-                    className="w-full font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none"
+                    className="w-full min-w-0 font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none"
                   />
                 </div>
-                <div className="flex items-center justify-end gap-1 text-right">
+                <div className="flex items-center sm:justify-end gap-1 w-full sm:w-auto min-w-0">
                   <input
                     type="text"
                     value={formData.district ? (formData.district.startsWith("जिला") ? formData.district : `जिला ${formData.district}`) : "जिला अम्बाला।"}
                     onChange={(e) => handleFieldChange("district", e.target.value)}
                     placeholder="जिला अम्बाला।"
-                    className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none text-right w-44"
+                    className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none sm:text-right w-full sm:w-44 min-w-0"
                   />
                 </div>
               </div>
@@ -1886,31 +1902,31 @@ function NoticeTemplatesContent() {
                   type="text"
                   value={formData.docTitle || "सूचना-पत्र"}
                   onChange={(e) => handleFieldChange("docTitle", e.target.value)}
-                  className="font-black text-slate-950 text-lg sm:text-xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wide"
+                  className="font-black text-slate-950 text-lg sm:text-xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wide w-full max-w-full"
                   placeholder="सूचना-पत्र"
                 />
               </div>
 
               {/* 4. क्रमांक एवं दिनांक पंक्ति */}
-              <div className="flex items-center gap-8 font-medium text-slate-900 pb-2">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-8 font-medium text-slate-900 pb-2">
+                <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
                   <span className="whitespace-nowrap">क्रमांक</span>
                   <input
                     type="text"
                     value={formData.dispatchNo || ""}
                     onChange={(e) => handleFieldChange("dispatchNo", e.target.value)}
                     placeholder=".................."
-                    className="w-44 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
+                    className="w-full sm:w-44 min-w-0 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
                   />
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
                   <span className="whitespace-nowrap">दिनांक</span>
                   <input
                     type="text"
                     value={formData.issueDate || ""}
                     onChange={(e) => handleFieldChange("issueDate", e.target.value)}
                     placeholder="................."
-                    className="w-36 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
+                    className="w-full sm:w-36 min-w-0 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
                   />
                 </div>
               </div>
@@ -1945,10 +1961,11 @@ function NoticeTemplatesContent() {
                     <span>आपको इस नोटिस के माध्यम से सूचित किया जाता है कि परिवादी </span>
                     <input
                       type="text"
+                      size={Math.max(16, (formData.complainantName || "").length + 2)}
                       value={formData.complainantName || ""}
                       onChange={(e) => handleFieldChange("complainantName", e.target.value)}
                       placeholder="..................."
-                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[140px] text-center inline-block"
+                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <VoiceInputButton
@@ -1960,37 +1977,41 @@ function NoticeTemplatesContent() {
                     <span> वासी </span>
                     <input
                       type="text"
+                      size={Math.max(20, (formData.complainantAddress || "").length + 2)}
                       value={formData.complainantAddress || ""}
                       onChange={(e) => handleFieldChange("complainantAddress", e.target.value)}
                       placeholder="...................................................."
-                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[260px] text-center inline-block"
+                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <span> से शिकायत संख्या </span>
                     <input
                       type="text"
+                      size={Math.max(18, (formData.complaintNo || "").length + 2)}
                       value={formData.complaintNo || ""}
                       onChange={(e) => handleFieldChange("complaintNo", e.target.value)}
                       placeholder="..................................."
-                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[160px] text-center inline-block"
+                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <span> दिनांक </span>
                     <input
                       type="text"
-                      value={formData.incidentDate || ""}
+                      size={Math.max(14, (localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice") || "").length + 2)}
+                      value={localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice")}
                       onChange={(e) => handleFieldChange("incidentDate", e.target.value)}
                       placeholder="............................."
-                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[130px] text-center inline-block"
+                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <span> को थाना/यूनिट </span>
                     <input
                       type="text"
+                      size={Math.max(20, (formData.policeStation || "").length + 2)}
                       value={formData.policeStation || ""}
                       onChange={(e) => handleFieldChange("policeStation", e.target.value)}
                       placeholder="...................................................."
-                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[200px] text-center inline-block"
+                      className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <span> में प्राप्त हुई है। (छायाप्रति साथ संलग्न है)</span>
@@ -2164,8 +2185,8 @@ function NoticeTemplatesContent() {
               </div>
 
               {/* 10. हस्ताक्षर एवं मोहर भाग (संपादनीय) */}
-              <div className="pt-8 flex justify-between items-start text-sm">
-                <div className="w-5/12 pt-4">
+              <div className="pt-8 flex flex-col sm:flex-row justify-between items-start gap-6 text-sm">
+                <div className="w-full sm:w-5/12 pt-4">
                   <input
                     type="text"
                     value={formData.sealLabel || "थाना/यूनिट की मोहर"}
@@ -2178,16 +2199,16 @@ function NoticeTemplatesContent() {
                   </div>
                 </div>
 
-                <div className="w-7/12 space-y-2 text-sm text-slate-950 font-medium pl-4">
-                  <div className="flex items-center gap-1.5">
+                <div className="w-full sm:w-7/12 space-y-2 text-sm text-slate-950 font-medium sm:pl-4 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <input
                       type="text"
                       value={formData.ioSignLabel || "जांच अधिकारी के हस्ताक्षर"}
                       onChange={(e) => handleFieldChange("ioSignLabel", e.target.value)}
-                      className="whitespace-nowrap font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none"
+                      className="min-w-0 font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none"
                       placeholder="जांच अधिकारी के हस्ताक्षर"
                     />
-                    <span className="text-slate-500">.................................</span>
+                    <span className="flex-1 min-w-[40px] border-b border-dotted border-slate-500 h-4" aria-hidden="true" />
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="whitespace-nowrap font-bold">नाम व पद</span>

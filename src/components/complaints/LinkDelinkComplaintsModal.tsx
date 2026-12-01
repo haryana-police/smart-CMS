@@ -391,20 +391,20 @@ export function LinkDelinkComplaintsModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
     >
-      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in-50 zoom-in-95">
+      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[85dvh] sm:max-h-[92vh] flex flex-col animate-in fade-in-50 zoom-in-95">
         
         {/* Header */}
-        <div className="bg-[#0b192c] text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+        <div className="bg-[#0b192c] text-white p-4 sm:p-5 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
               <Link2 className="w-5 h-5 text-emerald-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h2 className="text-base sm:text-lg font-bold tracking-tight">
                   Link & Delink Complaints
                 </h2>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full whitespace-nowrap">
                   Case Association
                 </span>
               </div>
@@ -414,7 +414,8 @@ export function LinkDelinkComplaintsModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-white hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="text-white hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -460,7 +461,7 @@ export function LinkDelinkComplaintsModal({
 
         {/* ===================== MODE 1: LINK COMPLAINTS ===================== */}
         {mode === "LINK" && (
-          <form onSubmit={handleLinkSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          <form onSubmit={handleLinkSubmit} className="p-4 pb-6 sm:p-6 overflow-y-auto space-y-5 flex-1">
             
             {/* Step 1: Select Primary Complaint */}
             <div className="relative" ref={primaryRef}>
@@ -581,13 +582,15 @@ export function LinkDelinkComplaintsModal({
 
             {/* Step 2: Select Multiple Target Complaints to Link */}
             <div className="relative" ref={targetRef}>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  2. Select Target Complaints to Link <span className="text-red-500">*</span>
-                  <span className="ml-1.5 lowercase text-[11px] font-normal text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    2. Select Target Complaints to Link <span className="text-red-500">*</span>
+                  </label>
+                  <span className="lowercase text-[11px] font-normal text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 whitespace-nowrap">
                     Multiple complaints can be selected
                   </span>
-                </label>
+                </div>
                 {selectedTargetComplaints.length > 0 && (
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                     {selectedTargetComplaints.length} selected
@@ -736,9 +739,6 @@ export function LinkDelinkComplaintsModal({
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-bold text-slate-900">{opt.label}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${opt.badgeColor}`}>
-                        {opt.key}
-                      </span>
                     </div>
                     <p className="text-[11px] text-slate-500">{opt.desc}</p>
                   </button>

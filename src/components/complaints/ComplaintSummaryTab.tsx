@@ -63,6 +63,7 @@ export function ComplaintSummaryTab({
   const [processStep, setProcessStep] = useState(0);
   const summaryPrintRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+  const [summaryToast, setSummaryToast] = useState<{ message: string; version: number } | null>(null);
   const [activeSection, setActiveSection] = useState<"all" | "completed" | "pending">("all");
 
   // Re-attach to any ongoing background summary generation for this complaint
@@ -138,6 +139,13 @@ export function ComplaintSummaryTab({
 
       // Save to local state
       setSummary(generated);
+      setSummaryToast({
+        message: summary
+          ? t(`सारांश संस्करण ${generated.version}.0 पर अपडेट किया गया।`, `Summary updated to Version ${generated.version}.0.`)
+          : t(`जांच सारांश (संस्करण ${generated.version}.0) तैयार हो गया।`, `Investigation summary generated (Version ${generated.version}.0).`),
+        version: generated.version,
+      });
+      setTimeout(() => setSummaryToast(null), 5000);
 
       // Persist to complaint store
       const updatedComplaint: ComplaintItem = {
@@ -157,6 +165,11 @@ export function ComplaintSummaryTab({
         currentUser?.name || "CMS Intelligence Engine"
       );
       setSummary(fallback);
+      setSummaryToast({
+        message: t(`सारांश संस्करण ${fallback.version}.0 पर अपडेट किया गया।`, `Summary updated to Version ${fallback.version}.0.`),
+        version: fallback.version,
+      });
+      setTimeout(() => setSummaryToast(null), 5000);
       const updatedComplaint = {
         ...complaint,
         investigationSummary: fallback,
@@ -217,6 +230,27 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
 
   return (
     <div className="space-y-6">
+      {summaryToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-xs animate-in fade-in-50"
+        >
+          <div className="flex items-center gap-2.5 text-xs font-semibold">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{summaryToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSummaryToast(null)}
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-xs font-bold text-emerald-700 hover:text-emerald-950 px-2 py-1 rounded cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Top Banner & Action Header */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 rounded-2xl p-6 text-white shadow-lg border border-indigo-900/40 relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -253,28 +287,32 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                   onClick={handleCopySummary}
                   variant="outline"
                   size="sm"
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 cursor-pointer backdrop-blur-sm"
+                  className="min-h-[44px] sm:min-h-9 h-auto py-2 bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 cursor-pointer backdrop-blur-sm"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? "Copied!" : "Copy Summary"}</span>
+                  <span>{copied ? t("कॉपी हो गया!", "Copied!") : t("सारांश कॉपी करें", "Copy Summary")}</span>
                 </Button>
                 <Button
                   onClick={handlePrintSummary}
                   variant="outline"
                   size="sm"
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 cursor-pointer backdrop-blur-sm"
+                  className="min-h-[44px] sm:min-h-9 h-auto py-2 bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 cursor-pointer backdrop-blur-sm"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
+                  <span>{t("प्रिंट", "Print")}</span>
                 </Button>
                 <Button
                   onClick={handleGenerateOrUpdate}
                   disabled={isProcessing}
                   size="sm"
-                  className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs gap-2 shadow-md cursor-pointer border border-blue-400/30"
+                  className="min-h-[44px] sm:min-h-9 h-auto py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs gap-2 shadow-md cursor-pointer border border-blue-400/30"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isProcessing ? "animate-spin" : ""}`} />
-                  <span>{isProcessing ? "Updating Summary..." : "Update Summary"}</span>
+                  <span>
+                    {isProcessing
+                      ? t("सारांश अपडेट हो रहा है...", "Updating Summary...")
+                      : t("सारांश अपडेट करें", "Update Summary")}
+                  </span>
                 </Button>
               </>
             ) : (
@@ -282,10 +320,14 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 onClick={handleGenerateOrUpdate}
                 disabled={isProcessing}
                 size="lg"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm gap-2 shadow-lg cursor-pointer px-5 py-2.5 border border-emerald-400/30"
+                className="min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm gap-2 shadow-lg cursor-pointer px-5 py-2.5 border border-emerald-400/30"
               >
                 <Sparkles className={`w-4 h-4 ${isProcessing ? "animate-spin" : ""}`} />
-                <span>{isProcessing ? "Processing Analysis..." : "Generate Summary"}</span>
+                <span>
+                  {isProcessing
+                    ? t("विश्लेषण हो रहा है...", "Processing Analysis...")
+                    : t("सारांश तैयार करें", "Generate Summary")}
+                </span>
               </Button>
             )}
           </div>
@@ -450,11 +492,8 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-indigo-600" />
-                  <span>Executive Case Synopsis</span>
+                  <span>{t("कार्यकारी केस सारांश", "Executive Case Synopsis")}</span>
                 </h4>
-                <span className="text-[11px] text-slate-500 font-medium">
-                  Source: Overview + Documents + History
-                </span>
               </div>
               <p className="text-xs text-slate-700 leading-relaxed font-medium bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 {summary.caseSynopsis}

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
+import { formatComplaintEnum, formatPoliceRank } from "@/lib/complaintFormatters";
 import { relativePrefix } from "@/lib/complaintRelation";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -132,25 +133,25 @@ export function ComplaintVerificationModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="no-print shrink-0 flex items-center justify-between px-5 py-3 bg-[#0b192c] text-white border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded bg-amber-400/20 border border-amber-400/30 flex items-center justify-center">
+        <div className="no-print shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-[#0b192c] text-white border-b border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded bg-amber-400/20 border border-amber-400/30 flex items-center justify-center shrink-0">
               <Shield className="w-3.5 h-3.5 text-amber-400" />
             </div>
-            <div>
-              <h3 className="font-bold text-sm leading-tight text-white flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm leading-tight text-white flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span>Complaint Preview</span>
-                <span className="text-[10px] bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded uppercase">
+                <span className="text-[10px] bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded uppercase whitespace-nowrap">
                   Draft Preview
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-[11px] text-slate-300 truncate">
                 Official complaint intake format preview
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {!readOnlyPreview && (
               <>
                 <Button
@@ -158,27 +159,28 @@ export function ComplaintVerificationModal({
                   variant="outline"
                   size="sm"
                   onClick={handleDownload}
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileDown className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Download A4</span>
+                  <span className="hidden sm:inline">Download A4</span>
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={handlePrint}
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Print Preview</span>
+                  <span className="hidden sm:inline">Print Preview</span>
                 </Button>
               </>
             )}
             <button
               type="button"
               onClick={onEdit}
-              className="p-1.5 text-white hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
+              aria-label="Close Preview"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
               title="Close Preview"
             >
               <X className="w-5 h-5" />
@@ -187,11 +189,11 @@ export function ComplaintVerificationModal({
         </div>
 
         {/* Scrollable Preview Sheet */}
-        <div ref={scrollRef} className="overflow-y-auto flex-1 min-h-0 p-4 sm:p-6 bg-slate-200/70">
+        <div ref={scrollRef} className="overflow-y-auto flex-1 min-h-0 p-2.5 sm:p-6 bg-slate-200/70">
           <div
             id="printable-complaint-preview"
             ref={printRef}
-            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white border border-slate-400 p-8 sm:p-12 text-slate-950 space-y-5 font-serif shadow-sm print:shadow-none print:border-none print:p-0 relative my-3 min-h-[800px] h-auto"
+            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white border border-slate-400 p-4 sm:p-12 text-slate-950 space-y-5 font-serif shadow-sm print:shadow-none print:border-none print:p-0 relative my-1 sm:my-3 min-h-[800px] h-auto"
             style={{ lineHeight: "1.6" }}
           >
             {/* Seal & Department Title */}
@@ -214,20 +216,20 @@ export function ComplaintVerificationModal({
             </div>
 
             {/* Quick Summary Grid */}
-            <div className="border border-slate-400 p-3 bg-white grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-sans">
-              <div>
+            <div className="border border-slate-400 p-3 bg-white grid grid-cols-1 sm:grid-cols-4 gap-2.5 sm:gap-2 text-xs font-sans">
+              <div className="min-w-0">
                 <span className="text-slate-600 font-semibold block text-[10px] uppercase">Channel:</span>
-                <span className="font-bold text-slate-950">{previewData.sourceChannel}</span>
+                <span className="font-bold text-slate-950 break-words">{formatComplaintEnum(previewData.sourceChannel)}</span>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-600 font-semibold block text-[10px] uppercase">Priority:</span>
-                <span className="font-bold text-slate-950">{previewData.priorityLevel}</span>
+                <span className="font-bold text-slate-950 break-words">{formatComplaintEnum(previewData.priorityLevel)}</span>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-600 font-semibold block text-[10px] uppercase">Crime / Category:</span>
-                <span className="font-bold text-slate-950">{previewData.incidentCategory}</span>
+                <span className="font-bold text-slate-950 break-words">{formatComplaintEnum(previewData.incidentCategory)}</span>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-600 font-semibold block text-[10px] uppercase">Date of Intake:</span>
                 <span className="font-mono font-bold text-slate-950">{formatDate(new Date())}</span>
               </div>
@@ -259,7 +261,11 @@ export function ComplaintVerificationModal({
                       <strong>Nationality:</strong> {comp.nationalityChoice || "Indian"}
                     </div>
                     <div className="sm:col-span-3">
-                      <strong>Address:</strong> {comp.presentAddress}, {comp.presentCity}, {comp.presentDistrict}, {comp.presentState}
+                      <strong>Address:</strong>{" "}
+                      {[comp.presentAddress, comp.presentCity, comp.presentDistrict, comp.presentState]
+                        .map((part) => part?.trim())
+                        .filter(Boolean)
+                        .join(", ") || "—"}
                     </div>
                   </div>
                 </div>
@@ -392,7 +398,7 @@ export function ComplaintVerificationModal({
                 <div className="border border-slate-300 p-3 bg-white text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-950">
-                      Assigned Officer: {previewData.selectedEoName} ({previewData.selectedEoRank})
+                      Assigned Officer: {previewData.selectedEoName} ({formatPoliceRank(previewData.selectedEoRank) || previewData.selectedEoRank})
                     </span>
                     <span className="font-mono text-slate-800 text-[11px]">
                       PNO: {previewData.selectedEoPno || "—"} • Target: {previewData.targetDays || 14} Days
@@ -449,7 +455,7 @@ export function ComplaintVerificationModal({
                 size="md"
                 onClick={onEdit}
                 disabled={isSubmitting}
-                className="text-xs font-bold gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="min-h-[44px] text-xs font-bold gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-blue-600" />
                 <span>Edit Form</span>
@@ -465,7 +471,7 @@ export function ComplaintVerificationModal({
                 }}
                 disabled={isSubmitting}
                 isLoading={isSubmitting}
-                className="text-xs sm:text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                className="min-h-[44px] text-xs sm:text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Submit &amp; Register Complaint</span>

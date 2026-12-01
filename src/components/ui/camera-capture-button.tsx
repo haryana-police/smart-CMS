@@ -384,9 +384,6 @@ export function GlobalUploadCameraModal() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-900">Camera</p>
-                  <p className="text-[11px] font-medium text-slate-600 mt-0.5">
-                    कैमरा से फोटो खींचें / स्कैन करें
-                  </p>
                 </div>
               </button>
 
@@ -402,7 +399,7 @@ export function GlobalUploadCameraModal() {
                 <div>
                   <p className="text-sm font-bold text-slate-900">Upload File</p>
                   <p className="text-[11px] font-medium text-slate-600 mt-0.5">
-                    डिवाइस से फ़ाइल चुनें (PDF/Doc/Image)
+                    PDF/Doc/Image
                   </p>
                 </div>
               </button>

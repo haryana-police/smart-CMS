@@ -1,6 +1,7 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -1300,8 +1301,8 @@ function ComplaintListContent() {
                               {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
                             </p>
                           )}
-                          {eoRoster.map((eo) => {
-                            const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                            const label = formatOfficerLabel(eo.rank, eo.name);
                             return (
                               <button
                                 key={eo.id}
@@ -1375,14 +1376,14 @@ function ComplaintListContent() {
             type="button"
             aria-expanded={advancedFilters}
             onClick={() => setAdvancedFilters(!advancedFilters)}
-            className={`h-8 px-3 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               advancedFilters
                 ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
                 : "bg-white border-slate-300 hover:bg-slate-50 text-slate-700"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
-            <span>{t("उन्नत िल्टर", "Advanced filters")}{(dateFrom || dateTo || categoryFilter !== 'ALL' || (!isAllSelected && selectedStatuses.length > 0) || searchQuery) ? ' •' : ''}</span>
+            <span>{t("उन्नत फ़िल्टर", "Advanced filters")}{(dateFrom || dateTo || categoryFilter !== 'ALL' || (!isAllSelected && selectedStatuses.length > 0) || searchQuery) ? ' •' : ''}</span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
                 advancedFilters ? "rotate-180" : ""
@@ -1511,19 +1512,20 @@ function ComplaintListContent() {
             <div className="flex flex-wrap items-center gap-3">
               {/* 1. Search Bar (Starting item from Red Box) */}
                 <div className="cms-search relative flex-1 min-w-[240px]">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search complaint no, complainant, phone, accused, station..."
-                    className="w-full h-8.5 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
+                    placeholder="Search ID, name, phone, accused, station"
+                    className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
+                      aria-label="Clear search"
+                      className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
                       title="Clear Search"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -1536,7 +1538,7 @@ function ComplaintListContent() {
                   <button
                     type="button"
                     onClick={() => setStatusDropdownOpen((prev) => !prev)}
-                    className={`w-full h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
+                    className={`w-full min-h-[44px] sm:min-h-0 sm:h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
                       statusDropdownOpen
                         ? "border-blue-600 ring-2 ring-blue-100 bg-white text-blue-900"
                         : !isAllSelected && selectedStatuses.length > 0
@@ -1564,21 +1566,22 @@ function ComplaintListContent() {
 
                   {/* Status Dropdown Menu with Checkboxes */}
                   {statusDropdownOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 w-72 z-50 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                    <div className="absolute left-0 top-full mt-1.5 w-full sm:w-72 max-h-[45dvh] sm:max-h-[75vh] flex flex-col z-50 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
+                      <div className="shrink-0 flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           Filter by Status
                         </span>
                         <button
                           type="button"
                           onClick={handleToggleAll}
-                          className="text-[11px] font-bold text-blue-700 hover:text-blue-900 transition-colors cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 px-2 text-[11px] font-bold text-blue-700 hover:text-blue-900 transition-colors cursor-pointer"
                         >
                           {isAllSelected ? "Deselect All" : "Select All"}
                         </button>
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="flex-1 overflow-y-auto min-h-0 pr-0.5">
+                        <div className="space-y-1">
                         {/* All Complaints Option with Checkbox */}
                         <div
                           role="button"
@@ -1695,23 +1698,24 @@ function ComplaintListContent() {
                           );
                         })}
                       </div>
+                      </div>
 
                       {/* Dropdown Footer */}
-                      <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
+                      <div className="shrink-0 pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2 bg-white">
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedStatuses([...ALL_STATUS_KEYS]);
                             setCategoryFilter("ALL");
                           }}
-                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 px-2 text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                         >
                           Reset Filter
                         </button>
                         <button
                           type="button"
                           onClick={() => setStatusDropdownOpen(false)}
-                          className="px-3 py-1 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white rounded-md transition-colors shadow-2xs cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 px-4 sm:px-3 py-1 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white rounded-md transition-colors shadow-2xs cursor-pointer"
                         >
                           Apply
                         </button>
@@ -1720,32 +1724,54 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 4. Compact Date Range Filter (Single Inline Row — never stacks) */}
-                <div className="cms-date-range-container flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
-                  <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span className="text-[11px] font-semibold text-slate-500 shrink-0">From:</span>
-                  <div className="w-[126px] sm:w-[130px] shrink-0">
-                    <DatePickerDDMMYYYY
-                      size="sm"
-                      max={getTodayIsoIST()}
-                      value={dateFrom}
-                      onValueChange={setDateFrom}
-                      placeholder="DD/MM/YYYY"
-                      title="Date from (DD/MM/YYYY)"
-                    />
+                {/* 4. Compact Date Range Filter (2-col grid on mobile so DD/MM/YYYY never clips; inline on sm+) */}
+                <div className="cms-date-range-container grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 min-w-0">
+                    <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 shrink-0">
+                      <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <span>From:</span>
+                    </span>
+                    <div className="w-full sm:w-[130px] min-w-0">
+                      <DatePickerDDMMYYYY
+                        size="sm"
+                        max={getTodayIsoIST()}
+                        value={dateFrom}
+                        onValueChange={setDateFrom}
+                        placeholder="DD/MM/YYYY"
+                        title="Date from (DD/MM/YYYY)"
+                      />
+                    </div>
                   </div>
-                  <span className="text-slate-300 text-xs shrink-0">-</span>
-                  <span className="text-[11px] font-semibold text-slate-500 shrink-0">To:</span>
-                  <div className="w-[126px] sm:w-[130px] shrink-0">
-                    <DatePickerDDMMYYYY
-                      size="sm"
-                      min={dateFrom || undefined}
-                      max={getTodayIsoIST()}
-                      value={dateTo}
-                      onValueChange={setDateTo}
-                      placeholder="DD/MM/YYYY"
-                      title="Date to (DD/MM/YYYY)"
-                    />
+                  <span className="hidden sm:inline text-slate-300 text-xs shrink-0">-</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1 shrink-0">
+                      <span className="text-[11px] font-semibold text-slate-500">To:</span>
+                      {(dateFrom || dateTo) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDateFrom("");
+                            setDateTo("");
+                          }}
+                          className="sm:hidden p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                          title="Clear dates"
+                          aria-label="Clear dates"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="w-full sm:w-[130px] min-w-0">
+                      <DatePickerDDMMYYYY
+                        size="sm"
+                        min={dateFrom || undefined}
+                        max={getTodayIsoIST()}
+                        value={dateTo}
+                        onValueChange={setDateTo}
+                        placeholder="DD/MM/YYYY"
+                        title="Date to (DD/MM/YYYY)"
+                      />
+                    </div>
                   </div>
                   {(dateFrom || dateTo) && (
                     <button
@@ -1754,8 +1780,9 @@ function ComplaintListContent() {
                         setDateFrom("");
                         setDateTo("");
                       }}
-                      className="p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                      className="hidden sm:inline-flex p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
                       title="Clear dates"
+                      aria-label="Clear dates"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1763,7 +1790,7 @@ function ComplaintListContent() {
                 </div>
 
                 {/* 5. Quick Date Presets: Segmented Pill */}
-                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 h-8.5">
+                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 min-h-[44px] sm:min-h-0 sm:h-8.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1771,7 +1798,7 @@ function ComplaintListContent() {
                       setDateFrom(today);
                       setDateTo(today);
                     }}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                       dateFrom && dateTo && dateFrom === dateTo && dateFrom === getTodayIsoIST()
                         ? "bg-white text-blue-700 shadow-2xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
@@ -1786,7 +1813,7 @@ function ComplaintListContent() {
                       setDateFrom(getDateDaysAgoIsoIST(7));
                       setDateTo(getTodayIsoIST());
                     }}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                       dateFrom === getDateDaysAgoIsoIST(7) && dateTo === getTodayIsoIST()
                         ? "bg-white text-blue-700 shadow-2xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
@@ -1801,7 +1828,7 @@ function ComplaintListContent() {
                       setDateFrom(getMonthStartIsoIST());
                       setDateTo(getTodayIsoIST());
                     }}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                       dateFrom === getMonthStartIsoIST() && dateTo === getTodayIsoIST()
                         ? "bg-white text-blue-700 shadow-2xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
@@ -1812,12 +1839,12 @@ function ComplaintListContent() {
                   </button>
                 </div>
 
-                {/* 6. Column Visibility Dropdown (Last item from Green Box) */}
-                <div className="relative shrink-0" ref={columnDropdownRef}>
+                {/* 6. Column Visibility Dropdown (Desktop only — hidden on < md mobile view) */}
+                <div className="relative shrink-0 hidden md:block" ref={columnDropdownRef}>
                   <button
                     type="button"
                     onClick={() => setColumnDropdownOpen((prev) => !prev)}
-                    className="h-8.5 px-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
+                    className="hidden md:inline-flex h-8.5 px-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
                     title="Select which columns are visible in the register table"
                   >
                     <Columns3 className="w-3.5 h-3.5 text-blue-600" />
@@ -2384,7 +2411,9 @@ function ComplaintListContent() {
               <Card
                 key={c.id}
                 onClick={() => router.push(`/complaints/${c.id}`)}
-                className="border-slate-200 shadow-xs cursor-pointer hover:border-blue-300 active:scale-[0.99] transition-all"
+                className={`border-slate-200 shadow-xs cursor-pointer hover:border-blue-300 transition-all overflow-visible ${
+                  assignDropdownComplaintId === c.id ? "relative z-30" : ""
+                }`}
               >
                 <CardContent className="p-2.5 space-y-1.5">
                   {/* Row 1: Complaint No + Status Pill */}
@@ -2453,8 +2482,8 @@ function ComplaintListContent() {
                     </span>
                     <span className="text-[10px] font-semibold text-slate-700 shrink-0 whitespace-nowrap">
                       {c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER"
-                        ? "Direct to FIR"
-                        : `EO: ${c.assignedEoName || "Not Assigned"}`}
+                        ? t("Direct to FIR")
+                        : `${t("जांच अधिकारी", "EO")}: ${c.assignedEoName || t("Not Assigned")}`}
                     </span>
                   </div>
 
@@ -2469,45 +2498,54 @@ function ComplaintListContent() {
                           variant="primary"
                           size="sm"
                           onClick={() => setAssignDropdownComplaintId((prev) => prev === c.id ? null : c.id)}
-                          className="w-full h-8 text-[11px] font-bold gap-1 bg-[#0b192c] text-white hover:bg-slate-800"
+                          className="w-full min-h-[44px] h-auto py-2 text-xs font-bold gap-1 bg-[#0b192c] text-white hover:bg-slate-800"
                         >
                           <UserCheck className="w-3.5 h-3.5 text-amber-300" /> Assign EO ▾
                         </Button>
                         {assignDropdownComplaintId === c.id && (
-                          <div className="absolute left-0 bottom-full mb-1 z-50 w-full bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-left animate-in fade-in-50">
-                            <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                              <span>Select EO / IO</span>
-                              <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                          <>
+                            <div
+                              className="fixed inset-0 z-40"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAssignDropdownComplaintId(null);
+                              }}
+                            />
+                            <div className="absolute left-0 right-0 top-full mt-1.5 z-50 w-full bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
+                              <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between bg-slate-50/70 rounded-t-xl">
+                                <span>Select EO / IO</span>
+                                <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                              </div>
+                              <div className="max-h-52 overflow-y-auto py-0.5 divide-y divide-slate-100">
+                                {eoRoster.length === 0 && (
+                                  <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                                    {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
+                                  </p>
+                                )}
+                                {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                                  const label = formatOfficerLabel(eo.rank, eo.name);
+                                  const isSelected = c.assignedEoId === eo.id || c.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
+                                  return (
+                                    <button
+                                      key={eo.id}
+                                      type="button"
+                                      disabled={isQuickAssigning}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleQuickAssignEO(c.id, eo);
+                                      }}
+                                      className={`w-full min-h-[44px] text-left px-3 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                                        isSelected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                                      }`}
+                                    >
+                                      <span className="truncate">{label}</span>
+                                      {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             </div>
-                            <div className="max-h-56 overflow-y-auto py-0.5">
-                              {eoRoster.length === 0 && (
-                                <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                                  {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
-                                </p>
-                              )}
-                              {eoRoster.map((eo) => {
-                                const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
-                                const isSelected = c.assignedEoId === eo.id || c.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
-                                return (
-                                  <button
-                                    key={eo.id}
-                                    type="button"
-                                    disabled={isQuickAssigning}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleQuickAssignEO(c.id, eo);
-                                    }}
-                                    className={`w-full text-left px-3 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                                      isSelected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                                    }`}
-                                  >
-                                    <span className="truncate">{label}</span>
-                                    {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
+                          </>
                         )}
                       </div>
                     )}
@@ -2622,19 +2660,19 @@ function ComplaintListContent() {
           {sortedComplaints.length > 0 && (
             <div className="cms-pagination max-sm:!px-2.5 max-sm:!py-2 max-sm:!gap-2 max-sm:!text-[11px] max-sm:!flex-nowrap">
               <span className="truncate">
-                <span className="sm:hidden">{(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} of {sortedComplaints.length}</span>
-                <span className="hidden sm:inline">Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} of {sortedComplaints.length} complaints</span>
+                <span className="sm:hidden">{(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} {t("of")} {sortedComplaints.length}</span>
+                <span className="hidden sm:inline">{t("Showing")} {(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} {t("of")} {sortedComplaints.length} {t("complaints")}</span>
               </span>
               <div className="flex gap-1.5 sm:gap-2 items-center shrink-0">
-                <button className="max-sm:!px-2 max-sm:!py-1 max-sm:!text-[11px]" disabled={page === 1} onClick={() => setRegisterPage({ key: pageKey, page: page - 1 })}>
-                  <span className="sm:hidden">Prev</span>
-                  <span className="hidden sm:inline">Previous</span>
+                <button className="max-sm:!min-h-[44px] max-sm:!min-w-[44px] max-sm:!px-3 max-sm:!py-2 max-sm:!text-[11px] inline-flex items-center justify-center" disabled={page === 1} onClick={() => setRegisterPage({ key: pageKey, page: page - 1 })}>
+                  <span className="sm:hidden">{t("Prev")}</span>
+                  <span className="hidden sm:inline">{t("Previous")}</span>
                 </button>
                 <span className="whitespace-nowrap">
                   <span className="sm:hidden">{page}/{pageCount}</span>
-                  <span className="hidden sm:inline">Page {page} of {pageCount}</span>
+                  <span className="hidden sm:inline">{t("Page")} {page} {t("of")} {pageCount}</span>
                 </span>
-                <button className="max-sm:!px-2 max-sm:!py-1 max-sm:!text-[11px]" disabled={page === pageCount} onClick={() => setRegisterPage({ key: pageKey, page: page + 1 })}>Next</button>
+                <button className="max-sm:!min-h-[44px] max-sm:!min-w-[44px] max-sm:!px-3 max-sm:!py-2 max-sm:!text-[11px] inline-flex items-center justify-center" disabled={page === pageCount} onClick={() => setRegisterPage({ key: pageKey, page: page + 1 })}>{t("Next")}</button>
               </div>
             </div>
           )}
@@ -2925,8 +2963,8 @@ function ComplaintListContent() {
                               {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
                             </p>
                           )}
-                          {eoRoster.map((eo) => {
-                            const label = eo.name.startsWith(eo.rank) ? eo.name : `${eo.rank} ${eo.name}`;
+                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                            const label = formatOfficerLabel(eo.rank, eo.name);
                             const isSelected = selectedComplaint.assignedEoId === eo.id || selectedComplaint.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
                             return (
                               <button

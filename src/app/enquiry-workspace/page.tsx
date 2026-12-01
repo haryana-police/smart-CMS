@@ -17,7 +17,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { DocumentLanguageToggle } from "@/components/enquiry-workspace/DocumentLanguageToggle";
 
 export default function EnquiryWorkspacePage() {
   const { currentUser } = useAuth();
@@ -34,13 +34,22 @@ export default function EnquiryWorkspacePage() {
 
         </div>
 
-        <Link
-          href="/complaints"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b192c] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors shrink-0 self-start sm:self-auto"
-        >
-          <span>Open Complaint Register</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <DocumentLanguageToggle
+            language={language}
+            onChange={setLanguage}
+            label={isHindi ? "भाषा:" : "Language:"}
+            ariaLabel={isHindi ? "दस्तावेज़ एवं कार्यक्षेत्र भाषा" : "Workspace language"}
+            className="bg-white shadow-2xs"
+          />
+          <Link
+            href="/complaints"
+            className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b192c] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors shrink-0"
+          >
+            <span>Open Complaint Register</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
       {/* 4 Workspace Modules / Tabs */}

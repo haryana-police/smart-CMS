@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useUnsavedDocument } from "@/hooks/useUnsavedDocument";
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
@@ -57,6 +57,7 @@ import {
 import { HindiSuggestionChip, VerbatimSelectionButton } from "@/components/editor/VerbatimSelectionButton";
 import { useHindiReportAutocorrect } from "@/hooks/useHindiAutocorrect";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatDate } from "@/lib/utils";
 import { printA4Element } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -226,6 +227,7 @@ export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
 
 function TemplateDraftBuilderContent() {
   const { currentUser } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -639,7 +641,7 @@ function TemplateDraftBuilderContent() {
   };
 
   const insertPageBreak = () => {
-    const pbHtml = `<div class="page-break my-6 py-2 border-b-2 border-dashed border-slate-300 text-center text-[10px] text-slate-400 font-mono select-none" contenteditable="false">--- [PAGE BREAK / प्रिंट पृष्ठ विभाजन] ---</div><p><br/></p>`;
+    const pbHtml = `<div class="page-break my-6 py-2 border-b-2 border-dashed border-slate-300 text-center text-[11px] text-slate-400 font-mono select-none" contenteditable="false">--- [PAGE BREAK / प्रिंट पृष्ठ विभाजन] ---</div><p><br/></p>`;
     execCmd("insertHTML", pbHtml);
   };
 
@@ -1025,7 +1027,7 @@ function TemplateDraftBuilderContent() {
             variant="outline"
             size="sm"
             onClick={handleCreateNewBlank}
-            className="text-xs font-bold border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 gap-1 cursor-pointer"
+            className="min-h-[44px] md:min-h-0 text-xs font-bold border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Create Blank Document</span>
@@ -1052,15 +1054,15 @@ function TemplateDraftBuilderContent() {
             <FileText className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base font-black text-[#0b192c] tracking-tight flex items-center gap-2">
+            <h1 className="text-base font-black text-[#0b192c] tracking-tight flex flex-wrap items-center gap-2">
               <span>Template &amp; Draft Builder</span>
               {currentDraftId && (
-                <span className="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
+                <span className="text-[11px] font-bold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
                   Editing Draft
                 </span>
               )}
               {currentTemplateId && !currentDraftId && (
-                <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
+                <span className="text-[11px] font-bold uppercase bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
                   Based on Template
                 </span>
               )}
@@ -1070,11 +1072,11 @@ function TemplateDraftBuilderContent() {
         </div>
 
         {/* Builder View Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
           <button
             type="button"
             onClick={() => setActiveTab("editor")}
-            className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
               activeTab === "editor"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -1088,7 +1090,7 @@ function TemplateDraftBuilderContent() {
               setActiveTab("templates");
               fetchTemplatesAndDrafts();
             }}
-            className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
               activeTab === "templates"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -1102,7 +1104,7 @@ function TemplateDraftBuilderContent() {
               setActiveTab("drafts");
               fetchTemplatesAndDrafts();
             }}
-            className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
               activeTab === "drafts"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -1132,8 +1134,8 @@ function TemplateDraftBuilderContent() {
         <div className="space-y-4">
           {/* TOP ACTION & STATUS BAR */}
           <div className="no-print bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2.5 w-full min-w-0">
+              <div className="flex items-center gap-1 w-full sm:w-auto min-w-0 flex-1 sm:flex-initial">
                 <input
                   type="text"
                   value={docName}
@@ -1141,7 +1143,7 @@ function TemplateDraftBuilderContent() {
                     setDocName(e.target.value);
                     handleContentChange();
                   }}
-                  className="text-sm font-black text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-1 outline-none min-w-[200px] max-w-[320px]"
+                  className="min-h-[44px] md:min-h-0 text-sm font-black text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-1 outline-none w-full sm:w-auto min-w-0 flex-1 sm:max-w-[320px]"
                   placeholder="Document Title (e.g. Field Enquiry Preliminary Report)"
                 />
                 <VoiceInputButton
@@ -1183,15 +1185,15 @@ function TemplateDraftBuilderContent() {
             </div>
 
             {/* Auto-save & Primary Save Actions */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
               {/* Report Template Selector */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 min-h-[44px] md:min-h-0 w-full sm:w-auto min-w-0">
                 <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                 <span className="text-xs font-bold text-slate-700 whitespace-nowrap">Template:</span>
                 <select
                   value={selectedReportTemplateId}
                   onChange={(e) => handleSelectReportTemplate(e.target.value)}
-                  className="text-xs font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900 max-w-[210px] truncate"
+                  className="text-xs font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900 w-full sm:max-w-[210px] min-w-0 truncate"
                 >
                   <optgroup label="Standard Enquiry Templates">
                     {STANDARD_REPORT_TEMPLATES.map((tmpl) => (
@@ -1217,7 +1219,7 @@ function TemplateDraftBuilderContent() {
                 type="button"
                 onClick={handleSaveReportToComplaintDocket}
                 disabled={savingToComplaint}
-                className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer shadow-xs"
                 title="Save generated report directly into selected complaint docket"
               >
                 {saveToComplaintSuccess ? (
@@ -1248,13 +1250,13 @@ function TemplateDraftBuilderContent() {
                 type="button"
                 data-agent-operation="read"
                 onClick={() => openSaveModal("DRAFT")}
-                className="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white gap-1.5 cursor-pointer shadow-xs"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save as Draft</span>
               </Button>
 
-              <Button type="button" variant="outline" onClick={() => {
+              <Button type="button" variant="outline" className="min-h-[44px] md:min-h-0 text-xs" onClick={() => {
                 if (!editorRef.current) return;
                 if (hasUnsavedChanges && !confirm("Switch document mode? Unsaved edits will be replaced.")) return;
                 const raw = editingDefinition ? editorRef.current.innerHTML : activeTemplateRawContent;
@@ -1268,20 +1270,21 @@ function TemplateDraftBuilderContent() {
                 type="button"
                 data-agent-operation="read"
                 onClick={() => openSaveModal("TEMPLATE")}
-                className="text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white gap-1.5 cursor-pointer shadow-xs"
               >
                 <Bookmark className="w-3.5 h-3.5 text-blue-400" />
                 <span>Save as Template</span>
               </Button>
 
               {/* Print & Export Menu */}
-              <div className="flex items-center gap-1 border-l border-slate-200 pl-2">
+              <div className="flex items-center gap-1 border-l-0 sm:border-l border-slate-200 pl-0 sm:pl-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={handlePrint}
-                  className="text-xs p-2 text-slate-700 hover:text-slate-900"
+                  aria-label="Print or Print Preview"
+                  className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-xs p-2 text-slate-700 hover:text-slate-900"
                   title="Print / Print Preview"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -1291,7 +1294,8 @@ function TemplateDraftBuilderContent() {
                   variant="outline"
                   size="sm"
                   onClick={handleDownloadWord}
-                  className="text-xs p-2 text-slate-700 hover:text-slate-900"
+                  aria-label="Download Word Document"
+                  className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-xs p-2 text-slate-700 hover:text-slate-900"
                   title="Download Word Document (.doc)"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1320,7 +1324,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("undo")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Undo"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Undo (Ctrl+Z)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1328,19 +1333,21 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("redo")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Redo"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Redo (Ctrl+Y)"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Font Family Selector */}
             <select
               value={currentFont}
               onChange={(e) => handleFontChange(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none font-semibold text-slate-800 cursor-pointer"
+              aria-label="Font Family"
+              className="min-h-[44px] md:min-h-0 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none font-semibold text-slate-800 cursor-pointer max-w-full"
               title="Font Family"
             >
               <option value="Nirmala UI, sans-serif">Nirmala UI (Hindi/English)</option>
@@ -1355,7 +1362,8 @@ function TemplateDraftBuilderContent() {
             <select
               value={currentSize}
               onChange={(e) => handleFontSizeChange(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded px-1.5 py-1 outline-none font-semibold text-slate-800 cursor-pointer w-16"
+              aria-label="Font Size"
+              className="min-h-[44px] md:min-h-0 text-xs bg-slate-50 border border-slate-200 rounded px-1.5 py-1 outline-none font-semibold text-slate-800 cursor-pointer w-20 md:w-16"
               title="Font Size"
             >
               <option value="9pt">9 pt</option>
@@ -1369,13 +1377,14 @@ function TemplateDraftBuilderContent() {
               <option value="24pt">24 pt</option>
             </select>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Bold, Italic, Underline, Strikethrough */}
             <button
               type="button"
               onClick={() => execCmd("bold")}
-              className="p-1.5 rounded hover:bg-slate-100 font-bold text-slate-800 cursor-pointer"
+              aria-label="Bold"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 font-bold text-slate-800 cursor-pointer flex items-center justify-center"
               title="Bold (Ctrl+B)"
             >
               <Bold className="w-3.5 h-3.5" />
@@ -1383,7 +1392,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("italic")}
-              className="p-1.5 rounded hover:bg-slate-100 italic text-slate-800 cursor-pointer"
+              aria-label="Italic"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 italic text-slate-800 cursor-pointer flex items-center justify-center"
               title="Italic (Ctrl+I)"
             >
               <Italic className="w-3.5 h-3.5" />
@@ -1391,7 +1401,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("underline")}
-              className="p-1.5 rounded hover:bg-slate-100 underline text-slate-800 cursor-pointer"
+              aria-label="Underline"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 underline text-slate-800 cursor-pointer flex items-center justify-center"
               title="Underline (Ctrl+U)"
             >
               <Underline className="w-3.5 h-3.5" />
@@ -1399,17 +1410,18 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("strikeThrough")}
-              className="p-1.5 rounded hover:bg-slate-100 line-through text-slate-800 cursor-pointer"
+              aria-label="Strikethrough"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 line-through text-slate-800 cursor-pointer flex items-center justify-center"
               title="Strikethrough"
             >
               <Strikethrough className="w-3.5 h-3.5" />
             </button>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Text Color & Highlight */}
             <div className="flex items-center gap-0.5">
-              <label className="relative cursor-pointer p-1 rounded hover:bg-slate-100 text-xs font-bold" title="Text Color">
+              <label className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 relative cursor-pointer p-1 rounded hover:bg-slate-100 text-xs font-bold flex flex-col items-center justify-center" title="Text Color">
                 <span>A</span>
                 <span className="block h-1 w-full rounded" style={{ backgroundColor: textColor }} />
                 <input
@@ -1419,8 +1431,8 @@ function TemplateDraftBuilderContent() {
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
               </label>
-              <label className="relative cursor-pointer p-1 rounded hover:bg-slate-100 text-xs font-bold" title="Highlight Color">
-                <span className="bg-yellow-200 px-1 rounded text-[10px]">H</span>
+              <label className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 relative cursor-pointer p-1 rounded hover:bg-slate-100 text-xs font-bold flex flex-col items-center justify-center" title="Highlight Color">
+                <span className="bg-yellow-200 px-1 rounded text-[11px]">H</span>
                 <span className="block h-1 w-full rounded" style={{ backgroundColor: highlightColor }} />
                 <input
                   type="color"
@@ -1431,13 +1443,14 @@ function TemplateDraftBuilderContent() {
               </label>
             </div>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Alignments: Left, Center, Right, Justify */}
             <button
               type="button"
               onClick={() => execCmd("justifyLeft")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Align Left"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Left"
             >
               <AlignLeft className="w-3.5 h-3.5" />
@@ -1445,7 +1458,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("justifyCenter")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Align Center"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Center"
             >
               <AlignCenter className="w-3.5 h-3.5" />
@@ -1453,7 +1467,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("justifyRight")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Align Right"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Right"
             >
               <AlignRight className="w-3.5 h-3.5" />
@@ -1461,19 +1476,21 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("justifyFull")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Justify"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Justify"
             >
               <AlignJustify className="w-3.5 h-3.5" />
             </button>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Lists: Bullets, Numbered */}
             <button
               type="button"
               onClick={() => execCmd("insertUnorderedList")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Bulleted List"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Bulleted List"
             >
               <List className="w-3.5 h-3.5" />
@@ -1481,7 +1498,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("insertOrderedList")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Numbered List"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Numbered List"
             >
               <ListOrdered className="w-3.5 h-3.5" />
@@ -1489,7 +1507,8 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("indent")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Increase Indent"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Increase Indent"
             >
               <Indent className="w-3.5 h-3.5" />
@@ -1497,19 +1516,20 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("outdent")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Decrease Indent"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Decrease Indent"
             >
               <Outdent className="w-3.5 h-3.5" />
             </button>
 
-            <span className="w-px h-5 bg-slate-200 mx-0.5" />
+            <span className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:inline-block" />
 
             {/* Document Elements Menu */}
             <div className="relative group">
               <button
                 type="button"
-                className="px-2.5 py-1 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded flex items-center gap-1 cursor-pointer"
                 title="Insert Document Elements"
               >
                 <span>Insert Element</span>
@@ -1641,7 +1661,7 @@ function TemplateDraftBuilderContent() {
             <div className="relative group">
               <button
                 type="button"
-                className="px-3 py-1 text-xs font-black text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="min-h-[44px] md:min-h-0 px-3 py-1 text-xs font-black text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 title="Insert dynamic Case Management System variables"
               >
                 <Sparkles className="w-3.5 h-3.5 text-blue-600" />
@@ -1650,7 +1670,7 @@ function TemplateDraftBuilderContent() {
               </button>
 
               <div className="hidden group-hover:block absolute left-0 top-full mt-1 w-72 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 p-2 max-h-96 overflow-y-auto">
-                <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50 rounded">
+                <div className="px-2 py-1 text-[11px] font-black uppercase tracking-wider text-slate-500 bg-slate-50 rounded">
                   Dynamic Case Placeholders
                 </div>
                 <div className="mt-1 divide-y divide-slate-100">
@@ -1664,9 +1684,9 @@ function TemplateDraftBuilderContent() {
                       <div className="text-xs font-bold text-slate-900 group-hover/item:text-blue-900">
                         {field.label}
                       </div>
-                      <div className="text-[10px] font-mono text-blue-600 font-semibold flex items-center justify-between">
+                      <div className="text-[11px] font-mono text-blue-600 font-semibold flex items-center justify-between">
                         <span>{field.token}</span>
-                        <span className="text-slate-400 font-sans italic text-[9px] truncate max-w-[100px]">
+                        <span className="text-slate-500 font-sans italic text-[11px] truncate max-w-[100px]">
                           e.g. {field.example}
                         </span>
                       </div>
@@ -1677,7 +1697,7 @@ function TemplateDraftBuilderContent() {
                 {/* Custom Fields section */}
                 {customFields.length > 0 && (
                   <div className="mt-2 pt-1 border-t border-slate-200">
-                    <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-purple-700 bg-purple-50 rounded">
+                    <div className="px-2 py-1 text-[11px] font-black uppercase tracking-wider text-purple-700 bg-purple-50 rounded">
                       User Custom Fields ({customFields.length})
                     </div>
                     {customFields.map((cf) => (
@@ -1688,7 +1708,7 @@ function TemplateDraftBuilderContent() {
                         className="w-full text-left px-2.5 py-1.5 hover:bg-purple-50 rounded transition-colors"
                       >
                         <div className="text-xs font-bold text-slate-900">{cf.name}</div>
-                        <div className="text-[10px] font-mono text-purple-700 font-bold">{cf.token}</div>
+                        <div className="text-[11px] font-mono text-purple-700 font-bold">{cf.token}</div>
                       </button>
                     ))}
                   </div>
@@ -1710,7 +1730,7 @@ function TemplateDraftBuilderContent() {
             <button
               type="button"
               onClick={() => execCmd("removeFormat")}
-              className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer text-xs font-semibold ml-auto"
+              className="min-h-[44px] md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer text-xs font-semibold ml-auto"
               title="Clear Formatting"
             >
               Clear Format
@@ -1718,7 +1738,7 @@ function TemplateDraftBuilderContent() {
           </div>
 
           {/* ================= 4. A4 WHITE DOCUMENT CANVAS ================= */}
-          <div className="bg-slate-100 p-4 sm:p-8 rounded-2xl border border-slate-200 shadow-inner flex justify-center overflow-x-auto min-h-[900px]">
+          <div className="bg-slate-100 p-2 sm:p-8 rounded-2xl border border-slate-200 shadow-inner flex justify-center overflow-x-auto min-h-[900px]">
             <div
               ref={editorRef}
               aria-label="Document body"
@@ -1728,7 +1748,7 @@ function TemplateDraftBuilderContent() {
                 hindiAutocorrect.onInput(event);
                 handleContentChange();
               }}
-              className="cms-paper-sheet bg-white text-slate-950 shadow-xl rounded-sm p-10 sm:p-14 border border-slate-200 outline-none w-full max-w-[850px] min-h-[1100px] leading-relaxed transition-all focus:ring-2 focus:ring-blue-500/20"
+              className="cms-paper-sheet bg-white text-slate-950 shadow-xl rounded-sm p-4 sm:p-14 border border-slate-200 outline-none w-full max-w-[850px] min-h-[1100px] leading-relaxed transition-all focus:ring-2 focus:ring-blue-500/20"
               style={{
                 fontFamily: currentFont,
                 fontSize: currentSize,
@@ -1810,7 +1830,7 @@ function TemplateDraftBuilderContent() {
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">Template Name</th>
                       <th className="p-3">Description</th>
@@ -1825,14 +1845,14 @@ function TemplateDraftBuilderContent() {
                       <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="p-3">
                           <div className="font-bold text-slate-900 text-sm">{t.name}</div>
-                          <div className="text-[10px] text-slate-500 font-mono">ID: {t.id}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">ID: {t.id}</div>
                         </td>
                         <td className="p-3 text-slate-600 max-w-xs truncate">
                           {t.description || "—"}
                         </td>
                         <td className="p-3 text-slate-700">
                           <div>{t.createdByName || t.createdBy}</div>
-                          {t.createdByRank && <div className="text-[10px] text-slate-400">{t.createdByRank}</div>}
+                          {t.createdByRank && <div className="text-[11px] text-slate-400">{t.createdByRank}</div>}
                         </td>
                         <td className="p-3 font-mono font-bold text-blue-700">
                           v{t.version}
@@ -1960,7 +1980,7 @@ function TemplateDraftBuilderContent() {
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">Draft Name</th>
                       <th className="p-3">Related Case</th>
@@ -1990,7 +2010,7 @@ function TemplateDraftBuilderContent() {
                           {d.template?.name ? `📁 ${d.template.name}` : "—"}
                         </td>
                         <td className="p-3">
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                          <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
                             {d.status}
                           </span>
                         </td>
@@ -2317,7 +2337,7 @@ function TemplateDraftBuilderContent() {
                     <span className="font-mono font-bold text-purple-900 text-xs">
                       {c.complaintNumber}
                     </span>
-                    <span className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
                       {c.policeStation}
                     </span>
                   </div>
