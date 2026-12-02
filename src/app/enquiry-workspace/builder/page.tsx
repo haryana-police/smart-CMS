@@ -1027,9 +1027,9 @@ function TemplateDraftBuilderContent() {
             variant="outline"
             size="sm"
             onClick={handleCreateNewBlank}
-            className="min-h-[44px] md:min-h-0 text-xs font-bold border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 gap-1 cursor-pointer"
+            className="h-10 md:h-8 px-2.5 md:px-3 rounded-xl md:rounded-lg text-[11px] md:text-xs font-bold border-blue-300 text-blue-700 bg-blue-50/80 hover:bg-blue-100 gap-1 cursor-pointer shrink-0 shadow-2xs"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">Create Blank Document</span>
             <span className="sm:hidden">Blank</span>
           </Button>
@@ -1048,11 +1048,8 @@ function TemplateDraftBuilderContent() {
       />
 
       {/* ================= 2. PAGE HEADER & SECTION TABS (EDITOR / MY TEMPLATES / MY DRAFTS) ================= */}
-      <div className="no-print bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-xs">
-            <FileText className="w-5 h-5" />
-          </div>
+      <div className="no-print md:bg-white md:p-3 md:rounded-xl md:border md:border-slate-200 md:shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-3">
+        <div className="hidden md:flex items-center gap-3">
           <div>
             <h1 className="text-base font-black text-[#0b192c] tracking-tight flex flex-wrap items-center gap-2">
               <span>Template &amp; Draft Builder</span>
@@ -1067,22 +1064,22 @@ function TemplateDraftBuilderContent() {
                 </span>
               )}
             </h1>
-
           </div>
         </div>
 
         {/* Builder View Tabs */}
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <div className="grid grid-cols-3 md:flex md:flex-wrap items-center gap-1 bg-slate-200/80 md:bg-slate-100 p-1 rounded-xl md:rounded-lg border border-slate-200 w-full md:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("editor")}
-            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`h-9 md:h-auto px-1.5 md:px-3 py-1 rounded-lg md:rounded text-[11px] md:text-xs font-bold transition-all cursor-pointer truncate ${
               activeTab === "editor"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            📝 Document Editor
+            <span className="md:hidden">📝 Editor</span>
+            <span className="hidden md:inline">📝 Document Editor</span>
           </button>
           <button
             type="button"
@@ -1090,13 +1087,14 @@ function TemplateDraftBuilderContent() {
               setActiveTab("templates");
               fetchTemplatesAndDrafts();
             }}
-            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`h-9 md:h-auto px-1.5 md:px-3 py-1 rounded-lg md:rounded text-[11px] md:text-xs font-bold transition-all cursor-pointer truncate ${
               activeTab === "templates"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            📁 My Templates ({templatesList.length})
+            <span className="md:hidden">📁 Templates ({templatesList.length})</span>
+            <span className="hidden md:inline">📁 My Templates ({templatesList.length})</span>
           </button>
           <button
             type="button"
@@ -1104,13 +1102,14 @@ function TemplateDraftBuilderContent() {
               setActiveTab("drafts");
               fetchTemplatesAndDrafts();
             }}
-            className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+            className={`h-9 md:h-auto px-1.5 md:px-3 py-1 rounded-lg md:rounded text-[11px] md:text-xs font-bold transition-all cursor-pointer truncate ${
               activeTab === "drafts"
                 ? "bg-white text-blue-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            📄 My Drafts ({draftsList.length})
+            <span className="md:hidden">📄 Drafts ({draftsList.length})</span>
+            <span className="hidden md:inline">📄 My Drafts ({draftsList.length})</span>
           </button>
         </div>
       </div>
@@ -1124,18 +1123,16 @@ function TemplateDraftBuilderContent() {
           <h2 className="text-base font-bold text-slate-800">
             Select a Complaint to Generate Report Template
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Choose any complaint from your Complaint Register in the required dropdown above. The system will analyze all facts from the Overview and Documents subtabs, extract identified persons (complainant, accused, witnesses), and populate live dynamic template placeholders.
-          </p>
         </div>
       )}
 
       {activeTab === "editor" && complaint && (
         <div className="space-y-4">
           {/* TOP ACTION & STATUS BAR */}
-          <div className="no-print bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 w-full min-w-0">
-              <div className="flex items-center gap-1 w-full sm:w-auto min-w-0 flex-1 sm:flex-initial">
+          <div className="no-print bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col gap-2">
+            {/* Row 1: Title + Case Pill */}
+            <div className="flex items-center justify-between gap-2 w-full min-w-0">
+              <div className="flex items-center gap-1 min-w-0 flex-1">
                 <input
                   type="text"
                   value={docName}
@@ -1143,7 +1140,7 @@ function TemplateDraftBuilderContent() {
                     setDocName(e.target.value);
                     handleContentChange();
                   }}
-                  className="min-h-[44px] md:min-h-0 text-sm font-black text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-1 outline-none w-full sm:w-auto min-w-0 flex-1 sm:max-w-[320px]"
+                  className="h-9 text-xs sm:text-sm font-black text-slate-900 bg-slate-50 sm:bg-transparent hover:bg-slate-100 focus:bg-white border border-slate-200 sm:border-transparent hover:border-slate-300 focus:border-blue-500 rounded-lg px-2 py-1 outline-none w-full min-w-0 flex-1 sm:max-w-[320px]"
                   placeholder="Document Title (e.g. Field Enquiry Preliminary Report)"
                 />
                 <VoiceInputButton
@@ -1159,13 +1156,13 @@ function TemplateDraftBuilderContent() {
 
               {/* Case Link Pill */}
               {complaint ? (
-                <div className="flex items-center gap-1.5 text-xs bg-purple-50 text-purple-900 px-2.5 py-1 rounded-md border border-purple-200">
-                  <span className="font-semibold">Case:</span>
-                  <span className="font-mono font-bold">{complaint.complaintNumber}</span>
+                <div className="flex items-center gap-1 text-[10px] sm:text-xs bg-purple-50 text-purple-900 px-2 py-1.5 rounded-lg border border-purple-200 shrink-0 max-w-[145px] sm:max-w-none">
+                  <span className="font-semibold hidden sm:inline">Case:</span>
+                  <span className="font-mono font-bold truncate">{complaint.complaintNumber}</span>
                   <button
                     type="button"
                     onClick={() => setComplaint(null)}
-                    className="hover:text-red-700 ml-1 cursor-pointer"
+                    className="hover:text-red-700 ml-0.5 cursor-pointer shrink-0"
                     title="Unlink case"
                   >
                     <X className="w-3 h-3" />
@@ -1177,23 +1174,22 @@ function TemplateDraftBuilderContent() {
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectComplaintModalOpen(true)}
-                  className="text-xs text-slate-600 hover:text-slate-900 border-dashed border-slate-300"
+                  className="h-9 text-xs text-slate-600 hover:text-slate-900 border-dashed border-slate-300 shrink-0"
                 >
-                  <span>+ Link Case Data</span>
+                  <span>+ Link Case</span>
                 </Button>
               )}
             </div>
 
-            {/* Auto-save & Primary Save Actions */}
-            <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
-              {/* Report Template Selector */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 min-h-[44px] md:min-h-0 w-full sm:w-auto min-w-0">
+            {/* Row 2: Template Selector + Preview Button */}
+            <div className="flex items-center gap-1.5 w-full min-w-0">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 h-9 flex-1 min-w-0">
                 <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span className="text-xs font-bold text-slate-700 whitespace-nowrap">Template:</span>
+                <span className="text-xs font-bold text-slate-700 whitespace-nowrap hidden sm:inline">Template:</span>
                 <select
                   value={selectedReportTemplateId}
                   onChange={(e) => handleSelectReportTemplate(e.target.value)}
-                  className="text-xs font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900 w-full sm:max-w-[210px] min-w-0 truncate"
+                  className="text-xs font-bold bg-transparent border-0 outline-none cursor-pointer text-slate-900 w-full min-w-0 truncate"
                 >
                   <optgroup label="Standard Enquiry Templates">
                     {STANDARD_REPORT_TEMPLATES.map((tmpl) => (
@@ -1214,77 +1210,79 @@ function TemplateDraftBuilderContent() {
                 </select>
               </div>
 
-              {/* Save in Complaint Docket */}
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 px-2.5 text-xs shrink-0"
+                onClick={() => {
+                  if (!editorRef.current) return;
+                  if (hasUnsavedChanges && !confirm("Switch document mode? Unsaved edits will be replaced.")) return;
+                  const raw = editingDefinition ? editorRef.current.innerHTML : activeTemplateRawContent;
+                  setActiveTemplateRawContent(raw);
+                  editorRef.current.innerHTML = editingDefinition ? resolveDynamicPlaceholders(raw, complaint, undefined, selectedPerson) : raw;
+                  setEditingDefinition(!editingDefinition);
+                  setHasUnsavedChanges(false);
+                }}
+                title={editingDefinition ? "Preview Case Document" : "Edit Template Definition"}
+              >
+                <span className="sm:hidden">{editingDefinition ? "Preview" : "Edit"}</span>
+                <span className="hidden sm:inline">{editingDefinition ? "Preview Case Document" : "Edit Template Definition"}</span>
+              </Button>
+            </div>
+
+            {/* Row 3: Unified Action Bar (Save Docket, Draft, Template, Print, Download) */}
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full min-w-0">
               <Button
                 type="button"
                 onClick={handleSaveReportToComplaintDocket}
                 disabled={savingToComplaint}
-                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="h-9 flex-1 sm:flex-initial px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1 cursor-pointer shadow-xs whitespace-nowrap"
                 title="Save generated report directly into selected complaint docket"
               >
                 {saveToComplaintSuccess ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-white" />
-                    <span>Saved in Docket!</span>
+                    <Check className="w-3.5 h-3.5 text-white shrink-0" />
+                    <span>Saved!</span>
                   </>
                 ) : (
                   <>
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{savingToComplaint ? "Saving..." : "Save in Complaint Docket"}</span>
+                    <Save className="w-3.5 h-3.5 shrink-0" />
+                    <span className="sm:hidden">{savingToComplaint ? "Saving..." : "Save Docket"}</span>
+                    <span className="hidden sm:inline">{savingToComplaint ? "Saving..." : "Save in Complaint Docket"}</span>
                   </>
                 )}
               </Button>
 
-              <span className="text-[11px] font-semibold text-slate-500">
-                {saveStatus === "Saving..." && <span className="text-amber-600 animate-pulse">Saving...</span>}
-                {saveStatus === "Saved" && (
-                  <span className="text-emerald-700 flex items-center gap-1">
-                    <Check className="w-3 h-3" /> Saved {lastSavedAt && `at ${lastSavedAt}`}
-                  </span>
-                )}
-                {saveStatus === "Unsaved changes" && <span className="text-amber-700">Unsaved changes</span>}
-              </span>
-
-              {/* Save As Draft */}
               <Button
                 type="button"
                 data-agent-operation="read"
                 onClick={() => openSaveModal("DRAFT")}
-                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="h-9 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white gap-1 cursor-pointer shadow-xs whitespace-nowrap"
               >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save as Draft</span>
+                <Save className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
+                <span className="sm:hidden">Draft</span>
+                <span className="hidden sm:inline">Save as Draft</span>
               </Button>
 
-              <Button type="button" variant="outline" className="min-h-[44px] md:min-h-0 text-xs" onClick={() => {
-                if (!editorRef.current) return;
-                if (hasUnsavedChanges && !confirm("Switch document mode? Unsaved edits will be replaced.")) return;
-                const raw = editingDefinition ? editorRef.current.innerHTML : activeTemplateRawContent;
-                setActiveTemplateRawContent(raw);
-                editorRef.current.innerHTML = editingDefinition ? resolveDynamicPlaceholders(raw, complaint, undefined, selectedPerson) : raw;
-                setEditingDefinition(!editingDefinition);
-                setHasUnsavedChanges(false);
-              }}>{editingDefinition ? "Preview Case Document" : "Edit Template Definition"}</Button>
-              {/* Save As Template */}
               <Button
                 type="button"
                 data-agent-operation="read"
                 onClick={() => openSaveModal("TEMPLATE")}
-                className="min-h-[44px] md:min-h-0 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white gap-1.5 cursor-pointer shadow-xs"
+                className="h-9 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white gap-1 cursor-pointer shadow-xs whitespace-nowrap"
               >
-                <Bookmark className="w-3.5 h-3.5 text-blue-400" />
-                <span>Save as Template</span>
+                <Bookmark className="w-3.5 h-3.5 text-blue-400 shrink-0 hidden sm:inline" />
+                <span className="sm:hidden">Template</span>
+                <span className="hidden sm:inline">Save as Template</span>
               </Button>
 
-              {/* Print & Export Menu */}
-              <div className="flex items-center gap-1 border-l-0 sm:border-l border-slate-200 pl-0 sm:pl-2">
+              <div className="flex items-center gap-1 shrink-0 sm:border-l sm:border-slate-200 sm:pl-1.5">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={handlePrint}
                   aria-label="Print or Print Preview"
-                  className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-xs p-2 text-slate-700 hover:text-slate-900"
+                  className="h-9 w-9 p-0 text-slate-700 hover:text-slate-900"
                   title="Print / Print Preview"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -1295,17 +1293,27 @@ function TemplateDraftBuilderContent() {
                   size="sm"
                   onClick={handleDownloadWord}
                   aria-label="Download Word Document"
-                  className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-xs p-2 text-slate-700 hover:text-slate-900"
+                  className="h-9 w-9 p-0 text-slate-700 hover:text-slate-900"
                   title="Download Word Document (.doc)"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </Button>
               </div>
+
+              <span className="hidden sm:inline-flex text-[11px] font-semibold text-slate-500 ml-auto">
+                {saveStatus === "Saving..." && <span className="text-amber-600 animate-pulse">Saving...</span>}
+                {saveStatus === "Saved" && (
+                  <span className="text-emerald-700 flex items-center gap-1">
+                    <Check className="w-3 h-3" /> Saved {lastSavedAt && `at ${lastSavedAt}`}
+                  </span>
+                )}
+                {saveStatus === "Unsaved changes" && <span className="text-amber-700">Unsaved changes</span>}
+              </span>
             </div>
           </div>
 
           {/* ================= STICKY WORD-STYLE FORMATTING TOOLBAR ================= */}
-          <div className="no-print sticky top-2 z-30 bg-white border border-slate-300 rounded-xl shadow-md p-2 flex flex-wrap items-center gap-1.5 text-slate-800">
+          <div className="no-print sticky top-2 z-30 bg-white border border-slate-300 rounded-xl shadow-md p-1.5 sm:p-2 flex flex-wrap items-center gap-1 sm:gap-1.5 text-slate-800">
             <VerbatimSelectionButton editorRef={editorRef} onChange={() => {
               hindiAutocorrect.dismissSuggestion();
               handleContentChange();
@@ -1325,7 +1333,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("undo")}
               aria-label="Undo"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Undo (Ctrl+Z)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1334,7 +1342,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("redo")}
               aria-label="Redo"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Redo (Ctrl+Y)"
             >
               <RotateCw className="w-3.5 h-3.5" />
@@ -1347,7 +1355,7 @@ function TemplateDraftBuilderContent() {
               value={currentFont}
               onChange={(e) => handleFontChange(e.target.value)}
               aria-label="Font Family"
-              className="min-h-[44px] md:min-h-0 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none font-semibold text-slate-800 cursor-pointer max-w-full"
+              className="h-8 md:h-auto text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none font-semibold text-slate-800 cursor-pointer max-w-full"
               title="Font Family"
             >
               <option value="Nirmala UI, sans-serif">Nirmala UI (Hindi/English)</option>
@@ -1363,7 +1371,7 @@ function TemplateDraftBuilderContent() {
               value={currentSize}
               onChange={(e) => handleFontSizeChange(e.target.value)}
               aria-label="Font Size"
-              className="min-h-[44px] md:min-h-0 text-xs bg-slate-50 border border-slate-200 rounded px-1.5 py-1 outline-none font-semibold text-slate-800 cursor-pointer w-20 md:w-16"
+              className="h-8 md:h-auto text-xs bg-slate-50 border border-slate-200 rounded px-1.5 py-1 outline-none font-semibold text-slate-800 cursor-pointer w-20 md:w-16"
               title="Font Size"
             >
               <option value="9pt">9 pt</option>
@@ -1384,7 +1392,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("bold")}
               aria-label="Bold"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 font-bold text-slate-800 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 font-bold text-slate-800 cursor-pointer flex items-center justify-center"
               title="Bold (Ctrl+B)"
             >
               <Bold className="w-3.5 h-3.5" />
@@ -1393,7 +1401,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("italic")}
               aria-label="Italic"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 italic text-slate-800 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 italic text-slate-800 cursor-pointer flex items-center justify-center"
               title="Italic (Ctrl+I)"
             >
               <Italic className="w-3.5 h-3.5" />
@@ -1402,7 +1410,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("underline")}
               aria-label="Underline"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 underline text-slate-800 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 underline text-slate-800 cursor-pointer flex items-center justify-center"
               title="Underline (Ctrl+U)"
             >
               <Underline className="w-3.5 h-3.5" />
@@ -1411,7 +1419,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("strikeThrough")}
               aria-label="Strikethrough"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 line-through text-slate-800 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 line-through text-slate-800 cursor-pointer flex items-center justify-center"
               title="Strikethrough"
             >
               <Strikethrough className="w-3.5 h-3.5" />
@@ -1450,7 +1458,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("justifyLeft")}
               aria-label="Align Left"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Left"
             >
               <AlignLeft className="w-3.5 h-3.5" />
@@ -1459,7 +1467,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("justifyCenter")}
               aria-label="Align Center"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Center"
             >
               <AlignCenter className="w-3.5 h-3.5" />
@@ -1468,7 +1476,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("justifyRight")}
               aria-label="Align Right"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Align Right"
             >
               <AlignRight className="w-3.5 h-3.5" />
@@ -1477,7 +1485,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("justifyFull")}
               aria-label="Justify"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Justify"
             >
               <AlignJustify className="w-3.5 h-3.5" />
@@ -1490,7 +1498,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("insertUnorderedList")}
               aria-label="Bulleted List"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Bulleted List"
             >
               <List className="w-3.5 h-3.5" />
@@ -1499,7 +1507,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("insertOrderedList")}
               aria-label="Numbered List"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Numbered List"
             >
               <ListOrdered className="w-3.5 h-3.5" />
@@ -1508,7 +1516,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("indent")}
               aria-label="Increase Indent"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Increase Indent"
             >
               <Indent className="w-3.5 h-3.5" />
@@ -1517,7 +1525,7 @@ function TemplateDraftBuilderContent() {
               type="button"
               onClick={() => execCmd("outdent")}
               aria-label="Decrease Indent"
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
+              className="min-w-[32px] h-8 md:min-w-0 md:h-auto p-1 md:p-1.5 rounded hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center justify-center"
               title="Decrease Indent"
             >
               <Outdent className="w-3.5 h-3.5" />
@@ -1529,7 +1537,7 @@ function TemplateDraftBuilderContent() {
             <div className="relative group">
               <button
                 type="button"
-                className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded flex items-center gap-1 cursor-pointer"
+                className="h-8 md:h-auto px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded flex items-center gap-1 cursor-pointer"
                 title="Insert Document Elements"
               >
                 <span>Insert Element</span>

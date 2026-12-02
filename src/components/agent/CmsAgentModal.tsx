@@ -490,12 +490,12 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
             maxHeight: 'calc(100vh - 32px)',
           }
     }
-    className={`fixed z-50 flex flex-col bg-white border border-slate-300 shadow-2xl rounded-2xl select-none max-lg:!left-2 max-lg:!right-2 max-lg:!bottom-[calc(var(--cms-mobile-nav-height,61px)+env(safe-area-inset-bottom,0px)+8px)] max-lg:!w-auto max-lg:!max-w-none ${
+    className={`fixed z-50 flex flex-col bg-white border border-slate-300 shadow-2xl rounded-2xl overflow-hidden select-none max-lg:!left-2 max-lg:!right-2 max-lg:!w-auto max-lg:!max-w-none ${
       isResizing || isDraggingModal ? 'transition-none select-none pointer-events-auto' : 'transition-[width,height] duration-75'
     } ${
       expanded
-        ? 'inset-4 sm:inset-8 max-w-6xl mx-auto max-lg:!top-2 max-lg:!h-auto max-lg:!max-h-none'
-        : 'max-lg:!top-auto max-lg:!h-[62dvh] max-lg:!max-h-[calc(100dvh-var(--cms-mobile-nav-height,61px)-env(safe-area-inset-bottom,0px)-16px)]'
+        ? 'inset-4 sm:inset-8 max-w-6xl mx-auto max-lg:!top-2 max-lg:!bottom-[calc(var(--cms-mobile-nav-height,61px)+env(safe-area-inset-bottom,0px)+8px)] max-lg:!translate-y-0 max-lg:!h-auto max-lg:!max-h-none'
+        : 'max-lg:!top-1/2 max-lg:!-translate-y-1/2 max-lg:!bottom-auto max-lg:!h-[62dvh] max-lg:!max-h-[calc(100dvh-var(--cms-mobile-nav-height,61px)-env(safe-area-inset-bottom,0px)-24px)]'
     }`}
   >
     {/* Resizing handles (edges & corners) - enabled when not expanded, transparent with NO blue highlight */}
@@ -558,7 +558,7 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
       onPointerMove={handleHeaderPointerMove}
       onPointerUp={handleHeaderPointerEnd}
       onPointerCancel={handleHeaderPointerEnd}
-      className={`bg-slate-950 text-white p-3 flex items-center justify-between gap-2 rounded-t-2xl select-none ${
+      className={`bg-slate-950 text-white p-3 flex items-center justify-between gap-2 select-none ${
         expanded ? 'cursor-default' : 'cursor-move active:cursor-grabbing'
       }`}
     >
@@ -571,7 +571,6 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
         </div>
       </div>
       <div className="flex gap-1 lg:gap-2 items-center pointer-events-auto">
-        <CmsVoiceBadge compact />
         <button type="button" aria-label={spoken?'Disable spoken replies':'Enable spoken replies'} aria-pressed={spoken} onClick={()=>{setSpoken(!spoken);CmsVoiceEngine.stopSpeaking();}} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"><Volume2 size={17}/></button>
         <button type="button" aria-label={expanded?'Minimize workspace':'Expand workspace'} onClick={()=>setExpanded(!expanded)} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors">{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
         <button type="button" aria-label="Close agent" onClick={onClose} className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"><X size={18}/></button>
@@ -648,79 +647,97 @@ export function CmsAgentModal({isOpen,onClose}:CmsAgentModalProps){
       {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
       <div ref={endRef}/>
     </div>
-    <footer className="p-3 border-t space-y-2 rounded-b-2xl bg-white select-text">
-      <div className="flex justify-between items-center text-xs gap-1.5 flex-wrap">
-        <span className="text-[10px] text-slate-500 flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Wake Word: <strong>&ldquo;Hey Parth&rdquo;</strong>
+    <footer className="px-2.5 py-2 sm:px-3 sm:py-2.5 border-t space-y-1.5 bg-white select-text">
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-[11px] text-slate-600 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span>Wake: <strong className="text-slate-800">&ldquo;Hey Parth&rdquo;</strong></span>
         </span>
-        <div className="flex items-center gap-1.5 ml-auto">
+        <div className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg divide-x divide-slate-200 min-w-0 max-w-[65%]">
           <select
             aria-label="Agent Voice"
             value={voiceChoice}
             onChange={e=>handleVoiceChange(e.target.value)}
-            className="bg-slate-100 border border-slate-200 rounded px-2 py-1 text-[11px] font-medium text-slate-700 focus:outline-none cursor-pointer"
-            title="Parth की आवाज़ बदलें (पुरुष/महिला/न्यूरल)"
+            className="bg-transparent px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none cursor-pointer min-w-0 max-w-[135px] truncate"
+            title={t("पार्थ की आवाज़ बदलें", "Change Parth voice")}
           >
-            <option value="male-parth">🎙️ Parth (पुरुष - शांत)</option>
-            <option value="male-ravi">🎙️ Inspector Ravi (Male)</option>
-            <option value="female-swara">🎙️ Officer Swara (Female)</option>
-            <option value="gemini-charon">🎙️ Charon (AI Deep Male)</option>
-            <option value="gemini-aoede">🎙️ Aoede (AI Female)</option>
+            <option value="male-parth">{t("पार्थ (पुरुष)", "Parth (Male)")}</option>
+            <option value="male-ravi">{t("रवि (पुरुष)", "Ravi (Male)")}</option>
+            <option value="female-swara">{t("स्वरा (महिला)", "Swara (Female)")}</option>
+            <option value="gemini-charon">{t("कैरॉन (AI)", "Charon (AI)")}</option>
+            <option value="gemini-aoede">{t("एओडे (AI)", "Aoede (AI)")}</option>
           </select>
           <select
             aria-label="Agent Language"
             value={lang}
             onChange={e=>setLang(e.target.value as AgentLanguage)}
-            className="bg-slate-100 border border-slate-200 rounded px-2 py-1 text-[11px] font-medium text-slate-700 focus:outline-none cursor-pointer"
+            className="bg-transparent px-1.5 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none cursor-pointer shrink-0"
           >
-            <option value="en-IN">English</option>
+            <option value="en-IN">EN</option>
             <option value="hinglish">Hinglish</option>
             <option value="hi-IN">हिन्दी</option>
           </select>
         </div>
       </div>
-      <form className="flex items-center gap-1.5 lg:gap-2" onSubmit={e=>{e.preventDefault();void send();}}>
+      <form className="flex items-center gap-1.5" onSubmit={e=>{e.preventDefault();void send();}}>
         <input ref={uploadRef} type="file" accept=".txt,.csv,.md,.json,.docx,.pdf,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.webm,.ogg" className="hidden" onChange={upload}/>
-        <button type="button" disabled={loading} aria-label="Attach document or audio" onClick={()=>uploadRef.current?.click()} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors shrink-0"><Paperclip size={18}/></button>
-        <button
-          type="button"
-          aria-label={listening ? 'Microphone active (listening)' : 'Start microphone'}
-          onClick={() => {
-            const next = !CmsVoiceEngine.isEnabled();
-            CmsVoiceEngine.setEnabled(next);
-            if (next) {
-              CmsVoiceEngine.startContinuousListening();
-            } else {
-              CmsVoiceEngine.stopContinuousListening();
-            }
-          }}
-          title={CmsVoiceEngine.isEnabled() ? 'Hands-free mic active (Click to pause)' : 'Hands-free mic paused (Click to start)'}
-          className={`min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center p-1 rounded-full transition-all shrink-0 ${
-            CmsVoiceEngine.isEnabled() ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500/50' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Mic size={18} className={listening ? 'text-blue-600 animate-pulse' : ''}/>
-        </button>
-        <div className="relative flex-1 min-w-0">
-          <input
-            aria-label="Agent command"
-            placeholder={placeholders[lang]}
-            value={input}
-            onChange={e=>{setInput(e.target.value);}}
-            className="w-full min-h-[44px] lg:min-h-9 border rounded-lg px-2.5 py-2 text-xs pr-14"
-          />
-          {autoSendCountdown !== null && (
-            <span
-              className="absolute right-2 top-2 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-mono animate-pulse cursor-pointer"
-              title="3 सेकंड बाद अपने आप सेंड होगा (Enter दबाएं या क्लिक करें)"
-              onClick={() => void send(input)}
-            >
-              Auto {autoSendCountdown}s
-            </span>
-          )}
+        <div className="flex-1 min-w-0 flex items-center bg-slate-50 border border-slate-300 rounded-xl px-1 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+          <button
+            type="button"
+            disabled={loading}
+            aria-label="Attach document or audio"
+            onClick={()=>uploadRef.current?.click()}
+            className="min-w-[40px] min-h-[42px] lg:min-w-8 lg:min-h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors shrink-0"
+          >
+            <Paperclip size={17}/>
+          </button>
+          <button
+            type="button"
+            aria-label={listening ? 'Microphone active (listening)' : 'Start microphone'}
+            onClick={() => {
+              const next = !CmsVoiceEngine.isEnabled();
+              CmsVoiceEngine.setEnabled(next);
+              if (next) {
+                CmsVoiceEngine.startContinuousListening();
+              } else {
+                CmsVoiceEngine.stopContinuousListening();
+              }
+            }}
+            title={CmsVoiceEngine.isEnabled() ? 'Hands-free mic active (Click to pause)' : 'Hands-free mic paused (Click to start)'}
+            className={`min-w-[40px] min-h-[42px] lg:min-w-8 lg:min-h-9 flex items-center justify-center rounded-full transition-all shrink-0 ${
+              CmsVoiceEngine.isEnabled() ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500/50' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Mic size={17} className={listening ? 'text-blue-600 animate-pulse' : ''}/>
+          </button>
+          <div className="relative flex-1 min-w-0">
+            <input
+              aria-label="Agent command"
+              placeholder={placeholders[lang]}
+              value={input}
+              onChange={e=>{setInput(e.target.value);}}
+              className="w-full min-h-[42px] lg:min-h-9 bg-transparent border-0 outline-none px-1.5 py-2 text-xs text-slate-900 placeholder:text-slate-400"
+            />
+            {autoSendCountdown !== null && (
+              <span
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-mono animate-pulse cursor-pointer"
+                title="3 सेकंड बाद अपने आप सेंड होगा (Enter दबाएं या क्लिक करें)"
+                onClick={() => void send(input)}
+              >
+                Auto {autoSendCountdown}s
+              </span>
+            )}
+          </div>
         </div>
-        {loading?<button type="button" aria-label="Stop task" onClick={stop} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 transition-colors shrink-0"><Square size={18}/></button>:<button type="submit" aria-label="Send command" disabled={!input.trim()} className="min-w-[44px] min-h-[44px] lg:min-w-9 lg:min-h-9 flex items-center justify-center rounded-lg text-blue-700 hover:bg-blue-50 disabled:text-slate-300 transition-colors shrink-0"><Send size={18}/></button>}
+        {loading ? (
+          <button type="button" aria-label="Stop task" onClick={stop} className="min-w-[44px] min-h-[44px] lg:min-w-10 lg:min-h-10 flex items-center justify-center rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-colors shrink-0">
+            <Square size={17}/>
+          </button>
+        ) : (
+          <button type="submit" aria-label="Send command" disabled={!input.trim()} className="min-w-[44px] min-h-[44px] lg:min-w-10 lg:min-h-10 flex items-center justify-center rounded-xl bg-[#0b192c] hover:bg-slate-800 text-white disabled:bg-slate-200 disabled:text-slate-400 transition-colors shrink-0">
+            <Send size={17}/>
+          </button>
+        )}
       </form>
     </footer>
   </section>;

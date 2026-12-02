@@ -378,9 +378,6 @@ export function TransferComplaintModal({
                 <h2 className="text-base sm:text-lg font-bold tracking-tight">
                   Transfer Complaint
                 </h2>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  BNSS / Police Jurisdiction
-                </span>
               </div>
 
             </div>
@@ -610,7 +607,7 @@ export function TransferComplaintModal({
                               )}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">
-                              {c.categoryDisplay} • {c.incidentPlace || "Place N/A"} • Mob: {c.complainantMobile}
+                              {c.incidentPlace || "Place N/A"} • Mob: {c.complainantMobile}
                             </div>
                           </div>
                           <div className="text-right text-[10px] text-slate-500 font-mono shrink-0">

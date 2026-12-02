@@ -221,31 +221,25 @@ function CompleteCasesContent() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header with Integrated Search & Filters in One Clean Row */}
-      <div className="bg-[#203c88] text-white p-3 sm:p-3.5 rounded-2xl border border-blue-900 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Title */}
-          <h1 className="cms-complete-cases-title text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0">
-            {t("Complete cases", "Complete cases")}
-          </h1>
-
-          {/* Search Box & Filters in Same Row next to Title */}
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0 justify-end">
+      {/* Search Box & Filters: Full-width Search + 2-col Station/Year on mobile; inline on sm+ */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 sm:justify-between">
             {/* Search Box */}
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t(
-                  "FIR नं, CCTNS, वादी, धाराएं, IO खोजें...",
-                  "Search FIR No, CCTNS, Complainant, Acts, IO..."
+                  "FIR नं, CCTNS, वादी खोजें...",
+                  "Search FIR No, CCTNS, Complainant..."
                 )}
-                className="w-full pl-9 pr-8 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs"
+                className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-8 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs"
               />
               {searchQuery && (
                 <button
+                  type="button"
+                  aria-label="Clear search"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
@@ -254,41 +248,42 @@ function CompleteCasesContent() {
               )}
             </div>
 
-            {/* Station Filter */}
-            <div className="shrink-0">
-              <select
-                value={selectedStation}
-                onChange={(e) => setSelectedStation(e.target.value)}
-                aria-label="Filter by Police Station"
-                className="py-1.5 px-2.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs cursor-pointer max-w-[180px]"
-              >
-                <option value="ALL">{t("सभी थाने", "All Police Stations")}</option>
-                {policeStations.map((ps) => (
-                  <option key={ps} value={ps}>
-                    {ps}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Station & Year Filters (2-col grid on mobile) */}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
+              {/* Station Filter */}
+              <div className="min-w-0 sm:shrink-0">
+                <select
+                  value={selectedStation}
+                  onChange={(e) => setSelectedStation(e.target.value)}
+                  aria-label="Filter by Police Station"
+                  className="w-full min-h-[42px] sm:min-h-0 py-1.5 px-2.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs cursor-pointer sm:max-w-[180px]"
+                >
+                  <option value="ALL">{t("सभी थाने", "All Police Stations")}</option>
+                  {policeStations.map((ps) => (
+                    <option key={ps} value={ps}>
+                      {ps}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {/* Year Filter */}
-            <div className="shrink-0">
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                aria-label="Filter by Year"
-                className="py-1.5 px-2.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs cursor-pointer font-mono"
-              >
-                <option value="ALL">{t("सभी वर्ष", "All Years")}</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {t(`वर्ष ${yr}`, `Year ${yr}`)}
-                  </option>
-                ))}
-              </select>
+              {/* Year Filter */}
+              <div className="min-w-0 sm:shrink-0">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  aria-label="Filter by Year"
+                  className="w-full min-h-[42px] sm:min-h-0 py-1.5 px-2.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs cursor-pointer font-mono"
+                >
+                  <option value="ALL">{t("सभी वर्ष", "All Years")}</option>
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {t(`वर्ष ${yr}`, `Year ${yr}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
-        </div>
       </div>
 
       {/* Case List Table / Cards */}
@@ -301,7 +296,6 @@ function CompleteCasesContent() {
       ) : completedFirs.length === 0 && loadError ? null : completedFirs.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 space-y-2">
           <CheckCircle2 className="w-10 h-10 text-emerald-500/50 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Completed Cases Found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             No completed FIR records match the selected station, year, or search filters.
           </p>

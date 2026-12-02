@@ -205,7 +205,7 @@ export function DatePickerDDMMYYYY({
 
   const sizeStyles = {
     sm: {
-      input: "min-h-[44px] sm:min-h-0 h-8 text-[11px] sm:text-[11.5px] pl-2 pr-11 sm:pr-7 py-1 tracking-tight font-mono font-bold",
+      input: "min-h-[44px] sm:min-h-0 h-8 !text-sm font-sans font-semibold pl-2.5 pr-9 sm:pr-7 py-1 tracking-normal",
       button: "right-0 sm:right-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-6 sm:h-6 p-0.5",
       icon: "w-3.5 h-3.5 shrink-0",
     },

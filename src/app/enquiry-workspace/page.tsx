@@ -25,33 +25,6 @@ export default function EnquiryWorkspacePage() {
 
   return (
     <div className="space-y-6 animate-in fade-in-50">
-      {/* Header with Title and Language Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#0b192c] tracking-tight">
-            {isHindi ? "जांच अधिकारी (EO) कार्यक्षेत्र" : "Enquiry Officer (EO) Workspace"}
-          </h1>
-
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <DocumentLanguageToggle
-            language={language}
-            onChange={setLanguage}
-            label={isHindi ? "भाषा:" : "Language:"}
-            ariaLabel={isHindi ? "दस्तावेज़ एवं कार्यक्षेत्र भाषा" : "Workspace language"}
-            className="hidden sm:flex bg-white shadow-2xs"
-          />
-          <Link
-            href="/complaints"
-            className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b192c] hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors shrink-0"
-          >
-            <span>Open Complaint Register</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </div>
-
       {/* 4 Workspace Modules / Tabs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Tab 1: Draft Enquiry Reports */}

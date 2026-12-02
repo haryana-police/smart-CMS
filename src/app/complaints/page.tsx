@@ -1540,7 +1540,7 @@ function ComplaintListContent() {
       {/* Filter and Search Controls (Toggleable via Advanced filters) */}
       {advancedFilters && (
         <Card className="cms-filter-panel border-slate-200 !overflow-visible relative z-30 shadow-xs animate-in fade-in-50 duration-200">
-          <CardContent className="p-2 sm:p-2.5 space-y-2 !overflow-visible">
+          <CardContent className="p-2 !pb-1.5 sm:p-2.5 sm:!pb-2.5 space-y-1.5 sm:space-y-2 !overflow-visible">
             {/* Main Controls: Single Row Space-Optimized Flex Bar */}
             <div className="flex flex-wrap items-center gap-3">
               {/* 1. Search Bar (Starting item from Red Box) */}
@@ -1643,7 +1643,10 @@ function ComplaintListContent() {
 
                         {/* Specific Status Options with Checkboxes */}
                         {STATUS_OPTIONS.map((opt) => {
-                          const isChecked = selectedStatuses.includes(opt.key);
+                          const isChecked =
+                            priorityFilter === "CM_WINDOW_VIP" && isAllSelected
+                              ? false
+                              : selectedStatuses.includes(opt.key);
                           const count =
                             opt.key === "NOT_ASSIGNED"
                               ? statusCounts.notAssigned
@@ -1665,15 +1668,27 @@ function ComplaintListContent() {
                                 <div
                                   role="button"
                                   tabIndex={0}
-                                  onClick={() => setPriorityFilter(priorityFilter === "CM_WINDOW_VIP" ? "ALL" : "CM_WINDOW_VIP")}
+                                  onClick={() => {
+                                    if (priorityFilter === "CM_WINDOW_VIP") {
+                                      setPriorityFilter("ALL");
+                                    } else {
+                                      setPriorityFilter("CM_WINDOW_VIP");
+                                      setSelectedStatuses([...ALL_STATUS_KEYS]);
+                                    }
+                                  }}
                                   onKeyDown={(e) => {
                                     if (e.key === "Enter" || e.key === " ") {
-                                      setPriorityFilter(priorityFilter === "CM_WINDOW_VIP" ? "ALL" : "CM_WINDOW_VIP");
+                                      if (priorityFilter === "CM_WINDOW_VIP") {
+                                        setPriorityFilter("ALL");
+                                      } else {
+                                        setPriorityFilter("CM_WINDOW_VIP");
+                                        setSelectedStatuses([...ALL_STATUS_KEYS]);
+                                      }
                                     }
                                   }}
                                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors select-none ${
                                     priorityFilter === "CM_WINDOW_VIP"
-                                      ? "bg-red-50 text-red-900 font-semibold"
+                                      ? "bg-slate-100 text-slate-900 font-semibold"
                                       : "hover:bg-slate-50 text-slate-700"
                                   }`}
                                 >
@@ -1907,7 +1922,7 @@ function ComplaintListContent() {
                         setSearchQuery("");
                         setColumnSearch({});
                       }}
-                      className="sm:hidden text-xs text-blue-700 hover:text-blue-900 underline font-semibold px-1 cursor-pointer shrink-0"
+                      className="sm:hidden text-xs text-blue-700 hover:text-blue-900 underline font-semibold px-1 py-0.5 cursor-pointer shrink-0 leading-none"
                     >
                       Clear All
                     </button>

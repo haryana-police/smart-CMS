@@ -78,6 +78,10 @@ export function MobileBottomNav() {
   const { t } = useLanguage();
   const [actionSheetOpen, setActionSheetOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    setActionSheetOpen(false);
+  }, [pathname]);
+
   const triggerComplaintAction = (action: "transfer" | "link") => {
     setActionSheetOpen(false);
     if (pathname === "/complaints") {
@@ -272,23 +276,8 @@ export function MobileBottomNav() {
             role="dialog"
             aria-modal="true"
             aria-label={t("शिकायत कार्रवाई", "Complaint Actions")}
-            className="print:hidden lg:hidden fixed bottom-[calc(var(--cms-mobile-nav-height)+8px)] left-3 right-3 z-50 max-w-md mx-auto bg-white dark:bg-[#0d1930] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#1e2c48] p-3 space-y-2 animate-in fade-in-50 slide-in-from-bottom-4"
+            className="print:hidden lg:hidden fixed top-1/2 -translate-y-1/2 left-4 right-4 z-[60] max-w-md mx-auto bg-white dark:bg-[#0d1930] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#1e2c48] p-3.5 space-y-2.5 animate-in fade-in-50 zoom-in-95"
           >
-            <div className="w-8 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto mb-1" />
-            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                {t("शिकायत कार्रवाई", "Complaint Actions")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setActionSheetOpen(false)}
-                aria-label="Close"
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
             <button
               type="button"
               onClick={() => triggerComplaintAction("transfer")}
@@ -364,6 +353,7 @@ export function MobileBottomNav() {
               <div key={item.name} className="flex flex-col items-center justify-center h-full">
                 <Link
                   href={item.href}
+                  onClick={() => setActionSheetOpen(false)}
                   className="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] px-1 pb-1 rounded-xl text-red-600 active:scale-95 transition-all"
                   aria-label={t(item.name)}
                   title={t(item.name)}
@@ -383,6 +373,7 @@ export function MobileBottomNav() {
             <Link
               key={item.name}
               href={item.href}
+              onClick={() => setActionSheetOpen(false)}
               onNavigate={(event) => {
                 if (!item.opensRegisterPrint || pathname !== "/general-diary") return;
                 event.preventDefault();

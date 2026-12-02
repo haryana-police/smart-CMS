@@ -502,16 +502,15 @@ export function ComplaintLegalAssistant({
       {/* ========================================================================= */}
       {/* 1. TOP HEADER & LEGAL HELP ACTION HERO BANNER                             */}
       {/* ========================================================================= */}
-      <div className="rounded-xl bg-white px-4 py-3 border border-slate-200/90 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1.5 max-w-3xl">
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+      <div className="rounded-xl bg-white px-3 py-2.5 sm:px-4 sm:py-3 border border-slate-200/90 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
               {isHindi ? "लीगल असिस्टेंट" : "Statutory Legal Help"}
             </h2>
-
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:justify-end">
+          <div className="flex items-center justify-between sm:justify-end gap-2">
             <button
               onClick={handleRunLegalHelp}
               disabled={isAnalyzing}
@@ -531,7 +530,8 @@ export function ComplaintLegalAssistant({
               ) : report ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{isHindi ? "पुनः विश्लेषण करें" : "Re-run Legal Help"}</span>
+                  <span className="hidden sm:inline">{isHindi ? "पुनः विश्लेषण करें" : "Re-run Legal Help"}</span>
+                  <span className="sm:hidden">{isHindi ? "पुनः" : "Re-run"}</span>
                 </>
               ) : (
                 <>
@@ -615,60 +615,60 @@ export function ComplaintLegalAssistant({
       {report && (
         <>
           {report.advisoryWarning && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{report.advisoryWarning} Showing CMS suggestions for officer review.</p>}
-          {/* STATS OVERVIEW TILES */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* STATS OVERVIEW TILES (Compact 3-column grid on mobile & desktop) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div
               onClick={() => setIsEvidenceModalOpen(true)}
-              className="bg-white rounded-xl p-3.5 border border-slate-200/80 hover:border-slate-300 shadow-2xs space-y-1 cursor-pointer transition-colors"
+              className="bg-white rounded-xl p-2.5 sm:p-3.5 border border-slate-200/80 hover:border-slate-300 shadow-2xs space-y-0.5 sm:space-y-1 cursor-pointer transition-colors min-w-0"
               title={isHindi ? "साक्ष्य दस्तावेज़ देखने एवं डाउनलोड करने हेतु क्लिक करें" : "Click to view, preview, and download evidence documents"}
             >
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-medium text-slate-500">{isHindi ? "साक्ष्य दस्तावेज़" : "Evidence Documents"}</span>
-                <Paperclip className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center justify-between gap-1 text-slate-500">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">{isHindi ? "साक्ष्य" : "Evidence"}</span>
+                <Paperclip className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               </div>
-              <div className="text-xl font-bold text-slate-900 flex items-baseline justify-between">
+              <div className="text-lg sm:text-xl font-bold text-slate-900 flex items-baseline justify-between gap-1">
                 <span>{evidenceFiles?.length || report.scannedDocumentsCount}</span>
-                <span className="text-[10px] font-medium text-emerald-600 flex items-center gap-0.5">
+                <span className="text-[10px] font-medium text-emerald-600 flex items-center gap-0.5 shrink-0">
                   <Eye className="w-3 h-3" />
-                  <span>Preview</span>
+                  <span className="hidden sm:inline">Preview</span>
                 </span>
               </div>
-              <div className="text-[11px] text-slate-600 truncate">
+              <div className="text-[10px] sm:text-[11px] text-slate-600 truncate">
                 {evidenceFiles && evidenceFiles.length > 0
-                  ? (isHindi ? `${evidenceFiles.length} फाइल्स संलग्न` : `${evidenceFiles.length} files attached`)
+                  ? (isHindi ? `${evidenceFiles.length} फाइल` : `${evidenceFiles.length} attached`)
                   : report.scannedEvidenceSummary.documentsFound.length > 0
-                  ? (isHindi ? `${report.scannedEvidenceSummary.documentsFound.length} फाइल्स मूल्यांकित` : `${report.scannedEvidenceSummary.documentsFound.length} files evaluated`)
-                  : (isHindi ? "0 दस्तावेज संलग्न" : "0 documents attached")}
+                  ? (isHindi ? `${report.scannedEvidenceSummary.documentsFound.length} फाइल` : `${report.scannedEvidenceSummary.documentsFound.length} evaluated`)
+                  : (isHindi ? "0 फाइल" : "0 attached")}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-medium text-slate-500">{isHindi ? "अधिनियम" : "Acts"}</span>
-                <Scale className="w-3.5 h-3.5 text-slate-400" />
+            <div className="bg-white rounded-xl p-2.5 sm:p-3.5 border border-slate-200/80 shadow-2xs space-y-0.5 sm:space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-slate-500">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">{isHindi ? "अधिनियम" : "Acts"}</span>
+                <Scale className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               </div>
-              <div className="text-xl font-bold text-slate-900">
+              <div className="text-lg sm:text-xl font-bold text-slate-900">
                 {availableActs.length}
               </div>
-              <div className="text-[11px] text-slate-500 truncate">
-                {availableActs.map((a) => a.shortName).join(", ")}
+              <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                {availableActs.length > 0 ? availableActs.map((a) => a.shortName).join(", ") : "—"}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-medium text-slate-500">{isHindi ? "सुझावित धाराएं" : "Suggested Sections"}</span>
-                <Gavel className="w-3.5 h-3.5 text-slate-400" />
+            <div className="bg-white rounded-xl p-2.5 sm:p-3.5 border border-slate-200/80 shadow-2xs space-y-0.5 sm:space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-slate-500">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">{isHindi ? "धाराएं" : "Sections"}</span>
+                <Gavel className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               </div>
-              <div className="text-xl font-bold text-slate-900">
+              <div className="text-lg sm:text-xl font-bold text-slate-900">
                 {report.suggestedSections.length}
               </div>
-              <div className="text-[11px] text-slate-500 truncate">
+              <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
                 {report.suggestedSections.length > 0
-                  ? `${report.suggestedSections.filter((s) => s.recommendationType === "PRIMARY_OFFENCE").length} ${isHindi ? "मुख्य धाराएं" : "Primary Sections"}`
+                  ? `${report.suggestedSections.filter((s) => s.recommendationType === "PRIMARY_OFFENCE").length} ${isHindi ? "मुख्य" : "Primary"}`
                   : isHindi
-                  ? "कोई धारा चयनित नहीं"
-                  : "No sections matched"}
+                  ? "कोई नहीं"
+                  : "None"}
               </div>
             </div>
           </div>
@@ -676,9 +676,9 @@ export function ComplaintLegalAssistant({
           {/* ========================================================================= */}
           {/* 4. FILTER TABS & SEARCH CONTROLS                                         */}
           {/* ========================================================================= */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="flex flex-row items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
             {/* Act Filter Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 max-w-[48%] sm:max-w-none">
               <button
                 onClick={() => setSelectedActFilter("ALL")}
                 className={`min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
@@ -718,7 +718,7 @@ export function ComplaintLegalAssistant({
             </div>
 
             {/* Search within Sections */}
-            <div className="relative shrink-0 md:w-64">
+            <div className="relative flex-1 min-w-0 md:flex-none md:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -1340,43 +1340,44 @@ export function ComplaintLegalAssistant({
       {/* EVIDENCE DOCUMENTS MODAL (PREVIEW & DOWNLOAD)                             */}
       {/* ========================================================================= */}
       {isEvidenceModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isHindi ? "साक्ष्य दस्तावेज़" : "Evidence Documents Docket"}
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
-                  <Paperclip className="w-5 h-5" />
+            <div className="p-3.5 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white flex items-center justify-between gap-2 sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-sm sm:text-lg font-bold text-white tracking-tight">
+                    {isHindi ? "साक्ष्य दस्तावेज़" : "Evidence Documents Docket"}
+                  </h3>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-600/60 text-blue-100">
+                    {complaint.complaintNumber}
+                  </span>
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                      Evidence Documents Docket (साक्ष्य दस्तावेज़)
-                    </h3>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-600/60 text-blue-100">
-                      {complaint.complaintNumber}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300 truncate">
-                    Total {evidenceFiles.length} files attached • Instant preview and download available
-                  </p>
-                </div>
+                <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+                  {isHindi ? `${evidenceFiles.length} फाइलें संलग्न` : `${evidenceFiles.length} file(s) attached`}
+                </p>
               </div>
               <button
                 type="button"
+                aria-label={isHindi ? "बंद करें" : "Close modal"}
                 onClick={() => {
                   setIsEvidenceModalOpen(false);
                   setPreviewFile(null);
                 }}
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                title="Close"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                title={isHindi ? "बंद करें" : "Close"}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal Body: Either Preview View OR Documents Table View */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-50/50">
+            {/* Modal Body: Either Preview View OR Documents Table/Card View */}
+            <div className="p-3 sm:p-6 overflow-y-auto flex-1 bg-slate-50/50">
               {previewFile ? (
                 /* INLINE DOCUMENT PREVIEW CANVAS */
                 <div className="space-y-4">
@@ -1487,112 +1488,173 @@ export function ComplaintLegalAssistant({
                       </p>
                     </div>
                   ) : (
-                    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                          <tr>
-                            <th className="py-3 px-3.5">Document / File Name</th>
-                            <th className="py-3 px-3">Category</th>
-                            <th className="py-3 px-3">Uploaded By</th>
-                            <th className="py-3 px-3 text-right">Size</th>
-                            <th className="py-3 px-3.5 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {evidenceFiles.map((doc, idx) => {
-                            const cat = detectFileCategory(doc.fileName, doc.fileCategory);
-                            return (
-                              <tr key={doc.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-3 px-3.5 font-semibold text-slate-900">
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <div
-                                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                        cat === "image"
-                                          ? "bg-emerald-100 text-emerald-700"
-                                          : cat === "video"
-                                          ? "bg-purple-100 text-purple-700"
-                                          : cat === "audio"
-                                          ? "bg-amber-100 text-amber-700"
-                                          : "bg-blue-100 text-blue-700"
-                                      }`}
-                                    >
-                                      {cat === "image" && <ImageIcon className="w-4 h-4" />}
-                                      {cat === "video" && <Video className="w-4 h-4" />}
-                                      {cat === "audio" && <Music className="w-4 h-4" />}
-                                      {cat === "document" && <FileText className="w-4 h-4" />}
-                                      {cat === "other" && <Paperclip className="w-4 h-4" />}
+                    <>
+                      {/* Mobile Card View (< md) */}
+                      <div className="md:hidden space-y-2.5">
+                        {evidenceFiles.map((doc, idx) => {
+                          const cat = detectFileCategory(doc.fileName, doc.fileCategory);
+                          return (
+                            <div
+                              key={doc.id || idx}
+                              className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs space-y-2.5"
+                            >
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                    cat === "image"
+                                      ? "bg-emerald-100 text-emerald-700"
+                                      : cat === "video"
+                                      ? "bg-purple-100 text-purple-700"
+                                      : cat === "audio"
+                                      ? "bg-amber-100 text-amber-700"
+                                      : "bg-blue-100 text-blue-700"
+                                  }`}
+                                >
+                                  {cat === "image" && <ImageIcon className="w-4 h-4" />}
+                                  {cat === "video" && <Video className="w-4 h-4" />}
+                                  {cat === "audio" && <Music className="w-4 h-4" />}
+                                  {cat === "document" && <FileText className="w-4 h-4" />}
+                                  {cat === "other" && <Paperclip className="w-4 h-4" />}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-slate-900 break-words leading-snug">
+                                    {doc.fileName}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] text-slate-600">
+                                    <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                      {doc.fileCategory}
+                                    </span>
+                                    <span>• {doc.uploadedBy || (isHindi ? "अधिकारी" : "Intake Officer")}</span>
+                                    {doc.fileSize && (
+                                      <span className="font-mono text-slate-500">• {doc.fileSize}</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                                <button
+                                  type="button"
+                                  onClick={() => handlePreviewDoc(doc)}
+                                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-blue-600" />
+                                  <span>{isHindi ? "पूर्वावलोकन" : "Preview"}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadDoc(doc)}
+                                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                >
+                                  <Download className="w-3.5 h-3.5 text-slate-600" />
+                                  <span>{isHindi ? "डाउनलोड" : "Download"}</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop Table View (md+) */}
+                      <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-2xs">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                            <tr>
+                              <th className="py-3 px-3.5">{isHindi ? "दस्तावेज़ / फ़ाइल का नाम" : "Document / File Name"}</th>
+                              <th className="py-3 px-3">{isHindi ? "श्रेणी" : "Category"}</th>
+                              <th className="py-3 px-3">{isHindi ? "अपलोडकर्ता" : "Uploaded By"}</th>
+                              <th className="py-3 px-3 text-right">{isHindi ? "आकार" : "Size"}</th>
+                              <th className="py-3 px-3.5 text-right">{isHindi ? "कार्रवाई" : "Actions"}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {evidenceFiles.map((doc, idx) => {
+                              const cat = detectFileCategory(doc.fileName, doc.fileCategory);
+                              return (
+                                <tr key={doc.id || idx} className="hover:bg-slate-50/80 transition-colors">
+                                  <td className="py-3 px-3.5 font-semibold text-slate-900">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div
+                                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                          cat === "image"
+                                            ? "bg-emerald-100 text-emerald-700"
+                                            : cat === "video"
+                                            ? "bg-purple-100 text-purple-700"
+                                            : cat === "audio"
+                                            ? "bg-amber-100 text-amber-700"
+                                            : "bg-blue-100 text-blue-700"
+                                        }`}
+                                      >
+                                        {cat === "image" && <ImageIcon className="w-4 h-4" />}
+                                        {cat === "video" && <Video className="w-4 h-4" />}
+                                        {cat === "audio" && <Music className="w-4 h-4" />}
+                                        {cat === "document" && <FileText className="w-4 h-4" />}
+                                        {cat === "other" && <Paperclip className="w-4 h-4" />}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="font-bold text-slate-900 truncate max-w-[240px] sm:max-w-[340px]" title={doc.fileName}>
+                                          {doc.fileName}
+                                        </p>
+                                      </div>
                                     </div>
-                                    <div className="min-w-0">
-                                      <p className="font-bold text-slate-900 truncate max-w-[240px] sm:max-w-[340px]" title={doc.fileName}>
-                                        {doc.fileName}
-                                      </p>
-                                      <p className="text-[10px] text-slate-500 font-normal">
-                                        {doc.description || "Substantive evidence document"}
-                                      </p>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <span className="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                      {doc.fileCategory}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-3 text-slate-600">
+                                    <div>
+                                      <p className="font-medium text-slate-800">{doc.uploadedBy || "Intake Officer"}</p>
                                     </div>
-                                  </div>
-                                </td>
-                                <td className="py-3 px-3">
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                    {doc.fileCategory}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-3 text-slate-600">
-                                  <div>
-                                    <p className="font-medium text-slate-800">{doc.uploadedBy || "Intake Officer"}</p>
-                                  </div>
-                                </td>
-                                <td className="py-3 px-3 text-right font-mono text-slate-500">
-                                  {doc.fileSize}
-                                </td>
-                                <td className="py-3 px-3.5 text-right whitespace-nowrap">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handlePreviewDoc(doc)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition-colors shadow-2xs cursor-pointer"
-                                      title="Instant Preview document"
-                                    >
-                                      <Eye className="w-3.5 h-3.5 text-blue-600" />
-                                      <span>Preview</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDownloadDoc(doc)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
-                                      title="Download document"
-                                    >
-                                      <Download className="w-3.5 h-3.5 text-slate-600" />
-                                      <span>Download</span>
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                                  </td>
+                                  <td className="py-3 px-3 text-right font-mono text-slate-500">
+                                    {doc.fileSize}
+                                  </td>
+                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => handlePreviewDoc(doc)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                                        title={isHindi ? "पूर्वावलोकन" : "Instant Preview document"}
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-blue-600" />
+                                        <span>{isHindi ? "पूर्वावलोकन" : "Preview"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDownloadDoc(doc)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                                        title={isHindi ? "डाउनलोड" : "Download document"}
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-slate-600" />
+                                        <span>{isHindi ? "डाउनलोड" : "Download"}</span>
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </div>
               )}
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
-              <div className="text-xs text-slate-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>All documents scanned for statutory legal analysis under BNS &amp; BSA</span>
-              </div>
+            <div className="p-3 sm:p-4 border-t border-slate-200 bg-white flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setIsEvidenceModalOpen(false);
                   setPreviewFile(null);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer transition-colors shadow-xs"
+                className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer transition-colors shadow-xs"
               >
-                Close
+                {isHindi ? "बंद करें" : "Close"}
               </button>
             </div>
           </div>

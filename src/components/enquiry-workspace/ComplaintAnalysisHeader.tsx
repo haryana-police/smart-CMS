@@ -58,6 +58,26 @@ export function ComplaintAnalysisHeader({
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const [loadingComplaints, setLoadingComplaints] = useState(true);
   const [complaintsError, setComplaintsError] = useState<string | null>(null);
+  const [complaintDropdownOpen, setComplaintDropdownOpen] = useState(false);
+  const complaintDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!complaintDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (complaintDropdownRef.current && !complaintDropdownRef.current.contains(e.target as Node)) {
+        setComplaintDropdownOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setComplaintDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [complaintDropdownOpen]);
 
   const [currentComplaintId, setCurrentComplaintId] = useState<string>(
     selectedComplaintId || initialComplaintId || ""
@@ -199,22 +219,70 @@ export function ComplaintAnalysisHeader({
                 </button>
               </div>
             ) : (
-              <select
-                value={currentComplaintId}
-                onChange={(e) => { if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange(e.target.value); }}
-                className={`w-full min-h-[44px] md:min-h-0 font-medium rounded-lg px-3 py-2 border outline-none transition-all cursor-pointer ${selectionControls ? "md:h-10 text-sm" : "text-xs"} ${
-                  currentComplaintId
-                    ? "bg-blue-50/50 border-blue-400 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500"
-                    : "bg-white border-amber-300 text-slate-600 focus:ring-2 focus:ring-amber-500"
-                }`}
-              >
-                <option value="">-- Select Complaint (Required) --</option>
-                {complaints.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {getComplaintShortTitle(c)}
-                  </option>
-                ))}
-              </select>
+              <div ref={complaintDropdownRef} className="relative w-full">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={complaintDropdownOpen}
+                  onClick={() => setComplaintDropdownOpen((prev) => !prev)}
+                  className={`w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left font-medium rounded-lg px-3 py-2 border outline-none transition-all cursor-pointer ${selectionControls ? "md:min-h-10 text-sm" : "text-xs"} ${
+                    currentComplaintId
+                      ? "bg-blue-50/50 border-blue-400 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500"
+                      : "bg-white border-amber-300 text-slate-600 focus:ring-2 focus:ring-amber-500"
+                  }`}
+                >
+                  <span className="whitespace-normal break-words leading-snug">
+                    {(() => {
+                      const active = complaints.find((c) => c.id === currentComplaintId);
+                      return active ? getComplaintShortTitle(active) : "-- Select Complaint (Required) --";
+                    })()}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${complaintDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {complaintDropdownOpen && (
+                  <div
+                    role="listbox"
+                    aria-label="Select Complaint"
+                    className="absolute left-0 right-0 top-full mt-1 z-50 max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-xl divide-y divide-slate-100"
+                  >
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={!currentComplaintId}
+                      onClick={() => {
+                        setComplaintDropdownOpen(false);
+                        if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange("");
+                      }}
+                      className={`w-full text-left px-3 py-2 text-xs whitespace-normal break-words cursor-pointer transition-colors ${
+                        !currentComplaintId ? "bg-blue-50 text-blue-800 font-bold" : "text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      -- Select Complaint (Required) --
+                    </button>
+                    {complaints.map((c) => {
+                      const selected = c.id === currentComplaintId;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setComplaintDropdownOpen(false);
+                            if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange(c.id);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs leading-snug whitespace-normal break-words cursor-pointer transition-colors ${
+                            selected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-800 hover:bg-slate-50"
+                          }`}
+                        >
+                          {getComplaintShortTitle(c)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 

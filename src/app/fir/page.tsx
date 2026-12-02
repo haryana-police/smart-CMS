@@ -38,6 +38,8 @@ import {
   ArrowRightLeft,
   Link2,
   Copy,
+  LayoutList,
+  Table2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { persistentFirService as firService } from "@/services/persistentFirService";
@@ -102,6 +104,10 @@ function FIRRegisterPageContent() {
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
   const [showAdvanceFilters, setShowAdvanceFilters] = useState(false);
+  const [showDateFilter, setShowDateFilter] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "table">(() =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? "list" : "table"
+  );
 
   const [statusCounts, setStatusCounts] = useState({
     all: 0,
@@ -924,100 +930,147 @@ function FIRRegisterPageContent() {
 
   return (
     <div className="space-y-6 animate-in fade-in-50">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-red-100 border border-red-200 flex items-center justify-center text-red-700">
-              <Scale className="w-5 h-5" />
-            </div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-black text-[#0b192c] tracking-tight">
-                FIR Register
-              </h1>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAdvanceFilters((prev) => !prev)}
-                className={`flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-                  showAdvanceFilters
-                    ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
-                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs"
-                }`}
-                title="Toggle Advance Filters"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
-                <span>Advance Filters</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                    showAdvanceFilters ? "rotate-180" : ""
-                  }`}
-                />
-              </Button>
-            </div>
-          </div>
-        </div>
+      {/* Top Actions: Register FIR (desktop), Transfer FIR, Link / Duplicate FIR, Advance Filters */}
+      <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
+        {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
+        <Button
+          type="button"
+          onClick={() => {
+            setSelectedFirForAction(undefined);
+            setIsTransferModalOpen(true);
+          }}
+          className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-2.5 sm:px-3.5 rounded-xl shadow-xs flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border border-slate-700"
+          title="Transfer FIR to another Police Station / District / State under BNSS"
+        >
+          <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
+          <span>Transfer FIR</span>
+        </Button>
 
-        {/* Top Right Actions: Transfer FIR & Link / Duplicate FIR */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
-          <Button
-            type="button"
-            onClick={() => {
-              setSelectedFirForAction(undefined);
-              setIsTransferModalOpen(true);
-            }}
-            className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-3.5 rounded-xl shadow-xs flex items-center gap-2 transition-all cursor-pointer border border-slate-700"
-            title="Transfer FIR to another Police Station / District / State under BNSS"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
-            <span>Transfer FIR</span>
-          </Button>
+        <Button
+          type="button"
+          onClick={() => {
+            setSelectedFirForAction(undefined);
+            setIsLinkDuplicateModalOpen(true);
+          }}
+          className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-2.5 sm:px-3.5 rounded-xl shadow-xs flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border border-slate-700"
+          title="Link two FIRs (Duplicate / Cross-FIR / Connected)"
+        >
+          <span>Link / Duplicate FIR</span>
+        </Button>
 
-          <Button
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setShowAdvanceFilters((prev) => !prev)}
+          className={`flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-all border ${
+            showAdvanceFilters
+              ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
+              : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs"
+          }`}
+          title="Toggle Advance Filters"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
+          <span>Advance Filters</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+              showAdvanceFilters ? "rotate-180" : ""
+            }`}
+          />
+        </Button>
+
+        {/* View Mode Toggle: List / Table */}
+        <div
+          className="inline-flex items-center bg-white border border-slate-300 rounded-xl p-0.5 h-9 shadow-2xs shrink-0"
+          role="group"
+          aria-label="Toggle FIR view mode"
+        >
+          <button
             type="button"
-            onClick={() => {
-              setSelectedFirForAction(undefined);
-              setIsLinkDuplicateModalOpen(true);
-            }}
-            className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-3.5 rounded-xl shadow-xs flex items-center gap-2 transition-all cursor-pointer border border-slate-700"
-            title="Link two FIRs (Duplicate / Cross-FIR / Connected)"
+            onClick={() => setViewMode("list")}
+            aria-pressed={viewMode === "list"}
+            title="List View"
+            className={`h-full px-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              viewMode === "list"
+                ? "bg-[#0b192c] text-white shadow-2xs"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
           >
-            <Link2 className="w-3.5 h-3.5 text-purple-400" />
-            <span>Link / Duplicate FIR</span>
-          </Button>
+            <LayoutList className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("table")}
+            aria-pressed={viewMode === "table"}
+            title="Table View"
+            className={`h-full px-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              viewMode === "table"
+                ? "bg-[#0b192c] text-white shadow-2xs"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <Table2 className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
       {/* Search & Table Filter Controls (Toggleable via Advance Filters) */}
       {showAdvanceFilters && (
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 animate-in fade-in-50 duration-200">
-          {/* Left: Search Bar & Date Range Search */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-            {/* Search Bar */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search FIR No., Complainant, Accused, Section, Place, IO..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs rounded-lg border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  title="Clear Search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+        <div className="flex flex-col gap-2 animate-in fade-in-50 duration-200">
+          {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Dates + Tools */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-3">
+            {/* Search + Mobile Date Toggle & Refresh */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0 lg:max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search FIR No., Complainant, Section, IO..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full h-9 pl-9 pr-8 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    title="Clear Search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile Date Toggle */}
+              <button
+                type="button"
+                onClick={() => setShowDateFilter((prev) => !prev)}
+                className={`lg:hidden h-9 px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
+                  showDateFilter || dateFrom || dateTo
+                    ? "bg-slate-100 border-slate-400 text-slate-900"
+                    : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+                title="Filter by Date Range"
+              >
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span>Dates</span>
+                {(dateFrom || dateTo) && <span className="w-1.5 h-1.5 rounded-full bg-red-600" />}
+              </button>
+
+              {/* Mobile Refresh */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={fetchFirs}
+                className="lg:hidden h-9 w-9 p-0 border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0"
+                title="Refresh FIR Register"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              </Button>
             </div>
 
-            {/* Date Range Search: From - To */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            {/* Desktop Inline Date Range Search: From - To */}
+            <div className="hidden lg:flex items-center gap-1.5 shrink-0">
               <div className="flex items-center gap-1">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
                 <div className="w-[128px]">
@@ -1063,43 +1116,44 @@ function FIRRegisterPageContent() {
                 </button>
               )}
             </div>
-          </div>
 
-          {/* Right Tools: Master FIR Category Dropdown, Status Dropdown, Columns Dropdown, Refresh */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Master Stage / Category Filter Dropdown */}
-            <div className="relative">
-              <div className="relative flex items-center">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
-                <select
-                  value={masterFilterTab}
-                  onChange={(e) => handleMasterTabChange(e.target.value)}
-                  className="pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none"
-                  title="Filter by Stage / Category"
-                >
-                  <option value="ALL">All FIRs ({statusCounts.all})</option>
-                  <option value="UNDER_INVESTIGATION">Under Investigation ({statusCounts.underInvestigation})</option>
-                  <option value="CHARGESHEET">Chargesheet Filed ({statusCounts.chargesheetFiled})</option>
-                  <option value="CLOSURE">Closure Filed ({statusCounts.closureFiled})</option>
-                  <option value="UNTRACED_CANCELLED">Untraced / Cancelled ({statusCounts.untracedCancelled})</option>
-                </select>
-                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+            {/* Row 2 (Mobile): 2-col Category + Status | Desktop: Inline Tools */}
+            <div className="grid grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+              {/* Master Stage / Category Filter Dropdown */}
+              <div className="relative min-w-0">
+                <div className="relative flex items-center">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+                  <select
+                    value={masterFilterTab}
+                    onChange={(e) => handleMasterTabChange(e.target.value)}
+                    className="w-full h-9 pl-8 pr-7 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate"
+                    title="Filter by Stage / Category"
+                  >
+                    <option value="ALL">All FIRs ({statusCounts.all})</option>
+                    <option value="UNDER_INVESTIGATION">Under Investigation ({statusCounts.underInvestigation})</option>
+                    <option value="CHARGESHEET">Chargesheet Filed ({statusCounts.chargesheetFiled})</option>
+                    <option value="CLOSURE">Closure Filed ({statusCounts.closureFiled})</option>
+                    <option value="UNTRACED_CANCELLED">Untraced / Cancelled ({statusCounts.untracedCancelled})</option>
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+                </div>
               </div>
-            </div>
 
-            {/* Status Multi-select */}
-            <div className="relative" ref={statusDropdownRef}>
-              <button
-                onClick={() => setStatusDropdownOpen(!statusDropdownOpen)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-2xs"
-              >
-                <Filter className="w-3.5 h-3.5 text-slate-500" />
-                <span>Status Filter</span>
-                <span className="w-5 h-5 rounded-full bg-slate-100 text-[10px] flex items-center justify-center font-bold">
-                  {selectedStatuses.length}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
+              {/* Status Multi-select */}
+              <div className="relative min-w-0" ref={statusDropdownRef}>
+                <button
+                  onClick={() => setStatusDropdownOpen(!statusDropdownOpen)}
+                  className="w-full h-9 flex items-center justify-between gap-1.5 px-2.5 lg:px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-2xs"
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate">Status</span>
+                    <span className="w-5 h-5 rounded-full bg-slate-100 text-[10px] flex items-center justify-center font-bold shrink-0">
+                      {selectedStatuses.length}
+                    </span>
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                </button>
 
               {statusDropdownOpen && (
                 <div className="absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 text-xs animate-in fade-in-50">
@@ -1145,8 +1199,8 @@ function FIRRegisterPageContent() {
               )}
             </div>
 
-            {/* Columns Selector */}
-            <div className="relative" ref={columnDropdownRef}>
+            {/* Columns Selector (Desktop only — hidden on < md mobile view) */}
+            <div className="relative hidden md:block" ref={columnDropdownRef}>
               <button
                 onClick={() => setColumnDropdownOpen(!columnDropdownOpen)}
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-2xs"
@@ -1251,21 +1305,181 @@ function FIRRegisterPageContent() {
               )}
             </div>
 
-            {/* Refresh Button */}
+            {/* Desktop Refresh Button */}
             <Button
               variant="outline"
               size="sm"
               onClick={fetchFirs}
-              className="border-slate-200 text-slate-700 shadow-2xs"
+              className="hidden lg:inline-flex border-slate-200 text-slate-700 shadow-2xs"
               title="Refresh FIR Register"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
           </div>
+          </div>
+
+          {/* Mobile Collapsible Date Range Row */}
+          {(showDateFilter || dateFrom || dateTo) && (
+            <div className="lg:hidden flex flex-wrap items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 shadow-2xs">
+              <div className="flex items-center gap-1 flex-1 min-w-[130px]">
+                <span className="text-[11px] font-bold text-slate-500 uppercase">From:</span>
+                <div className="flex-1">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={dateFrom}
+                    max={dateTo || getTodayIsoIST()}
+                    onValueChange={(val) => setDateFrom(val)}
+                    title="Date From (DD/MM/YYYY)"
+                    className="bg-white border-slate-200"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-1 flex-1 min-w-[130px]">
+                <span className="text-[11px] font-bold text-slate-500 uppercase">To:</span>
+                <div className="flex-1">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    max={getTodayIsoIST()}
+                    onValueChange={(val) => setDateTo(val)}
+                    title="Date To (DD/MM/YYYY)"
+                    className="bg-white border-slate-200"
+                  />
+                </div>
+              </div>
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFrom("");
+                    setDateTo("");
+                  }}
+                  title={t("Clear Date Filter (दिनांक फ़िल्टर हटाएं)", "Clear date filter")}
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-md transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Main FIR Table */}
+      {/* Main FIR View: List View or Table View */}
+      {viewMode === "list" ? (
+        <div className="space-y-2.5">
+          {loading ? (
+            <Card className="border-slate-200 shadow-xs bg-white p-6">
+              <LoadingSkeleton count={3} />
+            </Card>
+          ) : loadError ? (
+            <Card className="border-slate-200 shadow-xs bg-white p-6 text-center">
+              <div className="inline-flex flex-col items-center gap-2 p-4 bg-red-50/70 border border-red-200 rounded-xl">
+                <AlertCircle className="w-6 h-6 text-red-600" />
+                <p className="text-xs font-semibold text-red-800">{loadError}</p>
+                <Button size="sm" variant="outline" onClick={fetchFirs} className="text-xs">
+                  Retry
+                </Button>
+              </div>
+            </Card>
+          ) : sortedFirs.length === 0 ? (
+            <Card className="border-slate-200 shadow-xs bg-white p-6">
+              <EmptyState
+                title={isIo ? `No FIRs Assigned to ${currentUser.name}` : "No FIRs Found"}
+                description={
+                  searchQuery || dateFrom || dateTo || Object.values(columnSearch).some((term) => term.trim())
+                    ? "No FIR records matched your search terms or date filter."
+                    : isIo
+                    ? "You currently have no First Information Reports assigned for investigation."
+                    : "No First Information Reports in the selected category."
+                }
+              />
+            </Card>
+          ) : (
+            sortedFirs.map((fir) => {
+              const firStatus = getMainFIRStatus(fir);
+              return (
+                <div
+                  key={fir.id}
+                  onClick={() => router.push(`/fir/${fir.id}`)}
+                  className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs hover:border-slate-300 transition-all cursor-pointer space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-extrabold text-red-700">
+                      {fir.firNumber}
+                    </span>
+                    <StatusBadge status={firStatus} />
+                  </div>
+
+                  <div className="flex items-start justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 truncate">
+                        {fir.policeStation || "—"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {fir.district ? `${fir.district}, Haryana • ` : ""}
+                        Complainant: {fir.complainantName || "—"}
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] font-semibold text-slate-600 shrink-0 whitespace-nowrap">
+                      <div>{formatDate(fir.firDate)}</div>
+                      {fir.firTime && <div className="text-[10px] text-slate-400">{fir.firTime} hrs</div>}
+                    </div>
+                  </div>
+
+                  {fir.actsAndSections && (
+                    <div className="text-[11px] text-slate-700 truncate">
+                      <span className="font-bold text-slate-900">Sections: </span>
+                      {fir.actsAndSections}
+                    </div>
+                  )}
+
+                  <div
+                    className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 text-[11px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="font-bold text-blue-800 truncate">
+                      IO: {fir.assignedIoName || "Unassigned"}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setReceiptFir(fir);
+                          setIsReceiptOpen(true);
+                        }}
+                        className="h-7 w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-blue-600"
+                        title="Print Statutory FIR Copy"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                      </Button>
+                      {isSho && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleOpenAssign(fir)}
+                          className="h-7 w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-amber-700 cursor-pointer"
+                          title={fir.assignedIoId ? "Change IO" : "Assign IO"}
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                      <Link
+                        href={`/fir/${fir.id}`}
+                        className="font-bold text-slate-700 hover:text-red-700 whitespace-nowrap pl-1"
+                      >
+                        Open →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
       <Card className="border-slate-200 shadow-xs overflow-hidden bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -1439,6 +1653,7 @@ function FIRRegisterPageContent() {
           </table>
         </div>
       </Card>
+      )}
 
       {/* Statutory Receipt Print Modal */}
       {isReceiptOpen && receiptFir && (

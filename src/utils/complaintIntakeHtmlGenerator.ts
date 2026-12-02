@@ -151,9 +151,6 @@ export function generateComplaintIntakeHtml(data: ComplaintPreviewData, complain
       <div class="seal">HARYANA POLICE</div>
       <h1>Citizen Complaint Intake Verification Proforma</h1>
       <div class="subline">${e(data.policeStation)}, District ${e(data.district)}</div>
-      <div style="font-size: 11px; color: #64748b; font-style: italic; margin-top: 2px;">
-        (Under PPR Rule 22.48 &amp; Section 173(3) of Bharatiya Nagarik Suraksha Sanhita, 2023)
-      </div>
     </div>
 
     <div class="badge-bar">

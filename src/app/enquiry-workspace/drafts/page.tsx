@@ -1529,9 +1529,6 @@ function EnquiryDraftsContent() {
           <h2 className="text-base font-bold text-slate-800">
             Select a Complaint to Generate Draft Enquiry Report
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Choose a complaint from your Complaint Register in the required dropdown above. The system will analyze all facts from the Overview and Documents subtabs, extract particulars without inventing information, and generate an editable enquiry report proforma.
-          </p>
         </div>
       )}
 

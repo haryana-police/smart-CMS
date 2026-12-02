@@ -313,134 +313,119 @@ function FIRPartBContent() {
   return (
     <div className="space-y-6 pb-16 max-w-[1600px] mx-auto px-3 sm:px-6">
       {/* Page Header */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Left Side: Heading + Tabs + Search Bar (Red Tick) */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-[#0b192c] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-                <FileCheck2 className="w-4 h-4 text-blue-400" />
-              </div>
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap">FIR Part B</h1>
-            </div>
-
-            {/* 3 Tabs: Partial | Under checking | Re-open */}
-            <div className="inline-flex items-center p-0.5 sm:p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 gap-1 overflow-x-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => handleTabChange("PARTIAL")}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3">
+          {/* 3 Tabs: Partial | Under checking | Re-open */}
+          <div className="grid grid-cols-3 lg:inline-flex items-center p-0.5 sm:p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 gap-1 w-full lg:w-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => handleTabChange("PARTIAL")}
+              className={`px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === "PARTIAL"
+                  ? "bg-white text-blue-800 shadow-2xs border border-slate-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+              }`}
+            >
+              <span>{TAB_CONFIGS.PARTIAL.title}</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
                   activeTab === "PARTIAL"
-                    ? "bg-white text-blue-800 shadow-2xs border border-slate-200"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-200 text-slate-700"
                 }`}
               >
-                <span>{TAB_CONFIGS.PARTIAL.title}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                    activeTab === "PARTIAL"
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {counts.partial}
-                </span>
-              </button>
+                {counts.partial}
+              </span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => handleTabChange("UNDER_CHECKING")}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+            <button
+              type="button"
+              onClick={() => handleTabChange("UNDER_CHECKING")}
+              className={`px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === "UNDER_CHECKING"
+                  ? "bg-white text-amber-900 shadow-2xs border border-slate-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+              }`}
+            >
+              <span className="sm:hidden">Checking</span>
+              <span className="hidden sm:inline">{TAB_CONFIGS.UNDER_CHECKING.title}</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
                   activeTab === "UNDER_CHECKING"
-                    ? "bg-white text-amber-900 shadow-2xs border border-slate-200"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                    ? "bg-amber-600 text-white"
+                    : "bg-slate-200 text-slate-700"
                 }`}
               >
-                <span>{TAB_CONFIGS.UNDER_CHECKING.title}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                    activeTab === "UNDER_CHECKING"
-                      ? "bg-amber-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {counts.underChecking}
-                </span>
-              </button>
+                {counts.underChecking}
+              </span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => handleTabChange("REOPEN")}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+            <button
+              type="button"
+              onClick={() => handleTabChange("REOPEN")}
+              className={`px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === "REOPEN"
+                  ? "bg-white text-purple-900 shadow-2xs border border-slate-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+              }`}
+            >
+              <span>{TAB_CONFIGS.REOPEN.title}</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
                   activeTab === "REOPEN"
-                    ? "bg-white text-purple-900 shadow-2xs border border-slate-200"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                    ? "bg-purple-600 text-white"
+                    : "bg-slate-200 text-slate-700"
                 }`}
               >
-                <span>{TAB_CONFIGS.REOPEN.title}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                    activeTab === "REOPEN"
-                      ? "bg-purple-600 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {counts.reopen}
-                </span>
-              </button>
-            </div>
+                {counts.reopen}
+              </span>
+            </button>
+          </div>
 
-            {/* Search Input (Moved to Red Tick: next to Tabs) */}
-            <div className="relative flex-1 min-w-[170px] max-w-[260px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+          {/* Search + Police Station Filter + Refresh (+ Desktop Complete Cases Link) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
+            <div className="relative flex-1 min-w-0 lg:max-w-[240px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search Part B FIRs..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
+                className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
               />
             </div>
-          </div>
 
-          {/* Right Side: Police Station Filter (Green Tick) + View Complete Cases */}
-          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto shrink-0">
-            {/* Police Station Dropdown & Refresh Button (Moved to Green Tick) */}
-            <div className="flex items-center gap-1.5">
-              <select
-                value={selectedStation}
-                onChange={(e) => setSelectedStation(e.target.value)}
-                aria-label="Filter by Police Station"
-                className="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none max-w-[170px]"
-              >
-                <option value="ALL">All Police Stations</option>
-                {policeStations.map((ps) => (
-                  <option key={ps} value={ps}>
-                    {ps}
-                  </option>
-                ))}
-              </select>
+            <select
+              value={selectedStation}
+              onChange={(e) => setSelectedStation(e.target.value)}
+              aria-label="Filter by Police Station"
+              className="h-10 lg:h-auto text-xs bg-white border border-slate-300 rounded-lg px-2 sm:px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none w-[116px] sm:w-[155px] lg:max-w-[170px] shrink-0 truncate"
+            >
+              <option value="ALL">All Stations</option>
+              {policeStations.map((ps) => (
+                <option key={ps} value={ps}>
+                  {ps}
+                </option>
+              ))}
+            </select>
 
-              <button
-                type="button"
-                onClick={fetchFirs}
-                className="p-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
-                title="Refresh list"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={fetchFirs}
+              className="w-10 h-10 lg:w-auto lg:h-auto lg:p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+              title="Refresh list"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
 
             <Link
               href="/fir/complete-cases"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors whitespace-nowrap"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>View Complete cases &rarr;</span>
             </Link>
           </div>
         </div>
-      </div>
 
       {/* Case List Content */}
       {loadError && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Could not load current cases. {loadError} <button type="button" className="underline" onClick={() => { setLoading(true); void firPersistence.refresh().catch(() => {}).finally(fetchFirs); }}>Retry</button></div>}
@@ -453,7 +438,6 @@ function FIRPartBContent() {
       ) : currentTabFirs.length === 0 ? (
         <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 space-y-2">
           <FileCheck2 className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">{loadError ? "Cases unavailable" : `No cases in ${currentConfig.title}`}</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             {!loadError && activeTab === "PARTIAL" && "There are currently no cases with a pending partial supplementary investigation."}
             {!loadError && activeTab === "UNDER_CHECKING" && "No issued challans are currently waiting for court submission."}

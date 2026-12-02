@@ -99,6 +99,7 @@ export function LinkDelinkComplaintsModal({
   const [isDelinkSourceDropdownOpen, setIsDelinkSourceDropdownOpen] = useState(false);
   const [targetComplaintNumberToDelink, setTargetComplaintNumberToDelink] = useState<string>("");
   const [delinkReason, setDelinkReason] = useState(DELINK_REASON_PRESETS[0]);
+  const [delinkDropdownOpen, setDelinkDropdownOpen] = useState(false);
   const [customDelinkReason, setCustomDelinkReason] = useState("");
 
   const [officerName, setOfficerName] = useState(currentUser?.name || "Station House Officer");
@@ -396,17 +397,11 @@ export function LinkDelinkComplaintsModal({
         {/* Header */}
         <div className="bg-[#0b192c] text-white p-4 sm:p-5 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
-              <Link2 className="w-5 h-5 text-emerald-400" />
-            </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h2 className="text-base sm:text-lg font-bold tracking-tight">
                   Link & Delink Complaints
                 </h2>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  Case Association
-                </span>
               </div>
 
             </div>
@@ -560,7 +555,7 @@ export function LinkDelinkComplaintsModal({
                             <span className="font-bold text-slate-900 truncate">{c.complainantName}</span>
                           </div>
                           <div className="text-[11px] text-slate-500 truncate">
-                            {c.categoryDisplay} • {c.incidentPlace || "N/A"}
+                            {c.incidentPlace || "N/A"}
                           </div>
                         </div>
                         <div className="text-right text-[10px] text-slate-500 font-mono shrink-0">
@@ -571,13 +566,6 @@ export function LinkDelinkComplaintsModal({
                   )}
                 </div>
               )}
-            </div>
-
-            {/* Visual Arrow Indicator */}
-            <div className="flex items-center justify-center">
-              <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 shadow-2xs">
-                <Link2 className="w-4 h-4 text-emerald-600" />
-              </div>
             </div>
 
             {/* Step 2: Select Multiple Target Complaints to Link */}
@@ -705,7 +693,7 @@ export function LinkDelinkComplaintsModal({
                                 <span className="font-bold text-slate-900 truncate">{c.complainantName}</span>
                               </div>
                               <div className="text-[11px] text-slate-500 truncate">
-                                {c.categoryDisplay} • {c.incidentPlace || "N/A"}
+                                {c.incidentPlace || "N/A"}
                               </div>
                             </div>
                           </div>
@@ -989,22 +977,64 @@ export function LinkDelinkComplaintsModal({
             )}
 
             {/* Step 3: Delink Reason */}
-            <div>
+            <div className="relative">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 3. Reason for Delinking <span className="text-red-500">*</span>
               </label>
-              <select
-                value={delinkReason}
-                onChange={(e) => setDelinkReason(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600 mb-2"
-              >
-                {DELINK_REASON_PRESETS.map((rs, idx) => (
-                  <option key={idx} value={rs}>
-                    {rs}
-                  </option>
-                ))}
-                <option value="OTHER_CUSTOM">Other Reason (Type custom reason)...</option>
-              </select>
+              <div className="relative mb-2">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={delinkDropdownOpen}
+                  onClick={() => setDelinkDropdownOpen((prev) => !prev)}
+                  className="w-full min-h-[44px] text-xs px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600 flex items-center justify-between gap-2 text-left text-slate-800 cursor-pointer"
+                >
+                  <span className="whitespace-normal break-words leading-snug flex-1">
+                    {delinkReason === "OTHER_CUSTOM" ? "Other Reason (Type custom reason)..." : delinkReason}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+                      delinkDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {delinkDropdownOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setDelinkDropdownOpen(false)}
+                    />
+                    <div
+                      role="listbox"
+                      aria-label="Reason for Delinking"
+                      className="absolute left-0 right-0 bottom-full mb-1.5 z-40 max-h-52 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
+                    >
+                      {[...DELINK_REASON_PRESETS, "OTHER_CUSTOM"].map((rs, idx) => {
+                        const label = rs === "OTHER_CUSTOM" ? "Other Reason (Type custom reason)..." : rs;
+                        const isSelected = delinkReason === rs;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setDelinkReason(rs);
+                              setDelinkDropdownOpen(false);
+                            }}
+                            className={`w-full min-h-[44px] px-3 py-2 text-left text-xs whitespace-normal break-words leading-snug flex items-start justify-between gap-2 hover:bg-rose-50/70 transition-colors cursor-pointer ${
+                              isSelected ? "bg-rose-50 text-rose-900 font-bold" : "text-slate-700 font-medium"
+                            }`}
+                          >
+                            <span className="flex-1">{label}</span>
+                            {isSelected && <CheckCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
 
               {delinkReason === "OTHER_CUSTOM" && (
                 <textarea
