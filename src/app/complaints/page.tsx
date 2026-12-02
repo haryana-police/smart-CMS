@@ -1397,7 +1397,7 @@ function ComplaintListContent() {
   };
 
   return (
-    <div className="cms-complaints space-y-6 animate-in fade-in-50">
+    <div className="cms-complaints space-y-3 sm:space-y-6 animate-in fade-in-50">
       {/* Top Header (hidden on mobile; Transfer / Link moved to MobileBottomNav) */}
       <div className="cms-page-heading hidden sm:flex flex-row items-center justify-between gap-4">
         <div className="hidden sm:flex items-center gap-3">
@@ -1539,10 +1539,10 @@ function ComplaintListContent() {
 
       {/* Filter and Search Controls (Toggleable via Advanced filters) */}
       {advancedFilters && (
-        <Card className="cms-filter-panel border-slate-200 !overflow-visible relative z-30 shadow-xs animate-in fade-in-50 duration-200">
-          <CardContent className="p-2 !pb-1.5 sm:p-2.5 sm:!pb-2.5 space-y-1.5 sm:space-y-2 !overflow-visible">
+        <Card className="cms-filter-panel !bg-transparent !border-0 !shadow-none sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs !overflow-visible relative z-30 animate-in fade-in-50 duration-200">
+          <CardContent className="!p-0 sm:!p-2.5 space-y-1.5 sm:space-y-2 !overflow-visible">
             {/* Main Controls: Single Row Space-Optimized Flex Bar */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {/* 1. Search Bar (Starting item from Red Box) */}
                 <div className="cms-search relative flex-1 min-w-[240px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1551,7 +1551,7 @@ function ComplaintListContent() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search ID, name, phone, accused, station"
-                    className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
+                    className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-white sm:bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
                   />
                   {searchQuery && (
                     <button
@@ -1576,7 +1576,7 @@ function ComplaintListContent() {
                         ? "border-blue-600 ring-2 ring-blue-100 bg-white text-blue-900"
                         : (!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL"
                         ? "border-blue-300 bg-blue-50/70 text-blue-900"
-                        : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800"
+                        : "border-slate-200 bg-white sm:bg-slate-50 hover:bg-slate-100 text-slate-800"
                     }`}
                   >
                     <div className="flex items-center gap-1.5 truncate">
@@ -1810,7 +1810,7 @@ function ComplaintListContent() {
                 </div>
 
                 {/* 4. Compact Date Range Filter (inline From | To on mobile and desktop) */}
-                <div className="cms-date-range-container flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
+                <div className="cms-date-range-container flex items-center gap-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
                   <div className="flex flex-row items-center gap-1 flex-1 sm:flex-none min-w-0">
                     <span className="text-[10px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-600 sm:text-slate-500 flex items-center gap-1 shrink-0">
                       <Calendar className="hidden sm:inline-block w-3.5 h-3.5 text-blue-600 shrink-0" />
