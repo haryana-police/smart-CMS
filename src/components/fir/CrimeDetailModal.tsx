@@ -271,7 +271,8 @@ export function CrimeDetailModal({
     savedCrimeData?.propertyOfInterest?.hasProperty ??
       Boolean(fir.stolenPropertyDetails || fir.propertiesList?.length || fir.totalPropertyEstimatedValue)
   );
-  const [propCategory, setPropCategory] = useState("ELECTRICAL / VALUABLE GADGETS & CASH");
+  const [propCategory, setPropCategory] = useState("");
+  const [propDetails, setPropDetails] = useState<Record<string, string>>({});
   const [propType, setPropType] = useState("Goods / Valuable Property");
   const [propEstimatedValue, setPropEstimatedValue] = useState(
     String(fir.totalPropertyEstimatedValue || 0)
@@ -536,18 +537,28 @@ export function CrimeDetailModal({
 
   // Add Property handler
   const handleAddProperty = () => {
-    if (!propDesc.trim()) return;
+    if (!propCategory) {
+      alert("Please select a Property Category first.");
+      return;
+    }
+    const detailSummary = Object.entries(propDetails)
+      .filter(([, v]) => v && v.trim())
+      .map(([k, v]) => `${k}: ${v.trim()}`)
+      .join(", ");
+    const combinedDesc = [propDesc.trim(), detailSummary].filter(Boolean).join(" | ");
+    if (!combinedDesc) return;
     if (["RECOVERED","SEIZED"].includes(propStatus) && !propRecoveredAt) {alert("Enter the actual recovery/seizure date.");return;}
     const newEntry = {
       id: `prop-${Date.now()}`,
       category: propCategory,
-      description: propDesc,
+      description: combinedDesc,
       estimatedValue: Number(propEstimatedValue) || 0,
       recoveredValue: Number(propRecoveredValue) || 0,
       status:propStatus,recoveredAt:propRecoveredAt,
     };
     setPropertyEntries([...propertyEntries, newEntry]);
     setPropDesc("");
+    setPropDetails({});
   };
 
   // Final Submit Handler
@@ -1581,64 +1592,181 @@ export function CrimeDetailModal({
                         <label className="block font-semibold text-slate-700 mb-1">Property Category *</label>
                         <select
                           value={propCategory}
-                          onChange={(e) => setPropCategory(e.target.value)}
+                          onChange={(e) => {
+                            setPropCategory(e.target.value);
+                            setPropDetails({});
+                          }}
                           className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
                         >
-                          <option value="ELECTRICAL / VALUABLE GADGETS & CASH">ELECTRICAL / VALUABLE GADGETS & CASH</option>
-                          <option value="JEWELLERY / BULLION">JEWELLERY / BULLION</option>
+                          <option value="">Select</option>
                           <option value="ARMS AND AMMUNITION">ARMS AND AMMUNITION</option>
-                          <option value="MOTOR VEHICLE">MOTOR VEHICLE</option>
+                          <option value="JEWELLERY / BULLION">JEWELLERY / BULLION</option>
+                          <option value="NARCOTICS / DRUGS">NARCOTICS / DRUGS</option>
+                          <option value="EXPLOSIVES">EXPLOSIVES</option>
+                          <option value="COUNTERFEIT CURRENCY">COUNTERFEIT CURRENCY</option>
+                          <option value="MOTOR VEHICLE">MOTOR VEHICLE / AUTOMOBILES</option>
+                          <option value="ELECTRICAL / VALUABLE GADGETS & CASH">ELECTRICAL / VALUABLE GADGETS & CASH</option>
                           <option value="DOCUMENTS / VALUABLE SECURITY">DOCUMENTS / VALUABLE SECURITY</option>
+                          <option value="OTHER">OTHER</option>
                         </select>
                       </div>
 
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Estimated Value (Lost / Stolen) ₹ *</label>
-                        <input
-                          type="number"
-                          value={propEstimatedValue}
-                          onChange={(e) => setPropEstimatedValue(e.target.value)}
-                          className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold"
-                        />
-                      </div>
+                      {propCategory && (
+                        <>
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Estimated Value (Lost / Stolen) ₹ *</label>
+                            <input
+                              type="number"
+                              value={propEstimatedValue}
+                              onChange={(e) => setPropEstimatedValue(e.target.value)}
+                              className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold"
+                            />
+                          </div>
 
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Seized / Recovered Value ₹</label>
-                        <input
-                          type="number"
-                          value={propRecoveredValue}
-                          onChange={(e) => setPropRecoveredValue(e.target.value)}
-                          className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Property Description & Make / Serial No. *</label>
-                      <input
-                        type="text"
-                        value={propDesc}
-                        onChange={(e) => setPropDesc(e.target.value)}
-                        placeholder="Brand, model, serial number, identification marks..."
-                        className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs"
-                      />
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Seized / Recovered Value ₹</label>
+                            <input
+                              type="number"
+                              value={propRecoveredValue}
+                              onChange={(e) => setPropRecoveredValue(e.target.value)}
+                              className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="text-xs font-semibold">Property status<select className="mt-1 w-full rounded border p-2" value={propStatus} onChange={e=>setPropStatus(e.target.value)}><option value="">Not recorded</option><option value="STOLEN">Stolen / missing</option><option value="RECOVERED">Recovered</option><option value="SEIZED">Seized</option></select></label>
-                      <label className="text-xs font-semibold">Actual recovery / seizure date<input className="mt-1 w-full rounded border p-2" type="date" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
-                    </div>
-                    <div className="flex justify-end pt-1">
-                      <Button
-                        type="button"
-                        onClick={handleAddProperty}
-                        size="sm"
-                        className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1 text-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>संपत्ति जोड़ें (Add Property)</span>
-                      </Button>
-                    </div>
+                    {propCategory && (() => {
+                      const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
+                        "ARMS AND AMMUNITION": [
+                          { key: "Made", label: "Made *", type: "select", options: ["Country Made", "Factory Made", "Foreign Made", "Other"] },
+                          { key: "Category", label: "Arm Category *", type: "select", options: ["Fire Arm", "Ammunition", "Sharp Edged Weapon", "Blunt Weapon", "Other"] },
+                          { key: "Type of Fire Arm", label: "Type of Fire Arm", type: "select", options: ["Pistol", "Revolver", "Rifle", "Shotgun", "Carbine", "Country Made Pistol (Katta)", "Not Applicable"] },
+                          { key: "Bore / Caliber", label: "Bore / Caliber", type: "text", placeholder: "e.g. .32 Bore, 9mm, 12 Bore" },
+                          { key: "Make / Manufacturer", label: "Make (Manufacturer)", type: "text", placeholder: "Manufacturer / Brand" },
+                          { key: "Model", label: "Model", type: "text", placeholder: "Model name / number" },
+                          { key: "Weapon Number", label: "Weapon Number (if any)", type: "text", placeholder: "Serial / Weapon No." },
+                          { key: "Quantity", label: "Quantity", type: "number", placeholder: "No. of items / cartridges" },
+                        ],
+                        "JEWELLERY / BULLION": [
+                          { key: "Jewellery Type", label: "Type of Jewellery *", type: "select", options: ["Ring", "Necklace / Chain", "Bangles / Bracelet", "Earrings", "Anklet", "Gold/Silver Coin / Bullion", "Watch", "Other"] },
+                          { key: "Metal Type", label: "Metal / Stone Type *", type: "select", options: ["Gold", "Silver", "Platinum", "Diamond", "Artificial / Imitation", "Other"] },
+                          { key: "Weight (grams)", label: "Weight (in grams)", type: "number", placeholder: "e.g. 25.5" },
+                          { key: "Purity", label: "Purity / Carat", type: "select", options: ["24K", "22K", "18K", "14K", "999 Silver", "925 Silver", "Unknown"] },
+                          { key: "Quantity", label: "Quantity (Pieces)", type: "number", placeholder: "No. of pieces" },
+                        ],
+                        "NARCOTICS / DRUGS": [
+                          { key: "Drug Type", label: "Type of Narcotic / Drug *", type: "select", options: ["Heroin / Smack", "Ganja / Cannabis", "Charas / Hashish", "Opium / Afim", "Poppy Husk (Doda Post)", "Cocaine", "Synthetic / Tablets / Capsules", "Injection / Syrup", "Other"] },
+                          { key: "Quantity / Weight", label: "Quantity / Weight *", type: "number", placeholder: "e.g. 500" },
+                          { key: "Unit", label: "Unit *", type: "select", options: ["Grams", "Kilograms (Kg)", "Milligrams", "Tablets / Capsules", "Bottles / Vials", "Packets"] },
+                          { key: "Packing Details", label: "Packing / Container Details", type: "text", placeholder: "e.g. Plastic pouch, polythene bag" },
+                        ],
+                        "EXPLOSIVES": [
+                          { key: "Explosive Type", label: "Type of Explosive *", type: "select", options: ["RDX", "Gelatin Sticks", "Gun Powder", "Detonator", "Improvised Explosive (IED)", "Firecrackers / Pyrotechnics", "Other"] },
+                          { key: "Quantity / Weight", label: "Quantity / Weight *", type: "number", placeholder: "e.g. 10" },
+                          { key: "Unit", label: "Unit", type: "select", options: ["Grams", "Kilograms (Kg)", "Pieces / Sticks", "Packets"] },
+                          { key: "Fuse / Detonator", label: "Detonator / Fuse Details", type: "text", placeholder: "Details if any" },
+                        ],
+                        "COUNTERFEIT CURRENCY": [
+                          { key: "Denomination", label: "Denomination (₹) *", type: "select", options: ["₹2000", "₹500", "₹200", "₹100", "₹50", "₹20", "₹10", "Foreign Currency", "Mixed"] },
+                          { key: "Number of Notes", label: "Number of Notes / Pieces *", type: "number", placeholder: "e.g. 50" },
+                          { key: "Total Face Value", label: "Total Face Value (₹)", type: "number", placeholder: "e.g. 25000" },
+                          { key: "Series / Serial No.", label: "Series / Serial Numbers", type: "text", placeholder: "Note series / numbers" },
+                        ],
+                        "MOTOR VEHICLE": [
+                          { key: "Vehicle Type", label: "Vehicle Type *", type: "select", options: ["Two Wheeler (Motorcycle / Scooter)", "Car / SUV", "Auto Rickshaw / E-Rickshaw", "Truck / Commercial", "Tractor", "Other"] },
+                          { key: "Make & Model", label: "Make & Model *", type: "text", placeholder: "e.g. Hero Splendor, Maruti Swift" },
+                          { key: "Registration No.", label: "Registration No.", type: "text", placeholder: "e.g. HR-06-AB-1234" },
+                          { key: "Chassis No.", label: "Chassis No.", type: "text", placeholder: "Chassis number" },
+                          { key: "Engine No.", label: "Engine No.", type: "text", placeholder: "Engine number" },
+                          { key: "Color", label: "Color", type: "text", placeholder: "e.g. Black, White" },
+                        ],
+                        "ELECTRICAL / VALUABLE GADGETS & CASH": [
+                          { key: "Item Type", label: "Item Type *", type: "select", options: ["Mobile Phone", "Laptop / Computer", "Cash (Indian Currency)", "TV / Refrigerator / Appliance", "Camera / Watch", "Other Electronics"] },
+                          { key: "Make / Brand", label: "Make / Brand", type: "text", placeholder: "e.g. Samsung, Apple, Dell" },
+                          { key: "Model", label: "Model", type: "text", placeholder: "Model name / number" },
+                          { key: "IMEI / Serial No.", label: "IMEI / Serial No.", type: "text", placeholder: "IMEI or Serial No." },
+                          { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
+                        ],
+                        "DOCUMENTS / VALUABLE SECURITY": [
+                          { key: "Document Type", label: "Document Type *", type: "select", options: ["Aadhaar / PAN / Voter ID", "Passport / Driving License", "Bank Cheque / Passbook / ATM", "Property Deed / Agreement", "Educational Certificate", "Other"] },
+                          { key: "Document No.", label: "Document / Account No.", type: "text", placeholder: "Document number" },
+                          { key: "Name on Document", label: "Name on Document", type: "text", placeholder: "Holder name" },
+                          { key: "Issuing Authority", label: "Issuing Authority", type: "text", placeholder: "Bank / Dept / Authority" },
+                        ],
+                        "OTHER": [
+                          { key: "Item Name", label: "Item Name / Type *", type: "text", placeholder: "Specify property item" },
+                          { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
+                        ],
+                      };
+                      const fields = categoryFieldsMap[propCategory] || [];
+                      if (fields.length === 0) return null;
+                      return (
+                        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                          <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                            {propCategory} — Details
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            {fields.map((f) => (
+                              <div key={f.key}>
+                                <label className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</label>
+                                {f.type === "select" ? (
+                                  <select
+                                    value={propDetails[f.key] || ""}
+                                    onChange={(e) => setPropDetails((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                                    className="w-full p-1.5 rounded border border-slate-200 bg-white text-xs"
+                                  >
+                                    <option value="">Select</option>
+                                    {(f.options || []).map((opt) => (
+                                      <option key={opt} value={opt}>{opt}</option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <input
+                                    type={f.type || "text"}
+                                    value={propDetails[f.key] || ""}
+                                    onChange={(e) => setPropDetails((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                                    placeholder={f.placeholder || ""}
+                                    className="w-full p-1.5 rounded border border-slate-200 bg-white text-xs"
+                                  />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {propCategory && (
+                      <>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">Property Description & Make / Serial No. *</label>
+                          <input
+                            type="text"
+                            value={propDesc}
+                            onChange={(e) => setPropDesc(e.target.value)}
+                            placeholder="Brand, model, serial number, identification marks..."
+                            className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="text-xs font-semibold">Property status<select className="mt-1 w-full rounded border p-2" value={propStatus} onChange={e=>setPropStatus(e.target.value)}><option value="">Not recorded</option><option value="STOLEN">Stolen / missing</option><option value="RECOVERED">Recovered</option><option value="SEIZED">Seized</option></select></label>
+                          <label className="text-xs font-semibold">Actual recovery / seizure date<input className="mt-1 w-full rounded border p-2" type="date" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
+                        </div>
+                        <div className="flex justify-end pt-1">
+                          <Button
+                            type="button"
+                            onClick={handleAddProperty}
+                            size="sm"
+                            className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1 text-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>संपत्ति जोड़ें (Add Property)</span>
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

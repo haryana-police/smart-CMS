@@ -124,56 +124,21 @@ export function preparePrintableClone(el: HTMLElement, freezeLayout = false): HT
   return clone;
 }
 
-export function printA4Element(
+export function buildA4PrintHtml(
   elementOrId: HTMLElement | string,
   documentTitle?: string
-): void {
-  if (typeof window === "undefined") return;
+): string {
+  if (typeof window === "undefined") return "";
 
   const el =
     typeof elementOrId === "string"
       ? document.getElementById(elementOrId)
       : elementOrId;
 
-  if (!el) {
-    console.warn("Print target element not found:", elementOrId);
-    window.print();
-    return;
-  }
+  if (!el) return "";
 
-  // Create or reuse hidden iframe
-  let iframe = document.getElementById("cms-print-iframe") as HTMLIFrameElement | null;
-  if (!iframe) {
-    iframe = document.createElement("iframe");
-    iframe.id = "cms-print-iframe";
-    iframe.style.position = "fixed";
-    iframe.style.left = "0";
-    iframe.style.top = "0";
-    iframe.style.width = "100%";
-    iframe.style.height = "100%";
-    iframe.style.border = "0";
-    iframe.style.zIndex = "-99999";
-    iframe.style.opacity = "1";
-    iframe.style.pointerEvents = "none";
-    iframe.style.visibility = "visible";
-    document.body.appendChild(iframe);
-  } else {
-    iframe.style.position = "fixed";
-    iframe.style.left = "0";
-    iframe.style.top = "0";
-    iframe.style.width = "100%";
-    iframe.style.height = "100%";
-    iframe.style.border = "0";
-    iframe.style.zIndex = "-99999";
-    iframe.style.opacity = "1";
-    iframe.style.pointerEvents = "none";
-    iframe.style.visibility = "visible";
-  }
-
-  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!iframeDoc) {
-    window.print();
-    return;
+  if (el.id === "zimni-printable-canvas") {
+    return getZimniPagedHtml(el);
   }
 
   // Collect all stylesheets, filtering out obsolete global print hacks that hide body *
@@ -191,17 +156,7 @@ export function printA4Element(
   const title = documentTitle || "Police Legal Document";
   const cloned = preparePrintableClone(el);
 
-  if (el.id === "zimni-printable-canvas") {
-    iframeDoc.open();
-    iframeDoc.write(getZimniPagedHtml(el));
-    iframeDoc.close();
-    const ready = iframeDoc.fonts?.ready || Promise.resolve();
-    void ready.then(() => setTimeout(() => iframe?.contentWindow?.print(), 350));
-    return;
-  }
-
-  iframeDoc.open();
-  iframeDoc.write(`
+  return `
     <!DOCTYPE html>
     <html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
     <head>
@@ -212,6 +167,11 @@ export function printA4Element(
         @page {
           size: A4 portrait;
           margin: 8mm 10mm;
+        }
+        @media screen {
+          body {
+            padding: 12mm 14mm !important;
+          }
         }
         * {
           box-sizing: border-box !important;
@@ -466,8 +426,59 @@ export function printA4Element(
       </div>
     </body>
     </html>
-  `);
+  `;
+}
+
+export function printA4Element(
+  elementOrId: HTMLElement | string,
+  documentTitle?: string
+): void {
+  if (typeof window === "undefined") return;
+
+  const el =
+    typeof elementOrId === "string"
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+  if (!el) {
+    console.warn("Print target element not found:", elementOrId);
+    window.print();
+    return;
+  }
+
+  let iframe = document.getElementById("cms-print-iframe") as HTMLIFrameElement | null;
+  if (!iframe) {
+    iframe = document.createElement("iframe");
+    iframe.id = "cms-print-iframe";
+    document.body.appendChild(iframe);
+  }
+  iframe.style.position = "fixed";
+  iframe.style.left = "0";
+  iframe.style.top = "0";
+  iframe.style.width = "100%";
+  iframe.style.height = "100%";
+  iframe.style.border = "0";
+  iframe.style.zIndex = "-99999";
+  iframe.style.opacity = "1";
+  iframe.style.pointerEvents = "none";
+  iframe.style.visibility = "visible";
+
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!iframeDoc) {
+    window.print();
+    return;
+  }
+
+  const html = buildA4PrintHtml(el, documentTitle);
+  iframeDoc.open();
+  iframeDoc.write(html);
   iframeDoc.close();
+
+  if (el.id === "zimni-printable-canvas") {
+    const ready = iframeDoc.fonts?.ready || Promise.resolve();
+    void ready.then(() => setTimeout(() => iframe?.contentWindow?.print(), 350));
+    return;
+  }
 
   setTimeout(() => {
     try {
@@ -727,134 +738,8 @@ export function downloadA4DocumentAsHtml(
     return;
   }
 
-  // Collect all stylesheets from current document, filtering out rogue print hacks
-  let stylesHtml = "";
-  document.querySelectorAll("link[rel='stylesheet'], style").forEach((node) => {
-    if (node.tagName.toLowerCase() === "style") {
-      const text = node.textContent || "";
-      if (text.includes("visibility: hidden") || text.includes("visibility:hidden")) {
-        return;
-      }
-    }
-    stylesHtml += node.outerHTML;
-  });
-
   const title = documentTitle || "Police Legal Document";
-  const cloned = preparePrintableClone(el);
-  const contentHtml = cloned.outerHTML;
-
-  const fullHtml = `<!DOCTYPE html>
-<html lang="${document.documentElement.lang === "hi" ? "hi" : "en"}">
-<head>
-  <meta charset="utf-8" />
-  <title>${title}</title>
-  ${stylesHtml}
-  <style>
-    @page {
-      size: A4 portrait;
-      margin: 12mm 15mm 15mm 15mm;
-    }
-    * {
-      box-sizing: border-box;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    body {
-      background: #f8fafc;
-      color: #000000;
-      margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      font-size: 11pt;
-      line-height: 1.6;
-    }
-    .a4-wrapper {
-      max-width: 210mm;
-      min-height: 297mm;
-      margin: 0 auto;
-      background: #ffffff;
-      padding: 18mm 16mm;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-    }
-    @media print {
-      body {
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-      .a4-wrapper {
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        max-width: 100% !important;
-        min-height: auto !important;
-      }
-      .no-print, [data-no-print] {
-        display: none !important;
-      }
-    }
-    #printable-gd-record {
-      width: 100% !important;
-      max-width: 100% !important;
-      min-height: auto !important;
-      margin: 0 auto !important;
-      padding: 8mm 10mm !important;
-      border: 1.5px solid #1e293b !important;
-      box-shadow: none !important;
-      background: #ffffff !important;
-      font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, "Noto Serif Devanagari", serif !important;
-      font-size: 11pt !important;
-      line-height: 1.6 !important;
-      box-sizing: border-box !important;
-    }
-    #printable-gd-record h1 {
-      font-size: 18pt !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.05em !important;
-    }
-    #printable-gd-record .font-serif {
-      font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, "Noto Serif Devanagari", serif !important;
-    }
-    #printable-gd-record .font-sans {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-    }
-    #printable-gd-record .font-mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    }
-    #printable-gd-record .border-slate-400 {
-      border-color: #64748b !important;
-    }
-    #printable-gd-record .border-slate-300 {
-      border-color: #cbd5e1 !important;
-    }
-    #printable-gd-record .border-slate-900 {
-      border-color: #0f172a !important;
-    }
-    #printable-gd-record .bg-slate-50 {
-      background-color: #f8fafc !important;
-    }
-    #printable-gd-record .bg-white {
-      background-color: #ffffff !important;
-    }
-    #printable-gd-record * {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    table {
-      border-collapse: collapse !important;
-      width: 100% !important;
-    }
-    th, td {
-      border-color: #000000 !important;
-    }
-  </style>
-</head>
-<body>
-  <div class="a4-wrapper">
-    ${contentHtml}
-  </div>
-</body>
-</html>`;
+  const fullHtml = buildA4PrintHtml(el, title);
 
   void downloadHtmlAsPdf(fullHtml, filename.replace(/\.html$/i, "") + ".pdf");
 }

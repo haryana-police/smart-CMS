@@ -32,8 +32,9 @@ import { universalEvidenceService } from "@/services/universalEvidenceService";
 import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { FIRItem, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { CctnsPropertySeizureForm } from "@/components/fir-workspace/CctnsPropertySeizureForm";
 import { formatDate } from "@/lib/utils";
-import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
+import { printA4Element, downloadA4DocumentAsHtml, buildA4PrintHtml } from "@/utils/printElement";
 import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 
 // Witness Row Item
@@ -644,10 +645,11 @@ function PropertySeizurePageContent() {
   };
 
   const handleOpenPreview = () => {
-    const el = document.getElementById("property-seizure-printable");
-    setPreviewHtml(
-      `<!DOCTYPE html><html lang="${templateLang}"><head><meta charset="utf-8"/><title>Property Seizure Form IIF-IV</title><style>body{font-family:serif;padding:24px;color:#000;background:#fff;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #333;padding:6px;}</style></head><body>${el?.innerHTML || ""}</body></html>`
+    const html = buildA4PrintHtml(
+      "property-seizure-printable",
+      "Property Seizure Form IIF-IV"
     );
+    setPreviewHtml(html);
     setIsPreviewModalOpen(true);
   };
 
@@ -951,8 +953,18 @@ function PropertySeizurePageContent() {
         onChange={handleArticlePhotoUpload}
       />
 
-      {/* Main A4 Document Canvas */}
-      <div className="flex justify-center">
+      {/* CCTNS 5-Tab Property Seizure Form */}
+      <div className="max-w-6xl mx-auto">
+        <CctnsPropertySeizureForm
+          formData={formData}
+          setFormData={setFormData}
+          onSaveToFir={handleSaveToFir}
+          isSavingToFir={isSavingToFir}
+        />
+      </div>
+
+      {/* Main A4 Document Canvas (kept for Print / Preview / Download) */}
+      <div className="hidden">
         <div
           id="property-seizure-printable"
           data-no-translate="true"
@@ -1890,7 +1902,7 @@ function PropertySeizurePageContent() {
               <iframe
                 srcDoc={previewHtml}
                 title="Preview"
-                className="w-full bg-white shadow-md border border-slate-300 min-h-[750px] rounded"
+                className="w-full max-w-[210mm] bg-white shadow-md border border-slate-300 min-h-[750px] rounded"
               />
             </div>
           </div>
