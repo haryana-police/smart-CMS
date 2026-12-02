@@ -1089,13 +1089,20 @@ function NewGDEntryContent() {
     <div className="space-y-3">
       {/* Top Navigation */}
       <div className="flex items-center justify-between">
-        <Link
-          href="/general-diary"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0b192c] transition-colors"
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/general-diary");
+            }
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0b192c] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Smart General Diary</span>
-        </Link>
+          <span>{editDraftId ? "Back" : "Back to Roznamcha GD"}</span>
+        </button>
       </div>
 
       {/* Main Friendly Form Card */}
@@ -1894,13 +1901,15 @@ function NewGDEntryContent() {
           {/* 4. GD Brief (Narrative) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                <span>GD Brief (Description) *</span>
-              </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                  <span>GD Brief (Description) *</span>
+                </label>
                 <span className="text-[11px] text-slate-400 hidden md:inline">
-                  You can freely edit, speak or upload documents
+                  (You can freely edit, speak or upload documents)
                 </span>
+              </div>
+              <div className="flex items-center gap-2">
 
                 {/* Hidden Multi-file input */}
                 <input
@@ -2026,7 +2035,7 @@ function NewGDEntryContent() {
               className="w-full justify-center bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-4 py-2.5 shadow-md gap-2 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{isSubmitting ? "Locking..." : "✓ Save & Lock GD Entry"}</span>
+              <span>{isSubmitting ? "Locking..." : "Save & Lock GD Entry"}</span>
             </Button>
 
             <div className="grid grid-cols-2 gap-2.5 w-full">
@@ -2088,7 +2097,7 @@ function NewGDEntryContent() {
                 className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-6 shadow-md gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>{isSubmitting ? "Locking..." : "✓ Save & Lock GD Entry"}</span>
+                <span>{isSubmitting ? "Locking..." : "Save & Lock GD Entry"}</span>
               </Button>
             </div>
           </div>
