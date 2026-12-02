@@ -4,6 +4,11 @@ services:
     image: 18k-cms:latest
     container_name: 18k-cms
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "8091:8091"
     # Requires POSTGRES_DATABASE_URL for a database reachable from the container.
@@ -27,6 +32,11 @@ services:
     image: caddy:2
     container_name: 18k-cms-tls
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - cms
     ports:
