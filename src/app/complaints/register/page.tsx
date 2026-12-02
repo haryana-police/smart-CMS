@@ -2934,7 +2934,7 @@ export default function RegisterComplaintPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+    <div className="max-w-5xl mx-auto space-y-6 pb-0 sm:pb-12">
       {/* Top Header & Navigation */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="min-w-0">
@@ -4319,7 +4319,7 @@ export default function RegisterComplaintPage() {
                         <button
                           type="button"
                           onClick={() => setIsDateTimeKnown(true)}
-                          className={`min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2 py-2 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 sm:px-2 py-1 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
                             isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
@@ -4328,7 +4328,7 @@ export default function RegisterComplaintPage() {
                         <button
                           type="button"
                           onClick={() => setIsDateTimeKnown(false)}
-                          className={`min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2 py-2 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 sm:px-2 py-1 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
                             !isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
@@ -4362,7 +4362,7 @@ export default function RegisterComplaintPage() {
                               setIncidentTime(e.target.value);
                               markFieldAsEdited("incidentTime");
                             }}
-                            className={`w-full min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-2.5 py-1.5 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                            className={`w-full min-h-[44px] sm:min-h-0 h-9 px-2.5 py-1.5 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
                               isAutofilled("incidentTime")
                                 ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                                 : "border-slate-300"
@@ -4432,10 +4432,15 @@ export default function RegisterComplaintPage() {
                     <div className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-purple-600"></span>
                       <label className="text-xs font-bold text-purple-950 uppercase tracking-wider">
-                        5-P Office Transfer & Reference Particulars (एसपी कार्यालय / 5-P शाखा ट्रांसफर)
+                        <span className="sm:hidden">
+                          {t("एसपी कार्यालय / 5-P शाखा ट्रांसफर", "5-P Office Transfer & Reference Particulars")}
+                        </span>
+                        <span className="hidden sm:inline">
+                          5-P Office Transfer & Reference Particulars (एसपी कार्यालय / 5-P शाखा ट्रांसफर)
+                        </span>
                       </label>
                     </div>
-                    <span className="text-[10px] font-semibold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200 font-mono">
+                    <span className="hidden sm:inline-block text-[10px] font-semibold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200 font-mono">
                       Office Transfer Rule
                     </span>
                   </div>
@@ -4490,7 +4495,15 @@ export default function RegisterComplaintPage() {
                     </div>
                   </div>
                   <p className="text-[10px] text-purple-800">
-                    नोट: 5-P ऑफिस से ट्रांसफर होकर आई इस शिकायत का 5-P नंबर एवं थाना का अलग से ऑटो-जनरेटेड नंबर दोनों रिकॉर्ड में सुरक्षित रहेंगे।
+                    <span className="sm:hidden">
+                      {t(
+                        "नोट: 5-P ऑफिस से ट्रांसफर होकर आई इस शिकायत का 5-P नंबर एवं थाना का अलग से ऑटो-जनरेटेड नंबर दोनों रिकॉर्ड में सुरक्षित रहेंगे।",
+                        "Note: Both the 5-P number of this transferred complaint and the police station's separate auto-generated number will be saved in the record."
+                      )}
+                    </span>
+                    <span className="hidden sm:inline">
+                      नोट: 5-P ऑफिस से ट्रांसफर होकर आई इस शिकायत का 5-P नंबर एवं थाना का अलग से ऑटो-जनरेटेड नंबर दोनों रिकॉर्ड में सुरक्षित रहेंगे।
+                    </span>
                   </p>
                 </div>
               )}
@@ -5045,23 +5058,23 @@ export default function RegisterComplaintPage() {
                 5. RUN INTELLIGENCE CHECK (LOCAL ENGINE WITHOUT AI MODEL)
                ========================================================================= */}
             <div id="sec-intel" className="space-y-4 p-2.5 sm:p-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-purple-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+              <div className="border-b border-purple-200/80 pb-3 flex flex-row items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <Search className="hidden w-4 h-4 text-purple-600" />
                     <span>{t("5. इंटेलिजेंस जांच चलाएं", "5. Run Intelligence Check")}</span>
                   </h2>
                 </div>
 
                 {/* Dropdown Format Button */}
-                <div className="relative" ref={dropdownRef}>
+                <div className="relative shrink-0" ref={dropdownRef}>
                   <div className="inline-flex rounded-lg shadow-2xs">
                     <button
                       type="button"
                       onClick={() => handleRunIntelCheck("all")}
-                      className="min-h-[44px] sm:min-h-0 px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer"
+                      className="min-h-[36px] sm:min-h-0 px-2.5 sm:px-3.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-l-lg text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-colors border-r border-slate-700 cursor-pointer whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                       <span>{intelResult ? t("सभी जांच पुनः चलाएं", "Re-Run All Checks") : t("सभी जांच चलाएं", "Run All Checks")}</span>
                     </button>
                     <button
@@ -5069,7 +5082,7 @@ export default function RegisterComplaintPage() {
                       onClick={() => setIntelDropdownOpen((prev) => !prev)}
                       aria-label={t("जांच प्रकार चुनें", "Select Intelligence Check")}
                       aria-expanded={intelDropdownOpen}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
+                      className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 px-2 sm:px-2.5 py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-lg text-xs transition-colors flex items-center justify-center cursor-pointer"
                       title="Select Intelligence Check"
                     >
                       <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
@@ -5083,7 +5096,7 @@ export default function RegisterComplaintPage() {
                         onClick={() => setIntelDropdownOpen(false)}
                         aria-hidden="true"
                       />
-                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 sm:w-64 max-h-[60dvh] overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in-50">
+                      <div className="absolute right-0 mt-1.5 w-72 sm:w-64 max-h-[60dvh] overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in-50">
                         <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
                           <span>{t("जांच प्रकार चुनें", "Select Check Type")}</span>
                           <span className="text-emerald-700 font-mono text-[9px] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">{t("केवल स्थानीय", "Local Only")}</span>
@@ -5256,10 +5269,10 @@ export default function RegisterComplaintPage() {
               </div>
 
               {isSho && !isMhc ? (
-                <div id="sec-assign-eo" className="space-y-4 p-2.5 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                  <div className="border-b border-teal-200/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div id="sec-assign-eo" className="flex flex-row items-center justify-between gap-2.5 sm:block sm:space-y-4 p-2.5 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
+                  <div className="sm:border-b sm:border-teal-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
                     <div>
-                      <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                      <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2 whitespace-nowrap">
                         <UserCheck className="hidden w-4 h-4 text-teal-700" />
                         <span>{t("6. जांच अधिकारी (EO) आवंटित करें", "6. Assign EO")}</span>
                       </h2>
@@ -5269,9 +5282,9 @@ export default function RegisterComplaintPage() {
                     </div>
                   </div>
 
-                  <div className="p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-teal-200 sm:rounded-xl space-y-3 animate-in fade-in-50 sm:shadow-2xs">
+                  <div className="flex-1 min-w-0 sm:w-full p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-teal-200 sm:rounded-xl sm:space-y-3 animate-in fade-in-50 sm:shadow-2xs">
                     {/* Enquiry Officer Selection */}
-                    <div className="space-y-2 relative">
+                    <div className="sm:space-y-2 relative">
                       {(() => {
                         const sortedEoRoster = sortOfficersByRankAndName(eoRoster);
                         const activeEo = sortedEoRoster.find((eo) => eo.id === selectedEoId);
@@ -5292,7 +5305,7 @@ export default function RegisterComplaintPage() {
                               aria-haspopup="listbox"
                               aria-expanded={showEoDropdown}
                               onClick={() => setShowEoDropdown((prev) => !prev)}
-                              className="w-full min-h-[44px] px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 flex items-center justify-between gap-2 text-left cursor-pointer"
+                              className="w-full min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 flex items-center justify-between gap-2 text-left cursor-pointer"
                             >
                               <span className={activeEo ? "text-slate-900 truncate" : "text-slate-500 truncate"}>
                                 {triggerText}

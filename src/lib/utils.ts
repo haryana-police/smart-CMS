@@ -48,6 +48,21 @@ export function getMonthStartIsoIST(now: Date = new Date()): string {
   return `${today.slice(0, 7)}-01`;
 }
 
+export function getOneMonthAgoIsoIST(now: Date = new Date()): string {
+  const today = getTodayIsoIST(now);
+  const [yStr, mStr, dStr] = today.split("-");
+  let year = Number(yStr);
+  let month = Number(mStr) - 1;
+  const day = Number(dStr);
+  if (month === 0) {
+    month = 12;
+    year -= 1;
+  }
+  const maxDayInPrevMonth = new Date(year, month, 0).getDate();
+  const clampedDay = Math.min(day, maxDayInPrevMonth);
+  return `${year}-${String(month).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+
 export function toIsoDateString(input: string | Date | null | undefined): string {
   if (!input) return "";
   if (input instanceof Date) {

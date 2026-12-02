@@ -1576,6 +1576,17 @@ function NoticeTemplatesContent() {
                 <ChevronDown className="w-3 h-3 text-slate-500" />
               </summary>
               <div className="absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-40 space-y-2 text-xs">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")?.removeAttribute("open");
+                  }}
+                  className="md:hidden absolute top-1.5 right-1.5 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Close options"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
                 <div>
                   <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</div>
                   {[

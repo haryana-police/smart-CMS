@@ -57,7 +57,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster, type FirIo } from "@/hooks/useFirIoRoster";
-import { formatDate, formatDateTime, getTodayIsoIST, getDateDaysAgoIsoIST, getMonthStartIsoIST, toIsoDateString } from "@/lib/utils";
+import { formatDate, formatDateTime, getTodayIsoIST, getDateDaysAgoIsoIST, getOneMonthAgoIsoIST, toIsoDateString } from "@/lib/utils";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { ActionsDropdown } from "@/components/ui/actions-dropdown";
@@ -157,6 +157,11 @@ function ComplaintListContent() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const fetchRequestIdRef = useRef(0);
   const [advancedFilters,setAdvancedFilters]=useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      setAdvancedFilters(true);
+    }
+  }, []);
   const [registerPage,setRegisterPage]=useState({key:"",page:1});
   const [searchQuery, setSearchQuery] = useState(initialSearchParam);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearchParam);
@@ -1366,7 +1371,7 @@ function ComplaintListContent() {
   return (
     <div className="cms-complaints space-y-6 animate-in fade-in-50">
       {/* Top Header */}
-      <div className="cms-page-heading flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="cms-page-heading flex flex-row items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
@@ -1376,7 +1381,7 @@ function ComplaintListContent() {
             type="button"
             aria-expanded={advancedFilters}
             onClick={() => setAdvancedFilters(!advancedFilters)}
-            className={`min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
+            className={`hidden sm:flex sm:h-8 px-3 text-xs font-semibold rounded-lg border items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               advancedFilters
                 ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
                 : "bg-white border-slate-300 hover:bg-slate-50 text-slate-700"
@@ -1404,7 +1409,7 @@ function ComplaintListContent() {
         </div>
 
         {/* Top Right Actions: Single High-Contrast Primary Button + Plain Secondary Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Primary High-Contrast Action Button (hidden on mobile; bottom nav has Register Complaint) */}
           {canRegisterComplaint && <Link href="/complaints/register" className="hidden sm:inline-flex">
             <Button
@@ -1423,7 +1428,7 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsTransferModalOpen(true);
             }}
-            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs h-9 px-3 rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
           >
             <ArrowRightLeft className="w-3.5 h-3.5 text-slate-500" />
             <span>Transfer</span>
@@ -1435,7 +1440,7 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsLinkDelinkModalOpen(true);
             }}
-            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs h-9 px-3 rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
           >
             <Link2 className="w-3.5 h-3.5 text-slate-500" />
             <span>Link / Delink</span>
@@ -1724,11 +1729,11 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 4. Compact Date Range Filter (2-col grid on mobile so DD/MM/YYYY never clips; inline on sm+) */}
-                <div className="cms-date-range-container grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 shrink-0">
-                      <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                {/* 4. Compact Date Range Filter (inline From | To on mobile and desktop) */}
+                <div className="cms-date-range-container flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
+                  <div className="flex flex-row items-center gap-1 flex-1 sm:flex-none min-w-0">
+                    <span className="text-[10px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-600 sm:text-slate-500 flex items-center gap-1 shrink-0">
+                      <Calendar className="hidden sm:inline-block w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span>From:</span>
                     </span>
                     <div className="w-full sm:w-[130px] min-w-0">
@@ -1739,28 +1744,14 @@ function ComplaintListContent() {
                         onValueChange={setDateFrom}
                         placeholder="DD/MM/YYYY"
                         title="Date from (DD/MM/YYYY)"
+                        className="!min-h-[34px] sm:!min-h-0 !h-[34px] sm:!h-8 !pl-1.5 sm:!pl-2 !pr-7 !text-[10.5px] sm:!text-[11.5px]"
                       />
                     </div>
                   </div>
+                  <span className="text-slate-300 text-xs shrink-0 sm:hidden">|</span>
                   <span className="hidden sm:inline text-slate-300 text-xs shrink-0">-</span>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1 shrink-0">
-                      <span className="text-[11px] font-semibold text-slate-500">To:</span>
-                      {(dateFrom || dateTo) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDateFrom("");
-                            setDateTo("");
-                          }}
-                          className="sm:hidden p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                          title="Clear dates"
-                          aria-label="Clear dates"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                  <div className="flex flex-row items-center gap-1 flex-1 sm:flex-none min-w-0">
+                    <span className="text-[10px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-600 sm:text-slate-500 shrink-0">To:</span>
                     <div className="w-full sm:w-[130px] min-w-0">
                       <DatePickerDDMMYYYY
                         size="sm"
@@ -1770,6 +1761,7 @@ function ComplaintListContent() {
                         onValueChange={setDateTo}
                         placeholder="DD/MM/YYYY"
                         title="Date to (DD/MM/YYYY)"
+                        className="!min-h-[34px] sm:!min-h-0 !h-[34px] sm:!h-8 !pl-1.5 sm:!pl-2 !pr-7 !text-[10.5px] sm:!text-[11.5px]"
                       />
                     </div>
                   </div>
@@ -1780,7 +1772,7 @@ function ComplaintListContent() {
                         setDateFrom("");
                         setDateTo("");
                       }}
-                      className="hidden sm:inline-flex p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                      className="inline-flex p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer shrink-0"
                       title="Clear dates"
                       aria-label="Clear dates"
                     >
@@ -1789,8 +1781,9 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 5. Quick Date Presets: Segmented Pill */}
-                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 min-h-[44px] sm:min-h-0 sm:h-8.5">
+                {/* 5. Quick Date Presets: Segmented Pill (+ Mobile Clear All on same row) */}
+                <div className="flex items-center justify-between gap-2 w-full sm:w-auto shrink-0">
+                  <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 min-h-[44px] sm:min-h-0 sm:h-8.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1825,18 +1818,34 @@ function ComplaintListContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setDateFrom(getMonthStartIsoIST());
+                      setDateFrom(getOneMonthAgoIsoIST());
                       setDateTo(getTodayIsoIST());
                     }}
                     className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      dateFrom === getMonthStartIsoIST() && dateTo === getTodayIsoIST()
+                      dateFrom === getOneMonthAgoIsoIST() && dateTo === getTodayIsoIST()
                         ? "bg-white text-blue-700 shadow-2xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
-                    title="This month"
+                    title="Last 1 month"
                   >
                     Month
                   </button>
+                  </div>
+                  {((!isAllSelected && selectedStatuses.length > 0) || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedStatuses([...ALL_STATUS_KEYS]);
+                        setDateFrom("");
+                        setDateTo("");
+                        setSearchQuery("");
+                        setColumnSearch({});
+                      }}
+                      className="sm:hidden text-xs text-blue-700 hover:text-blue-900 underline font-semibold px-1 cursor-pointer shrink-0"
+                    >
+                      Clear All
+                    </button>
+                  )}
                 </div>
 
                 {/* 6. Column Visibility Dropdown (Desktop only — hidden on < md mobile view) */}
@@ -2008,7 +2017,7 @@ function ComplaintListContent() {
 
             {/* Active Status & Date Badges / Filter Summary */}
             {((!isAllSelected && selectedStatuses.length > 0) || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
+              <div className="hidden sm:flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Filters:</span>
                 {/* Search Badge */}
                 {searchQuery && (
@@ -2111,7 +2120,7 @@ function ComplaintListContent() {
                     setSearchQuery("");
                     setColumnSearch({});
                   }}
-                  className="text-[11px] text-blue-700 hover:text-blue-900 underline font-semibold ml-1 cursor-pointer"
+                  className="hidden sm:inline-block text-[11px] text-blue-700 hover:text-blue-900 underline font-semibold ml-1 cursor-pointer"
                 >
                   Clear All
                 </button>
