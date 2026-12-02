@@ -1345,16 +1345,10 @@ function NoticeTemplatesContent() {
       />
 
       {!complaint && (
-        <div className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-          <div className="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto text-purple-700">
-            <ScrollText className="w-7 h-7" />
-          </div>
+        <div className="py-4 text-center">
           <h2 className="text-base font-bold text-slate-800">
             Select a Complaint to Generate Legal Notice
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Choose any complaint from your Complaint Register in the required dropdown above. The system will analyze all facts from the Overview and Documents subtabs, identify all involved persons (complainant, accused, witnesses), and populate the notice parameters without inventing facts.
-          </p>
         </div>
       )}
 

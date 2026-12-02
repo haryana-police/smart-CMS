@@ -27,6 +27,7 @@ import {
   Eye,
   AlertTriangle,
   Info,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -432,16 +433,10 @@ function NcrWorkspaceContent() {
 
       {/* 2. IF NO COMPLAINT SELECTED: EMPTY STATE */}
       {!selectedComplaint ? (
-        <div className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-          <div className="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center mx-auto text-emerald-700">
-            <BadgeAlert className="w-7 h-7" />
-          </div>
+        <div className="py-4 text-center">
           <h2 className="text-base font-bold text-slate-800">
             Select a Complaint to Generate NCR u/s 174 BNSS
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Choose any complaint from the required dropdown above. The system will analyze all facts from the Overview and Documents subtabs, extract non-cognizable details without inventing information, and prepare an editable NCR proforma.
-          </p>
         </div>
       ) : (
         /* 3. WORKSPACE TOOLBAR & EDITABLE PREVIEW */
@@ -478,7 +473,18 @@ function NcrWorkspaceContent() {
               </summary>
               <div className="absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-40 space-y-2 text-xs">
                 <div>
-                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</div>
+                  <div className="px-2 py-0.5 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Border</span>
+                    <button
+                      type="button"
+                      onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
+                      aria-label="Close options"
+                      title="Close"
+                      className="p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   {[
                     { value: "solid", label: "Solid Black (Official)" },
                     { value: "double", label: "Double Border" },

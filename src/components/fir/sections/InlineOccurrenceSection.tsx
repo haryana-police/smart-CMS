@@ -668,7 +668,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     onChange={(e) => setIsForestPlace(e.target.checked)}
                     className="rounded text-emerald-600"
                   />
-                  <span>Is Forest / Sanctuary Place? (वन / अभयारण्य क्षेत्र)</span>
+                  <span>Is Forest / Sanctuary Place?</span>
                 </label>
               </div>
             </div>
@@ -676,7 +676,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
             {/* Organised Crime */}
             <div className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-lg">
               <span className="font-bold text-slate-800 text-xs">
-                Is Organised Crime involved in Occurrence? (संगठित अपराध?)
+                Is Organised Crime involved in Occurrence?
               </span>
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-1.5 cursor-pointer font-bold">
@@ -980,7 +980,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                   onChange={(e) => setOutsidePs(e.target.checked)}
                   className="rounded text-red-600"
                 />
-                <span>Was offence committed outside Police Station limits? (थाना सीमा से बाहर?)</span>
+                <span>Was offence committed outside Police Station limits?</span>
               </label>
 
               {outsidePs && (
@@ -1074,7 +1074,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
         <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <MapPin className="w-4 h-4 text-emerald-600" />
-            Recorded Occurrences List (दर्ज घटना स्थल सूची - {occurrencesList.length})
+            Recorded Occurrences List ({occurrencesList.length})
           </CardTitle>
           <span className="text-[11px] font-semibold text-slate-500">
             Printed Section 5 of FIR IIF-I

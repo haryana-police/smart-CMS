@@ -99,18 +99,6 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
       <div className="flex flex-wrap items-center gap-2">
         {rightAction && <div className="hidden md:block">{rightAction}</div>}
 
-        {complaintId && (
-          <Link href={`/complaints/${complaintId}`}>
-            <button
-              type="button"
-              className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 hover:bg-slate-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isHindi ? "शिकायत प्रोफ़ाइल पर वापस" : "Back to Complaint Profile"}</span>
-            </button>
-          </Link>
-        )}
-
         <Link
           href="/enquiry-workspace"
           aria-label={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ पर वापस जाएं" : "Back to Field Enquiry Workspace Hub"}

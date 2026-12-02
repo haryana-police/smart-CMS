@@ -2707,7 +2707,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <Scale className="w-4 h-4" />
               </div>
               <h1 className="text-base sm:text-xl font-black text-[#0b192c] tracking-tight truncate">
-                Register (FIR)
+                Register FIR
               </h1>
             </div>
           </div>

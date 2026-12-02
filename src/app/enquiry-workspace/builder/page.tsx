@@ -1116,10 +1116,7 @@ function TemplateDraftBuilderContent() {
 
       {/* ================= 3. TAB VIEW: DOCUMENT EDITOR ================= */}
       {activeTab === "editor" && !complaint && (
-        <div className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-          <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto text-blue-700">
-            <FileText className="w-7 h-7" />
-          </div>
+        <div className="py-4 text-center">
           <h2 className="text-base font-bold text-slate-800">
             Select a Complaint to Generate Report Template
           </h2>
