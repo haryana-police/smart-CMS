@@ -507,27 +507,6 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
               <p className="text-sm font-bold text-slate-700">
                 कोई रिकॉर्ड नहीं मिला (No General Diary entries found)
               </p>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                {startDate || endDate
-                  ? "चयनित तारीख सीमा में कोई लॉक की गई GD प्रविष्टि मौजूद नहीं है। कृपया तारीख बदलें या 'All Days' पर क्लिक करें।"
-                  : "No locked entries recorded yet in the register."}
-              </p>
-              {(startDate || endDate || searchFilter) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setStartDate("");
-                    setEndDate("");
-                    setSearchFilter("");
-                  }}
-                  className="text-xs font-bold gap-1 cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Clear Filters / Show All Days</span>
-                </Button>
-              )}
             </div>
           ) : (
             // Render Day Sections: Latest day at top down to oldest day
@@ -701,16 +680,16 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
           )}
 
           {/* Official Footer signature strip (prints at bottom) */}
-          <div className="mt-4 sm:mt-8 pt-3 sm:pt-5 border-t border-slate-300 grid grid-cols-3 gap-2 sm:gap-4 text-[10px] sm:text-xs text-slate-700 font-bold print:border-black print:text-[10px] print:pt-4">
-            <div className="min-w-0">
+          <div className="mt-4 sm:mt-8 pt-3 sm:pt-5 border-t border-slate-300 grid grid-cols-3 gap-2 sm:gap-4 text-[10px] sm:text-xs text-slate-700 font-bold print:border-black print:text-[10px] print:pt-4 items-stretch">
+            <div className="min-w-0 flex flex-col justify-between">
               <p className="leading-tight">Prepared by (MHC/DO):</p>
               <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40" />
             </div>
-            <div className="text-center min-w-0">
+            <div className="text-center min-w-0 flex flex-col justify-between">
               <p className="leading-tight">Checked by (SI/Reader):</p>
               <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40 mx-auto" />
             </div>
-            <div className="text-right min-w-0">
+            <div className="text-right min-w-0 flex flex-col justify-between">
               <p className="leading-tight">SHO / In-Charge PS:</p>
               <div className="mt-4 sm:mt-6 border-b border-dotted border-slate-400 w-full max-w-40 ml-auto" />
             </div>
