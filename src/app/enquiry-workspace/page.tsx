@@ -40,7 +40,7 @@ export default function EnquiryWorkspacePage() {
             onChange={setLanguage}
             label={isHindi ? "भाषा:" : "Language:"}
             ariaLabel={isHindi ? "दस्तावेज़ एवं कार्यक्षेत्र भाषा" : "Workspace language"}
-            className="bg-white shadow-2xs"
+            className="hidden sm:flex bg-white shadow-2xs"
           />
           <Link
             href="/complaints"

@@ -4,7 +4,7 @@ import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   FileText,
   PlusCircle,
@@ -22,6 +22,9 @@ import {
   ReceiptText,
   Sparkles,
   CheckCircle2,
+  ArrowRightLeft,
+  Link2,
+  X,
 } from "lucide-react";
 import { cn, getTodayIsoIST } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -34,6 +37,7 @@ interface MobileNavItem {
   icon: React.ElementType;
   isPrimaryAction?: boolean;
   opensRegisterPrint?: boolean;
+  opensActionSheet?: boolean;
   badgeCount?: number;
   badgeTone?: "blue" | "purple";
 }
@@ -69,8 +73,19 @@ function StackedRegisterIcon({ className }: { className?: string }) {
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { currentUser } = useAuth();
   const { t } = useLanguage();
+  const [actionSheetOpen, setActionSheetOpen] = React.useState(false);
+
+  const triggerComplaintAction = (action: "transfer" | "link") => {
+    setActionSheetOpen(false);
+    if (pathname === "/complaints") {
+      window.dispatchEvent(new CustomEvent("cms:complaint-action", { detail: { action } }));
+    } else {
+      router.push(`/complaints?action=${action}`);
+    }
+  };
 
   const isFir = pathname.startsWith("/fir") || pathname.startsWith("/fir-workspace");
   const isComplaints = !isFir && (pathname.startsWith("/complaints") || pathname.startsWith("/enquiry-workspace"));
@@ -161,7 +176,7 @@ export function MobileBottomNav() {
     ...(canRegisterComplaint
       ? [{ name: "Register Complaint", href: "/complaints/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),
-    { name: "CM Window", href: "/complaints?priority=CM_WINDOW_VIP", icon: Flame },
+    { name: "Transfer", href: "/complaints", icon: ArrowRightLeft, opensActionSheet: true },
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];
 
@@ -245,28 +260,116 @@ export function MobileBottomNav() {
       : "grid-cols-5";
 
   return (
-    <nav className="print:hidden lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0d1930]/95 backdrop-blur-sm border-t border-slate-200/80 dark:border-[#1e2c48] shadow-lg pb-safe">
-      <div className={cn("grid h-[var(--cms-mobile-nav-height)] max-w-lg mx-auto items-center px-1", gridColsClass)}>
-        {currentNav.map((item) => {
-          const Icon = item.icon;
-          const isActive = !item.opensRegisterPrint && (
-            item.href === "/"
-              ? pathname === "/"
-              : item.href.includes("?")
-              ? pathname === item.href.split("?")[0]
-              : pathname === item.href);
+    <>
+      {actionSheetOpen && (
+        <>
+          <div
+            className="print:hidden lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]"
+            onClick={() => setActionSheetOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("शिकायत कार्रवाई", "Complaint Actions")}
+            className="print:hidden lg:hidden fixed bottom-[calc(var(--cms-mobile-nav-height)+8px)] left-3 right-3 z-50 max-w-md mx-auto bg-white dark:bg-[#0d1930] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#1e2c48] p-3 space-y-2 animate-in fade-in-50 slide-in-from-bottom-4"
+          >
+            <div className="w-8 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto mb-1" />
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t("शिकायत कार्रवाई", "Complaint Actions")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActionSheetOpen(false)}
+                aria-label="Close"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => triggerComplaintAction("transfer")}
+              className="w-full flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-blue-50/70 hover:border-blue-200 text-left transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                <ArrowRightLeft className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  {t("शिकायत स्थानांतरण", "Transfer Complaint")}
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  {t("दूसरे थाने या अधिकारी को भेजें", "Move complaint to another station or officer")}
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => triggerComplaintAction("link")}
+              className="w-full flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-indigo-50/70 hover:border-indigo-200 text-left transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                <Link2 className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  {t("लिंक / डिलिंक", "Link / Delink")}
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  {t("संबंधित शिकायतों को जोड़ें या अलग करें", "Connect or separate related complaints")}
+                </div>
+              </div>
+            </button>
+          </div>
+        </>
+      )}
+
+      <nav className="print:hidden lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0d1930]/95 backdrop-blur-sm border-t border-slate-200/80 dark:border-[#1e2c48] shadow-lg pb-safe">
+        <div className={cn("grid h-[var(--cms-mobile-nav-height)] max-w-lg mx-auto items-center px-1", gridColsClass)}>
+          {currentNav.map((item) => {
+            const Icon = item.icon;
+            const isActive = !item.opensRegisterPrint && !item.opensActionSheet && (
+              item.href === "/"
+                ? pathname === "/"
+                : item.href.includes("?")
+                ? pathname === item.href.split("?")[0]
+                : pathname === item.href);
+
+            if (item.opensActionSheet) {
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => setActionSheetOpen((prev) => !prev)}
+                  aria-expanded={actionSheetOpen}
+                  className={cn(
+                    "flex flex-col items-center justify-center h-full min-h-[44px] py-1 text-center transition-colors active:scale-95 cursor-pointer",
+                    actionSheetOpen ? "text-blue-700 font-semibold" : "text-slate-500 hover:text-slate-800"
+                  )}
+                >
+                  <span className="relative inline-flex items-center justify-center">
+                    <Icon className={cn("w-4.5 h-4.5", actionSheetOpen ? "text-blue-600" : "text-slate-500")} />
+                  </span>
+                  <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{t(item.name)}</span>
+                </button>
+              );
+            }
 
           if (item.isPrimaryAction) {
             return (
               <div key={item.name} className="flex flex-col items-center justify-center h-full">
                 <Link
                   href={item.href}
-                  className="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] px-1 rounded-xl text-red-600 active:scale-95 transition-all"
+                  className="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] px-1 pb-1 rounded-xl text-red-600 active:scale-95 transition-all"
                   aria-label={t(item.name)}
                   title={t(item.name)}
                 >
-                  <span className="flex items-center justify-center w-8 h-8 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xs">
-                    <PlusCircle className="w-5 h-5" />
+                  <span className="flex items-center justify-center w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xs">
+                    <PlusCircle className="w-4 h-4" />
                   </span>
                   <span className="text-[8.5px] font-bold text-red-600 mt-0.5 text-center leading-none tracking-tight uppercase whitespace-nowrap">
                     {t(item.name)}
@@ -311,7 +414,8 @@ export function MobileBottomNav() {
             </Link>
           );
         })}
-      </div>
-    </nav>
+        </div>
+      </nav>
+    </>
   );
 }

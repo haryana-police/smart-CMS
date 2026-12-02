@@ -729,10 +729,11 @@ function ComplaintListContent() {
   useEscapeKey(Boolean(firRegisterModalComplaint), () => setFirRegisterModalComplaint(null));
 
   const handleToggleAll = () => {
-    if (isAllSelected) {
+    if (isAllSelected && priorityFilter === "ALL") {
       setSelectedStatuses([]);
     } else {
       setSelectedStatuses([...ALL_STATUS_KEYS]);
+      setPriorityFilter("ALL");
     }
   };
 
@@ -756,23 +757,27 @@ function ComplaintListContent() {
   };
 
   const getStatusButtonLabel = () => {
+    const isCmWindow = priorityFilter === "CM_WINDOW_VIP";
     if (isAllSelected) {
-      return "All Complaints";
+      return isCmWindow ? "CM Window" : "All Complaints";
     }
     if (selectedStatuses.length === 0) {
-      return "No Status Selected";
+      return isCmWindow ? "CM Window • No Status" : "No Status Selected";
     }
     if (selectedStatuses.length === 1) {
       const opt = STATUS_OPTIONS.find((o) => o.key === selectedStatuses[0]);
-      return opt ? opt.label : "1 Selected";
+      const base = opt ? opt.label : "1 Selected";
+      return isCmWindow ? `CM Window • ${base}` : base;
     }
     if (selectedStatuses.length === 2) {
       const labels = selectedStatuses
         .map((k) => STATUS_OPTIONS.find((o) => o.key === k)?.label)
         .filter(Boolean);
-      return labels.join(", ");
+      const base = labels.join(", ");
+      return isCmWindow ? `CM Window • ${base}` : base;
     }
-    return `${selectedStatuses.length} Statuses Selected`;
+    const base = `${selectedStatuses.length} Statuses Selected`;
+    return isCmWindow ? `CM Window • ${base}` : base;
   };
 
   useEffect(() => {
@@ -844,13 +849,36 @@ function ComplaintListContent() {
       }
     }
     const prioParam = searchParams.get("priority");
-    if (prioParam) setPriorityFilter(prioParam);
+    setPriorityFilter(prioParam || "ALL");
     const searchParam = searchParams.get("search");
     if (searchParam !== null) {
       setSearchQuery(searchParam);
       setDebouncedSearch(searchParam);
     }
+    const actionParam = searchParams.get("action");
+    if (actionParam === "transfer") {
+      setModalPreselectedComplaintId(undefined);
+      setIsTransferModalOpen(true);
+    } else if (actionParam === "link") {
+      setModalPreselectedComplaintId(undefined);
+      setIsLinkDelinkModalOpen(true);
+    }
   }, [searchParams]);
+
+  useEffect(() => {
+    const handleComplaintAction = (e: Event) => {
+      const action = (e as CustomEvent<{ action?: "transfer" | "link" }>).detail?.action;
+      if (action === "transfer") {
+        setModalPreselectedComplaintId(undefined);
+        setIsTransferModalOpen(true);
+      } else if (action === "link") {
+        setModalPreselectedComplaintId(undefined);
+        setIsLinkDelinkModalOpen(true);
+      }
+    };
+    window.addEventListener("cms:complaint-action", handleComplaintAction);
+    return () => window.removeEventListener("cms:complaint-action", handleComplaintAction);
+  }, []);
 
 
   const handleSort = (field: ComplaintSortField) => {
@@ -1370,9 +1398,9 @@ function ComplaintListContent() {
 
   return (
     <div className="cms-complaints space-y-6 animate-in fade-in-50">
-      {/* Top Header */}
-      <div className="cms-page-heading flex flex-row items-center justify-between gap-2 sm:gap-4">
-        <div className="flex items-center gap-3">
+      {/* Top Header (hidden on mobile; Transfer / Link moved to MobileBottomNav) */}
+      <div className="cms-page-heading hidden sm:flex flex-row items-center justify-between gap-4">
+        <div className="hidden sm:flex items-center gap-3">
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
           </h1>
@@ -1546,7 +1574,7 @@ function ComplaintListContent() {
                     className={`w-full min-h-[44px] sm:min-h-0 sm:h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
                       statusDropdownOpen
                         ? "border-blue-600 ring-2 ring-blue-100 bg-white text-blue-900"
-                        : !isAllSelected && selectedStatuses.length > 0
+                        : (!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL"
                         ? "border-blue-300 bg-blue-50/70 text-blue-900"
                         : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800"
                     }`}
@@ -1581,7 +1609,7 @@ function ComplaintListContent() {
                           onClick={handleToggleAll}
                           className="min-h-[44px] sm:min-h-0 px-2 text-[11px] font-bold text-blue-700 hover:text-blue-900 transition-colors cursor-pointer"
                         >
-                          {isAllSelected ? "Deselect All" : "Select All"}
+                          {isAllSelected && priorityFilter === "ALL" ? "Deselect All" : "Select All"}
                         </button>
                       </div>
 
@@ -1594,7 +1622,7 @@ function ComplaintListContent() {
                           onClick={handleToggleAll}
                           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleToggleAll(); }}
                           className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors border select-none ${
-                            isAllSelected
+                            isAllSelected && priorityFilter === "ALL"
                               ? "bg-blue-50 border-blue-200 text-blue-950 font-bold"
                               : "hover:bg-slate-50 border-transparent text-slate-800"
                           }`}
@@ -1602,7 +1630,7 @@ function ComplaintListContent() {
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              checked={isAllSelected}
+                              checked={isAllSelected && priorityFilter === "ALL"}
                               onChange={() => {}}
                               className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 pointer-events-none"
                             />
@@ -1632,37 +1660,73 @@ function ComplaintListContent() {
                               : statusCounts.correctionRequired;
 
                           return (
-                            <div
-                              key={opt.key}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => handleToggleStatus(opt.key)}
-                              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleToggleStatus(opt.key); }}
-                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors select-none ${
-                                isChecked
-                                  ? "bg-slate-100 text-slate-900 font-semibold"
-                                  : "hover:bg-slate-50 text-slate-700"
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => {}}
-                                  className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 pointer-events-none"
-                                />
-                                <span className="text-xs">{opt.label}</span>
-                              </div>
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            <React.Fragment key={opt.key}>
+                              {opt.key === "CORRECTION_REQUIRED" && (
+                                <div
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => setPriorityFilter(priorityFilter === "CM_WINDOW_VIP" ? "ALL" : "CM_WINDOW_VIP")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      setPriorityFilter(priorityFilter === "CM_WINDOW_VIP" ? "ALL" : "CM_WINDOW_VIP");
+                                    }
+                                  }}
+                                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors select-none ${
+                                    priorityFilter === "CM_WINDOW_VIP"
+                                      ? "bg-red-50 text-red-900 font-semibold"
+                                      : "hover:bg-slate-50 text-slate-700"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="checkbox"
+                                      checked={priorityFilter === "CM_WINDOW_VIP" || (isAllSelected && priorityFilter === "ALL")}
+                                      onChange={() => {}}
+                                      className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 pointer-events-none"
+                                    />
+                                    <span className="text-xs">CM Window</span>
+                                  </div>
+                                </div>
+                              )}
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleToggleStatus(opt.key)}
+                                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleToggleStatus(opt.key); }}
+                                className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors select-none ${
                                   isChecked
-                                    ? "bg-white border border-slate-200 text-slate-800"
-                                    : "bg-slate-100 text-slate-600"
+                                    ? "bg-slate-100 text-slate-900 font-semibold"
+                                    : "hover:bg-slate-50 text-slate-700"
                                 }`}
                               >
-                                {count}
-                              </span>
-                            </div>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => {}}
+                                    className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 pointer-events-none"
+                                  />
+                                  <span className="text-xs">
+                                    {opt.key === "FIR_REGISTER" ? (
+                                      <>
+                                        Direct FIR <span className="hidden sm:inline">(FIR Register)</span>
+                                      </>
+                                    ) : (
+                                      opt.label
+                                    )}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                    isChecked
+                                      ? "bg-white border border-slate-200 text-slate-800"
+                                      : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {count}
+                                </span>
+                              </div>
+                            </React.Fragment>
                           );
                         })}
                       </div>
@@ -1712,6 +1776,7 @@ function ComplaintListContent() {
                           onClick={() => {
                             setSelectedStatuses([...ALL_STATUS_KEYS]);
                             setCategoryFilter("ALL");
+                            setPriorityFilter("ALL");
                           }}
                           className="min-h-[44px] sm:min-h-0 px-2 text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                         >
@@ -1781,9 +1846,9 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 5. Quick Date Presets: Segmented Pill (+ Mobile Clear All on same row) */}
-                <div className="flex items-center justify-between gap-2 w-full sm:w-auto shrink-0">
-                  <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 min-h-[44px] sm:min-h-0 sm:h-8.5">
+                {/* 5. Quick Date Presets: Segmented Pill (hidden on mobile; Mobile Clear All when filters active) */}
+                <div className={`${((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) ? "flex" : "hidden sm:flex"} items-center justify-end sm:justify-between gap-2 w-full sm:w-auto shrink-0`}>
+                  <div className="hidden sm:inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 sm:h-8.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1831,11 +1896,12 @@ function ComplaintListContent() {
                     Month
                   </button>
                   </div>
-                  {((!isAllSelected && selectedStatuses.length > 0) || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
+                  {((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedStatuses([...ALL_STATUS_KEYS]);
+                        setPriorityFilter("ALL");
                         setDateFrom("");
                         setDateTo("");
                         setSearchQuery("");
@@ -2115,6 +2181,7 @@ function ComplaintListContent() {
                   type="button"
                   onClick={() => {
                     setSelectedStatuses([...ALL_STATUS_KEYS]);
+                    setPriorityFilter("ALL");
                     setDateFrom("");
                     setDateTo("");
                     setSearchQuery("");
