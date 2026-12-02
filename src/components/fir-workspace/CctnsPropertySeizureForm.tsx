@@ -237,6 +237,8 @@ export function CctnsPropertySeizureForm({
   isSavingToFir,
 }: CctnsPropertySeizureFormProps) {
   const [activeTab, setActiveTab] = useState<MainTab>("general");
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [draftSavedMsg, setDraftSavedMsg] = useState("");
 
   // Tab 1: General Information
   const [gdNumber, setGdNumber] = useState("");
@@ -495,6 +497,120 @@ export function CctnsPropertySeizureForm({
     });
   };
 
+  const tabHasErrors = (tab: MainTab): boolean => {
+    if (!showValidationErrors) return false;
+    if (tab === "general") {
+      return !formData.firNumber?.trim() || !formData.seizureDate?.trim() || !gdNumber.trim();
+    }
+    if (tab === "property") {
+      return seizedProperties.length === 0;
+    }
+    if (tab === "person") {
+      return persons.length === 0;
+    }
+    if (tab === "witness") {
+      return witnesses.length === 0;
+    }
+    if (tab === "place") {
+      return (
+        !formData.seizureDate?.trim() ||
+        !formData.seizureTime?.trim() ||
+        !placeState.trim() ||
+        !formData.district ||
+        formData.district === "Select" ||
+        !formData.policeStation ||
+        formData.policeStation === "Select" ||
+        !formData.seizurePlace?.trim() ||
+        !placeDescription.trim() ||
+        !placeGrounds.trim() ||
+        !placeDetailsText.trim()
+      );
+    }
+    return false;
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(
+        `iif4_draft_${formData.firNumber || "default"}`,
+        JSON.stringify({
+          gdNumber,
+          gdDate,
+          seizedProperties,
+          persons,
+          witnesses,
+          placeState,
+          placeDescription,
+          placeGrounds,
+          placeRemarks,
+          placeDetailsText,
+        })
+      );
+      setDraftSavedMsg("Draft Saved");
+      setTimeout(() => setDraftSavedMsg(""), 2500);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleClearCurrentTab = () => {
+    if (activeTab === "general") {
+      setGdNumber("");
+      setGdDate("");
+      setFormData((prev) => ({ ...prev, firNumber: "", seizureDate: "", actsAndSections: "" }));
+    } else if (activeTab === "property") {
+      setSeizedProperties([]);
+    } else if (activeTab === "person") {
+      setPersons([]);
+    } else if (activeTab === "witness") {
+      setWitnesses([]);
+    } else if (activeTab === "place") {
+      setPlaceDescription("");
+      setPlaceGrounds("");
+      setPlaceRemarks("");
+      setPlaceDetailsText("");
+      setUploadedFileName("");
+      setFormData((prev) => ({
+        ...prev,
+        seizureTime: "",
+        district: "Select",
+        policeStation: "Select",
+        seizurePlace: "",
+      }));
+    }
+  };
+
+  const handleValidatedSubmit = () => {
+    const allTabs: MainTab[] = ["general", "property", "person", "witness", "place"];
+    setShowValidationErrors(true);
+    const hasAnyError = allTabs.some((t) => {
+      if (t === "general") {
+        return !formData.firNumber?.trim() || !formData.seizureDate?.trim() || !gdNumber.trim();
+      }
+      if (t === "property") return seizedProperties.length === 0;
+      if (t === "person") return persons.length === 0;
+      if (t === "witness") return witnesses.length === 0;
+      if (t === "place") {
+        return (
+          !formData.seizureDate?.trim() ||
+          !formData.seizureTime?.trim() ||
+          !placeState.trim() ||
+          !formData.district ||
+          formData.district === "Select" ||
+          !formData.policeStation ||
+          formData.policeStation === "Select" ||
+          !formData.seizurePlace?.trim() ||
+          !placeDescription.trim() ||
+          !placeGrounds.trim() ||
+          !placeDetailsText.trim()
+        );
+      }
+      return false;
+    });
+    if (hasAnyError) return;
+    onSaveToFir();
+  };
+
   const tabs: { key: MainTab; label: string }[] = [
     { key: "general", label: "General Information" },
     { key: "property", label: "Property Details" },
@@ -515,20 +631,26 @@ export function CctnsPropertySeizureForm({
 
       {/* 5-Tab Bar */}
       <div className="flex flex-wrap border-b border-slate-300 bg-[#d9e5f3] px-2 pt-1.5 gap-1">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setActiveTab(t.key)}
-            className={`px-3 py-1.5 font-semibold rounded-t border border-b-0 text-xs cursor-pointer transition-colors ${
-              activeTab === t.key
-                ? "bg-[#2c5d8f] text-white border-[#2c5d8f]"
-                : "bg-[#eaf1f8] text-[#1b4f72] border-slate-300 hover:bg-white"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const hasErr = tabHasErrors(t.key);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`px-3 py-1.5 font-semibold rounded-t border border-b-0 text-xs cursor-pointer transition-colors flex items-center gap-1.5 ${
+                activeTab === t.key
+                  ? "bg-[#2c5d8f] text-white border-[#2c5d8f]"
+                  : hasErr
+                  ? "bg-red-50 text-red-700 border-red-400 hover:bg-red-100"
+                  : "bg-[#eaf1f8] text-[#1b4f72] border-slate-300 hover:bg-white"
+              }`}
+            >
+              <span>{t.label}</span>
+              {hasErr && <span className="w-2 h-2 rounded-full bg-red-600 inline-block" />}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
@@ -547,7 +669,11 @@ export function CctnsPropertySeizureForm({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, firNumber: e.target.value }))
                   }
-                  className="border border-slate-300 rounded px-2 py-1 w-48 bg-slate-50"
+                  className={`border rounded px-2 py-1 w-48 ${
+                    showValidationErrors && !formData.firNumber?.trim()
+                      ? "border-red-500 bg-red-50"
+                      : "border-slate-300 bg-slate-50"
+                  }`}
                 />
               </div>
 
@@ -562,7 +688,11 @@ export function CctnsPropertySeizureForm({
                     setFormData((prev) => ({ ...prev, seizureDate: e.target.value }))
                   }
                   placeholder="DD/MM/YYYY"
-                  className="border border-slate-300 rounded px-2 py-1 w-40"
+                  className={`border rounded px-2 py-1 w-40 ${
+                    showValidationErrors && !formData.seizureDate?.trim()
+                      ? "border-red-500 bg-red-50"
+                      : "border-slate-300"
+                  }`}
                 />
               </div>
 
@@ -575,7 +705,11 @@ export function CctnsPropertySeizureForm({
                     type="text"
                     value={gdNumber}
                     onChange={(e) => setGdNumber(e.target.value)}
-                    className="border border-slate-300 rounded px-2 py-1 w-36"
+                    className={`border rounded px-2 py-1 w-36 ${
+                      showValidationErrors && !gdNumber.trim()
+                        ? "border-red-500 bg-red-50"
+                        : "border-slate-300"
+                    }`}
                   />
                   <button
                     type="button"
@@ -1188,27 +1322,46 @@ export function CctnsPropertySeizureForm({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="bg-[#eef3f8] border-t border-slate-300 px-4 py-2 flex items-center justify-between">
-        <span className="text-[11px] text-slate-600 italic">
-          User is liable to be prosecuted for false claim of stolen or unclaimed properties in
-          accordance with the law in force.
-        </span>
+      <div className="bg-[#eef3f8] border-t border-slate-300 px-4 py-2 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] text-slate-600 italic">
+            User is liable to be prosecuted for false claim of stolen or unclaimed properties in
+            accordance with the law in force.
+          </span>
+          {showValidationErrors && (
+            <span className="text-[11px] text-red-600 font-bold">
+              Please fill all mandatory (*) fields across all tabs.
+            </span>
+          )}
+          {draftSavedMsg && (
+            <span className="text-[11px] text-emerald-700 font-bold">{draftSavedMsg}</span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onSaveToFir}
-            disabled={isSavingToFir}
-            className="px-4 py-1 bg-[#2c5d8f] text-white rounded hover:bg-[#234b73] font-semibold cursor-pointer"
+            onClick={handleSaveDraft}
+            className="px-3 py-1 bg-amber-600 text-white rounded hover:bg-amber-700 font-semibold cursor-pointer"
           >
-            {isSavingToFir ? "Saving..." : "Submit"}
+            Save Draft
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("general")}
+            onClick={handleClearCurrentTab}
             className="px-3 py-1 bg-slate-100 border border-slate-300 rounded hover:bg-slate-200 font-semibold cursor-pointer"
           >
             Clear
           </button>
+          {activeTab === "place" && (
+            <button
+              type="button"
+              onClick={handleValidatedSubmit}
+              disabled={isSavingToFir}
+              className="px-4 py-1 bg-[#2c5d8f] text-white rounded hover:bg-[#234b73] font-semibold cursor-pointer"
+            >
+              {isSavingToFir ? "Saving..." : "Submit"}
+            </button>
+          )}
         </div>
       </div>
 
