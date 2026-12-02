@@ -249,24 +249,26 @@ async function resequenceDay(gdDate: Date, policeStation: string = DEFAULT_STATI
   if (changes === 0) return 0;
 
   const stamp = Date.now().toString(36).slice(-6);
-  // Phase 1 — park every gdNumber on a temp unique value
-  for (let i = 0; i < rows.length; i++) {
-    await prisma.gDRecord.update({
-      where: { id: rows[i].id },
-      data: { gdNumber: `GD-${key}-T${stamp}-${i}` },
-    });
-  }
-  // Phase 2 — assign final chronological numbers
-  for (let i = 0; i < rows.length; i++) {
-    const seq = i + 1;
-    await prisma.gDRecord.update({
-      where: { id: rows[i].id },
-      data: {
-        sequencePerDay: seq,
-        gdNumber: targetNumbers[i],
-      },
-    });
-  }
+  await prisma.$transaction(async (tx) => {
+    // Phase 1 — park every gdNumber on a temp unique value
+    for (let i = 0; i < rows.length; i++) {
+      await tx.gDRecord.update({
+        where: { id: rows[i].id },
+        data: { gdNumber: `GD-${key}-T${stamp}-${i}` },
+      });
+    }
+    // Phase 2 — assign final chronological numbers
+    for (let i = 0; i < rows.length; i++) {
+      const seq = i + 1;
+      await tx.gDRecord.update({
+        where: { id: rows[i].id },
+        data: {
+          sequencePerDay: seq,
+          gdNumber: targetNumbers[i],
+        },
+      });
+    }
+  });
   return changes;
 }
 
@@ -492,7 +494,7 @@ async function saveDraftEntry(body: Record<string, unknown>, locations: MasterLo
 
   const row = await prisma.gDRecord.create({
     data: {
-      gdNumber: `GD-DRAFT-${Date.now()}`,
+      gdNumber: `GD-DRAFT-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       sequencePerDay: 0,
       gdDate: draftGdDate,
       entryDateTime,
@@ -561,6 +563,8 @@ async function verifyAndLockEntry(
         narrative: sugg.narrative,
         entryForOfficer: sugg.entryForOfficer,
         actualAuthor: verifier,
+        policeStation: sugg.policeStation,
+        district: sugg.district,
         activityDateTime: sugg.activityDateTime,
         relatedRecords: sugg.relatedRecords,
         source: sugg.source,
@@ -719,8 +723,8 @@ async function createSystemSuggestion(body: Record<string, unknown>, locations: 
       gdDate: startOfDay(now),
       entryDateTime: now,
       ...locations.location({
-        policeStation: String(event.policeStation || DEFAULT_STATION),
-        district: String(event.district || DEFAULT_DISTRICT),
+        policeStation: String(body.policeStation || event.policeStation || DEFAULT_STATION),
+        district: String(body.district || event.district || DEFAULT_DISTRICT),
       }, "name"),
       typeCode,
       category: String(
@@ -826,7 +830,7 @@ export async function GET(req: NextRequest) {
             return false;
           }
         })();
-        if (!isDraftParty && !scopeAllowed(accessScope, locations.location(row, "id"))) {
+        if (!scopeAllowed(accessScope, locations.location(row, "id"))) {
           return forbidden();
         }
       }

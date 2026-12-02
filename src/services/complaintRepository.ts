@@ -46,7 +46,8 @@ function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,regist
   const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary']);
   const keys=new Set([...Object.keys(old),...Object.keys(next)]);
   for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
-  if(next.isReportViewedBySho&&!old.isReportViewedBySho)throw new ComplaintAccessError('Only SHO can record report viewing.');
+  if(Boolean(old.isReportViewedBySho)!==Boolean(next.isReportViewedBySho))throw new ComplaintAccessError('Only SHO can record report viewing.');
+  if(!sameJsonValue(old.shoActionRequired??null,next.shoActionRequired??null))throw new ComplaintAccessError('Only SHO can update SHO action required.');
   if(old.shoReportViewedAt!==next.shoReportViewedAt&&next.shoReportViewedAt)throw new ComplaintAccessError('Only SHO can record report viewing.');
   if(old.status!==next.status&&['COMPLETE','FIR_REGISTERED','FIR_REGISTER','DISPOSED_MUTUAL_ACCORD','DISPOSED_CIVIL_NATURE','DISPOSED_UNSUBSTANTIATED'].includes(next.status.toUpperCase().replaceAll(' ','_')))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
   if(old.workflowState!==next.workflowState&&['COMPLETE','FIR_REGISTERED','FIR_REGISTRATION_PENDING','FIR_REGISTER'].includes(next.workflowState||''))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');

@@ -1,32 +1,11 @@
 import { complaintRelationFromSource } from "@/lib/complaintRelation";
-import { createHash, randomUUID } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { PROCESSING_MODEL, processWithAI, processingAIAvailable } from "@/lib/geminiProcessing";
 import { apiAccess } from "@/lib/apiSecurity";
 import { NextRequest, NextResponse } from "next/server";
 
 
 export const runtime = "nodejs";
-
-function extractionPath(ownerId: string, id: string) {
-  const owner = createHash("sha256").update(ownerId).digest("hex");
-  return path.join(process.cwd(), "prisma", "storage", "complaint-autofill", owner, id + ".json");
-}
-
-export async function GET(req: NextRequest) {
-  const user = await apiAccess(req);
-  if (user instanceof Response) return user;
-  const id = req.nextUrl.searchParams.get("id") || "";
-  if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "Invalid autofill reference." }, { status: 400 });
-  try {
-    const saved = await fs.readFile(extractionPath(user.id, id), "utf8");
-    return NextResponse.json(JSON.parse(saved), { headers: { "Cache-Control": "private, no-store" } });
-  } catch (error) {
-    const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
-    return NextResponse.json({ error: missing ? "Autofill result not found." : "Saved autofill could not be loaded." }, { status: missing ? 404 : 503 });
-  }
-}
 
 export async function POST(req: NextRequest) {
   const apiUser = await apiAccess(req); if (apiUser instanceof Response) return apiUser;

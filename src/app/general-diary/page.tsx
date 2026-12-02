@@ -1230,7 +1230,7 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To */}
-        <div className="col-span-2 sm:col-span-5 flex min-w-0 items-center gap-1.5 sm:justify-self-end w-full sm:w-auto">
+        <div className="col-span-2 sm:col-span-5 flex min-w-0 items-center gap-2 sm:justify-self-start w-full sm:w-auto">
           <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
             <div className="flex-1 min-w-0 sm:flex-none sm:w-[130px]">
@@ -1249,7 +1249,7 @@ function GeneralDiaryContent() {
             </div>
           </div>
 
-          <span className="text-slate-300 font-light shrink-0">|</span>
+          <span className="text-slate-400 font-medium px-0.5 shrink-0">|</span>
 
           <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
