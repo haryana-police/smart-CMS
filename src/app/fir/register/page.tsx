@@ -3022,7 +3022,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </div>
 
       {/* B. MAIN 7 TABS NAVIGATION BAR (desktop/tablet only) */}
-      <div className="hidden sm:block bg-white border border-slate-200 rounded-xl p-1.5 shadow-xs overflow-x-auto">
+      <div className="hidden sm:block sticky top-14 z-30 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max">
           {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;

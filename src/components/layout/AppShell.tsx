@@ -135,7 +135,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            <div className="hidden">
+            <div className="h-4 w-px bg-slate-300"></div>
+
+            <div className="flex items-center gap-2 text-slate-800">
               <Building className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
                 {currentUser.stationName}
