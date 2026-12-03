@@ -40,6 +40,19 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
 
         <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-4 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
           <Link
+            href={`/enquiry-workspace/templates${querySuffix}`}
+            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
+              isTemplates
+                ? "text-purple-950 bg-white md:bg-purple-50 border border-purple-300 shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
+            }`}
+          >
+            <ScrollText className={`w-3.5 h-3.5 shrink-0 ${isTemplates ? "text-purple-700" : "text-purple-600"}`} />
+            <span className="md:hidden truncate max-w-full">{isHindi ? "नोटिस" : "Notices"}</span>
+            <span className="hidden md:inline">{isHindi ? "सूचना-पत्र जनरेटर" : "Notice Generator"}</span>
+          </Link>
+
+          <Link
             href={`/enquiry-workspace/drafts${querySuffix}`}
             className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isDrafts
@@ -66,19 +79,6 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
           </Link>
 
           <Link
-            href={`/enquiry-workspace/templates${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
-              isTemplates
-                ? "text-purple-950 bg-white md:bg-purple-50 border border-purple-300 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
-            }`}
-          >
-            <ScrollText className={`w-3.5 h-3.5 shrink-0 ${isTemplates ? "text-purple-700" : "text-purple-600"}`} />
-            <span className="md:hidden truncate max-w-full">{isHindi ? "नोटिस" : "Notices"}</span>
-            <span className="hidden md:inline">{isHindi ? "सूचना-पत्र जनरेटर" : "Notice Generator"}</span>
-          </Link>
-
-          <Link
             href={`/enquiry-workspace/builder${querySuffix}`}
             className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isBuilder
@@ -98,16 +98,6 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
       {/* Right Actions */}
       <div className="flex flex-wrap items-center gap-2">
         {rightAction && <div className="hidden md:block">{rightAction}</div>}
-
-        <Link
-          href="/enquiry-workspace"
-          aria-label={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ पर वापस जाएं" : "Back to Field Enquiry Workspace Hub"}
-          title={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ" : "Back to Field Enquiry Workspace Hub"}
-          className="hidden md:inline-flex px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 hover:bg-slate-50 rounded-lg items-center justify-center gap-1 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span>{isHindi ? "कार्यक्षेत्र मुख्य" : "Workspace Home"}</span>
-        </Link>
       </div>
     </div>
   );
