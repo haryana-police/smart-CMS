@@ -29,6 +29,7 @@ import {
   HelpCircle,
   Download,
   ArrowLeft,
+  ArrowRight,
   ExternalLink,
   FileCheck2,
 } from "lucide-react";
@@ -622,13 +623,23 @@ export function CrimeDetailModal({
     }
   };
 
+  const crimeDetailTabs = [
+    { key: "place", shortLabel: "Place of Occurrence", label: "1. Place of Occurrence (घटना स्थल)", icon: MapPin },
+    { key: "modus", shortLabel: `Modus Operandi (${modusList.length})`, label: `2. Modus Operandi (${modusList.length})`, icon: Compass },
+    { key: "accused", shortLabel: `Accused / Suspects (${accusedEntries.length})`, label: `3. Accused / Suspects (${accusedEntries.length})`, icon: User },
+    { key: "victim", shortLabel: `Victim Details (${victimEntries.length})`, label: `4. Victim Details (${victimEntries.length})`, icon: Shield },
+    { key: "witness", shortLabel: `Witness Details (${witnessEntries.length})`, label: `5. Witness Details (${witnessEntries.length})`, icon: Eye },
+    { key: "property", shortLabel: `Property of Interest (${propertyEntries.length})`, label: `6. Property of Interest (${propertyEntries.length})`, icon: Layers },
+  ];
+  const currentTabIndex = Math.max(0, crimeDetailTabs.findIndex((t) => t.key === activeTab));
+
   const innerModalContent = (
     <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl h-[90vh] shadow-2xl border border-slate-300"}`}>
       {/* Modal Header Strip (CCTNS IIF-II Official Style) */}
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0b192c] via-[#1e3e62] to-[#0b192c] text-white flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
           <h3 className="text-sm sm:text-base font-black truncate">
-            Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र
+            Crime Detail Form (IIF-II)<span className="hidden sm:inline"> / अपराध विवरण प्रपत्र</span>
           </h3>
         </div>
 
@@ -646,16 +657,9 @@ export function CrimeDetailModal({
         </div>
       </div>
 
-        {/* CCTNS Navigation Tabs (Panels) */}
-        <div className="flex items-center gap-1 px-4 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto text-xs shrink-0">
-          {[
-            { key: "place", label: "1. Place of Occurrence (घटना स्थल)", icon: MapPin },
-            { key: "modus", label: `2. Modus Operandi (${modusList.length})`, icon: Compass },
-            { key: "accused", label: `3. Accused / Suspects (${accusedEntries.length})`, icon: User },
-            { key: "victim", label: `4. Victim Details (${victimEntries.length})`, icon: Shield },
-            { key: "witness", label: `5. Witness Details (${witnessEntries.length})`, icon: Eye },
-            { key: "property", label: `6. Property of Interest (${propertyEntries.length})`, icon: Layers },
-          ].map((tab) => {
+        {/* CCTNS Navigation Tabs (Panels - Desktop) */}
+        <div className="hidden sm:flex items-center gap-1 px-4 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto text-xs shrink-0">
+          {crimeDetailTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.key;
             return (
@@ -722,6 +726,88 @@ export function CrimeDetailModal({
             </div>
           </div>
 
+          {/* Mobile Step & Action Bar (positioned below FIR summary card on <640px mobile only) */}
+          <div className="sm:hidden sticky -top-5 z-20 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="text-[11px] font-semibold truncate text-slate-500">
+                Step {currentTabIndex + 1} of {crimeDetailTabs.length}:{" "}
+                <span className="font-bold text-slate-800">
+                  {crimeDetailTabs[currentTabIndex].shortLabel}
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentTabIndex === 0}
+                onClick={() => setActiveTab(crimeDetailTabs[currentTabIndex - 1].key as any)}
+                aria-label="Previous Tab"
+                title="Previous Tab"
+                className="text-xs flex items-center gap-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentTabIndex === crimeDetailTabs.length - 1}
+                onClick={() => setActiveTab(crimeDetailTabs[currentTabIndex + 1].key as any)}
+                aria-label="Next Tab"
+                title="Next Tab"
+                className="text-xs flex items-center gap-1"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(
+                      `iif2_draft_${fir.id || fir.firNumber}`,
+                      JSON.stringify({
+                        savedAt: new Date().toISOString(),
+                        activeTab,
+                        isHeinous,
+                        isSensitive,
+                        longitude,
+                        latitude,
+                        visitDateTime,
+                        beatNo,
+                        majorPlaceType,
+                        minorPlaceType,
+                        gist,
+                        description,
+                      })
+                    );
+                  } catch {}
+                }}
+                aria-label="Save Draft"
+                title="Save Draft"
+                className="text-xs text-slate-700 flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5 text-blue-600" />
+              </Button>
+              {currentTabIndex === crimeDetailTabs.length - 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowPdfPreview(true)}
+                  aria-label="Preview & Confirm"
+                  title="Preview & Confirm"
+                  className="text-xs text-slate-700 flex items-center gap-1.5"
+                >
+                  <Eye className="w-3.5 h-3.5 text-red-600" />
+                </Button>
+              )}
+            </div>
+          </div>
+
           {/* 1. PLACE OF OCCURRENCE PANEL */}
           {activeTab === "place" && (
             <div className="space-y-4">
@@ -777,7 +863,7 @@ export function CrimeDetailModal({
                     </div>
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
-                        Date & Time of Visit to Place * <span className="text-red-500">*</span>
+                        Date & Time of Visit to Place <span className="hidden sm:inline">* </span><span className="text-red-500">*</span>
                       </label>
                       <input
                         type="datetime-local"

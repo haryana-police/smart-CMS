@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 interface TopBarPersonaSwitcherProps {
   isMobile?: boolean;
+  hideTriggerOnMobile?: boolean;
   parthHidden?: boolean;
   onRestoreParth?: () => void;
 }
@@ -58,6 +59,7 @@ function getRoleBadge(user: Pick<SwitchableOfficer, "role" | "rank">): { badge: 
 
 export function TopBarPersonaSwitcher({
   isMobile = false,
+  hideTriggerOnMobile = false,
   parthHidden = false,
   onRestoreParth,
 }: TopBarPersonaSwitcherProps) {
@@ -148,7 +150,8 @@ export function TopBarPersonaSwitcher({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "relative rounded-lg border transition-all cursor-pointer flex items-center justify-center group active:scale-95",
+          "relative rounded-lg border transition-all cursor-pointer items-center justify-center group active:scale-95",
+          hideTriggerOnMobile ? "hidden sm:flex" : "flex",
           isMobile
             ? "min-w-[44px] min-h-[44px] p-2 sm:min-w-8 sm:min-h-8 sm:p-1.5 bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-700"
             : "p-2 bg-white hover:bg-slate-50 border-slate-200/80 text-slate-700 hover:text-slate-950 shadow-2xs",
@@ -187,8 +190,10 @@ export function TopBarPersonaSwitcher({
       {isOpen && (
         <div
           className={cn(
-            "absolute right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden py-1.5 animate-in fade-in-0 zoom-in-95",
-            isMobile ? "w-56" : "w-60"
+            "bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden py-1.5 animate-in fade-in-0 zoom-in-95",
+            isMobile
+              ? "fixed right-3 top-14 z-[9999] w-64 sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:z-50 sm:w-56"
+              : "absolute right-0 top-full mt-1.5 z-50 w-60"
           )}
         >
           {/* User Profile Header */}

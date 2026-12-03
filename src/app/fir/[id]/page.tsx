@@ -300,6 +300,8 @@ export default function FIRProfilePage() {
   // Header action dropdown states (Print, Crime Details, Arrest Docs)
   const [headerActionsDropdownOpen, setHeaderActionsDropdownOpen] = useState(false);
   const headerActionsDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [mobileCaseActionsOpen, setMobileCaseActionsOpen] = useState(false);
+  const mobileCaseActionsDropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Document actions states
   const [generateDocDropdownOpen, setGenerateDocDropdownOpen] = useState(false);
@@ -361,6 +363,7 @@ export default function FIRProfilePage() {
   useEscapeKey(isAssignModalOpen, () => setIsAssignModalOpen(false));
   useEscapeKey(isReopenModalOpen, () => setIsReopenModalOpen(false));
   useEscapeKey(headerActionsDropdownOpen, () => setHeaderActionsDropdownOpen(false));
+  useEscapeKey(mobileCaseActionsOpen, () => setMobileCaseActionsOpen(false));
   useEscapeKey(generateDocDropdownOpen, () => setGenerateDocDropdownOpen(false));
   useEscapeKey(generateReportDropdownOpen, () => setGenerateReportDropdownOpen(false));
 
@@ -682,6 +685,12 @@ export default function FIRProfilePage() {
         !headerActionsDropdownRef.current.contains(e.target as Node)
       ) {
         setHeaderActionsDropdownOpen(false);
+      }
+      if (
+        mobileCaseActionsDropdownRef.current &&
+        !mobileCaseActionsDropdownRef.current.contains(e.target as Node)
+      ) {
+        setMobileCaseActionsOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -1639,21 +1648,21 @@ export default function FIRProfilePage() {
   return (
     <div className="space-y-6 pb-16 animate-in fade-in-50" data-agent-case={JSON.stringify({firNumber:fir.firNumber,complainant:fir.complainantName,accused:(fir.accusedList || []).map(person=>person.name)})}>
       {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-3">
-          <Link href="/fir">
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <Link href="/fir" className="shrink-0">
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-11 w-11 sm:h-9 sm:w-9 p-0 text-slate-500 hover:text-slate-800"
+              className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
               title="Back to FIR Register"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xl font-black text-red-900">
+              <span className="font-mono text-base sm:text-xl font-black text-red-900 truncate">
                 {fir.firNumber}
               </span>
               <span
@@ -1690,13 +1699,16 @@ export default function FIRProfilePage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Actions & Forms Dropdown (Print Statutory FIR, Crime Details IIF-II, Arrest Docs IIF-III) */}
           <div className="relative" ref={headerActionsDropdownRef}>
             <Button
               size="sm"
-              onClick={() => setHeaderActionsDropdownOpen(!headerActionsDropdownOpen)}
-              className={`min-h-[44px] sm:min-h-0 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
+              onClick={() => {
+                setMobileCaseActionsOpen(false);
+                setHeaderActionsDropdownOpen(!headerActionsDropdownOpen);
+              }}
+              className={`h-9 sm:h-auto min-h-0 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
                 !isCrimeDetailsFilled
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
@@ -1716,7 +1728,7 @@ export default function FIRProfilePage() {
             </Button>
 
             {headerActionsDropdownOpen && (
-              <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
+              <div className="absolute right-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
                 <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
                   <span>{t("FIR कार्रवाई एवं प्रपत्र", "FIR Actions & Forms")}</span>
                 </div>
@@ -1837,12 +1849,86 @@ export default function FIRProfilePage() {
             )}
           </div>
 
+          {/* Mobile-only Case Actions Dropdown (Modify Acts, CDR Analysis, Bail Details, Re-open) */}
+          <div className="relative sm:hidden" ref={mobileCaseActionsDropdownRef}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setHeaderActionsDropdownOpen(false);
+                setMobileCaseActionsOpen((prev) => !prev);
+              }}
+              className="h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
+            >
+              <span>{t("कार्रवाई", "Actions")}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
+            </Button>
+
+            {mobileCaseActionsOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileCaseActionsOpen(false);
+                    setIsModifyActsModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-red-50 hover:text-red-900 transition-colors cursor-pointer"
+                >
+                  <Scale className="w-4 h-4 text-red-700 shrink-0" />
+                  <span>{t("धाराएं संशोधित करें", "Modify Acts")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileCaseActionsOpen(false);
+                    router.push(`/telecom?firId=${fir.id}&firNumber=${encodeURIComponent(fir.firNumber)}`);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                >
+                  <Phone className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>{t("CDR विश्लेषण", "CDR Analysis")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileCaseActionsOpen(false);
+                    setIsBailOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                >
+                  <Scale className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>{t("ज़मानत विवरण", "Bail Details")}</span>
+                </button>
+
+                {(fir.trackingState === "COMPLETED" || getAuthoritativeTrackingState(fir) === "COMPLETED") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileCaseActionsOpen(false);
+                      setReopenReasonText("");
+                      setReopenCourt(`Chief Judicial Magistrate (CJM), ${fir.district || currentUser?.district || "Panipat"}`);
+                      setReopenOrderNo("");
+                      setReopenOrderDt(getTodayIsoIST());
+                      setReopenConfirmedDetail(false);
+                      setIsReopenModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-purple-800 hover:bg-purple-50 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4 text-purple-700 shrink-0" />
+                    <span>{t("केस पुनः खोलें", "Re-open Case")}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Modify Acts Button */}
           <Button
             size="sm"
             variant="outline"
             onClick={() => setIsModifyActsModalOpen(true)}
-            className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-red-300 text-red-900 bg-red-50 hover:bg-red-100 font-bold text-xs gap-1.5 cursor-pointer shadow-2xs"
+            className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-red-300 text-red-900 bg-red-50 hover:bg-red-100 font-bold text-xs gap-1.5 cursor-pointer shadow-2xs"
             title="Modify Acts & Sections (धाराएं जोड़ें / हटाएं / संशोधित करें)"
           >
             <Scale className="w-3.5 h-3.5 text-red-700" />
@@ -1861,7 +1947,7 @@ export default function FIRProfilePage() {
                 setReopenConfirmedDetail(false);
                 setIsReopenModalOpen(true);
               }}
-              className="min-h-[44px] sm:min-h-0 whitespace-nowrap bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
               title="Reopen completed case (Section 193(9) BNSS)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1873,14 +1959,14 @@ export default function FIRProfilePage() {
           <Button
             size="sm"
             onClick={() => router.push(`/telecom?firId=${fir.id}&firNumber=${encodeURIComponent(fir.firNumber)}`)}
-            className="min-h-[44px] sm:min-h-0 whitespace-nowrap bg-[#0b192c] hover:bg-[#132845] text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs border border-slate-800"
+            className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap bg-[#0b192c] hover:bg-[#132845] text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs border border-slate-800"
             title="Open Dedicated Telecom Forensic and CDR Analysis Workspace for this FIR"
           >
             <Phone className="w-3.5 h-3.5 text-amber-400" />
             <span>{t("CDR विश्लेषण", "CDR Analysis")}</span>
           </Button>
 
-          <Button size="sm" variant="outline" onClick={() => setIsBailOpen(true)} className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-blue-300 text-blue-900 font-bold text-xs gap-1.5"><Scale className="w-3.5 h-3.5" />{t("ज़मानत विवरण", "Bail Details")}</Button>
+          <Button size="sm" variant="outline" onClick={() => setIsBailOpen(true)} className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-blue-300 text-blue-900 font-bold text-xs gap-1.5"><Scale className="w-3.5 h-3.5" />{t("ज़मानत विवरण", "Bail Details")}</Button>
 
           {/* Assign / Reassign IO */}
           {isSho && (

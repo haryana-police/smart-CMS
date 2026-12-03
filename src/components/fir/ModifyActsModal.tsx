@@ -358,7 +358,7 @@ export function ModifyActsModal({
         {/* Modal Header */}
         <div className="px-5 py-3.5 bg-[#203c88] text-white flex items-center justify-between border-b border-[#203c88]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/40 flex items-center justify-center text-red-400">
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/40 items-center justify-center text-red-400">
               <Scale className="w-4 h-4" />
             </div>
             <div>
@@ -393,7 +393,7 @@ export function ModifyActsModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Current Statutory Offence Banner */}
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
-            <Scale className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
+            <Scale className="hidden sm:block w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
                 Current Statutory Offence Registered (वर्तमान में दर्ज धाराएं)

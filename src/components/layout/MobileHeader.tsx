@@ -112,8 +112,8 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               <TopBarThemeToggle />
               <TopBarDictation isMobile={true} />
               <TopBarLanguageSwitcher isMobile={true} />
-              <TopBarPersonaSwitcher isMobile={true} />
             </div>
+            <TopBarPersonaSwitcher isMobile={true} hideTriggerOnMobile={true} />
 
             {/* Drawer menu trigger */}
             <button
@@ -180,7 +180,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </button>
                 <div className="contents sm:hidden">
                   <TopBarHindiAutocorrect />
-                  <TopBarPersonaSwitcher isMobile={true} />
                 </div>
               </div>
             </div>
@@ -211,7 +210,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-white hover:bg-slate-100 text-slate-800 text-xs font-medium border border-slate-200/80 transition-colors"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-slate-600" />
-                <span>&larr; {t("Modules Portal")}</span>
+                <span>{t("Modules Portal")}</span>
               </Link>
             </div>
 
@@ -478,13 +477,13 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </>
               )}
 
-              <div className="pt-2 border-t border-slate-200/80 my-2"></div>
+              <div className="hidden sm:block pt-2 border-t border-slate-200/80 my-2"></div>
               <button
                 onClick={() => {
                   setDrawerOpen(false);
                   window.dispatchEvent(new CustomEvent("cms-open-role-switcher"));
                 }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"
+                className="hidden sm:flex w-full min-h-[44px] text-left px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 items-center gap-2"
               >
                 <UserCog className="w-3.5 h-3.5 text-slate-500" /> {t("Switch Police Role")}
               </button>
