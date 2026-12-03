@@ -1,6 +1,7 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
 import { FinalReportSoReview } from "@/components/fir/FinalReportSoReview";
@@ -246,6 +247,7 @@ export default function FIRProfilePage() {
 
   // IO Assignment Modal
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [mobileIoMenuOpen, setMobileIoMenuOpen] = useState(false);
   const [selectedIoId, setSelectedIoId] = useState("");
   const { officers: ioRoster, loading: ioRosterLoading, error: ioRosterError } = useFirIoRoster(fir?.policeStation, fir?.district, currentUser.role === "SHO");
   const [assignedDirections, setAssignmentDirections] = useState("");
@@ -1886,7 +1888,7 @@ export default function FIRProfilePage() {
               size="sm"
               variant="outline"
               onClick={() => setIsAssignModalOpen(true)}
-              className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-slate-300 text-slate-700 font-bold text-xs gap-1.5 cursor-pointer"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-slate-300 text-slate-700 font-bold text-xs gap-1.5 cursor-pointer"
             >
               <UserCheck className="w-3.5 h-3.5 text-blue-600" />
               {fir.assignedIoId ? t("IO बदलें", "Change IO") : t("IO नियुक्त करें", "Assign IO")}
@@ -2251,7 +2253,7 @@ export default function FIRProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                Statutory Case Diaries (Zimni under Section 175 BNSS)
+                Statutory Case Diaries<span className="hidden sm:inline"> (Zimni under Section 175 BNSS)</span>
               </h3>
 
             </div>
@@ -2347,7 +2349,7 @@ export default function FIRProfilePage() {
                 <ScrollText className="w-8 h-8 text-slate-400 mx-auto" />
                 <div>
                   <p className="text-xs font-bold text-slate-700">No Case Diaries Recorded Yet</p>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="hidden sm:block text-[11px] text-slate-500 mt-1">
                     Click &apos;Generate Zimni&apos; to draft in Investigation Workspace or &apos;Upload Zimni&apos; to attach scanned docket.
                   </p>
                 </div>
@@ -2385,7 +2387,7 @@ export default function FIRProfilePage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <h3 className="hidden sm:flex text-sm sm:text-base font-bold text-slate-900 items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-600" />
                 <span>Case Files, Memos &amp; Evidentiary Documents</span>
               </h3>
@@ -2613,7 +2615,7 @@ export default function FIRProfilePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsDocModalOpen(true)}
-                className="gap-1.5 text-xs font-semibold cursor-pointer"
+                className="hidden sm:inline-flex gap-1.5 text-xs font-semibold cursor-pointer"
               >
                 <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
                 <span>Upload Document</span>
@@ -2975,7 +2977,7 @@ export default function FIRProfilePage() {
             </div>
           ) : (
             <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-3">
-              <Scale className="w-8 h-8 text-slate-400 mx-auto" />
+              <Scale className="hidden sm:block w-8 h-8 text-slate-400 mx-auto" />
               <div>
                 <p className="text-xs font-bold text-slate-700">Investigation In Progress</p>
                 <p className="text-[11px] text-slate-500 mt-1">
@@ -3196,13 +3198,16 @@ export default function FIRProfilePage() {
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
             <div className="p-4 bg-[#0b192c] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-amber-400" />
+                <UserCheck className="hidden sm:block w-5 h-5 text-amber-400" />
                 <h3 className="font-bold text-sm">
                   {fir?.assignedIoId ? "Change Investigating Officer (IO)" : "Assign Investigating Officer (IO)"}
                 </h3>
               </div>
               <button
-                onClick={() => setIsAssignModalOpen(false)}
+                onClick={() => {
+                  setMobileIoMenuOpen(false);
+                  setIsAssignModalOpen(false);
+                }}
                 className="text-white hover:text-white p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -3214,10 +3219,71 @@ export default function FIRProfilePage() {
                 <label className="text-[11px] font-bold uppercase text-slate-600 block mb-1">
                   Select Investigating Officer (IO) *
                 </label>
+                {/* Mobile-only constrained dropdown so long officer names wrap instead of overflowing viewport */}
+                <div className="sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setMobileIoMenuOpen((prev) => !prev)}
+                    className="w-full min-h-[40px] flex items-center justify-between gap-2 text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-medium text-left text-slate-900"
+                  >
+                    <span className="truncate">
+                      {(() => {
+                        const matched = ioRoster.find((o) => o.id === selectedIoId);
+                        if (matched) return `${formatOfficerLabel(matched.rank, matched.name)} (PNO: ${matched.pno})`;
+                        if (selectedIoId && fir.assignedIoId === selectedIoId) {
+                          return `Current IO: ${fir.assignedIoName || fir.assignedIoId}`;
+                        }
+                        return "-- Choose Officer --";
+                      })()}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${mobileIoMenuOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {mobileIoMenuOpen && (
+                    <div className="mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-lg divide-y divide-slate-100 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedIoId("");
+                          setMobileIoMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 hover:bg-slate-50 ${!selectedIoId ? "bg-blue-50 font-semibold text-[#203c88]" : "text-slate-700"}`}
+                      >
+                        -- Choose Officer --
+                      </button>
+                      {ioRosterLoading && <div className="px-3 py-2 text-slate-400">Loading officers…</div>}
+                      {ioRosterError && <div className="px-3 py-2 text-red-600">{ioRosterError}</div>}
+                      {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && (
+                        <div className="px-3 py-2 text-slate-400">No eligible officers</div>
+                      )}
+                      {fir.assignedIoId && !ioRoster.some((officer) => officer.id === fir.assignedIoId) && (
+                        <div className="px-3 py-2 text-slate-400 break-words">
+                          Current IO: {fir.assignedIoName || fir.assignedIoId}
+                        </div>
+                      )}
+                      {sortOfficersByRankAndName(ioRoster).map((officer) => (
+                        <button
+                          key={officer.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedIoId(officer.id);
+                            setMobileIoMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 whitespace-normal break-words hover:bg-slate-50 ${
+                            selectedIoId === officer.id ? "bg-blue-50 font-semibold text-[#203c88]" : "text-slate-800"
+                          }`}
+                        >
+                          {formatOfficerLabel(officer.rank, officer.name)} (PNO: {officer.pno})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop native select (untouched) */}
                 <select
                   value={selectedIoId}
                   onChange={(e) => setSelectedIoId(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-red-500/20"
+                  className="hidden sm:block w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-red-500/20"
                 >
                   <option value="">-- Choose Officer --</option>
                   {ioRosterLoading && <option disabled>Loading officers…</option>}

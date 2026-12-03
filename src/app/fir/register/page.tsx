@@ -3471,16 +3471,16 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
             {/* Acts and Sections Repeatable Panel */}
             <Card className="border-slate-200 overflow-visible relative z-20 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-red-600" />
-                  Acts and Sections Applicable <span className="text-red-600">*</span>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 min-w-0">
+                  <Scale className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>Acts and Sections Applicable <span className="hidden sm:inline text-red-600">*</span></span>
                 </CardTitle>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200 whitespace-nowrap shrink-0">
                     Mandatory *
                   </span>
-                  <span className="text-[11px] font-semibold text-slate-500">
+                  <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
                     {actsAndSectionsList.length} Act(s) Added
                   </span>
                 </div>

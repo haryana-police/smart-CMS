@@ -344,7 +344,7 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
       {!report && !isAnalyzing && (
         <Card className="border-2 border-dashed border-slate-300 bg-white text-center p-10 rounded-2xl shadow-xs">
           <CardContent className="space-y-4 max-w-lg mx-auto">
-            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto border border-red-200 shadow-2xs">
+            <div className="hidden sm:flex w-16 h-16 bg-red-50 text-red-600 rounded-2xl items-center justify-center mx-auto border border-red-200 shadow-2xs">
               <Scale className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-black text-slate-900">

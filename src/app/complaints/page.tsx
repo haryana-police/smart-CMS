@@ -47,6 +47,8 @@ import {
   ArrowRightLeft,
   Link2,
   Unlink,
+  LayoutList,
+  Table2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ComplaintService } from "@/services/complaintService";
@@ -175,6 +177,7 @@ function ComplaintListContent() {
     return ALL_STATUS_KEYS.includes(normalized) ? [normalized] : ALL_STATUS_KEYS;
   });
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const [mobileViewMode, setMobileViewMode] = useState<"list" | "table">("list");
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const [statusCounts, setStatusCounts] = useState({
@@ -1566,8 +1569,9 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 2. Status Dropdown Button with Checkboxes (Starting item from Red Box) */}
-                <div className="relative z-40 shrink-0 w-full sm:w-auto sm:min-w-[150px]" ref={statusDropdownRef}>
+                {/* 2. Status Dropdown Button with Checkboxes + Mobile List/Table Switch */}
+                <div className="flex items-center gap-2 w-full sm:contents">
+                <div className="relative z-40 shrink-0 flex-1 sm:flex-none sm:w-auto sm:min-w-[150px]" ref={statusDropdownRef}>
                   <button
                     type="button"
                     onClick={() => setStatusDropdownOpen((prev) => !prev)}
@@ -1807,6 +1811,22 @@ function ComplaintListContent() {
                       </div>
                     </div>
                   )}
+                </div>
+
+                {/* Mobile-only List / Table View Switch Button */}
+                <button
+                  type="button"
+                  onClick={() => setMobileViewMode((prev) => (prev === "list" ? "table" : "list"))}
+                  aria-label={mobileViewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+                  title={mobileViewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+                  className="md:hidden inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-200 text-[#203c88] rounded-lg h-[44px] w-[44px] shadow-2xs shrink-0 transition-colors cursor-pointer"
+                >
+                  {mobileViewMode === "list" ? (
+                    <Table2 className="w-4 h-4" />
+                  ) : (
+                    <LayoutList className="w-4 h-4" />
+                  )}
+                </button>
                 </div>
 
                 {/* 4. Compact Date Range Filter (inline From | To on mobile and desktop) */}
@@ -2244,7 +2264,7 @@ function ComplaintListContent() {
       ) : (
         <div className="space-y-4">
           {/* Desktop Table View with Horizontal Scrolling & Column Customization */}
-          <div className="cms-register-table hidden md:block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden max-h-[calc(100vh-16rem)] overflow-y-auto">
+          <div className={`cms-register-table ${mobileViewMode === "table" ? "block" : "hidden md:block"} bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden max-h-[calc(100vh-16rem)] overflow-y-auto`}>
             <div className="overflow-x-auto min-w-full">
               <table className="min-w-[1050px] w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200 sticky top-0 z-20 shadow-2xs">
@@ -2496,7 +2516,7 @@ function ComplaintListContent() {
           </div>
 
           {/* Mobile Card-Based View */}
-          <div className="md:hidden space-y-2">
+          <div className={`${mobileViewMode === "list" ? "md:hidden" : "hidden"} space-y-2`}>
             {sortedComplaints.length === 0 && emptyComplaints}
             {pageComplaints.map((c) => (
               <Card

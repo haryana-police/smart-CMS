@@ -791,6 +791,10 @@ function GeneralDiaryContent() {
   };
 
   function openRecordPreview(record: GeneralDiaryRecord) {
+    if (record.status === "SUGGESTED" || record.status === "DRAFT") {
+      router.push(`/general-diary/new?editDraft=${record.id}`);
+      return;
+    }
     setSelectedRecord(record);
     setInspectAutoPrint(false);
     setInspectModalOpen(true);
@@ -1447,7 +1451,7 @@ function GeneralDiaryContent() {
                       className={`cursor-pointer hover:bg-blue-50/50 transition-colors ${
                         isSuggested ? "bg-purple-50/30" : isDraft ? "bg-amber-50/30" : ""
                       }`}
-                      title="Click anywhere on row to preview"
+                      title={isSuggested || isDraft ? "Click anywhere on row to edit" : "Click anywhere on row to preview"}
                     >
                       {columnOrder.map((col) => renderGDCell(col, rec))}
 
@@ -1594,7 +1598,7 @@ function GeneralDiaryContent() {
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 bg-[#0b192c] text-white">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/40 flex items-center justify-center">
+                <div className="hidden sm:flex w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/40 items-center justify-center">
                   <FileText className="w-4 h-4 text-blue-300" />
                 </div>
                 <div>
@@ -1607,12 +1611,12 @@ function GeneralDiaryContent() {
                         : "Draft Record"}
                     </h3>
                     {(briefModalRecord.typeDisplayHi || briefModalRecord.typeDisplay) && (
-                      <span className="text-[10px] bg-white/10 text-slate-200 border border-white/20 px-2 py-0.5 rounded font-mono">
+                      <span className="hidden sm:inline-block text-[10px] bg-white/10 text-slate-200 border border-white/20 px-2 py-0.5 rounded font-mono">
                         {briefModalRecord.typeDisplayHi || briefModalRecord.typeDisplay}
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="hidden sm:block text-[11px] text-slate-300">
                     {t("Brief Description • सम्पूर्ण विवरण", "Brief description")}
                   </p>
                 </div>

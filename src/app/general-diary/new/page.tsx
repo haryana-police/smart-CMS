@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
-  BookOpen,
   ArrowLeft,
   CalendarDays,
   Clock,
@@ -1087,32 +1086,26 @@ function NewGDEntryContent() {
 
   return (
     <div className="space-y-3">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof window !== "undefined" && window.history.length > 1) {
-              router.back();
-            } else {
-              router.push("/general-diary");
-            }
-          }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0b192c] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{editDraftId ? "Back" : "Back to Roznamcha GD"}</span>
-        </button>
-      </div>
-
       {/* Main Friendly Form Card */}
       <Card className="border-slate-200 shadow-sm bg-white overflow-hidden">
         {/* Banner */}
         <div className="bg-[#203c88] text-white px-4 py-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center font-bold">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined" && window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push("/general-diary");
+                }
+              }}
+              className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title={editDraftId ? "Back" : "Back to Roznamcha GD"}
+              aria-label={editDraftId ? "Back" : "Back to Roznamcha GD"}
+            >
+              <ArrowLeft className="w-4 h-4 text-white" />
+            </button>
             <div>
               <h2 className="text-base font-bold text-white">
                 {editDraftId ? "Edit GD Draft / Suggestion" : "Add New GD Entry"}

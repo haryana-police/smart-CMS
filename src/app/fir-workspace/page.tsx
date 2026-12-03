@@ -30,11 +30,11 @@ export default function FIRWorkspacePage() {
     <div className="space-y-6 animate-in fade-in-50">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-red-100 border border-red-200 flex items-center justify-center text-red-700">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-red-100 border border-red-200 items-center justify-center text-red-700">
             <Scale className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#0b192c] tracking-tight">
+            <h1 className="hidden sm:block text-2xl font-black text-[#0b192c] tracking-tight">
               Investigation Officer (IO) Workspace
             </h1>
 

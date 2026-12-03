@@ -130,7 +130,7 @@ export function GDRecordModal({
                   {isLocked ? `GD No. ${displayGdNumber || "Record"}` : (record.gdNumber || "Record")}
                 </h3>
                 {isSuggested && (
-                  <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded font-mono font-bold">
+                  <span className="hidden sm:inline-block text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded font-mono font-bold">
                     SUGGESTION
                   </span>
                 )}
