@@ -64,6 +64,7 @@ export function TopBarPersonaSwitcher({
   const { currentUser, sessionUser, isViewAs, enterViewAs, exitViewAs, logout } = useAuth();
   const { isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -222,7 +223,7 @@ export function TopBarPersonaSwitcher({
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <TopBarThemeToggle />
-              {parthHidden && onRestoreParth && (
+              {onRestoreParth && (
                 <button
                   type="button"
                   onClick={() => {
@@ -373,13 +374,65 @@ export function TopBarPersonaSwitcher({
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                void logout();
+                setShowSignOutModal(true);
               }}
               className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold !text-white bg-red-600 hover:bg-red-700 transition-colors cursor-pointer shadow-xs"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{isHindi ? "साइन आउट" : "Sign Out"}</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sign Out Confirmation Modal */}
+      {showSignOutModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in-0 duration-150">
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-sm w-full p-6 text-slate-800 animate-in zoom-in-95 duration-150"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="topbar-signout-modal-title"
+          >
+            <div className="flex items-center gap-3.5 mb-3.5">
+              <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200/60 shadow-2xs">
+                <LogOut className="w-5 h-5 text-rose-600" />
+              </div>
+              <div className="min-w-0">
+                <h3 id="topbar-signout-modal-title" className="text-sm font-bold text-slate-900 leading-tight">
+                  {isHindi ? "साइन आउट पुष्टि" : "Sign Out Confirmation"}
+                </h3>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  {sessionUser?.name || currentUser?.name}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+              {isHindi
+                ? "क्या आप वाकई हरियाणा पुलिस CMS से साइन आउट करना चाहते हैं?"
+                : "Are you sure you want to sign out of Haryana Police CMS?"}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowSignOutModal(false)}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-98 transition-all cursor-pointer border border-slate-300 text-center shadow-2xs"
+              >
+                {isHindi ? "रद्द करें" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSignOutModal(false);
+                  void logout();
+                }}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold !text-white !bg-rose-600 hover:!bg-rose-700 active:scale-98 transition-all cursor-pointer border !border-rose-700 text-center shadow-xs"
+              >
+                {isHindi ? "पुष्टि करें" : "Confirm"}
+              </button>
+            </div>
           </div>
         </div>
       )}

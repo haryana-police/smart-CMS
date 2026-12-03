@@ -616,7 +616,7 @@ function FIRRegisterPageContent() {
                       }
                     }}
                     placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
-                    className="w-full text-[11px] px-2 py-0.5 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-5 text-slate-800 shadow-2xs normal-case"
+                    className="w-full h-6 !min-h-0 leading-none text-[11px] px-2 py-0 bg-white !border-0 rounded !outline-none !ring-0 !shadow-none focus:!border-0 focus:!outline-none focus:!ring-0 font-normal pr-5 text-slate-800 normal-case"
                   />
                   {filterValue && (
                     <button
@@ -939,7 +939,7 @@ function FIRRegisterPageContent() {
             setSelectedFirForAction(undefined);
             setIsTransferModalOpen(true);
           }}
-          className="flex-1 sm:flex-none justify-center bg-[#203c88] sm:bg-[#0b192c] hover:bg-[#172e70] sm:hover:bg-slate-800 text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88] sm:border-slate-700"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88]"
           title="Transfer FIR to another Police Station / District / State under BNSS"
         >
           <ArrowRightLeft className="hidden sm:inline w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -953,7 +953,7 @@ function FIRRegisterPageContent() {
             setSelectedFirForAction(undefined);
             setIsLinkDuplicateModalOpen(true);
           }}
-          className="flex-1 sm:flex-none justify-center bg-[#203c88] sm:bg-[#0b192c] hover:bg-[#172e70] sm:hover:bg-slate-800 text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88] sm:border-slate-700"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88]"
           title="Link two FIRs (Duplicate / Cross-FIR / Connected)"
         >
           <span className="sm:hidden">{t("लिंक / डुप्लीकेट", "Link / Duplicate")}</span>

@@ -1096,7 +1096,9 @@ function ComplaintListContent() {
                     }}
                     placeholder={colKey === "dateTime" ? "DD/MM/YYYY" : `Search ${label}...`}
                     maxLength={colKey === "dateTime" ? 10 : undefined}
-                    className="w-full text-[11px] px-2 py-0.5 bg-white border border-blue-400 rounded focus:outline-none focus:ring-1 focus:ring-blue-600 font-normal pr-6 !text-slate-900 shadow-2xs"
+                    className={`h-6 !min-h-0 leading-none text-[11px] px-2 py-0 bg-white border border-slate-300 focus:border-slate-400 rounded !outline-none !ring-0 !shadow-none font-normal pr-6 !text-slate-900 ${
+                      colKey === "dateTime" ? "w-32 max-w-full" : "w-full max-w-[160px]"
+                    }`}
                   />
                   {filterValue && (
                     <button
@@ -1459,9 +1461,9 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsTransferModalOpen(true);
             }}
-            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
+            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
           >
-            <ArrowRightLeft className="w-3.5 h-3.5 text-slate-500" />
+            <ArrowRightLeft className="w-3.5 h-3.5 text-white" />
             <span>Transfer</span>
           </Button>
 
@@ -1471,9 +1473,9 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsLinkDelinkModalOpen(true);
             }}
-            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
+            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
           >
-            <Link2 className="w-3.5 h-3.5 text-slate-500" />
+            <Link2 className="w-3.5 h-3.5 text-white" />
             <span>Link / Delink</span>
           </Button>
         </div>
@@ -2267,7 +2269,7 @@ function ComplaintListContent() {
           <div className={`cms-register-table ${mobileViewMode === "table" ? "block" : "hidden md:block"} bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden max-h-[calc(100vh-16rem)] overflow-y-auto`}>
             <div className="overflow-x-auto min-w-full">
               <table className="min-w-[1050px] w-full text-left text-xs">
-                <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200 sticky top-0 z-20 shadow-2xs">
+                <thead className="!bg-[#203c88] [&_tr]:!bg-[#203c88] [&_th]:!bg-[#203c88] text-white font-bold border-b border-[#172e70] sticky top-0 z-20 shadow-2xs [&_th]:!text-white [&_span]:!text-white [&_div]:!text-white [&_button]:!text-white [&_svg]:!text-white">
                   <tr>
                     {columnOrder.map((col) => {
                       if (!visibleColumns[col]) return null;
