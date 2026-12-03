@@ -931,7 +931,7 @@ function FIRRegisterPageContent() {
   return (
     <div className="space-y-6 animate-in fade-in-50">
       {/* Top Actions: Register FIR (desktop), Transfer FIR, Link / Duplicate FIR, Advance Filters */}
-      <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
+      <div className="cms-fir-toolbar flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible no-scrollbar">
         {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
         <Button
           type="button"
@@ -939,11 +939,12 @@ function FIRRegisterPageContent() {
             setSelectedFirForAction(undefined);
             setIsTransferModalOpen(true);
           }}
-          className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-2.5 sm:px-3.5 rounded-xl shadow-xs flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border border-slate-700"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] sm:bg-[#0b192c] hover:bg-[#172e70] sm:hover:bg-slate-800 text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88] sm:border-slate-700"
           title="Transfer FIR to another Police Station / District / State under BNSS"
         >
-          <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
-          <span>{t("एफ.आई.आर. स्थानांतरण", "Transfer FIR")}</span>
+          <ArrowRightLeft className="hidden sm:inline w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span className="sm:hidden">{t("स्थानांतरण", "Transfer")}</span>
+          <span className="hidden sm:inline">{t("एफ.आई.आर. स्थानांतरण", "Transfer FIR")}</span>
         </Button>
 
         <Button
@@ -952,66 +953,48 @@ function FIRRegisterPageContent() {
             setSelectedFirForAction(undefined);
             setIsLinkDuplicateModalOpen(true);
           }}
-          className="bg-[#0b192c] hover:bg-slate-800 text-white font-bold text-xs h-9 px-2.5 sm:px-3.5 rounded-xl shadow-xs flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border border-slate-700"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] sm:bg-[#0b192c] hover:bg-[#172e70] sm:hover:bg-slate-800 text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88] sm:border-slate-700"
           title="Link two FIRs (Duplicate / Cross-FIR / Connected)"
         >
-          <span>{t("लिंक / डुप्लीकेट FIR", "Link / Duplicate FIR")}</span>
+          <span className="sm:hidden">{t("लिंक / डुप्लीकेट", "Link / Duplicate")}</span>
+          <span className="hidden sm:inline">{t("लिंक / डुप्लीकेट FIR", "Link / Duplicate FIR")}</span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={() => setShowAdvanceFilters((prev) => !prev)}
-          className={`flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-all border ${
+          className={`flex-1 sm:flex-none justify-center flex items-center gap-1.5 h-9 min-h-[36px] px-2.5 sm:px-3 rounded-none sm:rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
             showAdvanceFilters
               ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
               : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs"
           }`}
           title="Toggle Advance Filters"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
-          <span>{t("उन्नत फ़िल्टर", "Advance Filters")}</span>
+          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+          <span className="sm:hidden">{t("फ़िल्टर", "Filters")}</span>
+          <span className="hidden sm:inline">{t("उन्नत फ़िल्टर", "Advance Filters")}</span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+            className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
               showAdvanceFilters ? "rotate-180" : ""
             }`}
           />
         </Button>
 
-        {/* View Mode Toggle: List / Table */}
-        <div
-          className="inline-flex items-center bg-white border border-slate-300 rounded-xl p-0.5 h-9 shadow-2xs shrink-0"
-          role="group"
-          aria-label="Toggle FIR view mode"
+        {/* View Mode Switch Button: List <-> Table */}
+        <button
+          type="button"
+          onClick={() => setViewMode((prev) => (prev === "list" ? "table" : "list"))}
+          aria-label={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+          title={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+          className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-[#203c88] rounded-none h-9 w-9 min-h-[36px] shadow-2xs shrink-0 transition-colors cursor-pointer"
         >
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            aria-pressed={viewMode === "list"}
-            title="List View"
-            className={`h-full px-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              viewMode === "list"
-                ? "bg-[#0b192c] text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <LayoutList className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            aria-pressed={viewMode === "table"}
-            title="Table View"
-            className={`h-full px-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              viewMode === "table"
-                ? "bg-[#0b192c] text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <Table2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+          {viewMode === "list" ? (
+            <Table2 className="w-4 h-4" />
+          ) : (
+            <LayoutList className="w-4 h-4" />
+          )}
+        </button>
       </div>
 
       {/* Search & Table Filter Controls (Toggleable via Advance Filters) */}
@@ -1384,18 +1367,16 @@ function FIRRegisterPageContent() {
               </div>
             </Card>
           ) : sortedFirs.length === 0 ? (
-            <Card className="border-slate-200 shadow-xs bg-white p-6">
-              <EmptyState
-                title={isIo ? `No FIRs Assigned to ${currentUser.name}` : "No FIRs Found"}
-                description={
-                  searchQuery || dateFrom || dateTo || Object.values(columnSearch).some((term) => term.trim())
-                    ? "No FIR records matched your search terms or date filter."
-                    : isIo
-                    ? "You currently have no First Information Reports assigned for investigation."
-                    : "No First Information Reports in the selected category."
-                }
-              />
-            </Card>
+            <EmptyState
+              title={isIo ? `No FIRs Assigned to ${currentUser.name}` : "No FIRs Found"}
+              description={
+                searchQuery || dateFrom || dateTo || Object.values(columnSearch).some((term) => term.trim())
+                  ? "No FIR records matched your search terms or date filter."
+                  : isIo
+                  ? "You currently have no First Information Reports assigned for investigation."
+                  : "No First Information Reports in the selected category."
+              }
+            />
           ) : (
             sortedFirs.map((fir) => {
               const firStatus = getMainFIRStatus(fir);

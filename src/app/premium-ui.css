@@ -74,6 +74,7 @@
 .cms-court-theme .cms-pagination button:disabled {opacity:.45;cursor:not-allowed}
 .cms-court-theme .cms-shell :is(a,button,input,select,textarea):focus-visible {outline:2px solid #3b6dd8;outline-offset:3px}
 .cms-court-theme .cms-page-heading button {border-radius:8px!important;min-height:40px}
+@media (max-width: 639px) {.cms-court-theme .cms-fir-toolbar :is(a, button) {border-radius:0px!important;height:36px;min-height:36px}}
 .cms-court-theme .cms-register-table a.cms-open-case {display:inline-flex;align-items:center;gap:8px;color:#203c88;font-weight:600;padding:7px 11px;border:1px solid #dce5f4;border-radius:7px;text-decoration:none}
 .cms-court-theme .cms-register-table .animate-pulse {animation:none}
 
