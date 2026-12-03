@@ -1234,9 +1234,9 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-2 lg:justify-self-start w-full lg:w-auto max-[399px]:flex-col max-[399px]:items-stretch">
+        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-1 sm:gap-2 lg:justify-self-start w-full lg:w-auto max-[399px]:flex-col max-[399px]:items-stretch">
           <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
             <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
@@ -1248,15 +1248,15 @@ function GeneralDiaryContent() {
                 }}
                 placeholder="DD/MM/YYYY"
                 title="Date From (DD/MM/YYYY)"
-                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!pl-2 max-sm:!pr-8 max-sm:!text-[14px] max-sm:!font-mono max-sm:!tracking-normal"
               />
             </div>
           </div>
 
-          <span className="text-slate-400 font-medium px-0.5 shrink-0 max-[399px]:hidden">|</span>
+          <span className="hidden sm:inline text-slate-400 font-medium px-0.5 shrink-0">|</span>
 
           <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
             <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
@@ -1269,10 +1269,26 @@ function GeneralDiaryContent() {
                 }}
                 placeholder="DD/MM/YYYY"
                 title="Date To (DD/MM/YYYY)"
-                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!pl-2 max-sm:!pr-8 max-sm:!text-[14px] max-sm:!font-mono max-sm:!tracking-normal"
               />
             </div>
           </div>
+
+          {activeTab === "REGISTER" && (
+            <button
+              type="button"
+              onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
+              title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+              aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+              className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
+            >
+              {mobileRegisterView === "list" ? (
+                <Table2 className="w-4 h-4" />
+              ) : (
+                <List className="w-4 h-4" />
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -1489,35 +1505,23 @@ function GeneralDiaryContent() {
         </div>
 
           {/* Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-500 pt-2">
-            <div className="w-full lg:w-auto flex items-center justify-between gap-2">
-              <span>
+          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs text-slate-500 pt-2">
+            <div className="min-w-0 sm:w-auto flex items-center justify-between gap-2">
+              <span className="sm:hidden truncate">
+                Page <strong>{paginatedData.page}</strong>/{paginatedData.totalPages} ({paginatedData.total})
+              </span>
+              <span className="hidden sm:inline">
                 Showing Page <strong>{paginatedData.page}</strong> of <strong>{paginatedData.totalPages}</strong> (Total <strong>{paginatedData.total}</strong> records)
               </span>
-              {activeTab === "REGISTER" && (
-                <button
-                  type="button"
-                  onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
-                  title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-                  aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-                  className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
-                >
-                  {mobileRegisterView === "list" ? (
-                    <Table2 className="w-4 h-4" />
-                  ) : (
-                    <List className="w-4 h-4" />
-                  )}
-                </button>
-              )}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="gap-1 text-xs px-2.5 py-1 cursor-pointer"
+                className="gap-1 text-xs px-2 sm:px-2.5 py-1 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Prev</span>
@@ -1547,7 +1551,7 @@ function GeneralDiaryContent() {
                 size="sm"
                 disabled={page >= paginatedData.totalPages}
                 onClick={() => setPage((p) => Math.min(paginatedData.totalPages, p + 1))}
-                className="gap-1 text-xs px-2.5 py-1 cursor-pointer"
+                className="gap-1 text-xs px-2 sm:px-2.5 py-1 cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
