@@ -1630,10 +1630,10 @@ function EnquiryDraftsContent() {
           <div className="no-print space-y-3">
         {/* Navigation & Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2.5 max-[750px]:flex-1 max-[750px]:min-w-0">
+          <div className="flex flex-wrap items-center gap-2 max-[700px]:w-full min-w-0">
             {/* Police Proforma Format Selector Custom Dropdown */}
-            <div className="relative flex items-center gap-1.5 max-[750px]:flex-1 max-[750px]:min-w-0" ref={proformaDropdownRef}>
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap">
+            <div className="relative flex items-center gap-1.5 max-[700px]:w-full min-w-0" ref={proformaDropdownRef}>
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap shrink-0">
                 <FileText className="w-3.5 h-3.5 text-red-600" />
                 <span>Proforma:</span>
               </label>
@@ -1641,7 +1641,7 @@ function EnquiryDraftsContent() {
               <button
                 type="button"
                 onClick={() => setProformaDropdownOpen((v) => !v)}
-                className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[210px] max-w-[320px] max-[750px]:min-w-0 max-[750px]:max-w-none max-[750px]:flex-1 shadow-2xs text-left cursor-pointer"
+                className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[210px] max-w-[320px] max-[700px]:min-w-0 max-[700px]:max-w-none max-[700px]:flex-1 shadow-2xs text-left cursor-pointer"
                 title="Select Proforma Format"
               >
                 <span className="truncate">
@@ -2219,10 +2219,10 @@ function EnquiryDraftsContent() {
                         >
                           <div className="relative">
                             <textarea
-                              rows={Math.max(2, Math.min(18, (row.cells[0]?.match(/\n/g) || []).length + 2))}
+                              rows={2}
                               value={row.cells[0] || ""}
                               onChange={(e) => handleUpdateCell(row.id, 0, e.target.value)}
-                              className="w-full text-xs sm:text-sm text-black bg-transparent hover:bg-slate-50/50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded p-1.5 leading-relaxed font-sans focus:outline-none"
+                              className="w-full text-xs sm:text-sm text-black bg-transparent hover:bg-slate-50/50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded p-1.5 leading-relaxed font-sans focus:outline-none [field-sizing:content] overflow-hidden resize-none"
                               placeholder="Enter details..."
                             />
 
