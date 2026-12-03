@@ -1046,7 +1046,7 @@ function GeneralDiaryContent() {
       {/* Friendly Search & Filter Bar (No outer card/border) */}
       <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
         {/* 1. Keyword Search */}
-        <div className="col-span-2 sm:col-span-4 min-w-0">
+        <div className="col-span-2 sm:col-span-6 lg:col-span-4 min-w-0">
           <div className="relative flex items-center gap-1.5">
             <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />
@@ -1090,7 +1090,7 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 2. Type Filter — Searchable Dropdown */}
-        <div className="col-span-2 sm:col-span-3 min-w-0 relative" ref={typeDropdownRef}>
+        <div className="col-span-2 sm:col-span-6 lg:col-span-3 min-w-0 relative" ref={typeDropdownRef}>
           <div className="relative">
             <input
               type="text"
@@ -1230,10 +1230,10 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To */}
-        <div className="col-span-2 sm:col-span-5 flex min-w-0 items-center gap-2 sm:justify-self-start w-full sm:w-auto">
-          <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
+        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-2 lg:justify-self-start w-full lg:w-auto max-[399px]:flex-col max-[399px]:items-stretch">
+          <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
-            <div className="flex-1 min-w-0 sm:flex-none sm:w-[130px]">
+            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateFrom}
@@ -1249,11 +1249,11 @@ function GeneralDiaryContent() {
             </div>
           </div>
 
-          <span className="text-slate-400 font-medium px-0.5 shrink-0">|</span>
+          <span className="text-slate-400 font-medium px-0.5 shrink-0 max-[399px]:hidden">|</span>
 
-          <div className="flex flex-1 min-w-0 sm:flex-none items-center gap-1">
+          <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
-            <div className="flex-1 min-w-0 sm:flex-none sm:w-[130px]">
+            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateTo}
