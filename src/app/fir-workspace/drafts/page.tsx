@@ -7,6 +7,7 @@ import {persistentFirService as firService} from '@/services/persistentFirServic
 import type {FIRItem} from '@/types';
 import {FIRWorkspaceNav} from '@/components/fir-workspace/FIRWorkspaceNav';
 import {IIFVChargesheetForm} from '@/components/fir/FinalReportModal';
+import {buildIifSyncContext} from '@/lib/iifSync';
 
 export type FinalFormType='CHARGESHEET'|'CLOSURE'|'UNTRACED'|'CANCELLED';
 const labels:Record<FinalFormType,string>={CHARGESHEET:'Chargesheet / Challan',CLOSURE:'Closure Report',UNTRACED:'Untraced Report',CANCELLED:'Cancellation Report'};
@@ -18,7 +19,16 @@ function FIRFinalFormContent(){
  const matches=linkedId ? firs.filter(f=>f.id===linkedId || f.firNumber===linkedId) : [];
  const linkedFirId=matches.length===1 ? matches[0].id : '';
  useEffect(()=>{const type=search.get('type');setSelected(linkedFirId);if(type && type in labels)setFormType(type as FinalFormType);},[search,linkedFirId]);
- const active=firs.find(f=>f.id===selected);
+ const rawActive=firs.find(f=>f.id===selected);
+ const sync=buildIifSyncContext(rawActive);
+ const active=rawActive ? {
+  ...rawActive,
+  accusedDetails: (rawActive as any).accusedDetails?.length
+    ? (rawActive as any).accusedDetails
+    : sync.iif3?.accusedName || sync.iif3?.personName
+    ? [{ name: sync.iif3.accusedName || sync.iif3.personName, fatherName: sync.iif3.fatherName || '', address: sync.iif3.address || '' }]
+    : (rawActive as any).accusedDetails,
+ } : undefined;
  return <div className="space-y-5 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
   <FIRWorkspaceNav />
   <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">

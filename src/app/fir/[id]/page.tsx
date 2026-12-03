@@ -90,7 +90,6 @@ import { printHtmlContent, downloadA4DocumentAsHtml } from "@/utils/printElement
 import { generateIIFVChargesheetHtmlFromFir } from "@/utils/iifvChargesheetGenerator";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
 import { FIRSummaryTab } from "@/components/fir/FIRSummaryTab";
-import { FIRCaseAnalysisPanel } from "@/components/fir/FIRCaseAnalysisPanel";
 import { FIRLegalAssistant } from "@/components/fir/FIRLegalAssistant";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
 import { finalReportClient, type FinalReportHistoryEvent } from "@/services/finalReportClient";
@@ -99,8 +98,6 @@ import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflow
 import { ModifyActsModal } from "@/components/fir/ModifyActsModal";
 
 type ActiveTab =
-  | "knowledge_graph"
-  | "case_contradictions"
   | "overview"
   | "case_diaries"
   | "documents"
@@ -111,8 +108,6 @@ type ActiveTab =
   | "confidential_dossier";
 
 const VALID_FIR_TABS: readonly ActiveTab[] = [
-  "knowledge_graph",
-  "case_contradictions",
   "overview",
   "case_diaries",
   "documents",
@@ -2130,8 +2125,6 @@ export default function FIRProfilePage() {
             icon: Scale,
           },
           { key: "summary", label: t("जांच सारांश", "Investigation Summary"), icon: Sparkles },
-          { key: "knowledge_graph", label: t("नॉलेज ग्राफ", "Knowledge Graph"), icon: Globe2 },
-          { key: "case_contradictions", label: t("केस विरोधाभास", "Case Contradictions"), icon: AlertTriangle },
           { key: "reports", label: t("अंतिम प्रपत्र / रिपोर्ट", "Final Form / Reports"), icon: FileCheck2 },
           { key: "history", label: t("समयरेखा एवं ऑडिट", "Timeline & Audit"), icon: HistoryIcon },
           { key: "confidential_dossier", label: t("गोपनीय डोजियर", "Confidential Dossier"), icon: Lock },
@@ -2157,9 +2150,6 @@ export default function FIRProfilePage() {
       </div>
 
       {/* TAB CONTENT */}
-      {(activeTab === "knowledge_graph" || activeTab === "case_contradictions") && (
-        <FIRCaseAnalysisPanel key={firId} firId={firId} mode={activeTab === "knowledge_graph" ? "graph" : "contradictions"} />
-      )}
 
       {/* 1. OVERVIEW TAB */}
       {activeTab === "overview" && (

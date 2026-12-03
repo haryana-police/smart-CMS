@@ -33,6 +33,7 @@ import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { FIRItem, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { CctnsPropertySeizureForm } from "@/components/fir-workspace/CctnsPropertySeizureForm";
+import { buildIifSyncContext } from "@/lib/iifSync";
 import { formatDate } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml, buildA4PrintHtml } from "@/utils/printElement";
 import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
@@ -355,6 +356,21 @@ function PropertySeizurePageContent() {
   }, [firIdParam]);
 
   const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+
+  // Auto-sync saved IIF-II & IIF-III data into IIF-IV when an FIR is selected
+  useEffect(() => {
+    if (!activeFir) return;
+    const sync = buildIifSyncContext(activeFir);
+    setFormData((prev) => ({
+      ...prev,
+      seizurePlace: prev.seizurePlace || sync.iif2?.placeOfOccurrence || sync.iif2?.seizurePlace || "",
+      personName: prev.personName || sync.iif3?.accusedName || sync.iif3?.personName || "",
+      fatherName: prev.fatherName || sync.iif3?.fatherName || "",
+      gender: prev.gender || sync.iif3?.gender || "",
+      age: prev.age || sync.iif3?.age || "",
+      address: prev.address || sync.iif3?.address || "",
+    }));
+  }, [activeFir]);
   const isNextFormSubmitted = isPreviousFormLocked(activeFir, "IIF_IV");
 
   // Auto-fill case details when activeFir changes
