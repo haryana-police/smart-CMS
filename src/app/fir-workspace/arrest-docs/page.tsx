@@ -51,6 +51,7 @@ import {
 } from "@/components/fir-workspace/ArrestMemoForm268";
 import { FIRItem, NoticeFormData, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { buildIifSyncContext } from "@/lib/iifSync";
 import { InlineAccusedSection, ExtendedAccusedPerson } from "@/components/fir/sections/InlineAccusedSection";
 import { GDLookupDialog, GDLookupResult } from "@/components/fir/dialogs/GDLookupDialog";
 import {
@@ -1467,6 +1468,18 @@ function ArrestDocsContent() {
   }, []);
 
   const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+
+  // Auto-sync saved IIF-II & IIF-IV data into Arrest/Notice Docs when FIR is selected
+  useEffect(() => {
+    if (!activeFir) return;
+    const sync = buildIifSyncContext(activeFir);
+    setFormData((prev: any) => ({
+      ...prev,
+      placeOfOccurrence: prev.placeOfOccurrence || sync.iif2?.placeOfOccurrence || "",
+      arrestPlace: prev.arrestPlace || sync.iif2?.placeOfOccurrence || sync.iif4?.seizurePlace || "",
+      seizedProperty: prev.seizedProperty || sync.iif4?.estimatedValue || "",
+    }));
+  }, [activeFir]);
 
   const isCrimeDetailsFilled = Boolean(
     activeFir?.crimeDetailsFilled ||

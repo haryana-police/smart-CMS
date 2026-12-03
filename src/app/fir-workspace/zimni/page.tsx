@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, FIRCaseDiaryItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { buildZimniChronologicalEntries } from "@/lib/iifSync";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
 import { formatDate, getTime24IST, getTodayIsoIST } from "@/lib/utils";
@@ -315,6 +316,14 @@ function ZimniWorkspaceContent() {
     const savedZimniIds = new Set(fir.caseDiaries?.filter((diary) => diary.isUploaded === false).map((diary) => diary.id));
     const entries: ZimniEntryRow[] = [];
     const seen = new Set<string>();
+    const chronoFallback = buildZimniChronologicalEntries(fir);
+    if (chronoFallback && records.length === 0) {
+      entries.push({
+        id: `chrono-${fir.id}`,
+        dateTime: new Date().toLocaleDateString("en-IN"),
+        narration: chronoFallback,
+      });
+    }
     for (const record of records) {
       if (record.module !== "FIR" || record.caseId !== fir.id || record.processingStatus !== "COMPLETED" || savedZimniIds.has(record.fileId)) continue;
       const structured = record.structuredData;
