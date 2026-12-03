@@ -63,7 +63,7 @@ export function BailDetailsModal({ fir, user, onClose }: { fir: FIRItem; user: U
   const inputRow = (key: keyof BailData, label: string, type = 'text', options?: string[]) => {
     return (
       <div key={key} className="cms-bail-field flex border border-slate-200 rounded-sm overflow-hidden text-sm bg-white">
-        <div className="w-[38%] bg-[#f0f4ff] text-slate-800 font-medium px-3 py-2 flex items-center border-r border-slate-200 select-none">
+        <div className="w-[44%] sm:w-[38%] bg-[#f0f4ff] text-slate-800 font-medium px-2 sm:px-3 py-2 flex items-center border-r border-slate-200 select-none text-xs sm:text-sm">
           {label}
         </div>
         <div className="flex-1 p-1 flex items-center min-w-0 bg-white">
@@ -300,7 +300,7 @@ export function BailDetailsModal({ fir, user, onClose }: { fir: FIRItem; user: U
             aria-label="Close Bail Details"
             disabled={busy}
             onClick={onClose}
-            className="text-white hover:text-slate-200 text-xl font-bold leading-none px-2 py-1 transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-white hover:text-slate-200 text-xl font-bold leading-none px-2 py-1 transition-colors"
           >
             ✕
           </button>
@@ -611,7 +611,7 @@ export function BailDetailsModal({ fir, user, onClose }: { fir: FIRItem; user: U
           <button
             type="button"
             disabled={busy}
-            className="px-6 py-2 bg-[#1e3a8a] hover:bg-[#172554] text-white text-sm font-semibold rounded-xs shadow-xs disabled:opacity-50 transition-colors min-w-24 cursor-pointer"
+            className="min-h-[44px] sm:min-h-0 px-6 py-2 bg-[#1e3a8a] hover:bg-[#172554] text-white text-sm font-semibold rounded-xs shadow-xs disabled:opacity-50 transition-colors min-w-24 cursor-pointer"
             onClick={() => void submit()}
           >
             {busy ? 'Saving…' : version ? 'Save Changes' : 'Submit'}
@@ -619,7 +619,7 @@ export function BailDetailsModal({ fir, user, onClose }: { fir: FIRItem; user: U
           <button
             type="button"
             disabled={busy}
-            className="px-6 py-2 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold border border-slate-300 rounded-xs transition-colors min-w-24 cursor-pointer"
+            className="min-h-[44px] sm:min-h-0 px-6 py-2 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold border border-slate-300 rounded-xs transition-colors min-w-24 cursor-pointer"
             onClick={onClose}
           >
             Close

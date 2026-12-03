@@ -411,11 +411,11 @@ export function ModifyActsModal({
                 <Scale className="w-4 h-4 text-red-600" />
                 Acts and Sections Applicable <span className="text-red-600">*</span>
               </CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200">
-                  Mandatory *
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200 whitespace-nowrap shrink-0">
+                  Mandatory
                 </span>
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap shrink-0">
                   {actsAndSectionsList.length} Act(s) Added
                 </span>
               </div>
@@ -883,7 +883,7 @@ export function ModifyActsModal({
               size="sm"
               onClick={onClose}
               disabled={isSubmitting}
-              className="text-xs cursor-pointer border-slate-300"
+              className="min-h-[44px] sm:min-h-0 text-xs cursor-pointer border-slate-300"
             >
               Cancel (रद्द करें)
             </Button>
@@ -892,7 +892,7 @@ export function ModifyActsModal({
               size="sm"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="bg-red-700 hover:bg-red-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-sm"
+              className="min-h-[44px] sm:min-h-0 bg-red-700 hover:bg-red-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-sm"
             >
               {isSubmitting ? (
                 <>

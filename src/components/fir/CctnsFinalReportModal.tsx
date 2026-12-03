@@ -20,7 +20,7 @@ import { getTodayIsoIST } from '@/lib/utils';
 
 const tabs = ['Final Report Information', 'Other Information', 'Property Information', 'List of Enclosure'];
 const inputClass = 'w-full border border-slate-300 rounded-md p-2 text-sm bg-white text-slate-900';
-const buttonClass = 'rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50';
+const buttonClass = 'min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50';
 type Props = { fir: FIRItem; currentUser: { id: string; name: string }; existing?: ComplaintReportItem; onClose: () => void; onSaved: (report: ComplaintReportItem) => void | Promise<void>; initialFormType?: string; inline?: boolean };
 
 export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType, inline = false }: Props) {

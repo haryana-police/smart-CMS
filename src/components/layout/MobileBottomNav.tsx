@@ -33,6 +33,7 @@ import { GeneralDiaryService } from "@/services/generalDiaryService";
 
 interface MobileNavItem {
   name: string;
+  hiName?: string;
   href: string;
   icon: React.ElementType;
   isPrimaryAction?: boolean;
@@ -75,7 +76,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { currentUser } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [actionSheetOpen, setActionSheetOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -164,13 +165,13 @@ export function MobileBottomNav() {
 
   // 1. Navigation items strictly for FIR Module
   const firItems: MobileNavItem[] = [
-    { name: "FIR Register", href: "/fir", icon: Scale },
-    { name: "Part B", href: "/fir/part-b", icon: FileCheck2 },
+    { name: "FIR Register", hiName: "एफ.आई.आर.", href: "/fir", icon: Scale },
+    { name: "Part B", hiName: "भाग ख", href: "/fir/part-b", icon: FileCheck2 },
     ...(canRegisterFir(currentUser?.role)
-      ? [{ name: "Register FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
+      ? [{ name: "Register FIR", hiName: "नई FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),
-    { name: "Complete", href: "/fir/complete-cases", icon: CheckCircle2 },
-    { name: "Modules", href: "/", icon: LayoutGrid },
+    { name: "Complete", hiName: "पूर्ण मामले", href: "/fir/complete-cases", icon: CheckCircle2 },
+    { name: "Modules", hiName: "मॉड्यूल", href: "/", icon: LayoutGrid },
   ];
 
   // 2. Navigation items strictly for Complaint Module
@@ -343,7 +344,9 @@ export function MobileBottomNav() {
                   <span className="relative inline-flex items-center justify-center">
                     <Icon className={cn("w-4.5 h-4.5", actionSheetOpen ? "text-blue-600" : "text-slate-500")} />
                   </span>
-                  <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{t(item.name)}</span>
+                  <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">
+                  {language === "hi" && item.hiName ? item.hiName : t(item.name)}
+                </span>
                 </button>
               );
             }
@@ -362,7 +365,7 @@ export function MobileBottomNav() {
                     <PlusCircle className="w-4 h-4" />
                   </span>
                   <span className="text-[8.5px] font-bold text-red-600 mt-0.5 text-center leading-none tracking-tight uppercase whitespace-nowrap">
-                    {t(item.name)}
+                    {language === "hi" && item.hiName ? item.hiName : t(item.name)}
                   </span>
                 </Link>
               </div>
@@ -401,7 +404,9 @@ export function MobileBottomNav() {
                   </span>
                 )}
               </span>
-              <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">{t(item.name)}</span>
+              <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">
+                {language === "hi" && item.hiName ? item.hiName : t(item.name)}
+              </span>
             </Link>
           );
         })}

@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/utils";
 import { printA4Element } from "@/utils/printElement";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface FIRSummaryTabProps {
   fir: FIRItem;
@@ -56,6 +57,7 @@ export function FIRSummaryTab({
   onUpdateFir,
   currentUser,
 }: FIRSummaryTabProps) {
+  const { t } = useLanguage();
   const [summary, setSummary] = useState<InvestigationSummaryReport | null>(
     fir.investigationSummary || null
   );
@@ -254,10 +256,13 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               )}
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>जांच सारांश व प्रगति आख्या (Investigation Summary)</span>
+              <span>{t("जांच सारांश व प्रगति आख्या", "Investigation Summary & Progress Report")}</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              एफ.आई.आर. <strong>Overview</strong>, संलग्न <strong>Documents</strong>, तथा केस डायरी <strong>(Zimni History)</strong> का संपूर्ण विश्लेषण — अब तक हुए कार्य और शेष आवश्यक विधिक कदमों का पारदर्शी विवरण।
+              {t(
+                "एफ.आई.आर. अवलोकन, संलग्न दस्तावेज़, तथा केस डायरी (ज़िमनी इतिहास) का संपूर्ण विश्लेषण — अब तक हुए कार्य और शेष आवश्यक विधिक कदमों का पारदर्शी विवरण।",
+                "Comprehensive analysis of FIR overview, attached documents, and case diary (Zimni) history — transparent summary of completed actions and pending statutory steps."
+              )}
             </p>
           </div>
 

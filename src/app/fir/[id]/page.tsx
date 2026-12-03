@@ -1643,7 +1643,7 @@ export default function FIRProfilePage() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
+              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-11 w-11 sm:h-9 sm:w-9 p-0 text-slate-500 hover:text-slate-800"
               title="Back to FIR Register"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -1688,13 +1688,13 @@ export default function FIRProfilePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Actions & Forms Dropdown (Print Statutory FIR, Crime Details IIF-II, Arrest Docs IIF-III) */}
           <div className="relative" ref={headerActionsDropdownRef}>
             <Button
               size="sm"
               onClick={() => setHeaderActionsDropdownOpen(!headerActionsDropdownOpen)}
-              className={`font-bold text-xs gap-1.5 transition-all shadow-sm cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-0 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
                 !isCrimeDetailsFilled
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
@@ -1713,7 +1713,7 @@ export default function FIRProfilePage() {
             </Button>
 
             {headerActionsDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
+              <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
                 <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
                   <span>{t("FIR कार्रवाई एवं प्रपत्र", "FIR Actions & Forms")}</span>
                 </div>
@@ -1839,11 +1839,11 @@ export default function FIRProfilePage() {
             size="sm"
             variant="outline"
             onClick={() => setIsModifyActsModalOpen(true)}
-            className="border-red-300 text-red-900 bg-red-50 hover:bg-red-100 font-bold text-xs gap-1.5 cursor-pointer shadow-2xs"
+            className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-red-300 text-red-900 bg-red-50 hover:bg-red-100 font-bold text-xs gap-1.5 cursor-pointer shadow-2xs"
             title="Modify Acts & Sections (धाराएं जोड़ें / हटाएं / संशोधित करें)"
           >
             <Scale className="w-3.5 h-3.5 text-red-700" />
-            <span>Modify Acts</span>
+            <span>{t("धाराएं संशोधित करें", "Modify Acts")}</span>
           </Button>
 
           {/* Re-open Button strictly for COMPLETED tracking state cases */}
@@ -1858,11 +1858,11 @@ export default function FIRProfilePage() {
                 setReopenConfirmedDetail(false);
                 setIsReopenModalOpen(true);
               }}
-              className="bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
+              className="min-h-[44px] sm:min-h-0 whitespace-nowrap bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
               title="Reopen completed case (Section 193(9) BNSS)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Re-open Case</span>
+              <span>{t("केस पुनः खोलें", "Re-open Case")}</span>
             </Button>
           )}
 
@@ -1870,14 +1870,14 @@ export default function FIRProfilePage() {
           <Button
             size="sm"
             onClick={() => router.push(`/telecom?firId=${fir.id}&firNumber=${encodeURIComponent(fir.firNumber)}`)}
-            className="bg-[#0b192c] hover:bg-[#132845] text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs border border-slate-800"
+            className="min-h-[44px] sm:min-h-0 whitespace-nowrap bg-[#0b192c] hover:bg-[#132845] text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs border border-slate-800"
             title="Open Dedicated Telecom Forensic and CDR Analysis Workspace for this FIR"
           >
             <Phone className="w-3.5 h-3.5 text-amber-400" />
-            <span>CDR Analysis</span>
+            <span>{t("CDR विश्लेषण", "CDR Analysis")}</span>
           </Button>
 
-          <Button size="sm" variant="outline" onClick={() => setIsBailOpen(true)} className="border-blue-300 text-blue-900 font-bold text-xs gap-1.5"><Scale className="w-3.5 h-3.5" />Bail Details</Button>
+          <Button size="sm" variant="outline" onClick={() => setIsBailOpen(true)} className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-blue-300 text-blue-900 font-bold text-xs gap-1.5"><Scale className="w-3.5 h-3.5" />{t("ज़मानत विवरण", "Bail Details")}</Button>
 
           {/* Assign / Reassign IO */}
           {isSho && (
@@ -1885,10 +1885,10 @@ export default function FIRProfilePage() {
               size="sm"
               variant="outline"
               onClick={() => setIsAssignModalOpen(true)}
-              className="border-slate-300 text-slate-700 font-bold text-xs gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 whitespace-nowrap border-slate-300 text-slate-700 font-bold text-xs gap-1.5 cursor-pointer"
             >
               <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-              {fir.assignedIoId ? "Change IO" : "Assign IO"}
+              {fir.assignedIoId ? t("IO बदलें", "Change IO") : t("IO नियुक्त करें", "Assign IO")}
             </Button>
           )}
 
@@ -2024,24 +2024,24 @@ export default function FIRProfilePage() {
       )}
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
+      <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
         {[
-          { key: "overview", label: "Overview & Facts", icon: FileText },
-          { key: "case_diaries", label: `Case Diaries / Zimni (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
-          { key: "documents", label: `Documents (${combinedFirDocuments.length})`, icon: Paperclip },
+          { key: "overview", label: t("अवलोकन एवं तथ्य", "Overview & Facts"), icon: FileText },
+          { key: "case_diaries", label: `${t("केस डायरी / ज़िमनी", "Case Diaries / Zimni")} (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
+          { key: "documents", label: `${t("दस्तावेज़", "Documents")} (${combinedFirDocuments.length})`, icon: Paperclip },
           {
             key: "legal_assistant",
             label: fir.legalAnalysis?.suggestedSections?.length
-              ? `Legal Help (${fir.legalAnalysis.suggestedSections.length})`
-              : "Legal Help",
+              ? `${t("कानूनी सहायता", "Legal Help")} (${fir.legalAnalysis.suggestedSections.length})`
+              : t("कानूनी सहायता", "Legal Help"),
             icon: Scale,
           },
-          { key: "summary", label: "Investigation Summary", icon: Sparkles },
-          { key: "knowledge_graph", label: "Knowledge Graph", icon: Globe2 },
-          { key: "case_contradictions", label: "Case Contradictions", icon: AlertTriangle },
-          { key: "reports", label: "Final Form / Reports", icon: FileCheck2 },
-          { key: "history", label: "Timeline & Audit", icon: HistoryIcon },
-          { key: "confidential_dossier", label: "Confidential Dossier", icon: Lock },
+          { key: "summary", label: t("जांच सारांश", "Investigation Summary"), icon: Sparkles },
+          { key: "knowledge_graph", label: t("नॉलेज ग्राफ", "Knowledge Graph"), icon: Globe2 },
+          { key: "case_contradictions", label: t("केस विरोधाभास", "Case Contradictions"), icon: AlertTriangle },
+          { key: "reports", label: t("अंतिम प्रपत्र / रिपोर्ट", "Final Form / Reports"), icon: FileCheck2 },
+          { key: "history", label: t("समयरेखा एवं ऑडिट", "Timeline & Audit"), icon: HistoryIcon },
+          { key: "confidential_dossier", label: t("गोपनीय डोजियर", "Confidential Dossier"), icon: Lock },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -2050,7 +2050,7 @@ export default function FIRProfilePage() {
               key={tab.key}
               data-agent-operation="read"
               onClick={() => handleTabChange(tab.key as ActiveTab)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer ${
+              className={`flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-xs font-bold rounded-lg transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 isActive
                   ? "bg-[#0b192c] text-white shadow-xs"
                   : "text-slate-600 hover:bg-slate-100"
@@ -2079,28 +2079,28 @@ export default function FIRProfilePage() {
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 text-purple-600" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Complainant / Informant
+                    {t("शिकायतकर्ता / सूचनादाता", "Complainant / Informant")}
                   </h3>
                 </div>
               </div>
               <CardContent className="p-4 space-y-2 text-xs">
                 <div>
-                  <span className="text-slate-500 font-semibold">Name:</span>{" "}
+                  <span className="text-slate-500 font-semibold">{t("नाम:", "Name:")}</span>{" "}
                   <strong data-no-translate="true" className="text-slate-900 user-data">{fir.complainantName}</strong>
                   {fir.complainantFatherSpouse && (
                     <span data-no-translate="true" className="text-slate-600 user-data"> ({t("पुत्र या पत्नी", "S/o, W/o")} {fir.complainantFatherSpouse})</span>
                   )}
                 </div>
                 <div>
-                  <span className="text-slate-500 font-semibold">Gender / Age:</span>{" "}
+                  <span className="text-slate-500 font-semibold">{t("लिंग / आयु:", "Gender / Age:")}</span>{" "}
                   <span data-no-translate="true" className="user-data">{t(fir.complainantGender)} / {fir.complainantAge ? t(`${fir.complainantAge} वर्ष`, `${fir.complainantAge} yrs`) : t("वयस्क", "Adult")}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-semibold">Contact:</span>{" "}
+                  <span className="text-slate-500 font-semibold">{t("संपर्क:", "Contact:")}</span>{" "}
                   <span data-no-translate="true" className="font-mono user-data">{fir.complainantMobile || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-semibold">Address:</span>{" "}
+                  <span className="text-slate-500 font-semibold">{t("पता:", "Address:")}</span>{" "}
                   <span data-no-translate="true" className="user-data">{[fir.complainantAddress, fir.complainantCity, fir.complainantDistrict].filter(Boolean).join(", ")}</span>
                 </div>
               </CardContent>
@@ -2112,7 +2112,7 @@ export default function FIRProfilePage() {
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-blue-600" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Investigating Officer
+                    {t("जांच अधिकारी (IO)", "Investigating Officer")}
                   </h3>
                 </div>
                 {isSho && (
@@ -2120,7 +2120,7 @@ export default function FIRProfilePage() {
                     onClick={() => setIsAssignModalOpen(true)}
                     className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer"
                   >
-                    Change IO
+                    {t("IO बदलें", "Change IO")}
                   </button>
                 )}
               </div>
@@ -2128,20 +2128,20 @@ export default function FIRProfilePage() {
                 {fir.assignedIoName ? (
                   <>
                     <div>
-                      <span className="text-slate-500 font-semibold">Assigned Officer:</span>{" "}
+                      <span className="text-slate-500 font-semibold">{t("नियुक्त अधिकारी:", "Assigned Officer:")}</span>{" "}
                       <strong className="text-slate-900">{fir.assignedIoName}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 font-semibold">Rank &amp; Belt:</span>{" "}
+                      <span className="text-slate-500 font-semibold">{t("रैंक व बेल्ट:", "Rank & Belt:")}</span>{" "}
                       <span>{fir.assignedIoRank || "IO"} ({fir.assignedIoBeltNumber || "—"})</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 font-semibold">Phone:</span>{" "}
+                      <span className="text-slate-500 font-semibold">{t("फ़ोन:", "Phone:")}</span>{" "}
                       <span className="font-mono">{fir.assignedIoPhone || "—"}</span>
                     </div>
                     {fir.assignedDirections && (
                       <div className="p-2 bg-blue-50 border border-blue-200 rounded text-blue-900 mt-2">
-                        <span className="font-bold block">SHO Directions:</span>
+                        <span className="font-bold block">{t("SHO निर्देश:", "SHO Directions:")}</span>
                         {fir.assignedDirections}
                       </div>
                     )}
@@ -2174,24 +2174,24 @@ export default function FIRProfilePage() {
             <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-emerald-600" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Occurrence of Offence
+                {t("घटना का विवरण", "Occurrence of Offence")}
               </h3>
             </div>
             <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div>
-                <span className="text-slate-500 font-semibold block">Date &amp; Time</span>
+                <span className="text-slate-500 font-semibold block">{t("दिनांक एवं समय", "Date & Time")}</span>
                 <strong className="text-slate-900">
                   {fir.incidentDateFrom} {fir.incidentTimeFrom || ""}
                 </strong>
                 {fir.incidentDateTo && (
-                  <span className="text-slate-500 block text-[11px]">to {fir.incidentDateTo} {fir.incidentTimeTo || ""}</span>
+                  <span className="text-slate-500 block text-[11px]">{t("से", "to")} {fir.incidentDateTo} {fir.incidentTimeTo || ""}</span>
                 )}
               </div>
               <div className="md:col-span-2">
-                <span className="text-slate-500 font-semibold block">Place of Occurrence</span>
+                <span className="text-slate-500 font-semibold block">{t("घटना स्थल", "Place of Occurrence")}</span>
                 <strong className="text-slate-900">{fir.incidentPlace}</strong>
                 {fir.incidentLandmark && (
-                  <span className="text-slate-500 block text-[11px]">Landmark: {fir.incidentLandmark}</span>
+                  <span className="text-slate-500 block text-[11px]">{t("पहचान चिन्ह:", "Landmark:")} {fir.incidentLandmark}</span>
                 )}
               </div>
             </CardContent>
@@ -2203,11 +2203,11 @@ export default function FIRProfilePage() {
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-amber-600" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Accused Details
+                  {t("आरोपी का विवरण", "Accused Details")}
                 </h3>
               </div>
               <span className="text-xs font-bold text-slate-500">
-                {fir.accusedList?.length || 0} Listed
+                {fir.accusedList?.length || 0} {t("सूचीबद्ध", "Listed")}
               </span>
             </div>
             <CardContent className="p-4 space-y-2 text-xs">
@@ -2215,16 +2215,16 @@ export default function FIRProfilePage() {
                 fir.accusedList.map((acc, idx) => (
                   <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
                     <div className="font-bold text-slate-900">
-                      {idx + 1}. {acc.name} {acc.fatherName ? `(S/o ${acc.fatherName})` : ""}
+                      {idx + 1}. {acc.name} {acc.fatherName ? `(${t("पुत्र", "S/o")} ${acc.fatherName})` : ""}
                     </div>
-                    {acc.address && <p className="text-slate-600 mt-0.5">Address: {acc.address}</p>}
+                    {acc.address && <p className="text-slate-600 mt-0.5">{t("पता:", "Address:")} {acc.address}</p>}
                     {acc.physicalDescription && (
-                      <p className="text-slate-500 mt-0.5 text-[11px]">Description: {acc.physicalDescription}</p>
+                      <p className="text-slate-500 mt-0.5 text-[11px]">{t("विवरण:", "Description:")} {acc.physicalDescription}</p>
                     )}
                   </div>
                 ))
               ) : (
-                <p className="text-slate-500 italic">No accused persons specified.</p>
+                <p className="text-slate-500 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</p>
               )}
             </CardContent>
           </Card>
@@ -2234,7 +2234,7 @@ export default function FIRProfilePage() {
             <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
               <FileText className="w-4 h-4 text-red-600" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Contents of FIR / Tehreer (First Information Substance)
+                {t("एफ.आई.आर. / तहरीर का सारांश (प्रथम सूचना विवरण)", "Contents of FIR / Tehreer (First Information Substance)")}
               </h3>
             </div>
             <CardContent className="p-5 text-xs font-serif leading-relaxed text-slate-900 whitespace-pre-wrap">
@@ -2350,7 +2350,7 @@ export default function FIRProfilePage() {
                     Click &apos;Generate Zimni&apos; to draft in Investigation Workspace or &apos;Upload Zimni&apos; to attach scanned docket.
                   </p>
                 </div>
-                <div className="flex items-center justify-center gap-2 pt-1">
+                <div className="hidden sm:flex items-center justify-center gap-2 pt-1">
                   <Button
                     size="sm"
                     onClick={() => router.push(`/fir-workspace/zimni?firId=${fir.id}`)}
@@ -2411,7 +2411,7 @@ export default function FIRProfilePage() {
                 </Button>
 
                 {generateDocDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-84 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-40 animate-in fade-in-50 zoom-in-95">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-84 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-40 animate-in fade-in-50 zoom-in-95">
                     <div className="px-3 py-2 border-b border-slate-100">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
                         Select Statutory Document Template
@@ -2702,7 +2702,7 @@ export default function FIRProfilePage() {
                 </div>
 
                 {generateReportDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-40 animate-in fade-in-50 zoom-in-95">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-40 animate-in fade-in-50 zoom-in-95">
                     <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                       <div>
                         <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 flex items-center gap-1">
@@ -2981,7 +2981,7 @@ export default function FIRProfilePage() {
                   When investigation concludes, the IO will file the Final Report (Chargesheet or Closure) under Sec 193 BNSS.
                 </p>
               </div>
-              <div className="flex items-center justify-center gap-2 pt-2">
+              <div className="hidden sm:flex items-center justify-center gap-2 pt-2">
                 <Button
                   size="sm"
                   onClick={() => handleOpenGenerateReportDraft("CHARGESHEET")}
