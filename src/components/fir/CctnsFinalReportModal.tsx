@@ -322,30 +322,52 @@ export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onS
               {rows('witnesses', [{key:'selected',label:'Include witness',type:'checkbox'},{key:'name',label:'Witness name'},{key:'relation',label:'Relation type'},{key:'relativeName',label:'Relative name'},{key:'dob',label:'Date of birth',type:'date'},{key:'occupation',label:'Occupation'},{key:'evidence',label:'Type of evidence'},{key:'address',label:'Address'},{key:'statement',label:'Statement'}])}
               <button className={buttonClass} onClick={() => change('witnesses',[...data.witnesses,{selected:true,name:'',relation:'',relativeName:'',dob:'',occupation:'',evidence:'',address:'',statement:''}])}>Add witness</button>
             </>}
-            {tab === 1 && <div className="grid sm:grid-cols-2 gap-4">
-              <CaseDraftButton module="FIR" caseId={fir.id} purpose="report" title="Brief Facts of Case for I.I.F.-V" onDraft={text => {
-                touched.current.add("briefFacts");
-                setData(current => ({ ...current, briefFacts: text, autoFilled: Object.fromEntries(Object.entries(current.autoFilled || {}).filter(([key]) => key !== "briefFacts")) }));
-              }} />
-              {field('labAnalysis','Results of Laboratory Analysis',undefined,'textarea')}{field('briefFacts','Brief Facts of Case',undefined,'textarea',true)}
-              {field('prosecutorApproved','Approved by Public Prosecutor',['Yes','No'],'text',true)}
-              {data.prosecutorApproved === 'Yes' && field('approvalDate','Date of Approval',undefined,'date',true)}
-              {field('noticeServed','Refer Notice Served',['Yes','No'],'text',true)}{data.noticeServed === 'Yes' && field('noticeDate','Date of Sending Notice',undefined,'date',true)}
-              <label className="block space-y-1 text-xs font-semibold text-slate-700">
-                <span>No. of enclosures</span>
-                <input className={inputClass} type="number" min={0} step={1} value={data.enclosureCount ?? String(data.enclosures.filter(e => e.selected).length)} onChange={event => change('enclosureCount', event.target.value)} />
-              </label>
-              {field('enclosureNotes','List of enclosure / remarks',undefined,'textarea')}
-              <div className="sm:col-span-2 border border-slate-300 p-3 space-y-2">
-                <button type="button" disabled={uploading || saving} onClick={() => uploadInputRef.current?.click()} className="inline-flex items-center justify-center border border-[#203c88] bg-[#203c88] px-4 py-2 text-sm font-semibold text-white hover:bg-[#172e70] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer disabled:opacity-50">{uploading ? 'Uploading…' : 'Upload Files'}</button>
-                <p className="text-xs text-slate-600">PDF, Word, JPG, PNG · 5 MB per file · 10 MB total</p>
+            {tab === 1 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              <div className="md:col-span-3">
+                {field('briefFacts', 'Brief Facts of Case', undefined, 'textarea', true)}
+              </div>
+              <div className="md:col-span-2">
+                {field('labAnalysis', 'Results of Laboratory Analysis', undefined, 'textarea')}
+              </div>
+              <div className="md:col-span-1 space-y-3">
+                {field('prosecutorApproved', 'Approved by Public Prosecutor', ['Yes', 'No'], 'text', true)}
+                {data.prosecutorApproved === 'Yes' && field('approvalDate', 'Date of Approval', undefined, 'date', true)}
+              </div>
+              <div className="md:col-span-1 space-y-3">
+                {field('noticeServed', 'Refer Notice Served', ['Yes', 'No'], 'text', true)}
+                {data.noticeServed === 'Yes' && field('noticeDate', 'Date of Sending Notice', undefined, 'date', true)}
+              </div>
+              <div className="md:col-span-1">
+                <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                  <span>No. of enclosures</span>
+                  <input className={inputClass} type="number" min={0} step={1} value={data.enclosureCount ?? String(data.enclosures.filter(e => e.selected).length)} onChange={event => change('enclosureCount', event.target.value)} />
+                </label>
+              </div>
+              <div className="md:col-span-1">
+                {field('enclosureNotes', 'List of enclosure / remarks', undefined, 'textarea')}
+              </div>
+              <div className="md:col-span-3 border-t border-slate-200 pt-4 space-y-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <CaseDraftButton module="FIR" caseId={fir.id} purpose="report" title="Brief Facts of Case for I.I.F.-V" onDraft={text => {
+                    touched.current.add("briefFacts");
+                    setData(current => ({ ...current, briefFacts: text, autoFilled: Object.fromEntries(Object.entries(current.autoFilled || {}).filter(([key]) => key !== "briefFacts")) }));
+                  }} />
+                  <button
+                    type="button"
+                    disabled={uploading || saving}
+                    onClick={() => uploadInputRef.current?.click()}
+                    className="inline-flex items-center justify-center rounded-md border border-[#203c88] bg-[#203c88] px-4 py-2 text-xs font-semibold text-white hover:bg-[#172e70] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer disabled:opacity-50"
+                  >
+                    {uploading ? 'Uploading…' : 'Upload Files'}
+                  </button>
+                  <span className="text-xs text-slate-600">PDF, Word, JPG, PNG - 5 MB per file, 10 MB total</span>
+                </div>
                 {uploading && <p role="status" className="text-sm">Uploading…</p>}
                 {(data.uploadedFiles || []).map(file => <div key={file.id} className="flex items-center gap-3 text-sm">
                   <a className="text-blue-700 underline" href={file.dataUrl} download={file.name}>{file.name}</a>
                   <button type="button" className="text-red-700 underline" disabled={uploading || saving} onClick={() => setData(current => ({ ...current, uploadedFiles: current.uploadedFiles?.filter(item => item.id !== file.id), enclosures: current.enclosures.filter(item => item.documentId !== file.id) }))}>Remove</button>
                 </div>)}
               </div>
-
             </div>}
             {tab === 2 && <>{rows('properties',[{key:'type',label:'Type of Property'},{key:'description',label:'Property details'},{key:'value',label:'Estimated value (INR)'},{key:'recoveredFrom',label:'Person from whom property is recovered'},{key:'disposal',label:'Disposal / Status'}])}<button className={buttonClass} onClick={() => change('properties',[...data.properties,{type:'',description:'',value:'',recoveredFrom:'',disposal:''}])}>Add property</button></>}
             {tab === 3 && <><p className="text-sm text-slate-600">Select documents to include. FIR documents are listed below; additional entries record enclosure references.</p>{rows('enclosures',[{key:'selected',label:'Checklist — include',type:'checkbox'},{key:'fileName',label:'File Name'},{key:'date',label:'Reg Date',type:'date'}])}<button className={buttonClass} onClick={() => change('enclosures',[...data.enclosures,{selected:true,fileName:'',module:'',registrationNo:'',date:''}])}>Add to List</button></>}

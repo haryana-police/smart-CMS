@@ -599,7 +599,7 @@ function KalandraWorkspaceContent() {
   }, [records, recordSearch]);
 
   return (
-    <div className="min-h-screen bg-slate-50/70 px-3 pb-3 pt-0 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6 space-y-4 font-sans">
+    <div className="space-y-4 font-sans pb-16">
       {/* Investigation Workspace Navigation */}
       <FIRWorkspaceNav firId={linkedFirId} />
 
@@ -744,7 +744,7 @@ function KalandraWorkspaceContent() {
 
       {/* TAB 1: KALANDRA TEMPLATES */}
       {activeTab === "templates" && (
-        <div className="space-y-3.5 touch-pan-y overscroll-contain">
+        <div className="space-y-3.5">
           {/* Sleek Search & Filter Toolbar */}
           <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
             <div className="relative flex-1 min-w-[220px]">
@@ -975,26 +975,6 @@ function KalandraWorkspaceContent() {
                   {formData.templateTitle || (isHi ? "कलंदरा प्रपत्र" : "Kalandra Dossier")}
                 </h2>
                 <span className="text-xs text-slate-500 font-medium">({formData.actAndSection})</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleSaveDraft}
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 gap-1 cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{isHi ? "ड्राफ्ट सहेजें" : "Save Draft"}</span>
-                </Button>
-                <Button
-                  onClick={handleFinalise}
-                  size="sm"
-                  className="h-8 text-xs font-semibold bg-[#0b192c] hover:bg-slate-800 text-white gap-1.5 shadow-2xs cursor-pointer"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{isHi ? "अंतिम रूप दें एवं दस्तावेज देखें" : "Finalise & Generate"}</span>
-                </Button>
               </div>
             </div>
 
