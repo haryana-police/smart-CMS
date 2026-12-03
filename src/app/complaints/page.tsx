@@ -220,7 +220,7 @@ function ComplaintListContent() {
     return () => window.removeEventListener("cms_table_columns_changed", handleUpdate);
   }, []);
 
-  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
+  const DEFAULT_COMPLAINT_VISIBLE_COLUMNS: Record<string, boolean> = {
     srNo: false,
     complaintId: true,
     dateTime: true,
@@ -230,6 +230,19 @@ function ComplaintListContent() {
     assignedEo: true,
     daysPending: false,
     action: true,
+  };
+
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem("cms_complaint_visible_columns");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          return { ...DEFAULT_COMPLAINT_VISIBLE_COLUMNS, ...parsed };
+        }
+      }
+    } catch {}
+    return DEFAULT_COMPLAINT_VISIBLE_COLUMNS;
   });
 
   // Column Reordering (Grab & Drag)
@@ -349,7 +362,13 @@ function ComplaintListContent() {
   };
 
   const toggleColumn = (key: string) => {
-    setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
+    setVisibleColumns((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem("cms_complaint_visible_columns", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
   const resetColumns = () => {
@@ -368,6 +387,9 @@ function ComplaintListContent() {
       base[c.key] = c.isActive;
     });
     setVisibleColumns(base);
+    try {
+      localStorage.removeItem("cms_complaint_visible_columns");
+    } catch {}
     resetColumnOrder();
   };
 

@@ -1324,10 +1324,6 @@ export function CctnsPropertySeizureForm({
       {/* Bottom Action Bar */}
       <div className="bg-[#eef3f8] border-t border-slate-300 px-4 py-2 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] text-slate-600 italic">
-            User is liable to be prosecuted for false claim of stolen or unclaimed properties in
-            accordance with the law in force.
-          </span>
           {showValidationErrors && (
             <span className="text-[11px] text-red-600 font-bold">
               Please fill all mandatory (*) fields across all tabs.

@@ -1839,16 +1839,48 @@ export const firService = {
     const fir = this.getFirById(firId);
     if (!fir) return undefined;
 
+    const nowIst = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16);
+    const docDate = doc.uploadedAt
+      ? doc.uploadedAt.includes("T")
+        ? new Date(doc.uploadedAt).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16)
+        : doc.uploadedAt
+      : nowIst;
+
     const documents = [doc, ...(fir.documents || [])];
-    return this.updateFir(firId, { documents });
+    const timelineItem: FIRTimelineEvent = {
+      id: `tl-${Date.now()}`,
+      date: docDate,
+      title: doc.title || doc.fileName || "Document Added",
+      description: `${doc.category || "Document"} (${doc.fileName || "file"}) added to FIR.`,
+      actor: doc.uploadedBy || "IO",
+      stage: "FIELD_ENQUIRY",
+    };
+
+    return this.updateFir(firId, {
+      documents,
+      timeline: [timelineItem, ...(fir.timeline || [])],
+    });
   },
 
-  deleteDocument(firId: string, docId: string): FIRItem | undefined {
+  deleteDocument(firId: string, docId: string, officerName?: string): FIRItem | undefined {
     const fir = this.getFirById(firId);
     if (!fir) return undefined;
 
+    const targetDoc = (fir.documents || []).find((d) => d.id === docId);
     const documents = (fir.documents || []).filter((d) => d.id !== docId);
-    return this.updateFir(firId, { documents });
+    const timelineItem: FIRTimelineEvent = {
+      id: `tl-${Date.now()}`,
+      date: new Date().toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16),
+      title: "Document Removed",
+      description: `Document "${targetDoc?.title || targetDoc?.fileName || docId}" removed from FIR.`,
+      actor: officerName || "IO",
+      stage: "FIELD_ENQUIRY",
+    };
+
+    return this.updateFir(firId, {
+      documents,
+      timeline: [timelineItem, ...(fir.timeline || [])],
+    });
   },
 
   addReport(firId: string, report: ComplaintReportItem): FIRItem | undefined {

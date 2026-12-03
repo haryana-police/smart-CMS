@@ -459,22 +459,6 @@ function ZimniWorkspaceContent() {
         setFirs((prev) => prev.map((f) => (f.id === updatedFir.id ? updatedFir : f)));
       }
 
-      // 6. Process & store into Universal Evidence persistent database (Process Once, Remember Everything)
-      try {
-        await universalEvidenceService.registerAndProcess({
-          fileId: caseDiaryId,
-          fileName: fileName,
-          dataUrl: dataUrl,
-          text: `${data.stateLine}\n${data.accusedLine}\n${data.ioLine}\n\n${fullDetails}`,
-          caseId: activeFir.id,
-          caseNumber: activeFir.firNumber,
-          module: "FIR",
-          uploadedBy: currentUser?.name || "IO",
-        });
-      } catch (evErr) {
-        console.warn("Evidence persistent registration warning:", evErr);
-      }
-
       if (draftKey) {
         try { localStorage.removeItem(draftKey); } catch { /* The Zimni is already saved. */ }
       }

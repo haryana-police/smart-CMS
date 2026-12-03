@@ -144,7 +144,7 @@ function FIRRegisterPageContent() {
     return () => window.removeEventListener("cms_table_columns_changed", handleUpdate);
   }, []);
 
-  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
+  const DEFAULT_FIR_VISIBLE_COLUMNS: Record<string, boolean> = {
     firNumber: true,
     policeStation: true,
     dateTime: true,
@@ -154,6 +154,19 @@ function FIRRegisterPageContent() {
     assignedIo: true,
     daysPending: true,
     action: true,
+  };
+
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem("cms_fir_visible_columns");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          return { ...DEFAULT_FIR_VISIBLE_COLUMNS, ...parsed };
+        }
+      }
+    } catch {}
+    return DEFAULT_FIR_VISIBLE_COLUMNS;
   });
 
   // Column Reordering (Grab & Drag)
@@ -278,7 +291,13 @@ function FIRRegisterPageContent() {
   const [activeSearchCol, setActiveSearchCol] = useState<string | null>(null);
 
   const toggleColumn = (key: string) => {
-    setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
+    setVisibleColumns((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem("cms_fir_visible_columns", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
   const resetColumns = () => {
@@ -296,6 +315,9 @@ function FIRRegisterPageContent() {
       base[c.key] = c.isActive;
     });
     setVisibleColumns(base);
+    try {
+      localStorage.removeItem("cms_fir_visible_columns");
+    } catch {}
     resetColumnOrder();
   };
 
