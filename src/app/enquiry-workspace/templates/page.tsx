@@ -1356,8 +1356,8 @@ function NoticeTemplatesContent() {
         <div className="space-y-4">
           {/* ================= 1. WORKSPACE TOP BAR (NO-PRINT) ================= */}
           <div className="no-print space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0 max-[700px]:contents">
             {/* Template Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5" ref={templateDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap">
@@ -1646,7 +1646,7 @@ function NoticeTemplatesContent() {
             </Button>
           </div>
 
-          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 max-[700px]:contents">
             {/* Upload Document in Any Format (Icon-only) */}
             <div className="relative">
               <input
