@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { translateCaseDraft } from "@/lib/caseWritingClient";
@@ -1499,7 +1499,7 @@ function EnquiryDraftsContent() {
         complaintId={complaint?.id}
         rightAction={
           complaint ? (
-            <Link href={`/complaints/${complaint.id}`}>
+            <Link href={`/complaints/${complaint.id}`} className="hidden sm:inline-block">
               <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300 h-8 cursor-pointer">
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Complaint Profile</span>
@@ -1630,7 +1630,7 @@ function EnquiryDraftsContent() {
           <div className="no-print space-y-3">
         {/* Navigation & Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2 max-[700px]:w-full min-w-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-[700px]:contents">
             {/* Police Proforma Format Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5 max-[700px]:w-full min-w-0" ref={proformaDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap shrink-0">
@@ -1768,7 +1768,7 @@ function EnquiryDraftsContent() {
             </details>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-[700px]:contents">
             {/* Upload Document in Any Format Icon Button */}
             <div className="relative">
               <input
@@ -1814,10 +1814,11 @@ function EnquiryDraftsContent() {
               variant="outline"
               size="sm"
               onClick={() => handleAddRow()}
-              className="text-xs font-bold gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer h-8 px-2.5"
+              title="Add Row"
+              className="text-xs font-bold gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer h-8 px-2.5 max-[400px]:w-8 max-[400px]:px-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Row</span>
+              <span className="max-[400px]:hidden">Add Row</span>
             </Button>
 
             {/* Send to SHO Button with 3-Option Category Selection Dialog - strictly only assigned EO */}
