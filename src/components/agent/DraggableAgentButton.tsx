@@ -41,6 +41,12 @@ export function DraggableAgentButton({ hiddenOnMobile, onHideOnMobile }: {
   }, [hiddenOnMobile]);
 
   useEffect(() => {
+    const handleOpenParth = () => setIsOpen(true);
+    window.addEventListener("parth:open", handleOpenParth);
+    return () => window.removeEventListener("parth:open", handleOpenParth);
+  }, []);
+
+  useEffect(() => {
     setMounted(true);
     try {
       const savedX = localStorage.getItem("cms_agent_pos_x");
@@ -82,16 +88,13 @@ export function DraggableAgentButton({ hiddenOnMobile, onHideOnMobile }: {
 
     e.currentTarget.setPointerCapture(e.pointerId);
 
-    if (window.matchMedia(MOBILE_VIEW).matches) {
-      longPressRef.current = setTimeout(() => {
-        clearLongPress();
-        if (!window.matchMedia(MOBILE_VIEW).matches) return;
-        pointerIdRef.current = null;
-        setIsDragging(false);
-        setIsOpen(false);
-        onHideOnMobile();
-      }, LONG_PRESS_MS);
-    }
+    longPressRef.current = setTimeout(() => {
+      clearLongPress();
+      pointerIdRef.current = null;
+      setIsDragging(false);
+      setIsOpen(false);
+      onHideOnMobile();
+    }, LONG_PRESS_MS);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -157,7 +160,7 @@ export function DraggableAgentButton({ hiddenOnMobile, onHideOnMobile }: {
         }}
         className={`print:hidden fixed z-50 select-none cursor-grab active:cursor-grabbing transition-transform ${
           isDragging ? "scale-105 opacity-90" : "hover:scale-105"
-        } ${hiddenOnMobile ? "hidden lg:block" : ""}`}
+        } ${hiddenOnMobile ? "hidden" : ""}`}
         title="Haryana Police CMS AI Agent (Click to Open, Drag to Move)"
       >
         <div className="relative group">

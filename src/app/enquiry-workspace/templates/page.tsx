@@ -1815,23 +1815,19 @@ function NoticeTemplatesContent() {
           {activeTemplate === "haryana_notice" && (
             <div className="space-y-6 text-slate-950 font-sans text-sm">
               {/* Customization & Editing Mode Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-xs shadow-2xs no-print">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="font-bold text-slate-900">सूचना-पत्र संपादन (Notice Editing Mode):</span>
-                  <span className="text-[11px] text-slate-700 hidden md:inline">अपनी आवश्यकतानुसार किसी भी वाक्य, खंड या प्रारूप को संपादित करें</span>
-                </div>
+              <div className="flex items-center justify-end gap-1.5 no-print">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setNoticeEditMode("guided")}
-                    className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                    className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
                       noticeEditMode === "guided"
                         ? "bg-blue-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
                     }`}
+                    title={language === "hi" ? "संरचित प्रारूप" : "Guided Fields"}
                   >
-                    📋 संरचित प्रारूप (Guided Fields)
+                    📋
                   </button>
                   <button
                     type="button"
@@ -1842,13 +1838,14 @@ function NoticeTemplatesContent() {
                       }
                       setNoticeEditMode("fulltext");
                     }}
-                    className={`min-h-[44px] md:min-h-0 px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                    className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
                       noticeEditMode === "fulltext"
                         ? "bg-purple-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
                     }`}
+                    title={language === "hi" ? "पूर्ण मुक्त संपादन" : "Full Free-Text"}
                   >
-                    ✍️ पूर्ण मुक्त संपादन (Full Free-Text)
+                    ✍️
                   </button>
                   {noticeEditMode === "fulltext" && (
                     <button

@@ -135,9 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            <div className="h-4 w-px bg-slate-300"></div>
-
-            <div className="flex items-center gap-2 text-slate-800">
+            <div className="hidden">
               <Building className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
                 {currentUser.stationName}
@@ -150,11 +148,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="h-4 w-px bg-slate-300"></div>
 
-            {/* Switch Module Dropdown with LayoutGrid Icon */}
-            <TopBarModuleSwitcher />
+            {/* Switch Module Dropdown with LayoutGrid Icon (mobile/tablet only) */}
+            <div className="lg:hidden">
+              <TopBarModuleSwitcher />
+            </div>
 
-            {/* Light / Dark Theme Toggle (Sun / Moon) */}
-            <TopBarThemeToggle />
+            {/* Light / Dark Theme Toggle moved into Profile Dropdown */}
           </div>
 
           {/* Right Header Controls */}
@@ -174,10 +173,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Universal Police Dictation (Hindi & English Voice Input) */}
             <TopBarDictation />
-            <TopBarHindiAutocorrect />
-
-            {/* Bilingual Instant Language Switcher (Hindi / English) */}
-            <TopBarLanguageSwitcher />
 
             {isComplaints && pathname !== '/complaints' && pathname !== '/complaints/register' && canRegisterComplaint && (
               <Link href="/complaints/register">
@@ -190,7 +185,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 
             {/* Police Persona Switcher Icon with Dropdown */}
-            <TopBarPersonaSwitcher />
+            <TopBarPersonaSwitcher
+              parthHidden={mobileParthHidden}
+              onRestoreParth={() => setMobileParthHidden(false)}
+            />
           </div>
         </header>
 

@@ -2,7 +2,10 @@
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState, useRef, useEffect } from "react";
-import { UserCog } from "lucide-react";
+import { UserCog, LogOut } from "lucide-react";
+import { TopBarThemeToggle } from "./TopBarThemeToggle";
+import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
+import { TopBarLanguageSwitcher } from "./TopBarLanguageSwitcher";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { UserSession } from "@/types";
@@ -10,6 +13,8 @@ import { cn } from "@/lib/utils";
 
 interface TopBarPersonaSwitcherProps {
   isMobile?: boolean;
+  parthHidden?: boolean;
+  onRestoreParth?: () => void;
 }
 
 type SwitchableOfficer = Pick<UserSession, "id" | "name" | "district" | "stationName"> & {
@@ -51,8 +56,12 @@ function getRoleBadge(user: Pick<SwitchableOfficer, "role" | "rank">): { badge: 
   return { badge: user.rank.slice(0, 3), colorClass: "bg-slate-100 text-slate-700 border-slate-200" };
 }
 
-export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitcherProps) {
-  const { currentUser, sessionUser, isViewAs, enterViewAs, exitViewAs } = useAuth();
+export function TopBarPersonaSwitcher({
+  isMobile = false,
+  parthHidden = false,
+  onRestoreParth,
+}: TopBarPersonaSwitcherProps) {
+  const { currentUser, sessionUser, isViewAs, enterViewAs, exitViewAs, logout } = useAuth();
   const { isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -130,7 +139,6 @@ export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitche
   };
 
   const activeRoleInfo = getRoleBadge(currentUser);
-  if (!isDeveloper) return isMobile ? null : <span className="text-xs px-2" title={currentUser.pno}>{currentUser.name}</span>;
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -154,10 +162,24 @@ export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitche
         aria-label="Enter officer ID view"
         aria-expanded={isOpen}
       >
-        <UserCog className={isMobile ? "w-3.5 h-3.5 text-slate-700" : "w-4 h-4 text-slate-700 group-hover:text-slate-900"} />
-        <span className="cms-persona-badge absolute -bottom-1 -right-1 text-[8px] font-bold px-1 leading-none rounded bg-[#0b192c] text-white border border-white font-mono shadow-2xs">
-          {activeRoleInfo.badge}
-        </span>
+        <div className="flex items-center gap-2 px-1">
+          <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px] flex items-center justify-center shrink-0">
+            {currentUser.name
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase()}
+          </span>
+          <div className="flex flex-col items-start leading-tight text-left">
+            <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
+              {currentUser.name}
+            </span>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-blue-700 font-mono">
+              {activeRoleInfo.badge}
+            </span>
+          </div>
+        </div>
       </button>
 
       {/* Minimalist Dropdown - Opens directly beneath the icon with zero clutter */}
@@ -165,10 +187,64 @@ export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitche
         <div
           className={cn(
             "absolute right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden py-1.5 animate-in fade-in-0 zoom-in-95",
-            isMobile ? "w-56" : "w-64"
+            isMobile ? "w-56" : "w-60"
           )}
         >
-          {/* Minimal Clean Header */}
+          {/* User Profile Header */}
+          <div className="px-3 py-2 border-b border-slate-100 flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
+              {currentUser.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-900 truncate">
+                  {currentUser.name}
+                </span>
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-mono shrink-0">
+                  {activeRoleInfo.badge}
+                </span>
+              </div>
+              <div className="text-[10px] text-slate-500 truncate">
+                {currentUser.stationName || "Haryana Police"}
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Controls Row */}
+          <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/70">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              {isHindi ? "त्वरित नियंत्रण" : "Quick Controls"}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <TopBarThemeToggle />
+              {parthHidden && onRestoreParth && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRestoreParth();
+                    setIsOpen(false);
+                  }}
+                  title={isHindi ? "पार्थ AI आइकन वापस लाएं" : "Restore floating PARTH AI icon"}
+                  className="flex items-center justify-center w-9 h-9 rounded-full bg-[#081225] border border-indigo-400/80 !text-white shadow-xs hover:scale-105 transition-transform cursor-pointer"
+                >
+                  <span className="text-[9px] font-black tracking-tighter !text-white uppercase font-mono">
+                    {isHindi ? "पार्थ" : "PARTH"}
+                  </span>
+                </button>
+              )}
+              <TopBarHindiAutocorrect />
+              <TopBarLanguageSwitcher />
+            </div>
+          </div>
+
+          {/* Minimal Clean Header (Developer Admin Officer Switcher) */}
+          {isDeveloper && (
+          <>
           <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500">
             <span>
               {isHindi
@@ -289,6 +365,22 @@ export function TopBarPersonaSwitcher({ isMobile = false }: TopBarPersonaSwitche
               </button>
             </div>
           )}
+          {/* Sign Out Button */}
+          </>
+          )}
+          <div className="border-t border-slate-100 mt-1 pt-1.5 px-2 pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                void logout();
+              }}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold !text-white bg-red-600 hover:bg-red-700 transition-colors cursor-pointer shadow-xs"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{isHindi ? "साइन आउट" : "Sign Out"}</span>
+            </button>
+          </div>
         </div>
       )}
     </div>
