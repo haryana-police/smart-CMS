@@ -1100,10 +1100,10 @@ function FIRRegisterPageContent() {
               )}
             </div>
 
-            {/* Row 2 (Mobile): 2-col Category + Status | Desktop: Inline Tools */}
-            <div className="grid grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+            {/* Row 2 (Mobile): Full-width Status | Desktop: Inline Tools */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
               {/* Master Stage / Category Filter Dropdown */}
-              <div className="relative min-w-0">
+              <div className="hidden sm:block relative min-w-0">
                 <div className="relative flex items-center">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
                   <select

@@ -1655,7 +1655,7 @@ export default function FIRProfilePage() {
                 {fir.firNumber}
               </span>
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                   fir.status === "UNDER_INVESTIGATION"
                     ? "bg-amber-50 text-amber-800 border-amber-200"
                     : fir.status === "CHARGESHEET_FILED"
@@ -1678,7 +1678,7 @@ export default function FIRProfilePage() {
                 };
                 const config = badgeMap[effectiveState] || { label: effectiveState, cls: "bg-slate-100 text-slate-800 border-slate-200" };
                 return (
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${config.cls}`}>
+                  <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${config.cls}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-current" />
                     {config.label}
                   </span>
@@ -1702,7 +1702,8 @@ export default function FIRProfilePage() {
               title={t("FIR त्वरित कार्रवाई एवं वैधानिक प्रपत्र", "FIR Quick Actions & Statutory Forms")}
             >
               <FileText className="w-3.5 h-3.5 text-white" />
-              <span>{t("कार्रवाई एवं प्रपत्र", "Actions & Forms")}</span>
+              <span className="sm:hidden">{t("प्रपत्र", "Forms")}</span>
+              <span className="hidden sm:inline">{t("कार्रवाई एवं प्रपत्र", "Actions & Forms")}</span>
               {!isCrimeDetailsFilled && (
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
@@ -1725,7 +1726,7 @@ export default function FIRProfilePage() {
                     setHeaderActionsDropdownOpen(false);
                     setIsReceiptOpen(true);
                   }}
-                  className="w-full flex items-start gap-2.5 p-2 rounded-lg text-left hover:bg-red-50 text-slate-700 hover:text-red-900 transition-colors cursor-pointer group"
+                  className="hidden sm:flex w-full items-start gap-2.5 p-2 rounded-lg text-left hover:bg-red-50 text-slate-700 hover:text-red-900 transition-colors cursor-pointer group"
                 >
                   <div className="w-7 h-7 rounded-lg bg-red-100 group-hover:bg-red-200 flex items-center justify-center shrink-0 mt-0.5">
                     <Printer className="w-3.5 h-3.5 text-red-600" />
@@ -1737,7 +1738,7 @@ export default function FIRProfilePage() {
                         IIF-I
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 group-hover:text-red-700/80 mt-0.5">
+                    <p className="hidden sm:block text-[11px] text-slate-500 group-hover:text-red-700/80 mt-0.5">
                       {t("वैधानिक FIR प्रति एवं CCTNS पावती रसीद", "Statutory FIR copy & CCTNS acknowledgment receipt")}
                     </p>
                   </div>
@@ -1778,7 +1779,7 @@ export default function FIRProfilePage() {
                         {!isCrimeDetailsFilled ? t("अनिवार्य", "Mandatory") : t("✓ पूर्ण", "✓ Filled")}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
                       {!isCrimeDetailsFilled
                         ? t("अपराध विवरण प्रपत्र दर्ज करें (अनिवार्य चरण)", "Fill Crime Details Form (Mandatory step)")
                         : t("CCTNS एकीकृत जांच प्रपत्र II", "CCTNS Integrated Investigation Form II")}

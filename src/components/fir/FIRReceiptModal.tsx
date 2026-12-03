@@ -107,37 +107,39 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 overflow-y-auto animate-in fade-in-50">
       <div className="relative w-full max-w-4xl bg-white rounded-lg shadow-2xl border border-neutral-300 overflow-hidden flex flex-col my-auto max-h-[96vh]">
         {/* Top Floating Control Bar - Pure Dark Neutral (No Blue Tint) */}
-        <div className="no-print flex items-center justify-between px-5 py-3 bg-neutral-900 text-white border-b border-neutral-700">
-          <div>
-            <h3 className="font-bold text-sm text-white flex items-center gap-2">
-              Official FIR Preview (I.I.F.-I) • Haryana Police
+        <div className="no-print flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-neutral-900 text-white border-b border-neutral-700">
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-white flex items-center gap-2 truncate">
+              <span className="sm:hidden">Preview</span>
+              <span className="hidden sm:inline">Official FIR Preview (I.I.F.-I) • Haryana Police</span>
             </h3>
-            <p className="text-[11px] text-neutral-300">
+            <p className="hidden sm:block text-[11px] text-neutral-300">
               Statutory Form under Section 173 B.N.S.S.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Button
               onClick={handleDownload}
               disabled={isDownloading}
               size="sm"
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-medium text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-medium text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
-              <FileDown className="w-3.5 h-3.5 text-emerald-300" />
+              <FileDown className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
               {isDownloading ? "Downloading..." : "Download"}
             </Button>
             <Button
               onClick={handlePrint}
               size="sm"
-              className="bg-red-600 hover:bg-red-700 text-white font-medium text-xs flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="bg-red-600 hover:bg-red-700 text-white font-medium text-xs flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <Printer className="w-3.5 h-3.5" />
-              Print FIR
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Print</span>
+              <span className="hidden sm:inline">Print FIR</span>
             </Button>
             <button
               onClick={onClose}
-              className="p-1 rounded-md text-white hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="p-1 rounded-md text-white hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               title="Close modal"
             >
               <X className="w-5 h-5" />
@@ -146,11 +148,11 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
         </div>
 
         {/* Printable Official Form Area - Neutral Desk Backdrop, Continuous White A4 Sheet */}
-        <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-neutral-200/90 block">
+        <div className="p-2 sm:p-8 overflow-auto flex-1 bg-neutral-200/90 block">
           <div
             id="cctns-printable-fir"
             ref={receiptRef}
-            className="cms-paper-sheet bg-white border border-neutral-300 p-8 sm:p-12 shadow-md w-full max-w-[850px] mx-auto font-serif text-black leading-normal text-[13px] space-y-6 h-auto min-h-full"
+            className="cms-paper-sheet bg-white border border-neutral-300 p-6 sm:p-12 shadow-md w-full min-w-[760px] sm:min-w-0 max-w-[850px] print:min-w-0 mx-auto font-serif text-black leading-normal text-[13px] space-y-6 h-auto min-h-full"
           >
             {/* Top Running Header */}
             <div>
