@@ -1707,7 +1707,7 @@ export default function FIRProfilePage() {
                 setMobileCaseActionsOpen(false);
                 setHeaderActionsDropdownOpen(!headerActionsDropdownOpen);
               }}
-              className={`h-9 sm:h-auto min-h-0 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
+              className={`h-9 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
                 !isCrimeDetailsFilled
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
