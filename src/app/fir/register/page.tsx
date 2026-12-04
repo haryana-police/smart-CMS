@@ -733,8 +733,29 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     setPermHouseNo(c.complainantAddress || "");
     setPermCity(c.complainantCity || "Panipat");
     setPermDistrict(c.complainantDistrict || "Panipat");
-    setFirContentText(c.incidentDetails || "");
-    setBriefFacts(c.incidentDetails?.slice(0, 300) || "");
+    const noticeDocs = Array.isArray(c.documents)
+      ? c.documents.filter((d: any) => d?.fileCategory === "NOTICE" || /notice/i.test(d?.fileName || ""))
+      : [];
+    const enquiryNotesList = Array.isArray(c.enquiryNotes) ? c.enquiryNotes : [];
+    const carryForwardLines: string[] = [];
+    if (noticeDocs.length > 0) {
+      carryForwardLines.push(
+        `Issued Notices (${noticeDocs.length}): ${noticeDocs.map((d: any) => d.fileName).join(", ")}`
+      );
+    }
+    if (enquiryNotesList.length > 0) {
+      const latestNote = enquiryNotesList[enquiryNotesList.length - 1];
+      if (latestNote?.content) {
+        carryForwardLines.push(`Latest Enquiry Note: ${latestNote.content}`);
+      }
+    }
+    const baseIncident = c.incidentDetails || "";
+    const enrichedIncident =
+      carryForwardLines.length > 0
+        ? `${baseIncident}${baseIncident ? "\n\n" : ""}[Synced from Complaint ${c.complaintNumber || ""}]\n${carryForwardLines.join("\n")}`
+        : baseIncident;
+    setFirContentText(enrichedIncident);
+    setBriefFacts(baseIncident.slice(0, 300) || "");
     if ((c as any).gdEntryNumber && isFinalizedSavedGd((c as any).gdEntryNumber)) {
       setGdEntryNumber((c as any).gdEntryNumber);
     }
@@ -2632,6 +2653,31 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       const liveItem = buildCurrentFirItem();
       let created = await firService.registerFir(liveItem);
       created = await firService.synchronizeSourceComplaint(created.id);
+
+      // Send FIR registration auto-suggestion to GD Roznamcha (instead of direct GD entry)
+      try {
+        await GeneralDiaryService.generateSuggestionFromSystemEvent({
+          eventType: "FIR_LODGED",
+          typeCode: "FIR_REGISTRATION",
+          typeDisplay: "FIR Registered",
+          subject: `FIR No. ${created.firNumber} Registered${created.sourceComplaintNumber ? ` (Complaint ${created.sourceComplaintNumber})` : ""}`,
+          narrative: `FIR No. ${created.firNumber} registered at PS ${created.policeStation || policeStation}. Sections: ${created.actsAndSections || "N/A"}. Complainant: ${created.complainantName || "N/A"}.`,
+          officer: {
+            name: currentUser?.name || "Duty Officer",
+            rank: (currentUser as any)?.rank || currentUser?.role || "SI",
+            beltNumber: (currentUser as any)?.beltNumber || "",
+            pno: currentUser?.pno || currentUser?.id || "",
+          },
+          policeStation: created.policeStation || policeStation,
+          district: created.district || district,
+          relatedRecords: {
+            firNumber: created.firNumber,
+            complaintNumber: created.sourceComplaintNumber || complaintNumber || undefined,
+          },
+        });
+      } catch (gdSyncErr) {
+        console.warn("FIR registered, but GD Roznamcha auto-suggestion failed:", gdSyncErr);
+      }
 
       draftFinalized.current = true;
       firService.clearFirDraft(draftKey);

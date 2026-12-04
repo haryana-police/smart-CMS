@@ -45,7 +45,7 @@ import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { ComplaintService } from "@/services/complaintService";
 import { ComplaintItem, NoticeFormData, DynamicDocumentSection } from "@/types";
 import { formatDate } from "@/lib/utils";
-import { printA4Element } from "@/utils/printElement";
+import { printA4Element, generatePdfDataUrlFromHtml } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { generateNoticeDocumentHtml } from "@/utils/documentHtmlGenerators";
 import { parseUploadedDocument } from "@/utils/universalDocumentParser";
@@ -1294,14 +1294,15 @@ function NoticeTemplatesContent() {
       const docTitle = `${label} - ${formData.noticeeName || formData.complaintNo}`;
       const effectiveData = getEffectiveFormData();
       const docHtml = generateNoticeDocumentHtml(effectiveData as any, activeTemplate, customClauses);
+      const { dataUrl: pdfDataUrl, sizeKb } = await generatePdfDataUrlFromHtml(docHtml);
 
       await ComplaintService.addDocument(
         chosenComplaint.id,
         {
-          fileName: `${docTitle}.html`,
+          fileName: `${docTitle}.pdf`,
           fileCategory: "NOTICE",
-          fileSize: `${Math.round(docHtml.length / 1024) || 3} KB`,
-          dataUrl: `data:text/html;charset=utf-8,${encodeURIComponent(docHtml)}`,
+          fileSize: `${sizeKb} KB`,
+          dataUrl: pdfDataUrl,
           contentHtml: docHtml,
           uploadedBy: currentUser.name || "Enquiry Officer",
           createdByUserId: currentUser.id || currentUser.pno,
@@ -1309,6 +1310,32 @@ function NoticeTemplatesContent() {
         },
         currentUser as any
       );
+
+      // Sync notice issuance details to complaint enquiry timeline so reports & complaint view stay in sync
+      try {
+        const noticeSummary = [
+          `Notice Generated & Saved (PDF): ${docTitle}`,
+          effectiveData.noticeeName ? `Noticee: ${effectiveData.noticeeName}` : null,
+          effectiveData.noticeeAddress ? `Address: ${effectiveData.noticeeAddress}` : null,
+          effectiveData.noticeePhone ? `Phone: ${effectiveData.noticeePhone}` : null,
+          effectiveData.appearanceDate ? `Appearance Date: ${effectiveData.appearanceDate}` : null,
+        ]
+          .filter(Boolean)
+          .join(" | ");
+
+        await ComplaintService.addEnquiryNote(
+          chosenComplaint.id,
+          {
+            officerName: currentUser.name || "Enquiry Officer",
+            officerRank: (currentUser as any).rank || currentUser.role || "EO",
+            officerPno: currentUser.pno || currentUser.id || "",
+            noteType: "GENERAL",
+            content: noticeSummary,
+          }
+        );
+      } catch (syncErr) {
+        console.warn("Notice PDF saved, but enquiry timeline sync failed:", syncErr);
+      }
 
       if (!complaint) {
         setComplaint(chosenComplaint);

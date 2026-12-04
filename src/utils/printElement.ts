@@ -1246,3 +1246,53 @@ export function getA4DocumentHtml(
 </html>`;
 }
 
+/**
+ * Converts an HTML document string into an A4 PDF data URL (`data:application/pdf;base64,...`)
+ * for saving generated notices/documents as PDFs in the complaint docket.
+ */
+export async function generatePdfDataUrlFromHtml(
+  htmlContent: string
+): Promise<{ dataUrl: string; sizeKb: number }> {
+  if (typeof window === "undefined") {
+    throw new Error("PDF generation is only available in the browser");
+  }
+
+  const allStyles = (htmlContent.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join("\n");
+  const bodyMatch = htmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyContent = bodyMatch ? bodyMatch[1] : htmlContent;
+
+  const container = document.createElement("div");
+  container.style.position = "fixed";
+  container.style.left = "-99999px";
+  container.style.top = "0";
+  container.style.width = "794px";
+  container.style.backgroundColor = "#ffffff";
+  container.style.color = "#0f172a";
+  container.style.padding = "24px";
+  container.style.boxSizing = "border-box";
+  container.style.zIndex = "-9999";
+  container.innerHTML = `${allStyles}${bodyContent}`;
+
+  document.body.appendChild(container);
+  try {
+    const html2pdfModule = await import("html2pdf.js");
+    const html2pdf = html2pdfModule.default || html2pdfModule;
+    const worker = html2pdf()
+      .set({
+        margin: [10, 10, 10, 10],
+        image: { type: "jpeg", quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      })
+      .from(container);
+
+    const dataUrl: string = await worker.outputPdf("datauristring");
+    const base64Part = dataUrl.split(",")[1] || "";
+    const byteLength = Math.floor((base64Part.length * 3) / 4);
+    const sizeKb = Math.max(1, Math.round(byteLength / 1024));
+    return { dataUrl, sizeKb };
+  } finally {
+    container.remove();
+  }
+}
+
