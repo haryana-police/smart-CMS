@@ -1368,6 +1368,14 @@ function NoticeTemplatesContent() {
               <button
                 type="button"
                 onClick={() => setTemplateDropdownOpen((v) => !v)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setTemplateDropdownOpen(true);
+                  } else if (e.key === "Escape") {
+                    setTemplateDropdownOpen(false);
+                  }
+                }}
                 className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[220px] max-w-[340px] shadow-2xs text-left cursor-pointer"
                 title="Select Police Template"
                 role="combobox"

@@ -1599,6 +1599,21 @@ function ComplaintListContent() {
                   <button
                     type="button"
                     onClick={() => setStatusDropdownOpen((prev) => !prev)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        if (!statusDropdownOpen) setStatusDropdownOpen(true);
+                        const container = e.currentTarget.parentElement;
+                        setTimeout(() => {
+                          const first = container?.querySelector<HTMLElement>(
+                            'input[type="checkbox"]'
+                          );
+                          first?.focus();
+                        }, 0);
+                      } else if (e.key === "Escape") {
+                        setStatusDropdownOpen(false);
+                      }
+                    }}
                     className={`w-full min-h-[44px] sm:min-h-0 sm:h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
                       statusDropdownOpen
                         ? "border-blue-600 ring-2 ring-blue-100 bg-white text-blue-900"
@@ -1627,7 +1642,29 @@ function ComplaintListContent() {
 
                   {/* Status Dropdown Menu with Checkboxes */}
                   {statusDropdownOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 w-full sm:w-72 max-h-[45dvh] sm:max-h-[75vh] flex flex-col z-50 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
+                    <div
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setStatusDropdownOpen(false);
+                          return;
+                        }
+                        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                          e.preventDefault();
+                          const focusables = Array.from(
+                            e.currentTarget.querySelectorAll<HTMLElement>(
+                              'input[type="checkbox"], button'
+                            )
+                          );
+                          const idx = focusables.indexOf(document.activeElement as HTMLElement);
+                          const nextIdx =
+                            e.key === "ArrowDown"
+                              ? Math.min(idx + 1, focusables.length - 1)
+                              : Math.max(idx - 1, 0);
+                          focusables[nextIdx]?.focus();
+                        }
+                      }}
+                      className="absolute left-0 top-full mt-1.5 w-full sm:w-72 max-h-[45dvh] sm:max-h-[75vh] flex flex-col z-50 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10"
+                    >
                       <div className="shrink-0 flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           Filter by Status
@@ -1987,7 +2024,7 @@ function ComplaintListContent() {
                   </button>
 
                   {columnDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-1.5 w-60 z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
+                    <div className="absolute left-0 xl:left-auto xl:right-0 top-full mt-1.5 w-60 z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-3 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           Visible Columns

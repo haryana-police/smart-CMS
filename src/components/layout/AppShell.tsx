@@ -14,6 +14,7 @@ import { TopBarThemeToggle } from "./TopBarThemeToggle";
 import { TopBarNotifications } from "./TopBarNotifications";
 import { TopBarLanguageSwitcher } from "./TopBarLanguageSwitcher";
 import { TopBarPersonaSwitcher } from "./TopBarPersonaSwitcher";
+import { GlobalKeyboardShortcuts } from "./GlobalKeyboardShortcuts";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -202,6 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Floating Draggable CMS AI Agent */}
+      <GlobalKeyboardShortcuts />
       <DraggableAgentButton
         hiddenOnMobile={mobileParthHidden}
         onHideOnMobile={() => setMobileParthHidden(true)}

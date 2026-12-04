@@ -931,6 +931,14 @@ function NewGDEntryContent() {
 
   // Searchable GD Type dropdown (official CCTNS list — user must select first)
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const [highlightedTypeIndex, setHighlightedTypeIndex] = useState(-1);
+  const typeListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!typeDropdownOpen || !typeListRef.current) return;
+    const activeBtn = typeListRef.current.children[highlightedTypeIndex] as HTMLElement | undefined;
+    activeBtn?.scrollIntoView({ block: "nearest" });
+  }, [highlightedTypeIndex, typeDropdownOpen]);
   const [typeSearchQuery, setTypeSearchQuery] = useState("");
 
   const filteredTypes = useMemo(() => {
@@ -1297,11 +1305,19 @@ function NewGDEntryContent() {
               <div className="relative">
                 <input
                   type="text"
-                  value={typeSearchQuery || (typeDropdownOpen ? "" : selectedTypeLabel)}
+                  value={
+                    typeSearchQuery ||
+                    (typeDropdownOpen && highlightedTypeIndex >= 0
+                      ? filteredTypes[highlightedTypeIndex]?.nameEn || ""
+                      : typeDropdownOpen
+                      ? ""
+                      : selectedTypeLabel)
+                  }
                   onChange={(e) => {
                     const val = e.target.value;
                     setTypeSearchQuery(val);
                     setTypeDropdownOpen(true);
+                    setHighlightedTypeIndex(-1);
                     if (!val.trim()) {
                       setSelectedType("");
                     }
@@ -1317,12 +1333,23 @@ function NewGDEntryContent() {
                     setTypeDropdownOpen(true);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setTypeDropdownOpen(true);
+                      setHighlightedTypeIndex((i) =>
+                        i < 0 ? 0 : Math.min(i + 1, Math.max(0, filteredTypes.length - 1))
+                      );
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setTypeDropdownOpen(true);
+                      setHighlightedTypeIndex((i) => Math.max(i - 1, 0));
+                    } else if (e.key === "Escape") {
                       setTypeDropdownOpen(false);
                     } else if (e.key === "Enter") {
                       if (typeDropdownOpen && filteredTypes.length > 0) {
                         e.preventDefault();
-                        handleSelectType(filteredTypes[0].code);
+                        const target = filteredTypes[highlightedTypeIndex] || filteredTypes[0];
+                        handleSelectType(target.code);
                       }
                     } else if (e.key === "Tab" && !e.shiftKey) {
                       if (typeDropdownOpen && filteredTypes.length > 0 && !selectedType) {
@@ -1368,6 +1395,7 @@ function NewGDEntryContent() {
               </div>
               {typeDropdownOpen && (
                 <div
+                  ref={typeListRef}
                   className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg"
                   onMouseDown={(e) => e.preventDefault()}
                 >
@@ -1376,13 +1404,16 @@ function NewGDEntryContent() {
                       No GD type matches &quot;{typeSearchQuery}&quot;
                     </p>
                   ) : (
-                    filteredTypes.map((t) => (
+                    filteredTypes.map((t, idx) => (
                       <button
                         key={t.code}
                         type="button"
                         onClick={() => handleSelectType(t.code)}
+                        onMouseEnter={() => setHighlightedTypeIndex(idx)}
                         className={`w-full text-left px-3 py-2 text-xs transition-colors cursor-pointer ${
-                          t.code === selectedType
+                          idx === highlightedTypeIndex
+                            ? "bg-blue-100 text-blue-900 font-semibold"
+                            : t.code === selectedType
                             ? "bg-blue-50 font-bold text-blue-900"
                             : "text-slate-800 hover:bg-slate-100"
                         }`}

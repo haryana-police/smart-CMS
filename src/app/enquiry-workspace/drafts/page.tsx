@@ -1641,6 +1641,14 @@ function EnquiryDraftsContent() {
               <button
                 type="button"
                 onClick={() => setProformaDropdownOpen((v) => !v)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setProformaDropdownOpen(true);
+                  } else if (e.key === "Escape") {
+                    setProformaDropdownOpen(false);
+                  }
+                }}
                 className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[210px] max-w-[320px] max-[700px]:min-w-0 max-[700px]:max-w-none max-[700px]:flex-1 shadow-2xs text-left cursor-pointer"
                 title="Select Proforma Format"
               >
