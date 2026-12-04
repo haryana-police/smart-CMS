@@ -1836,9 +1836,9 @@ export function CrimeDetailModal({
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                          <label className="text-xs font-semibold">Property status<select className="mt-1 w-full rounded border p-2" value={propStatus} onChange={e=>setPropStatus(e.target.value)}><option value="">Not recorded</option><option value="STOLEN">Stolen / missing</option><option value="RECOVERED">Recovered</option><option value="SEIZED">Seized</option></select></label>
-                          <label className="text-xs font-semibold">Actual recovery / seizure date<input className="mt-1 w-full rounded border p-2" type="date" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
+                        <div className="grid grid-cols-2 gap-3 max-sm:items-stretch">
+                          <label className="text-xs font-semibold max-sm:flex max-sm:flex-col max-sm:justify-between">Property status<select className="mt-1 w-full rounded border p-2 max-sm:h-10" value={propStatus} onChange={e=>setPropStatus(e.target.value)}><option value="">Not recorded</option><option value="STOLEN">Stolen / missing</option><option value="RECOVERED">Recovered</option><option value="SEIZED">Seized</option></select></label>
+                          <label className="text-xs font-semibold max-sm:flex max-sm:flex-col max-sm:justify-between">Actual recovery / seizure date<input className="mt-1 w-full rounded border p-2 max-sm:h-10" type="date" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
                         </div>
                         <div className="flex justify-end pt-1">
                           <Button
@@ -1993,13 +1993,13 @@ export function CrimeDetailModal({
               </div>
 
               {/* Scrollable Proforma Canvas */}
-              <div className="flex-1 overflow-y-auto bg-white">
+              <div className="flex-1 overflow-auto bg-white">
                 <div
                   id="cctns-iif2-official-sheet"
                   data-no-translate="true"
                   data-processed="true"
                   data-autofill="true"
-                  className="cms-paper-sheet bg-white text-black p-8 sm:p-14 w-full h-auto overflow-x-auto font-serif space-y-6 page-sheet no-translate user-data"
+                  className="cms-paper-sheet bg-white text-black p-8 sm:p-14 w-full min-w-[780px] sm:min-w-0 print:min-w-0 h-auto font-serif space-y-6 page-sheet no-translate user-data"
                   style={{ minHeight: "1100px", lineHeight: "1.4" }}
                 >
                 {/* Page 1 */}

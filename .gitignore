@@ -68,3 +68,8 @@ deploy/bootstrap/
 # Temporary Office and scratch files
 ~$*
 *.tmp
+
+# local tooling / binaries (not for version control)
+/installers/
+/pgsql/
+/audit-output/

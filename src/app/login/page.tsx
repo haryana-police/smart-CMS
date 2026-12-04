@@ -135,7 +135,7 @@ export default function LoginPage() {
                   <Shield className="w-5 h-5 text-[#203c88]" />
                   <h2 className="text-base font-bold text-slate-900">Police Personnel Login</h2>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="hidden sm:block text-xs text-slate-500 mt-1">
                   Sign in with your assigned PNO and PIN.
                 </p>
               </div>
@@ -222,7 +222,7 @@ export default function LoginPage() {
               </form>
             </div>
 
-            <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <div className="hidden sm:flex mt-6 pt-3 border-t border-slate-100 items-center justify-between text-[11px] text-slate-400">
               <span>Security: RESTRICTED</span>
               <span>CCTNS / ICJS Integrated</span>
             </div>

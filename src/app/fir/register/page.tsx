@@ -2940,7 +2940,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </Card>
 
       {/* MOBILE TOP STEP & ACTION BAR (replaces tab bar on mobile only) */}
-      <div className="sm:hidden sticky top-14 z-20 bg-white/95 backdrop-blur-xs border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
+      <div className="sm:hidden sticky top-14 z-30 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {(() => {
             const hasIncomplete = Object.keys(getTabValidationErrors(TAB_CONFIG[currentTabIndex].key)).length > 0;
