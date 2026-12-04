@@ -586,25 +586,7 @@ export function ComplaintLegalAssistant({
               <h3 className="text-base font-bold text-slate-900">
                 {isHindi ? "कानूनी मदद हेतु विश्लेषण प्रारंभ करें" : "Run Statutory Legal Analysis"}
               </h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                {isHindi ? (
-                  <>
-                    ऊपर दिए गए <strong>&quot;कानूनी मदद लें&quot;</strong> बटन पर क्लिक करें। सिस्टम इस शिकायत के सभी तथ्यों और साक्ष्यों को स्कैन करके संबंधित भारतीय न्याय संहिता (BNS), BNSS, साक्ष्य अधिनियम (BSA) की धाराएं और उनके बेयर एक्ट पेज नंबर प्रस्तुत करेगा।
-                  </>
-                ) : (
-                  <>
-                    Click the <strong>&quot;Run Legal Help&quot;</strong> button above. The system will scan all facts and attached evidence to identify relevant BNS, BNSS, and BSA provisions with verbatim Bare Act page numbers.
-                  </>
-                )}
-              </p>
             </div>
-            <Button
-              onClick={handleRunLegalHelp}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs"
-            >
-              <Sparkles className="w-3.5 h-3.5 mr-2 text-amber-300" />
-              {isHindi ? "कानूनी मदद प्राप्त करें" : "Run Legal Help"}
-            </Button>
           </div>
         </Card>
       )}

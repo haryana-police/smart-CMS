@@ -441,16 +441,6 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               </div>
             </div>
 
-            <div className="pt-3">
-              <Button
-                onClick={handleGenerateOrUpdate}
-                size="lg"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm gap-2 shadow-md cursor-pointer px-6"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Generate Summary Now</span>
-              </Button>
-            </div>
           </CardContent>
         </Card>
       )}
