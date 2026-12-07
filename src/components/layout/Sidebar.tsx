@@ -392,7 +392,7 @@ export function Sidebar() {
             href: "/general-diary",
             icon: BookOpen,
             isPathActive: isRoznamchaPath,
-            items: roznamchaNavItems,
+            items: [],
           })}
 
           {/* 2. Complaints */}
