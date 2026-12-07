@@ -12,7 +12,8 @@ const sameJsonValue = (left: unknown, right: unknown) =>
     left === undefined ? null : JSON.parse(JSON.stringify(left)),
     right === undefined ? null : JSON.parse(JSON.stringify(right))
   );
-import type {ComplaintItem,UserSession} from '@/types';
+import type {ComplaintItem,ComplaintAuditRecord,ReassignmentRecord,UserSession} from '@/types';
+import {officerAssignmentMatches, type AssignmentReleaseMeta, type AssignmentReleaseResult} from '@/lib/officerAssignment';
 import {canViewComplaint,isShoOrSuperior,canDeleteDocument,canEditDocument,isUserAssignedEo,isComplaintAssignedToEo} from '@/utils/complaintPermissions';
 import {stabilizeComplaint,computeDaysPending} from '@/lib/complaintIntegrity';
 import {complaintRegistrationSchema} from '@/lib/validations/complaint';
@@ -144,5 +145,100 @@ export async function updateComplaintTransfer(id: string, update: (record: Compl
     const locations = await readMasterLocationReferences(db);
     await writeCaseRecords('complaints', file, records.map(record => locations.caseRecord(record, 'id')), db);
     return saved;
+  });
+}
+
+// Complaints whose enquiry is finished never return to the SHO allocation queue.
+const RELEASED_TERMINAL_STATUSES = new Set([
+  'COMPLETE', 'FIR_REGISTERED', 'DISPOSED_MUTUAL_ACCORD', 'DISPOSED_CIVIL_NATURE',
+  'DISPOSED_UNSUBSTANTIATED', 'TRANSFERRED_OTHER_PS',
+]);
+// Complaints where the assigned EO still has to act: the whole docket returns to
+// the unassigned intake state so it reappears in the SHO allocation queue.
+const EO_ACTIVE_STATUSES = new Set([
+  'ASSIGNED_TO_EO', 'ENQUIRY_IN_PROGRESS', 'INTERIM_REPORT_SUBMITTED',
+  'CORRECTION_REQUIRED', 'PENDING', 'NOT_ASSIGNED',
+]);
+// Complaints already waiting for SHO/SO review keep their workflow state — only
+// the stale EO assignment itself is released.
+const EO_REVIEW_STATUSES = new Set(['REPORT_SUBMITTED', 'PENDING_SHO_REVIEW', 'RECOMMENDED_FOR_FIR']);
+
+// Releases every complaint still assigned to an officer who left the station
+// (transfer, deactivation or deletion). System-level action: it deliberately
+// bypasses the per-user authorize() flow the same way updateComplaintTransfer
+// does, while keeping the full reassignment history and audit trail.
+export async function releaseEoAssignments(
+  officer: { id?: string; pno?: string; fullName?: string },
+  meta: AssignmentReleaseMeta,
+): Promise<AssignmentReleaseResult> {
+  return withLock(async db => {
+    const records = await readComplaints(db);
+    const released: string[] = [];
+    const nowIso = new Date().toISOString();
+    for (let index = 0; index < records.length; index++) {
+      const record = records[index];
+      if (!officerAssignmentMatches(officer, { id: record.assignedEoId, pno: record.assignedEoPno, name: record.assignedEoName })) continue;
+      const statusKey = (record.status || '').toUpperCase().replaceAll(' ', '_');
+      if (RELEASED_TERMINAL_STATUSES.has(statusKey)) continue;
+      if (!EO_ACTIVE_STATUSES.has(statusKey) && !EO_REVIEW_STATUSES.has(statusKey)) continue;
+      const historyEntry: ReassignmentRecord = {
+        id: `reassign_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        complaintId: record.id,
+        previousEoId: record.assignedEoId || '',
+        previousEoName: record.assignedEoName || 'Previous EO',
+        newEoId: '',
+        newEoName: 'Pending SHO Allocation',
+        reassignedById: 'system',
+        reassignedByName: meta.performedBy,
+        reassignedByRole: meta.performedByRole,
+        reassignedAt: nowIso,
+        reason: meta.reason,
+        previousDirections: record.assignedDirections,
+      };
+      const auditEntry: ComplaintAuditRecord = {
+        id: `audit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        complaintId: record.id,
+        action: 'EO_REASSIGNED',
+        actionLabel: `Officer transferred — assignment of ${record.assignedEoName || 'the assigned EO'} released (Pending SHO Allocation)`,
+        performedBy: meta.performedBy,
+        userRole: meta.performedByRole,
+        timestamp: nowIso,
+        details: `${meta.reason}${meta.transferredTo ? ` New posting: ${meta.transferredTo}.` : ''} The complaint returned to the SHO allocation queue; earlier documents and reports remain intact.`,
+      };
+      let next: ComplaintItem = {
+        ...record,
+        assignedEoId: undefined,
+        assignedEoPno: undefined,
+        assignedEoName: undefined,
+        assignedEoRank: undefined,
+        assignedEoBeltNumber: undefined,
+        assignedEoPhone: undefined,
+        assignedAt: undefined,
+        assignedDirections: undefined,
+        currentComplaintOwnerId: undefined,
+        reassignmentHistory: [historyEntry, ...(record.reassignmentHistory || [])],
+        auditTrail: [auditEntry, ...(record.auditTrail || [])],
+        timeline: [{
+          id: auditEntry.id,
+          complaintId: record.id,
+          title: 'Assigned EO released — officer transferred',
+          description: `${meta.reason}${meta.transferredTo ? ` New posting: ${meta.transferredTo}.` : ''} Awaiting fresh SHO allocation.`,
+          category: 'ASSIGNMENT',
+          officerName: meta.performedBy,
+          timestamp: nowIso,
+        }, ...(record.timeline || [])],
+        updatedAt: nowIso,
+      };
+      if (EO_ACTIVE_STATUSES.has(statusKey)) {
+        next = { ...next, status: 'REGISTERED', workflowState: 'PENDING', isSentToSho: false, shoActionRequired: false };
+      }
+      records[index] = { ...next, persistenceVersion: (record.persistenceVersion || 0) + 1 };
+      released.push(record.complaintNumber);
+    }
+    if (released.length) {
+      const locations = await readMasterLocationReferences(db);
+      await writeCaseRecords('complaints', file, records.map(record => locations.caseRecord(record, 'id')), db);
+    }
+    return { released: released.length, references: released };
   });
 }

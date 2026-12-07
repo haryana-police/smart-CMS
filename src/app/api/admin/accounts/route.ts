@@ -90,7 +90,7 @@ export async function PUT(req: Request) {
     if (action === 'toggle-status') {
       if (!status) return Response.json({ error: 'status is required.' }, { status: 400 });
       const updated = await toggleAccountStatus(accountId, status, actor.pno, actor.name);
-      return Response.json({ success: true, account: updated });
+      return Response.json({ success: true, account: updated, releaseNote: updated.releaseNote });
     }
 
     if (action === 'reset-pin') {
@@ -125,7 +125,7 @@ export async function PUT(req: Request) {
 
     if (action === 'update') {
       const updated = await updateAccount(accountId, updates || {}, actor.pno, actor.name);
-      return Response.json({ success: true, account: updated });
+      return Response.json({ success: true, account: updated, releaseNote: updated.releaseNote });
     }
 
     return Response.json({ error: `Unknown action '${action}'.` }, { status: 400 });

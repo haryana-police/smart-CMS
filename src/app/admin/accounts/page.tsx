@@ -1543,7 +1543,7 @@ export default function AccountManagementPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to update account.");
 
-      setSuccessMsg(`Account for ${selectedAccount.fullName} (${selectedAccount.pno}) updated / shifted successfully!`);
+      setSuccessMsg(`Account for ${selectedAccount.fullName} (${selectedAccount.pno}) updated / shifted successfully!${data.releaseNote ? ` ${data.releaseNote}` : ""}`);
       setEditMode(null);
       await loadData();
     } catch (err: any) {
@@ -1691,6 +1691,8 @@ export default function AccountManagementPage() {
         }),
       });
       if (!res.ok) throw new Error("Status update failed.");
+      const data = await res.json().catch(() => null);
+      if (data?.releaseNote) setSuccessMsg(`${account.fullName} (${account.pno}) is now ${nextStatus}.${data.releaseNote}`);
       await loadData();
     } catch (err: any) {
       alert(err.message || "Failed to toggle status.");

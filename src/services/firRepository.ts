@@ -6,6 +6,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { FIRItem, UserSession } from '@/types';
 import { canManageLegacyChallan, canRegisterFir, isFirVisibleToUser, nextFirNumber } from '@/lib/firIntegrity';
+import { officerAssignmentMatches, type AssignmentReleaseMeta, type AssignmentReleaseResult } from '@/lib/officerAssignment';
 import { isDeepStrictEqual } from 'node:util';
 
 const file=()=>process.env.CMS_FIR_STORE_PATH || path.join(process.cwd(),'prisma','firs-store.json');
@@ -45,6 +46,71 @@ export async function updateFirTransfer(id: string, update: (record: FIRItem) =>
     if (index < 0) return null;
     const current = records[index];
     return records[index] = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
+  });
+}
+
+// FIRs whose investigation is finished (chargesheet filed, closure, untraced,
+// court quash…) are never touched by the release sweep.
+const RELEASED_TERMINAL_FIR_STATUS = /CHARGESHEET|CLOSED|CLOSURE|CANCELLED|UNTRACED|DISPOSED|QUASHED/;
+
+// Releases every FIR still assigned to an officer who left the station. The FIR
+// stays in its station register and returns to the "Pending SHO Assignment"
+// state; the audit trail records the automatic release.
+function firNeedsIoRelease(record: FIRItem, officer: { id?: string; pno?: string; fullName?: string }): boolean {
+  if (!officerAssignmentMatches(officer, { id: record.assignedIoId, pno: record.assignedIoPno, name: record.assignedIoName })) return false;
+  const statusKey = (record.status || '').toUpperCase();
+  const trackingKey = ((record as unknown as { trackingState?: string }).trackingState || '').toUpperCase();
+  if (trackingKey === 'COMPLETED' || RELEASED_TERMINAL_FIR_STATUS.test(statusKey)) return false;
+  return true;
+}
+
+export async function releaseIoAssignments(
+  officer: { id?: string; pno?: string; fullName?: string },
+  meta: AssignmentReleaseMeta,
+): Promise<AssignmentReleaseResult> {
+  // Read-only pre-check: skip the store write entirely when nothing matches.
+  const candidates = (await readFirRecords()).filter(record => firNeedsIoRelease(record, officer));
+  if (!candidates.length) return { released: 0, references: [] };
+  return withFirStore(records => {
+    const released: string[] = [];
+    const nowIso = new Date().toISOString();
+    for (let index = 0; index < records.length; index++) {
+      const record = records[index];
+      if (!firNeedsIoRelease(record, officer)) continue;
+      const auditEntry = {
+        id: `audit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        firId: record.id,
+        timestamp: nowIso,
+        action: 'IO_TRANSFERRED',
+        officerName: meta.performedBy,
+        role: meta.performedByRole,
+        details: `${meta.reason}${meta.transferredTo ? ` New posting: ${meta.transferredTo}.` : ''} IO assignment released; the FIR awaits SHO assignment.`,
+      };
+      records[index] = {
+        ...record,
+        assignedIoId: undefined,
+        assignedIoPno: undefined,
+        assignedIoName: undefined,
+        assignedIoRank: undefined,
+        assignedIoBeltNumber: undefined,
+        assignedIoPhone: undefined,
+        assignedAt: undefined,
+        assignedDirections: undefined,
+        timeline: [{
+          id: auditEntry.id,
+          firId: record.id,
+          date: nowIso,
+          title: 'Assigned IO released — officer transferred',
+          description: `${meta.reason}${meta.transferredTo ? ` New posting: ${meta.transferredTo}.` : ''}`,
+          actor: meta.performedBy,
+          stage: 'ASSIGNMENT',
+        }, ...(record.timeline || [])],
+        auditTrail: [...(record.auditTrail || []), auditEntry],
+        persistenceVersion: (record.persistenceVersion || 0) + 1,
+      };
+      released.push(record.firNumber);
+    }
+    return { released: released.length, references: released };
   });
 }
 export async function saveFirRecords(input:unknown,user:UserSession, source?: 'final-report'):Promise<FIRItem[]> {

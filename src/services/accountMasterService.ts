@@ -145,6 +145,41 @@ export function hashPin(pin: string): string {
   return `${salt}:${hash}`;
 }
 
+// When an officer leaves a station (transfer, deactivation or deletion) every
+// complaint/FIR still assigned to them must return to the SHO allocation queue —
+// the "Assigned EO"/"Assigned IO" mark updates automatically instead of pointing
+// at an officer who can no longer act on the case. Loaded lazily so the module
+// graph keeps accountMasterService independent of the case repositories at load
+// time (the repositories import getActiveStationOfficers from this module).
+async function releaseOfficerAssignments(
+  officer: { id?: string; pno?: string; fullName?: string },
+  cause: 'TRANSFERRED' | 'DEACTIVATED' | 'DELETED',
+  destination?: string,
+): Promise<string> {
+  if (!officer.id && !officer.pno) return '';
+  try {
+    const { releaseEoAssignments } = await import('@/services/complaintRepository');
+    const { releaseIoAssignments } = await import('@/services/firRepository');
+    const meta = {
+      reason: cause === 'TRANSFERRED'
+        ? `Officer transferred from the station${destination ? ` to ${destination}` : ''}; assignment auto-released for fresh SHO allocation (PPR Rule 22.48).`
+        : cause === 'DEACTIVATED'
+          ? 'Officer account deactivated; assignment auto-released for fresh SHO allocation (PPR Rule 22.48).'
+          : 'Officer account deleted; assignment auto-released for fresh SHO allocation (PPR Rule 22.48).',
+      transferredTo: destination,
+      performedBy: 'Account Master (System)',
+      performedByRole: 'SYSTEM',
+    };
+    const complaints = await releaseEoAssignments(officer, meta);
+    const firs = await releaseIoAssignments(officer, meta);
+    if (!complaints.released && !firs.released) return '';
+    return ` Assignments auto-released for fresh SHO allocation: ${complaints.released} complaint(s)${complaints.references.length ? ` [${complaints.references.join(', ')}]` : ''}, ${firs.released} FIR(s)${firs.references.length ? ` [${firs.references.join(', ')}]` : ''}.`;
+  } catch (error) {
+    console.error('[accounts] assignment auto-release failed:', error);
+    return ' Assignment auto-release failed; check the server logs.';
+  }
+}
+
 // File-mode fallback starts with an empty account list; real accounts come from the
 // PostgreSQL seed (scripts/seed-accounts.mjs) or Account Master administration.
 function getInitialAccounts(): MasterAccount[] {
@@ -430,7 +465,7 @@ export async function updateAccount(
   updates: Partial<Omit<MasterAccount, 'id' | 'username' | 'pno' | 'createdAt'>>,
   developerAdminPno = 'DEV-ADMIN',
   developerAdminName = 'Developer Administrator'
-): Promise<MasterAccount> {
+): Promise<MasterAccount & { releaseNote?: string }> {
   const store = await readAccountsStore();
   const idx = store.accounts.findIndex((a) => a.id === id);
   if (idx === -1) throw new Error('Account not found.');
@@ -464,6 +499,20 @@ export async function updateAccount(
   store.accounts[idx] = publicProfile(updated, !usesUserTable());
   await writeAccountsStore(store);
 
+  // Posting change / deactivation through the edit form releases the officer's
+  // assigned complaints and FIRs back to the SHO allocation queue.
+  const postingChanged = previous.assignedUnitId !== updated.assignedUnitId ||
+    previous.policeStation !== updated.policeStation ||
+    previous.district !== updated.district;
+  const leftActiveDuty = previous.status === 'ACTIVE' && updated.status !== 'ACTIVE';
+  const releaseNote = (postingChanged || leftActiveDuty)
+    ? await releaseOfficerAssignments(
+      { id: previous.id, pno: previous.pno, fullName: previous.fullName },
+      leftActiveDuty ? 'DEACTIVATED' : 'TRANSFERRED',
+      updated.policeStation,
+    )
+    : '';
+
   // Audit Log
   await recordAccountAudit({
     action: 'UPDATE',
@@ -471,12 +520,12 @@ export async function updateAccount(
     performedByName: developerAdminName,
     targetAccountId: id,
     targetUsername: updated.username,
-    details: `Updated details for ${updated.fullName} (${updated.pno}). Role: ${updated.role}, Posting: ${updated.policeStation}.`,
+    details: `Updated details for ${updated.fullName} (${updated.pno}). Role: ${updated.role}, Posting: ${updated.policeStation}.${releaseNote}`,
     previousSnapshot: publicProfile(previous, false),
     newSnapshot: publicProfile(updated, false),
   });
 
-  return updated;
+  return { ...updated, releaseNote: releaseNote || undefined };
 }
 
 export async function toggleAccountStatus(
@@ -484,7 +533,7 @@ export async function toggleAccountStatus(
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED',
   developerAdminPno = 'DEV-ADMIN',
   developerAdminName = 'Developer Administrator'
-): Promise<MasterAccount> {
+): Promise<MasterAccount & { releaseNote?: string }> {
   const store = await readAccountsStore();
   const account = store.accounts.find((a) => a.id === id);
   if (!account) throw new Error('Account not found.');
@@ -500,16 +549,26 @@ export async function toggleAccountStatus(
   }
   await writeAccountsStore(store);
 
+  // A deactivated/suspended officer can no longer act on their assigned cases,
+  // so those assignments return to the SHO allocation queue automatically.
+  const releaseNote = (prevStatus === 'ACTIVE' && status !== 'ACTIVE')
+    ? await releaseOfficerAssignments(
+      { id: account.id, pno: account.pno, fullName: account.fullName },
+      'DEACTIVATED',
+      account.policeStation,
+    )
+    : '';
+
   await recordAccountAudit({
     action: status === 'ACTIVE' ? 'ACTIVATE' : 'DEACTIVATE',
     performedByPno: developerAdminPno,
     performedByName: developerAdminName,
     targetAccountId: id,
     targetUsername: account.username,
-    details: `Changed account status from ${prevStatus} to ${status}.`,
+    details: `Changed account status from ${prevStatus} to ${status}.${releaseNote}`,
   });
 
-  return account;
+  return { ...account, releaseNote: releaseNote || undefined };
 }
 
 export async function resetAccountPassword(
@@ -559,6 +618,15 @@ export async function deleteAccount(
     throw new Error('Root Developer Administrator account cannot be deleted.');
   }
 
+  // Assigned cases must be released before the officer identity disappears, so
+  // the complaints/FIRs return to the SHO allocation queue instead of pointing
+  // at a deleted account.
+  const releaseNote = await releaseOfficerAssignments(
+    { id: account.id, pno: account.pno, fullName: account.fullName },
+    'DELETED',
+    account.policeStation,
+  );
+
   // Remove from store and from the credential table
   if (usesUserTable()) {
     await prisma.user.delete({ where: { id } });
@@ -572,7 +640,7 @@ export async function deleteAccount(
     performedByName: developerAdminName,
     targetAccountId: id,
     targetUsername: account.username,
-    details: `Permanently deleted account for ${account.fullName} (${account.pno}) - ${account.role} at ${account.policeStation || account.district}.`,
+    details: `Permanently deleted account for ${account.fullName} (${account.pno}) - ${account.role} at ${account.policeStation || account.district}.${releaseNote}`,
     previousSnapshot: publicProfile(account, false),
   });
 
