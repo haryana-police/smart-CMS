@@ -28,7 +28,7 @@ export type AuthUserContext = {
  * (SUPER_ADMIN, SP_DISTRICT, DSP_SUBDIV)
  */
 export function isSuperiorToSho(role?: SystemRole | string): boolean {
-  return role === "SUPER_ADMIN" || role === "SP_DISTRICT" || role === "DSP_SUBDIV";
+  return role === "SUPER_ADMIN" || role === "SP_DISTRICT" || role === "DSP_SUBDIV" || role === "ASP";
 }
 
 /**

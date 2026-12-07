@@ -7,7 +7,7 @@
     "predev": "node scripts/generate-runtime-prisma.mjs --dev && npm run whisper:setup",
     "build": "node scripts/generate-runtime-prisma.mjs && next build",
     "start": "next start",
-    "prestart": "node scripts/setup-whisper.mjs --startup",
+    "prestart": "node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat.mjs",
     "whisper:setup": "node scripts/setup-whisper.mjs",
     "lint": "eslint",
     "test:credentials": "node --test tests/credential-hygiene.test.cjs",
@@ -16,6 +16,7 @@
     "db:seed": "node prisma/seed.mjs",
     "accounts:seed": "node scripts/seed-accounts.mjs",
     "accounts:seed:export": "node scripts/seed-accounts.mjs --export",
+    "hrms:sync": "node scripts/sync-hrms-panipat.mjs",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "prisma": {
@@ -31,6 +32,7 @@
     "lucide-react": "^1.51.0",
     "next": "16.3.8",
     "pdf-lib": "^1.17.1",
+    "pg": "^8.23.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "tailwind-merge": "^3.7.0",
