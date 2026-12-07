@@ -7,6 +7,7 @@ export const INVESTIGATING_OFFICER_LABEL = 'Investigating Officer (IO)';
 export function normalizeOfficerRole(role: string) {
   if (role === 'IO' || isRetiredDutyOfficerRole(role)) return 'ENQUIRY_OFFICER';
   if (role === 'MHC') return 'MHC_GD_INCHARGE';
+  if (role === 'ASP') return 'DSP_SUBDIV';
   return role;
 }
 
