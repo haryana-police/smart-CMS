@@ -141,12 +141,20 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   const [selectedGdId, setSelectedGdId] = useState<string | null>(null);
   const [allEntries, setAllEntries] = useState<any[]>([]);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  const [prevInitialQuery, setPrevInitialQuery] = useState(initialQuery);
+
+  if (isOpen !== prevOpen || initialQuery !== prevInitialQuery) {
+    setPrevOpen(isOpen);
+    setPrevInitialQuery(initialQuery);
+    if (isOpen) {
+      setDiaryNumberQuery(initialQuery || "");
+      setSelectedGdId(null);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
-    if (initialQuery) {
-      setDiaryNumberQuery(initialQuery);
-    }
     let alive = true;
     const typeFilter = filterMode === "arrest" ? isArrestSurrenderGd : isCriminalCaseGd;
     GeneralDiaryService.getEntries()
@@ -206,30 +214,34 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   const fromIsoFilter = dateFrom ? toIsoDateString(dateFrom) : "";
   const toIsoFilter = dateTo ? toIsoDateString(dateTo) : "";
 
+  const normalizedDiaryQuery = diaryNumberQuery.trim().toLowerCase();
+  const normalizedOfficerQuery = officerQuery.trim().toLowerCase();
+  const normalizedSubjectQuery = subjectQuery.trim().toLowerCase();
+
   const filteredRecords = allEntries.filter((gd) => {
     if (!isFinalizedSavedGd(gd)) return false;
     if (!(filterMode === "arrest" ? isArrestSurrenderGd(gd) : isCriminalCaseGd(gd))) return false;
-    if (diaryNumberQuery.trim()) {
-      if (!gd.gdNumber.toLowerCase().includes(diaryNumberQuery.toLowerCase().trim())) {
+    if (normalizedDiaryQuery) {
+      const gdNum = String(gd.gdNumber || "").toLowerCase();
+      if (!gdNum.includes(normalizedDiaryQuery)) {
         return false;
       }
     }
-    if (fromIsoFilter && gd.entryDate) {
-      const entryIso = toIsoDateString(gd.entryDate);
-      if (entryIso && entryIso < fromIsoFilter) return false;
+    if (fromIsoFilter || toIsoFilter) {
+      const entryIso = gd.entryDate ? toIsoDateString(gd.entryDate) : "";
+      if (!entryIso) return false;
+      if (fromIsoFilter && entryIso < fromIsoFilter) return false;
+      if (toIsoFilter && entryIso > toIsoFilter) return false;
     }
-    if (toIsoFilter && gd.entryDate) {
-      const entryIso = toIsoDateString(gd.entryDate);
-      if (entryIso && entryIso > toIsoFilter) return false;
-    }
-    if (officerQuery.trim() && gd.loggedByOfficer) {
-      if (!gd.loggedByOfficer.toLowerCase().includes(officerQuery.toLowerCase().trim())) {
+    if (normalizedOfficerQuery) {
+      const officerName = String(gd.loggedByOfficer || "").toLowerCase();
+      if (!officerName.includes(normalizedOfficerQuery)) {
         return false;
       }
     }
-    if (subjectQuery.trim()) {
-      const subMatch = gd.subject?.toLowerCase().includes(subjectQuery.toLowerCase().trim());
-      const narMatch = gd.narrative?.toLowerCase().includes(subjectQuery.toLowerCase().trim());
+    if (normalizedSubjectQuery) {
+      const subMatch = String(gd.subject || "").toLowerCase().includes(normalizedSubjectQuery);
+      const narMatch = String(gd.narrative || "").toLowerCase().includes(normalizedSubjectQuery);
       if (!subMatch && !narMatch) return false;
     }
     return true;

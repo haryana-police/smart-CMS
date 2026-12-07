@@ -87,13 +87,10 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
   // Occurrence Information
   const [isDateKnown, setIsDateKnown] = useState(true);
-  const [dateFrom, setDateFrom] = useState(() => getNowLocal().date);
-  const [timeFrom, setTimeFrom] = useState(() => {
-    const now = getNowLocal();
-    return now.time < "10:00" ? now.time : "10:00";
-  });
+  const [dateFrom, setDateFrom] = useState("");
+  const [timeFrom, setTimeFrom] = useState("");
   const getDayFromDate = (dStr: string) => {
-    if (!dStr) return "Monday";
+    if (!dStr) return "";
     try {
       const d = new Date(dStr);
       if (!isNaN(d.getTime())) {
@@ -102,14 +99,14 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
     } catch {
       // fallback
     }
-    return "Monday";
+    return "";
   };
 
-  const [dateTo, setDateTo] = useState(() => getNowLocal().date);
-  const [timeTo, setTimeTo] = useState(() => getNowLocal().time);
-  const [day, setDay] = useState(() => getDayFromDate(getNowLocal().date));
-  const [infoReceivedDate, setInfoReceivedDate] = useState(() => getNowLocal().date);
-  const [infoReceivedTime, setInfoReceivedTime] = useState(() => getNowLocal().time);
+  const [dateTo, setDateTo] = useState("");
+  const [timeTo, setTimeTo] = useState("");
+  const [day, setDay] = useState("");
+  const [infoReceivedDate, setInfoReceivedDate] = useState("");
+  const [infoReceivedTime, setInfoReceivedTime] = useState("");
   const [isForestPlace, setIsForestPlace] = useState(false);
 
   const maxAllowedDate = currentNow.date;
@@ -215,16 +212,15 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const handleClear = () => {
-    const now = getNowLocal();
     setEditingId(null);
     setIsDateKnown(true);
-    setDateFrom(now.date);
-    setTimeFrom(now.time < "10:00" ? now.time : "10:00");
-    setDateTo(now.date);
-    setTimeTo(now.time);
-    setDay("Monday");
-    setInfoReceivedDate(now.date);
-    setInfoReceivedTime(now.time);
+    setDateFrom("");
+    setTimeFrom("");
+    setDateTo("");
+    setTimeTo("");
+    setDay("");
+    setInfoReceivedDate("");
+    setInfoReceivedTime("");
     setIsForestPlace(false);
     setDelayInRegistrationByPolice("");
     setDelayInReportingByComplainant("");
