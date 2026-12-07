@@ -140,9 +140,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center gap-2 text-slate-800">
               <Building className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-              <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
-                {currentUser.stationName}
-              </span>
+              {isSuperior ? (
+                <select
+                  aria-label="Select Police Station"
+                  defaultValue={currentUser.stationName}
+                  onChange={(e) => {
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem("cms_supervisory_station", e.target.value);
+                      window.dispatchEvent(new CustomEvent("cms:station-changed", { detail: e.target.value }));
+                    }
+                  }}
+                  className="font-semibold text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 tracking-tight focus:outline-none focus:ring-1 focus:ring-[#203c88]"
+                >
+                  <option value="All Stations (Panipat)">All Stations (Panipat)</option>
+                  <option value="PS Chandni Bagh Panipat">PS Chandni Bagh Panipat</option>
+                  <option value="PS Industrial Sector 29 Panipat">PS Industrial Sector 29 Panipat</option>
+                  <option value="PS Cyber Crime Panipat">PS Cyber Crime Panipat</option>
+                </select>
+              ) : (
+                <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
+                  {currentUser.stationName}
+                </span>
+              )}
               <span
                 className="hidden cms-topbar-district-badge text-[10px] bg-[#eef1ff] !text-[#203c88] dark:!bg-[#1e3a8a] dark:!text-[#ffffff] dark:!border-[#3b82f6] px-1.5 py-0.5 rounded border border-[#6d85bd]/60 font-semibold shadow-xs"
               >
