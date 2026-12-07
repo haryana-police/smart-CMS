@@ -952,8 +952,11 @@ function FIRRegisterPageContent() {
 
   return (
     <div className="space-y-6 animate-in fade-in-50">
-      {/* Top Actions: Register FIR (desktop), Transfer FIR, Link / Duplicate FIR, Advance Filters */}
+      {/* Top Actions: FIR Register title (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
       <div className="cms-fir-toolbar flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible no-scrollbar">
+        <h1 className="hidden sm:block text-xl font-bold text-[#102348] dark:text-white mr-auto whitespace-nowrap">
+          {t("एफ.आई.आर. रजिस्टर", "FIR Register")}
+        </h1>
         {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
         <Button
           type="button"
