@@ -1359,7 +1359,7 @@ export async function getOrganizationHierarchy(): Promise<HierarchyTreeNode[]> {
         code: 'PHQ-SCRB',
         type: 'OFFICE',
         status: 'ACTIVE',
-        details: 'CCTNS Command, Madhuban & PHQ Wing',
+        details: 'CMS Command, Madhuban & PHQ Wing',
       },
       {
         id: 'phq_erss_112',

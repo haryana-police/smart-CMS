@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Protection of Children from Sexual Offences Act, 2012 (POCSO)
 // Total 236 items: Sections 1 to 46 with statutory sub-sections, clauses, provisos, and explanations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const POCSO_ACT_2012_SECTIONS: CCTNSSectionItem[] = [
+export const POCSO_ACT_2012_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

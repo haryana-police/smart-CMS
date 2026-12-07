@@ -42,7 +42,7 @@ const EXCLUDED_TAGS = new Set([
 
 /**
  * Check if a node or any of its parents has opted out of translation.
- * Strictly preserves auto-filled data, processed case text, user content, official CCTNS sheets, and print documents.
+ * Strictly preserves auto-filled data, processed case text, user content, official CMS sheets, and print documents.
  */
 function isExcluded(node: Node, attribute = false): boolean {
   let el: Element | null =
@@ -67,7 +67,7 @@ function isExcluded(node: Node, attribute = false): boolean {
     if (
       id.includes("proforma") ||
       id.includes("official-sheet") ||
-      id.includes("cctns") ||
+      id.includes("cms") ||
       id.includes("print-canvas") ||
       id.includes("seizure") ||
       id.includes("printable")

@@ -224,7 +224,7 @@ export default function LoginPage() {
 
             <div className="hidden sm:flex mt-6 pt-3 border-t border-slate-100 items-center justify-between text-[11px] text-slate-400">
               <span>Security: RESTRICTED</span>
-              <span>CCTNS / ICJS Integrated</span>
+              <span>CMS / ICJS Integrated</span>
             </div>
           </div>
 

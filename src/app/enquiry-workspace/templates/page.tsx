@@ -347,7 +347,7 @@ const DEFAULT_SAMPLE_DATA: Record<string, NoticeFormData> = {
     complainantName: "Superintendent of Police Sirsa",
     appearanceDate: "14-08-1988",
     appearanceTime: "All Databases",
-    appearancePlace: "CCTNS & National Intelligence Grid Central Portal",
+    appearancePlace: "CMS & National Intelligence Grid Central Portal",
     documentsRequired: "Passport No. Z4920194, Vehicle No. HR-24-AK-5521",
 
     noticeeName: "Vikas Sharma",

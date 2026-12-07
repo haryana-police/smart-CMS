@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE DISASTER MANAGEMENT ACT, 2005 (Act No. 53 of 2005)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const DISASTER_MANAGEMENT_ACT_SECTIONS: CCTNSSectionItem[] = [
+export const DISASTER_MANAGEMENT_ACT_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement.",

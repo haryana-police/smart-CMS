@@ -41,8 +41,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-001",
     sourceComplaintNumber: "COMP/2026/01490",
-    cctnsFirNumber: "HR060260004",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260004",
+    cmsSyncStatus: "SYNCED",
     category: "PROPERTY_THEFT_BURGLARY",
     categoryDisplay: "Snatching",
     priority: "URGENT",
@@ -128,8 +128,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-002",
     sourceComplaintNumber: "COMP/2026/01491",
-    cctnsFirNumber: "HR060260001",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260001",
+    cmsSyncStatus: "SYNCED",
     category: "VEHICLE_THEFT",
     categoryDisplay: "MV Theft",
     priority: "ROUTINE",
@@ -191,8 +191,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-003",
     sourceComplaintNumber: "COMP/2026/01492",
-    cctnsFirNumber: "HR060260001",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260001",
+    cmsSyncStatus: "SYNCED",
     category: "SPECIAL_ACTS",
     categoryDisplay: "NDPS Act, 1985",
     priority: "URGENT",
@@ -277,8 +277,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-004",
     sourceComplaintNumber: "COMP/2026/01493",
-    cctnsFirNumber: "HR060260002",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260002",
+    cmsSyncStatus: "SYNCED",
     category: "CRIMES_AGAINST_PERSON",
     categoryDisplay: "Kidnapping",
     priority: "URGENT",
@@ -350,8 +350,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-005",
     sourceComplaintNumber: "COMP/2026/01540",
-    cctnsFirNumber: "HR060260003",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260003",
+    cmsSyncStatus: "SYNCED",
     category: "VIOLENT_CRIME",
     categoryDisplay: "Murder",
     priority: "CRITICAL",
@@ -443,8 +443,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-pnp-006",
     sourceComplaintNumber: "COMP/2026/01552",
-    cctnsFirNumber: "HR060260002",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260002",
+    cmsSyncStatus: "SYNCED",
     category: "NARCOTICS_NDPS",
     categoryDisplay: "NDPS Act",
     priority: "HIGH",
@@ -519,8 +519,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-001",
     sourceComplaintNumber: "COMP/2026/00142",
-    cctnsFirNumber: "HR060260002",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260002",
+    cmsSyncStatus: "SYNCED",
     category: "PROPERTY_THEFT_BURGLARY",
     categoryDisplay: "Theft / Burglary",
     priority: "URGENT",
@@ -658,8 +658,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     policeStation: "PS City Panipat",
     district: "Panipat",
     state: "Haryana",
-    cctnsFirNumber: "HR060260003",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260003",
+    cmsSyncStatus: "SYNCED",
     category: "CYBER_CRIME",
     categoryDisplay: "Cyber / Financial Fraud",
     priority: "URGENT",
@@ -741,8 +741,8 @@ const INITIAL_MOCK_FIRS: FIRItem[] = [
     state: "Haryana",
     sourceComplaintId: "comp-125",
     sourceComplaintNumber: "COMP/2026/00389",
-    cctnsFirNumber: "HR060260001",
-    cctnsSyncStatus: "SYNCED",
+    cmsFirNumber: "HR060260001",
+    cmsSyncStatus: "SYNCED",
     category: "PROPERTY_THEFT_BURGLARY",
     categoryDisplay: "Theft / House Trespass",
     priority: "URGENT",
@@ -986,22 +986,22 @@ function loadFirsFromStorage(): FIRItem[] {
           const parsedCrime = JSON.parse(backupRaw);
           if (parsedCrime) {
             const hasDoc = fir.documents?.some(
-              (d) => d.category === "CCTNS_IIF2" || d.title.includes("IIF-II") || d.title.includes("Crime Detail")
+              (d) => d.category === "CMS_IIF2" || d.title.includes("IIF-II") || d.title.includes("Crime Detail")
             );
             const crimeDoc: FIRDocumentItem = hasDoc
-              ? (fir.documents?.find((d) => d.category === "CCTNS_IIF2" || d.title.includes("IIF-II")) as FIRDocumentItem)
+              ? (fir.documents?.find((d) => d.category === "CMS_IIF2" || d.title.includes("IIF-II")) as FIRDocumentItem)
               : {
                   id: `doc-crime-detail-${fir.id}`,
-                  title: `Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र - ${fir.cctnsFirNumber || fir.firNumber}`,
+                  title: `Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र - ${fir.cmsFirNumber || fir.firNumber}`,
                   fileName: `Crime_Detail_IIF_II_${fir.firNumber.replace(/[\/\s]/g, "_")}.html`,
-                  category: "CCTNS_IIF2",
+                  category: "CMS_IIF2",
                   uploadedBy: parsedCrime.submittedBy || "Investigating Officer",
                   uploadedAt: parsedCrime.submittedAt?.replace("T", " ").slice(0, 16) || new Date().toISOString().replace("T", " ").slice(0, 16),
                   fileSize: "68.5 KB",
                 };
 
             const existingDocs = (fir.documents || []).filter(
-              (d) => !d.title.toLowerCase().includes("crime detail") && d.category !== "CCTNS_IIF2"
+              (d) => !d.title.toLowerCase().includes("crime detail") && d.category !== "CMS_IIF2"
             );
 
             return {
@@ -1157,8 +1157,8 @@ export const firService = {
       sourceComplaintId: input.sourceComplaintId,
       sourceComplaintSyncStatus: input.sourceComplaintId ? "PENDING" : undefined,
       sourceComplaintNumber: input.sourceComplaintNumber,
-      cctnsFirNumber: input.cctnsFirNumber || "",
-      cctnsSyncStatus: input.cctnsSyncStatus || "PENDING_SYNC",
+      cmsFirNumber: input.cmsFirNumber || "",
+      cmsSyncStatus: input.cmsSyncStatus || "PENDING_SYNC",
       trackingState: input.trackingState || "PART_A_FRESH",
       category: input.category || "OTHER_GENERAL",
       categoryDisplay: input.categoryDisplay || "General Cognizable Crime",
@@ -1339,9 +1339,9 @@ export const firService = {
 
     const crimeDoc: FIRDocumentItem = {
       id: docId,
-      title: `Crime Detail Form (IIF-II) - ${fir.cctnsFirNumber || fir.firNumber}`,
+      title: `Crime Detail Form (IIF-II) - ${fir.cmsFirNumber || fir.firNumber}`,
       fileName: `Crime_Detail_IIF_II_${fir.firNumber.replace(/[\/\s]/g, "_")}.html`,
-      category: "CCTNS_IIF2",
+      category: "CMS_IIF2",
       uploadedBy: filledBy,
       uploadedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
       fileSize: htmlContent ? `${(htmlContent.length / 1024).toFixed(1)} KB` : "68.5 KB",
@@ -1382,7 +1382,7 @@ export const firService = {
 
     const existingDocs = fir.documents || [];
     const filteredDocs = existingDocs.filter(
-      (d) => !d.title.toLowerCase().includes("crime detail") && d.category !== "CCTNS_IIF2"
+      (d) => !d.title.toLowerCase().includes("crime detail") && d.category !== "CMS_IIF2"
     );
 
     const mergedAccused = Array.isArray(crimeDetailsData?.accusedSuspects) && crimeDetailsData.accusedSuspects.length > 0
@@ -2233,7 +2233,7 @@ export const firService = {
         id: `lnk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         firId: target.id,
         firNumber: target.firNumber,
-        cctnsFirNumber: target.cctnsFirNumber,
+        cmsFirNumber: target.cmsFirNumber,
         complainantName: target.complainantName,
         firDate: target.firDate,
         linkType: payload.linkType,
@@ -2246,7 +2246,7 @@ export const firService = {
         id: `lnk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         firId: primary.id,
         firNumber: primary.firNumber,
-        cctnsFirNumber: primary.cctnsFirNumber,
+        cmsFirNumber: primary.cmsFirNumber,
         complainantName: primary.complainantName,
         firDate: primary.firDate,
         linkType: payload.linkType,

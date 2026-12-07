@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Arms Act, 1959
 // Total 328 items: Sections 1 to 46 with all statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const ARMS_ACT_1959_SECTIONS: CCTNSSectionItem[] = [
+export const ARMS_ACT_1959_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

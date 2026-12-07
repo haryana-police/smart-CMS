@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)
 // Total 2489 items: Sections 1 to 531 with all statutory sub-sections, clauses, provisos, and explanations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const BNSS_2023_SECTIONS: CCTNSSectionItem[] = [
+export const BNSS_2023_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

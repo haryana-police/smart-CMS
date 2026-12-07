@@ -1,10 +1,10 @@
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
 /**
  * Motor Vehicles Act, 1988 - Complete Sections & Sub-sections Catalog
  * Total: 1932 statutory sections, subsections, clauses, provisos and explanations
  */
-export const MOTOR_VEHICLES_ACT_1988_SECTIONS: CCTNSSectionItem[] = [
+export const MOTOR_VEHICLES_ACT_1988_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "अधिनियम का संक्षिप्त नाम, विस्तार और प्रारंभ।"

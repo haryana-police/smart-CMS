@@ -93,7 +93,7 @@ import { FIRSummaryTab } from "@/components/fir/FIRSummaryTab";
 import { FIRLegalAssistant } from "@/components/fir/FIRLegalAssistant";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
 import { finalReportClient, type FinalReportHistoryEvent } from "@/services/finalReportClient";
-import { CctnsFinalReportModal } from "@/components/fir/CctnsFinalReportModal";
+import { CmsFinalReportModal } from "@/components/fir/CmsFinalReportModal";
 import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 import { ModifyActsModal } from "@/components/fir/ModifyActsModal";
 
@@ -419,7 +419,7 @@ export default function FIRProfilePage() {
         d.title.toLowerCase().includes("crime detail") ||
         d.title.includes("IIF-II") ||
         d.title.includes("अपराध विवरण") ||
-        d.category === "CCTNS_IIF2"
+        d.category === "CMS_IIF2"
     )
   );
 
@@ -440,14 +440,14 @@ export default function FIRProfilePage() {
               item.crimeDetailsFilled = true;
               if (
                 !item.documents?.some(
-                  (d) => d.category === "CCTNS_IIF2" || d.title.includes("IIF-II") || d.title.includes("Crime Detail")
+                  (d) => d.category === "CMS_IIF2" || d.title.includes("IIF-II") || d.title.includes("Crime Detail")
                 )
               ) {
                 const crimeDoc: FIRDocumentItem = {
                   id: `doc-crime-detail-${item.id}`,
-                  title: `Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र - ${item.cctnsFirNumber || item.firNumber}`,
+                  title: `Crime Detail Form (IIF-II) / अपराध विवरण प्रपत्र - ${item.cmsFirNumber || item.firNumber}`,
                   fileName: `Crime_Detail_IIF_II_${item.firNumber.replace(/[\/\s]/g, "_")}.html`,
-                  category: "CCTNS_IIF2",
+                  category: "CMS_IIF2",
                   uploadedBy: parsedCrime.submittedBy || "Investigating Officer",
                   uploadedAt: parsedCrime.submittedAt?.replace("T", " ").slice(0, 16) || new Date().toISOString().replace("T", " ").slice(0, 16),
                   fileSize: "68.5 KB",
@@ -1752,7 +1752,7 @@ export default function FIRProfilePage() {
                       </span>
                     </div>
                     <p className="hidden sm:block text-[11px] text-slate-500 group-hover:text-red-700/80 mt-0.5">
-                      {t("वैधानिक FIR प्रति एवं CCTNS पावती रसीद", "Statutory FIR copy & CCTNS acknowledgment receipt")}
+                      {t("वैधानिक FIR प्रति एवं CMS पावती रसीद", "Statutory FIR copy & CMS acknowledgment receipt")}
                     </p>
                   </div>
                 </button>
@@ -1795,7 +1795,7 @@ export default function FIRProfilePage() {
                     <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
                       {!isCrimeDetailsFilled
                         ? t("अपराध विवरण प्रपत्र दर्ज करें (अनिवार्य चरण)", "Fill Crime Details Form (Mandatory step)")
-                        : t("CCTNS एकीकृत जांच प्रपत्र II", "CCTNS Integrated Investigation Form II")}
+                        : t("CMS एकीकृत जांच प्रपत्र II", "CMS Integrated Investigation Form II")}
                     </p>
                   </div>
                 </button>
@@ -2667,7 +2667,7 @@ export default function FIRProfilePage() {
                           </td>
                           <td className="py-3 px-4">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              {String(doc.category || "").replace(/^CCTNS_/i, "")}
+                              {String(doc.category || "").replace(/^CMS_/i, "")}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-slate-700">{doc.uploadedBy}</td>
@@ -3334,7 +3334,7 @@ export default function FIRProfilePage() {
 
       {/* Statutory Final Report (IIF-V u/s 193 BNSS) Modal */}
       {isFinalReportModalOpen && fir && (
-        <CctnsFinalReportModal
+        <CmsFinalReportModal
           fir={fir}
           existing={editingFinalReport}
           onClose={() => { setIsFinalReportModalOpen(false); setEditingFinalReport(undefined); }}

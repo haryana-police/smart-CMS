@@ -18,7 +18,7 @@ import { getTodayIsoIST } from "@/lib/utils";
 import { suggestionStore } from "@/lib/suggestionStore";
 
 const GD_STORAGE_KEY = "haryana_police_cms_gd_master_v3";
-const GD_TYPES_STORAGE_KEY = "haryana_police_cms_gd_types_v4_cctns";
+const GD_TYPES_STORAGE_KEY = "haryana_police_cms_gd_types_v4_cms";
 const GD_TEMPLATES_STORAGE_KEY = "haryana_police_cms_gd_templates_v3";
 
 // Generate cryptographic-style verification audit hash

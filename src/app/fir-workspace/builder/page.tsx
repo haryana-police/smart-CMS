@@ -467,7 +467,7 @@ export function resolveFIRPlaceholders(content: string, fir?: FIRItem | null, cu
     "{{OFFICER_RANK}}": fir?.assignedIoRank || "",
     "{{OFFICER_BELT_NUMBER}}": fir?.assignedIoBeltNumber || "",
     "{{WITNESS_NAME}}": "",
-    "{{CCTNS_FIR_NUMBER}}": fir?.cctnsFirNumber || "",
+    "{{CMS_FIR_NUMBER}}": fir?.cmsFirNumber || "",
     "{{GD_ENTRY_NUMBER}}": fir?.gdEntryNumber || "",
     "{{ENQUIRY_LOCATION}}": fir?.policeStation || "",
   };

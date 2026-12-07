@@ -49,7 +49,7 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
       );
       printA4Element(
         printContainerRef.current,
-        `LOST_PROPERTY_${regSanitized}_CCTNS_SLIP`
+        `LOST_PROPERTY_${regSanitized}_CMS_SLIP`
       );
     } else {
       window.print();
@@ -146,7 +146,7 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
             <FileText className="w-4 h-4 text-amber-400" />
             <div>
               <span className="font-bold text-xs sm:text-sm tracking-tight">
-                CCTNS Form — Registration of Lost Property / Article (खोई संपत्ति / सामान का पंजीकरण)
+                CMS Form — Registration of Lost Property / Article (खोई संपत्ति / सामान का पंजीकरण)
               </span>
               <span className="text-[10px] text-slate-400 block font-mono">
                 Reg No: {displayRegNumber} &bull; GD No: {record.gdNumber || "003"} &bull; PS {record.policeStation || "PANCHKULA SECTOR-5"}
@@ -228,11 +228,11 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
           </div>
         )}
 
-        {/* Printable Document Body matching exact CCTNS I.I.F. format */}
+        {/* Printable Document Body matching exact CMS I.I.F. format */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70">
           <div
             ref={printContainerRef}
-            id="lost-property-cctns-document"
+            id="lost-property-cms-document"
             className="max-w-[794px] mx-auto bg-white p-8 sm:p-10 shadow-lg border border-slate-300 font-serif text-slate-900 text-[12px] leading-relaxed print:shadow-none print:border-none print:p-6"
             style={{ minHeight: "1123px" }}
           >
@@ -245,7 +245,7 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
             <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-4">
               <div className="flex-1 pt-1">
                 <div className="text-right sm:text-right pr-6 font-bold text-[13px] uppercase tracking-wider text-slate-800">
-                  CCTNS FORM IIF-LP (एकीकृत फॉर्म - खोई संपत्ति)
+                  CMS FORM IIF-LP (एकीकृत फॉर्म - खोई संपत्ति)
                 </div>
 
                 <div className="text-center pt-2 space-y-0.5">
@@ -276,7 +276,7 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
                     HARYANA POLICE
                   </span>
                   <span className="text-[9px] text-slate-600 block font-mono">
-                    CCTNS VERIFIED
+                    CMS VERIFIED
                   </span>
                   <div className="mt-1 font-mono text-[8px] bg-slate-200 px-1 py-0.5 rounded">
                     GD #{record.gdNumber || "003"}
@@ -556,9 +556,9 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
 
             {/* Statutory Disclaimer & Footer note */}
             <div className="mt-8 pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-500 text-center font-sans">
-              * Note: This is an official system generated statutory intimation report under CCTNS Project, Haryana Police. Valid for official inquiries, telecommunication verification (CEIR / SIM reissue), and insurance claims as prescribed by law.
+              * Note: This is an official system generated statutory intimation report under CMS Project, Haryana Police. Valid for official inquiries, telecommunication verification (CEIR / SIM reissue), and insurance claims as prescribed by law.
               <br />
-              Generated via computerized Haryana Police Case Management System (CCTNS IIF-LP Compliant) &bull; Date of Generation: {new Date().toLocaleDateString("en-IN")}
+              Generated via computerized Haryana Police Case Management System (CMS IIF-LP Compliant) &bull; Date of Generation: {new Date().toLocaleDateString("en-IN")}
             </div>
           </div>
         </div>

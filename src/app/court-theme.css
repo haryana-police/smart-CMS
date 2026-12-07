@@ -12,12 +12,12 @@
   /* Readable interface text across registers, badges, dialogs and actions.
      Document editors and printable sheets retain their own typography. */
   .cms-court-theme :where(main, [role="dialog"], .cms-report-actions)
-    :where(.text-xs, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *) {
+    :where(.text-xs, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
     font-size: 12px;
     line-height: 1.5;
   }
   .cms-court-theme :where(main, [role="dialog"], .cms-report-actions)
-    :where(.text-sm, [class~="text-[13px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *) {
+    :where(.text-sm, [class~="text-[13px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
     font-size: 13px;
     line-height: 1.5;
   }
@@ -27,7 +27,7 @@
     min-height: 34px;
   }
   /* Increase contrast of secondary text throughout the interface. */
-  .cms-court-theme :where(.text-slate-400, .text-slate-500, .text-gray-400, .text-gray-500, .text-zinc-400, .text-zinc-500):not(thead *, .cms-topbar *, header.lg\:hidden *, .cms-module-selected *, .cms-persona-badge, .a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, [class*="bg-[#0b192c]"] *) {
+  .cms-court-theme :where(.text-slate-400, .text-slate-500, .text-gray-400, .text-gray-500, .text-zinc-400, .text-zinc-500):not(thead *, .cms-topbar *, header.lg\:hidden *, .cms-module-selected *, .cms-persona-badge, .a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, [class*="bg-[#0b192c]"] *) {
     color: #334155;
   }
 
@@ -187,12 +187,12 @@
   }
 
   /* Hallmark Tabular System: Precision High-Contrast Court Tables */
-  .cms-court-theme :where(table):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(table):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     border-collapse: collapse;
     border: 1px solid #536584;
     width: 100%;
   }
-  .cms-court-theme :where(thead, thead tr, thead th):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(thead, thead tr, thead th):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     background: #203c88;
     color: white;
     border-color: #203c88;
@@ -200,7 +200,7 @@
     letter-spacing: normal;
     font-weight: 700;
   }
-  .cms-court-theme :where(thead button, thead span, thead svg):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *, [data-filter-control] *, [data-filter-control]) {
+  .cms-court-theme :where(thead button, thead span, thead svg):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *, [data-filter-control] *, [data-filter-control]) {
     color: #ffffff;
   }
   .cms-court-theme [data-filter-control] button,
@@ -208,16 +208,16 @@
   .cms-court-theme [data-filter-control] svg {
     color: inherit;
   }
-  .cms-court-theme :where(thead button.bg-blue-50):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(thead button.bg-blue-50):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     background-color: rgb(255 255 255 / 18%);
   }
-  .cms-court-theme :where(th, td):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(th, td):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     padding: 12px 14px;
   }
-  .cms-court-theme :where(tbody tr):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(tbody tr):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     border-bottom: 1px solid #cbd3e3;
   }
-  .cms-court-theme :where(tbody tr:hover):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+  .cms-court-theme :where(tbody tr:hover):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
     background-color: #f7f9fc;
   }
 
@@ -270,7 +270,7 @@
     [class~="bg-[#0b192c]"], [class~="bg-[#0b192e]"], [class~="bg-[#111827]"],
     [class~="from-slate-900"], [class~="from-slate-950"],
     [class~="from-gray-900"], [class~="from-black"]
-  ):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, video, canvas) {
+  ):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, video, canvas) {
     background-color: #203c88 !important;
     background-image: none !important;
   }

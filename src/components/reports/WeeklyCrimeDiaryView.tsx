@@ -319,7 +319,7 @@ export function WeeklyCrimeDiaryView({ data }: WeeklyCrimeDiaryViewProps) {
                         <td className="p-1.5 border-r border-slate-300 font-mono text-[11px]">{comp.officeDiaryNo}</td>
                         <td className="p-1.5 text-center">
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                            {comp.cctnsNo}
+                            {comp.cmsNo}
                           </span>
                         </td>
                       </tr>

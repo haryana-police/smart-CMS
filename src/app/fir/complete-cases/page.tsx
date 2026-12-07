@@ -106,14 +106,14 @@ function CompleteCasesContent() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const num = (fir.firNumber || "").toLowerCase();
-        const cctns = (fir.cctnsFirNumber || "").toLowerCase();
+        const cms = (fir.cmsFirNumber || "").toLowerCase();
         const comp = (fir.complainantName || "").toLowerCase();
         const acts = (fir.actsAndSections || "").toLowerCase();
         const io = (fir.assignedIoName || "").toLowerCase();
         const reason = (fir.completionReason || "").toLowerCase();
         if (
           !num.includes(q) &&
-          !cctns.includes(q) &&
+          !cms.includes(q) &&
           !comp.includes(q) &&
           !acts.includes(q) &&
           !io.includes(q) &&
@@ -231,8 +231,8 @@ function CompleteCasesContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t(
-                  "FIR नं, CCTNS, वादी खोजें...",
-                  "Search FIR No, CCTNS, Complainant..."
+                  "FIR नं, CMS, वादी खोजें...",
+                  "Search FIR No, CMS, Complainant..."
                 )}
                 className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-8 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-400 shadow-2xs"
               />
@@ -323,9 +323,9 @@ function CompleteCasesContent() {
                         {fir.firNumber}
                       </Link>
 
-                      {fir.cctnsFirNumber && (
+                      {fir.cmsFirNumber && (
                         <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                          {fir.cctnsFirNumber}
+                          {fir.cmsFirNumber}
                         </span>
                       )}
 

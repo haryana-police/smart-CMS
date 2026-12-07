@@ -413,8 +413,8 @@ export const ReportsService = {
       return {
         ps,
         registeredPreviousDay: count,
-        uploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cctnsSyncStatus === "SYNCED").length,
-        notUploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cctnsSyncStatus !== "SYNCED").length,
+        uploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cmsSyncStatus === "SYNCED").length,
+        notUploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cmsSyncStatus !== "SYNCED").length,
       };
     });
 
@@ -520,7 +520,7 @@ export const ReportsService = {
         ioNameMobile: c.assignedOfficerName || "--",
         officeDiaryNo: c.officeDiaryNo || "--",
         date: c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "--",
-        cctnsNo: c.status === "ENQUIRY_COMPLETED" ? "RESOLVED" : "PENDING",
+        cmsNo: c.status === "ENQUIRY_COMPLETED" ? "RESOLVED" : "PENDING",
       }));
 
     // 12 Parts Overview dynamically calculated from real numbers

@@ -3,9 +3,9 @@
 // for The Indian Evidence Act, 1872 (Act No. 1 of 1872)
 // Total 359 complete statutory sections and sub-sections.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const IEA_1872_SECTIONS: CCTNSSectionItem[] = [
+export const IEA_1872_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, territorial application and commencement of the Act."

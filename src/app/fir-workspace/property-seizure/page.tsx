@@ -32,7 +32,7 @@ import { universalEvidenceService } from "@/services/universalEvidenceService";
 import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { FIRItem, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
-import { CctnsPropertySeizureForm } from "@/components/fir-workspace/CctnsPropertySeizureForm";
+import { CmsPropertySeizureForm } from "@/components/fir-workspace/CmsPropertySeizureForm";
 import { buildIifSyncContext } from "@/lib/iifSync";
 import { formatDate } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml, buildA4PrintHtml } from "@/utils/printElement";
@@ -969,9 +969,9 @@ function PropertySeizurePageContent() {
         onChange={handleArticlePhotoUpload}
       />
 
-      {/* CCTNS 5-Tab Property Seizure Form */}
+      {/* CMS 5-Tab Property Seizure Form */}
       <div className="max-w-6xl mx-auto">
-        <CctnsPropertySeizureForm
+        <CmsPropertySeizureForm
           formData={formData}
           setFormData={setFormData}
           onSaveToFir={handleSaveToFir}

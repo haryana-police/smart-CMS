@@ -105,7 +105,7 @@ async function runVerificationTests() {
   );
   assert(
     gdTypeRes1.actionPlan?.executablePayload?.parameters?.typeCode === "CRIMINAL_CASE",
-    "Selects official CCTNS GD Type code CRIMINAL_CASE"
+    "Selects official CMS GD Type code CRIMINAL_CASE"
   );
   assert(
     gdTypeRes1.actionPlan?.status === "EXECUTED",

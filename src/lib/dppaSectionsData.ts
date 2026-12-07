@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Prevention of Damage to Public Property Act, 1984
 // Total 27 items: Sections 1 to 7 with statutory sub-sections, clauses, and sub-clauses.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const DPPA_ACT_1984_SECTIONS: CCTNSSectionItem[] = [
+export const DPPA_ACT_1984_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और प्रारंभ"

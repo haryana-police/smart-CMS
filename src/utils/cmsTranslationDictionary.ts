@@ -209,7 +209,7 @@ export const CMS_DICTIONARY: Record<string, string> = {
   "Urgent": "अति आवश्यक",
   "Lossless": "लॉसलैस",
   "Master": "मास्टर",
-  "CCTNS": "सी.सी.टी.एन.एस.",
+  "CMS": "सी.सी.टी.एन.एस.",
 
   // Roles & Ranks
   "Station House Officer": "थाना प्रबंधक",
@@ -737,7 +737,7 @@ export const CMS_DICTIONARY: Record<string, string> = {
 
   // Built-in table manager descriptions
   "First Information Reports register with investigative statuses, IO assignments, and statutory periods.": "प्राथमिकी रजिस्टर में अनुसंधान की स्थिति, अधिकारी का आवंटन और वैधानिक समय-सीमा का विवरण।",
-  "Permanent FIR registration number, CCTNS sync code, and source reference.": "स्थायी प्राथमिकी संख्या, सीसीटीएनएस समन्वय कोड और स्रोत संदर्भ।",
+  "Permanent FIR registration number, CMS sync code, and source reference.": "स्थायी प्राथमिकी संख्या, सीसीटीएनएस समन्वय कोड और स्रोत संदर्भ।",
   "Official date and hour of registration under Section 173 BNSS.": "बीएनएसएस की धारा 173 के अंतर्गत पंजीकरण का दिनांक और समय।",
   "Name, contact details, and complainant profile.": "शिकायतकर्ता का नाम, संपर्क और परिचय।",
   "Invoked BNS/Special Acts, Sections, and place of occurrence.": "लागू अधिनियम, धाराएँ और घटना स्थल।",

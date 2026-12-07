@@ -2,9 +2,9 @@
 // Comprehensive Sections for The Public Gambling Act, 1867
 // Total 18 items: Sections 1 to 18.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const GAMBLING_ACT_1867_SECTIONS: CCTNSSectionItem[] = [
+export const GAMBLING_ACT_1867_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "परिभाषा और व्याख्या; Common gaming-house / सामान्य जुआघर का अर्थ"

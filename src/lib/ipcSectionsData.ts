@@ -3,9 +3,9 @@
 // for The Indian Penal Code, 1860 (Act No. 45 of 1860)
 // Total 997 complete statutory items.
 
-import type { CCTNSSectionItem } from './cctnsActsData';
+import type { CMSSectionItem } from './cmsActsData';
 
-export const IPC_1860_SECTIONS: CCTNSSectionItem[] = [
+export const IPC_1860_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Title and territorial extent of the Code."

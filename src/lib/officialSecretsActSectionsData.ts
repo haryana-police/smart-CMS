@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE OFFICIAL SECRETS ACT, 1923 (Act No. 19 of 1923)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const OFFICIAL_SECRETS_ACT_1923_SECTIONS: CCTNSSectionItem[] = [
+export const OFFICIAL_SECRETS_ACT_1923_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title, extent and application.",

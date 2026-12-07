@@ -3,9 +3,9 @@
 // for THE TELECOMMUNICATIONS ACT, 2023 (Act No. 44 of 2023)
 // Total 354 complete statutory sections and sub-sections.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const TELECOM_ACT_2023_SECTIONS: CCTNSSectionItem[] = [
+export const TELECOM_ACT_2023_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement."

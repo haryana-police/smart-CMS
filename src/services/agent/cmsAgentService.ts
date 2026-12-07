@@ -21,7 +21,7 @@ import {
 } from "@/types/cmsAgent";
 import { FIRItem } from "@/types";
 import { MOCK_ENQUIRY_OFFICERS } from "@/lib/mockData";
-import { CCTNS_OFFICIAL_GD_TYPES } from "@/lib/generalDiaryConfig";
+import { CMS_OFFICIAL_GD_TYPES } from "@/lib/generalDiaryConfig";
 import { GDEntryTypeConfig } from "@/types/generalDiary";
 import { kalandraService } from "@/services/kalandraService";
 import { KalandraRecord } from "@/types/kalandra";
@@ -822,7 +822,7 @@ export class CmsAgentService {
   }
 
   /**
-   * Matches any of the 99 Official CCTNS GD Types (English, Hindi, Hinglish, Devanagari, or code)
+   * Matches any of the 99 Official CMS GD Types (English, Hindi, Hinglish, Devanagari, or code)
    * from a natural language command.
    */
   public static matchGDTypeFromQuery(rawInput: string): GDEntryTypeConfig | null {
@@ -1007,13 +1007,13 @@ export class CmsAgentService {
 
     for (const entry of aliasMap) {
       if (entry.patterns.some((re) => re.test(rawInput))) {
-        const found = CCTNS_OFFICIAL_GD_TYPES.find((t) => t.code === entry.code);
+        const found = CMS_OFFICIAL_GD_TYPES.find((t) => t.code === entry.code);
         if (found) return found;
       }
     }
 
-    // 2. Match against all 99 CCTNS_OFFICIAL_GD_TYPES by exact nameEn, code, or nameHi (longest nameEn first)
-    const sortedTypes = [...CCTNS_OFFICIAL_GD_TYPES].sort(
+    // 2. Match against all 99 CMS_OFFICIAL_GD_TYPES by exact nameEn, code, or nameHi (longest nameEn first)
+    const sortedTypes = [...CMS_OFFICIAL_GD_TYPES].sort(
       (a, b) => (b.nameEn || "").length - (a.nameEn || "").length
     );
 

@@ -89,7 +89,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   ].filter(Boolean).join(", ");
 
   const handlePrint = () => {
-    printA4Element("cctns-printable-fir", `FIR_${firNumberDisplay}`);
+    printA4Element("cms-printable-fir", `FIR_${firNumberDisplay}`);
   };
 
   const handleDownload = async () => {
@@ -97,7 +97,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
     setIsDownloading(true);
     try {
       const safeName = (firNumberDisplay || "FIR").replace(/[^a-zA-Z0-9_-]/g, "_");
-      await downloadA4ElementAsPdf("cctns-printable-fir", `FIR_${safeName}`);
+      await downloadA4ElementAsPdf("cms-printable-fir", `FIR_${safeName}`);
     } finally {
       setIsDownloading(false);
     }
@@ -150,7 +150,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
         {/* Printable Official Form Area - Neutral Desk Backdrop, Continuous White A4 Sheet */}
         <div className="p-2 sm:p-8 overflow-auto flex-1 bg-neutral-200/90 block">
           <div
-            id="cctns-printable-fir"
+            id="cms-printable-fir"
             ref={receiptRef}
             className="cms-paper-sheet bg-white border border-neutral-300 p-6 sm:p-12 shadow-md w-full min-w-[760px] sm:min-w-0 max-w-[850px] print:min-w-0 mx-auto font-serif text-black leading-normal text-[13px] space-y-6 h-auto min-h-full"
           >

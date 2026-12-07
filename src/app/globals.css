@@ -108,11 +108,11 @@ body {
     max-height: none !important;
   }
   /* Hide all buttons, navigation, app headers, footers, toolbars during print (keep headers inside printable sheets!) */
-  .no-print, .gd-print-noprint, [data-no-print], [data-cms-agent-ui], [data-cms-view-as], aside, nav:not(.printable-content nav):not(.a4-sheet nav):not(.cms-paper-sheet nav), header:not(.a4-sheet *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *):not(.cms-paper-sheet *):not(.printable-content *), [data-assign-dropdown], button:not(.printable-content button):not(.a4-sheet button):not(.cms-paper-sheet button) {
+  .no-print, .gd-print-noprint, [data-no-print], [data-cms-agent-ui], [data-cms-view-as], aside, nav:not(.printable-content nav):not(.a4-sheet nav):not(.cms-paper-sheet nav), header:not(.a4-sheet *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *):not(.cms-paper-sheet *):not(.printable-content *), [data-assign-dropdown], button:not(.printable-content button):not(.a4-sheet button):not(.cms-paper-sheet button) {
     display: none !important;
   }
   /* A4 Document sheets */
-  .a4-sheet, .cms-paper-sheet, [id^="printable-"], #cctns-printable-fir, #printable-receipt, #printable-gd-record, #zimni-printable-canvas {
+  .a4-sheet, .cms-paper-sheet, [id^="printable-"], #cms-printable-fir, #printable-receipt, #printable-gd-record, #zimni-printable-canvas {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -257,13 +257,13 @@ html.dark aside a:hover {
   color: #ffffff !important;
 }
 
-html.dark .bg-white:not(.cms-paper-sheet):not(.cms-paper-sheet *):not(.a4-sheet):not(.a4-sheet *):not(.printable-content):not(.printable-content *):not([id^="printable-"]):not([id^="printable-"] *):not(#cctns-printable-fir):not(#cctns-printable-fir *):not(#zimni-printable-canvas):not(#zimni-printable-canvas *) {
+html.dark .bg-white:not(.cms-paper-sheet):not(.cms-paper-sheet *):not(.a4-sheet):not(.a4-sheet *):not(.printable-content):not(.printable-content *):not([id^="printable-"]):not([id^="printable-"] *):not(#cms-printable-fir):not(#cms-printable-fir *):not(#zimni-printable-canvas):not(#zimni-printable-canvas *) {
   background-color: #101e38 !important;
   color: #f1f5f9 !important;
 }
 
-html.dark .bg-slate-50:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *),
-html.dark .bg-slate-100:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *) {
+html.dark .bg-slate-50:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *),
+html.dark .bg-slate-100:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *) {
   background-color: #0d182e !important;
   color: #e2e8f0 !important;
 }
@@ -276,11 +276,11 @@ html.dark .border-slate-200\/90:not(.cms-paper-sheet *):not(.a4-sheet *):not(.pr
   border-color: #223456 !important;
 }
 
-html.dark .text-slate-950:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *),
-html.dark .text-slate-900:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *),
-html.dark .text-slate-800:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *),
-html.dark .text-slate-700:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *),
-html.dark .text-blue-950:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *) {
+html.dark .text-slate-950:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *),
+html.dark .text-slate-900:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *),
+html.dark .text-slate-800:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *),
+html.dark .text-slate-700:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *),
+html.dark .text-blue-950:not(.cms-paper-sheet *):not(.a4-sheet *):not(.printable-content *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *) {
   color: #f1f5f9 !important;
 }
 
@@ -303,7 +303,7 @@ html.dark .cms-paper-sheet :where(.rounded-xl, .rounded-2xl, .rounded-lg, form),
 html.dark .a4-sheet,
 html.dark .printable-content,
 html.dark [id^="printable-"],
-html.dark #cctns-printable-fir,
+html.dark #cms-printable-fir,
 html.dark #zimni-printable-canvas {
   --color-slate-950: #020617;
   --color-slate-900: #0f172a;
@@ -341,7 +341,7 @@ html.dark .cms-paper-sheet .bg-white,
 html.dark .a4-sheet .bg-white,
 html.dark .printable-content .bg-white,
 html.dark [id^="printable-"] .bg-white,
-html.dark #cctns-printable-fir .bg-white {
+html.dark #cms-printable-fir .bg-white {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
@@ -354,8 +354,8 @@ html.dark .printable-content .bg-slate-50,
 html.dark .printable-content .bg-slate-100,
 html.dark [id^="printable-"] .bg-slate-50,
 html.dark [id^="printable-"] .bg-slate-100,
-html.dark #cctns-printable-fir .bg-slate-50,
-html.dark #cctns-printable-fir .bg-slate-100 {
+html.dark #cms-printable-fir .bg-slate-50,
+html.dark #cms-printable-fir .bg-slate-100 {
   background-color: #f8fafc !important;
   color: #0f172a !important;
 }
@@ -364,7 +364,7 @@ html.dark .cms-paper-sheet :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, t
 html.dark .a4-sheet :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label),
 html.dark .printable-content :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label),
 html.dark [id^="printable-"] :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label),
-html.dark #cctns-printable-fir :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label),
+html.dark #cms-printable-fir :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label),
 html.dark #zimni-printable-canvas :where(h1, h2, h3, h4, h5, h6, p, span, strong, td, th, div, label) {
   border-color: inherit;
 }

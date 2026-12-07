@@ -20,7 +20,7 @@ import {
 import { FIRItem, FIRActSectionEntry, FIRTimelineEvent } from "@/types";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
-import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cctnsActsData";
+import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cmsActsData";
 import { ActsService } from "@/services/actsService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -316,7 +316,7 @@ export function ModifyActsModal({
       await GeneralDiaryService.createFirActionSuggestion({
         actionType: "ACT_SECTION_MODIFIED",
         firId: fir.id,
-        firNumber: fir.firNumber || fir.cctnsFirNumber || "",
+        firNumber: fir.firNumber || fir.cmsFirNumber || "",
         policeStation: fir.policeStation,
         district: fir.district,
         officer: {
@@ -368,7 +368,7 @@ export function ModifyActsModal({
                 </h2>
               </div>
               <p className="text-[11px] text-slate-300 mt-0.5 font-medium">
-                FIR No: <strong className="text-white font-mono">{fir.firNumber || fir.cctnsFirNumber}</strong> • {fir.policeStation}, {fir.district}
+                FIR No: <strong className="text-white font-mono">{fir.firNumber || fir.cmsFirNumber}</strong> • {fir.policeStation}, {fir.district}
               </p>
             </div>
           </div>

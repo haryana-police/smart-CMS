@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE DRUGS AND COSMETICS ACT, 1940 (Act No. 23 of 1940)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const DRUGS_COSMETICS_ACT_SECTIONS: CCTNSSectionItem[] = [
+export const DRUGS_COSMETICS_ACT_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement.",

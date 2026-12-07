@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Search, Plus, Trash2, Check, Scale, BookOpen, AlertCircle } from "lucide-react";
 import { FIRActSectionEntry } from "@/types";
-import { UnifiedActOption, getUnifiedActsCatalog } from "@/lib/cctnsActsData";
+import { UnifiedActOption, getUnifiedActsCatalog } from "@/lib/cmsActsData";
 import { ActsService } from "@/services/actsService";
 import { Button } from "@/components/ui/button";
 

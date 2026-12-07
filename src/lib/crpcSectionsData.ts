@@ -3,9 +3,9 @@
 // for The Code of Criminal Procedure, 1973 (Act No. 2 of 1974)
 // Total 1552 complete statutory sections and sub-sections.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const CRPC_1973_SECTIONS: CCTNSSectionItem[] = [
+export const CRPC_1973_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement."

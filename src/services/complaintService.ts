@@ -4033,7 +4033,7 @@ ${reportBody}
 - संपर्क नंबर (Phone): ${eoIoPhone}
 शिकायत का संक्षिप्त विवरण (Brief Narrative of Complaint):
 "${complaint.incidentDetails || "संज्ञेय अपराध बाबत शिकायत प्राप्त हुई।"}"
-वैधानिक आदेश (Statutory Order): प्राथमिक जांच / संज्ञेय अपराध के आधार पर धारा 173(3) BNSS, 2023 के तहत प्रथम सूचना रिपोर्ट (FIR) दर्ज की जा रही है। रुकका तैयार कर रोजनामचा में प्रविष्टि दर्ज की गई। अब CCTNS FIR रजिस्टर में विधिवत FIR दर्ज करने हेतु प्रेषित।`;
+वैधानिक आदेश (Statutory Order): प्राथमिक जांच / संज्ञेय अपराध के आधार पर धारा 173(3) BNSS, 2023 के तहत प्रथम सूचना रिपोर्ट (FIR) दर्ज की जा रही है। रुकका तैयार कर रोजनामचा में प्रविष्टि दर्ज की गई। अब CMS FIR रजिस्टर में विधिवत FIR दर्ज करने हेतु प्रेषित।`;
 
     const gdRecord = await GeneralDiaryService.generateSuggestionFromSystemEvent({
       eventType: "COMPLAINT_FIR_RECOMMENDED",

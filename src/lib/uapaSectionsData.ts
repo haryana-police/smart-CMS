@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE UNLAWFUL ACTIVITIES (PREVENTION) ACT, 1967 (Act No. 37 of 1967)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const UAPA_1967_SECTIONS: CCTNSSectionItem[] = [
+export const UAPA_1967_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title, extent and application.",

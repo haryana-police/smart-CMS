@@ -1,5 +1,5 @@
 import { BUILTIN_LEGAL_ACTS } from "./actsService";
-import { CCTNS_ACTS_CATALOG } from "@/lib/cctnsActsData";
+import { CMS_ACTS_CATALOG } from "@/lib/cmsActsData";
 import { LegalActItem, LegalSectionItem } from "@/types";
 
 interface PdfMeta {
@@ -237,11 +237,11 @@ export function buildComprehensiveActsCatalog(): LegalActItem[] {
   const existingMap = new Map<string, LegalActItem>();
   BUILTIN_LEGAL_ACTS.forEach((act) => existingMap.set(act.id, act));
 
-  CCTNS_ACTS_CATALOG.forEach((cctnsAct) => {
-    const pdfMeta = PDF_METADATA_MAP[cctnsAct.id];
+  CMS_ACTS_CATALOG.forEach((cmsAct) => {
+    const pdfMeta = PDF_METADATA_MAP[cmsAct.id];
 
-    if (existingMap.has(cctnsAct.id)) {
-      const existing = existingMap.get(cctnsAct.id)!;
+    if (existingMap.has(cmsAct.id)) {
+      const existing = existingMap.get(cmsAct.id)!;
       if (pdfMeta && !existing.fileUrl) {
         existing.fileUrl = `/documents/acts/${encodeURIComponent(pdfMeta.fileName)}`;
         existing.fileName = pdfMeta.fileName;
@@ -250,10 +250,10 @@ export function buildComprehensiveActsCatalog(): LegalActItem[] {
       return;
     }
 
-    const sections: LegalSectionItem[] = (cctnsAct.sections || []).map((s: any) => ({
+    const sections: LegalSectionItem[] = (cmsAct.sections || []).map((s: any) => ({
       sectionNumber: s.sectionNumber,
       title: s.title || `Section ${s.sectionNumber}`,
-      description: s.description || s.title || `Section ${s.sectionNumber} of ${cctnsAct.title}`,
+      description: s.description || s.title || `Section ${s.sectionNumber} of ${cmsAct.title}`,
       punishment: s.punishment,
       cognizable: s.cognizable,
       bailable: s.bailable,
@@ -263,32 +263,32 @@ export function buildComprehensiveActsCatalog(): LegalActItem[] {
     const keySections = sections.slice(0, 150);
 
     const newAct: LegalActItem = {
-      id: cctnsAct.id,
-      title: cctnsAct.title,
-      shortName: cctnsAct.shortName || cctnsAct.title,
+      id: cmsAct.id,
+      title: cmsAct.title,
+      shortName: cmsAct.shortName || cmsAct.title,
       actNumber: pdfMeta?.actNumber || "Special Statutory Act",
       enactmentDate: pdfMeta?.enactmentDate || "In Force",
       effectiveDate: pdfMeta?.effectiveDate || "In Force",
-      category: mapCategory(cctnsAct.category),
-      categoryLabel: cctnsAct.category || "Special & Local Law",
+      category: mapCategory(cmsAct.category),
+      categoryLabel: cmsAct.category || "Special & Local Law",
       totalSections: sections.length || 1,
       totalChapters: pdfMeta?.totalChapters || 1,
       fileFormat: "PDF",
-      fileName: pdfMeta ? pdfMeta.fileName : `${cctnsAct.title.replace(/\s+/g, "_")}.pdf`,
+      fileName: pdfMeta ? pdfMeta.fileName : `${cmsAct.title.replace(/\s+/g, "_")}.pdf`,
       fileSize: pdfMeta ? pdfMeta.fileSize : "Official Act",
       fileUrl: pdfMeta ? `/documents/acts/${encodeURIComponent(pdfMeta.fileName)}` : undefined,
-      description: pdfMeta?.description || `Statutory provisions and regulatory procedures under ${cctnsAct.title}.`,
+      description: pdfMeta?.description || `Statutory provisions and regulatory procedures under ${cmsAct.title}.`,
       preambleVerbatim: pdfMeta?.preambleVerbatim,
       keySections: keySections.length > 0 ? keySections : [
         {
           sectionNumber: "1",
           title: "Short title and application",
-          description: `Application and jurisdiction of ${cctnsAct.title}.`,
+          description: `Application and jurisdiction of ${cmsAct.title}.`,
         },
       ],
     };
 
-    existingMap.set(cctnsAct.id, newAct);
+    existingMap.set(cmsAct.id, newAct);
   });
 
   return Array.from(existingMap.values());

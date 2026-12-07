@@ -65,7 +65,7 @@ import {
   getUnifiedActsCatalog,
   UnifiedActOption,
   UnifiedSectionOption,
-} from "@/lib/cctnsActsData";
+} from "@/lib/cmsActsData";
 import {
   ComplaintItem,
   AccusedPerson,

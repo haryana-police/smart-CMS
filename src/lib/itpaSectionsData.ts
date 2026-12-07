@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE IMMORAL TRAFFIC (PREVENTION) ACT, 1956 (Act No. 104 of 1956)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const ITPA_1956_SECTIONS: CCTNSSectionItem[] = [
+export const ITPA_1956_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title, extent and commencement.",

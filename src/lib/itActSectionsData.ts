@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Information Technology Act, 2000
 // Total 544 items: Sections 1 to 94 with statutory sub-sections, clauses, provisos, and explanations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const IT_ACT_2000_SECTIONS: CCTNSSectionItem[] = [
+export const IT_ACT_2000_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार, प्रारंभ और लागू होना"

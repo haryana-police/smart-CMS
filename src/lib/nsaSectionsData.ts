@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE NATIONAL SECURITY ACT, 1980 (Act No. 65 of 1980)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const NSA_1980_SECTIONS: CCTNSSectionItem[] = [
+export const NSA_1980_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title and extent.",

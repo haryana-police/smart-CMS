@@ -483,7 +483,7 @@ function FIRRegisterPageContent() {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
         const matchesNo = fir.firNumber.toLowerCase().includes(query);
-        const matchesCctns = fir.cctnsFirNumber?.toLowerCase().includes(query) ?? false;
+        const matchesCms = fir.cmsFirNumber?.toLowerCase().includes(query) ?? false;
         const matchesComplaint = fir.sourceComplaintNumber?.toLowerCase().includes(query) ?? false;
         const matchesComplainant = fir.complainantName.toLowerCase().includes(query);
         const matchesPhone = fir.complainantMobile?.includes(query) ?? false;
@@ -494,7 +494,7 @@ function FIRRegisterPageContent() {
 
         if (
           !matchesNo &&
-          !matchesCctns &&
+          !matchesCms &&
           !matchesComplaint &&
           !matchesComplainant &&
           !matchesPhone &&
@@ -514,7 +514,7 @@ function FIRRegisterPageContent() {
         if (col === "firNumber") {
           const match =
             fir.firNumber.toLowerCase().includes(q) ||
-            (fir.cctnsFirNumber?.toLowerCase().includes(q) ?? false) ||
+            (fir.cmsFirNumber?.toLowerCase().includes(q) ?? false) ||
             (fir.sourceComplaintNumber?.toLowerCase().includes(q) ?? false);
           if (!match) return false;
         } else if (col === "firDate") {
@@ -730,13 +730,13 @@ function FIRRegisterPageContent() {
                 <span>{fir.firNumber}</span>
               </Link>
 
-              {fir.cctnsFirNumber && (
+              {fir.cmsFirNumber && (
                 <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
                   <span className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded">
-                    {fir.cctnsFirNumber}
+                    {fir.cmsFirNumber}
                   </span>
-                  {fir.cctnsSyncStatus === "SYNCED" && (
-                    <span className="text-emerald-600 font-bold" title="CCTNS Synced">
+                  {fir.cmsSyncStatus === "SYNCED" && (
+                    <span className="text-emerald-600 font-bold" title="CMS Synced">
                       ✓
                     </span>
                   )}

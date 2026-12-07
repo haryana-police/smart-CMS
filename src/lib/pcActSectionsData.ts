@@ -3,9 +3,9 @@
 // for The Prevention of Corruption Act, 1988 (Act No. 49 of 1988 as amended)
 // Total 190 complete statutory items with precise Hindi legal titles.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const PC_ACT_1988_SECTIONS: CCTNSSectionItem[] = [
+export const PC_ACT_1988_SECTIONS: CMSSectionItem[] = [
   { sectionNumber: "1", title: "अधिनियम का संक्षिप्त नाम और विस्तार।" },
   { sectionNumber: "1(1)", title: "अधिनियम का नाम Prevention of Corruption Act, 1988।" },
   { sectionNumber: "1(2)", title: "पूरे भारत और भारत के बाहर भारतीय नागरिकों पर लागू होना।" },

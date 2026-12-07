@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Essential Commodities Act, 1955
 // Total 183 items: Sections 1 to 16 with statutory sub-sections, clauses, provisos, and explanations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const ESSENTIAL_COMMODITIES_1955_SECTIONS: CCTNSSectionItem[] = [
+export const ESSENTIAL_COMMODITIES_1955_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम और विस्तार"

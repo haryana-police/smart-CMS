@@ -3,9 +3,9 @@
 // for The Prohibition of Benami Property Transactions Act, 1988 (Act No. 45 of 1988 as amended)
 // Total 413 complete statutory items with precise Hindi legal titles.
 
-import type { CCTNSSectionItem } from './cctnsActsData';
+import type { CMSSectionItem } from './cmsActsData';
 
-export const BENAMI_ACT_1988_SECTIONS: CCTNSSectionItem[] = [
+export const BENAMI_ACT_1988_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और प्रारम्भ।"

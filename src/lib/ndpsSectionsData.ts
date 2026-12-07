@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Narcotic Drugs and Psychotropic Substances Act, 1985 (NDPS Act, 1985)
 // Total 595 items: Sections 1 to 83 with statutory sub-sections, clauses, provisos & explanations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const NDPS_ACT_1985_SECTIONS: CCTNSSectionItem[] = [
+export const NDPS_ACT_1985_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

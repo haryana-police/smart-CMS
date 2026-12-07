@@ -195,7 +195,7 @@ export function ModuleSwitcherTabs({ className, variant = "header" }: ModuleSwit
                         : "bg-slate-100 text-slate-600"
                     )}
                   >
-                    Section 173 BNSS / CCTNS Format
+                    Section 173 BNSS / CMS Format
                   </span>
                 </div>
                 <h3 className="text-base sm:text-lg font-black tracking-tight mt-1">

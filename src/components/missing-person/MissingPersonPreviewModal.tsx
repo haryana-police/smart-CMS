@@ -51,7 +51,7 @@ export const MissingPersonPreviewModal: React.FC<MissingPersonPreviewModalProps>
       const regSanitized = displayRegNumber.replace(/[\/\\]/g, "_");
       printA4Element(
         printContainerRef.current,
-        `MISSING_PERSON_${regSanitized}_CCTNS_SLIP`
+        `MISSING_PERSON_${regSanitized}_CMS_SLIP`
       );
     } else {
       window.print();
@@ -102,7 +102,7 @@ export const MissingPersonPreviewModal: React.FC<MissingPersonPreviewModalProps>
             <FileText className="w-4 h-4 text-amber-400" />
             <div>
               <span className="font-bold text-xs sm:text-sm tracking-tight">
-                CCTNS Form I.I.F.-MP — Registration of Missing Person (लापता व्यक्ति का पंजीकरण)
+                CMS Form I.I.F.-MP — Registration of Missing Person (लापता व्यक्ति का पंजीकरण)
               </span>
               <span className="text-[10px] text-slate-400 block font-mono">
                 Reg No: {displayRegNumber} &bull; GD No: {record.gdNumber || "002"} &bull; PS {record.policeStation || "PANCHKULA SECTOR-5"}
@@ -184,11 +184,11 @@ export const MissingPersonPreviewModal: React.FC<MissingPersonPreviewModalProps>
           </div>
         )}
 
-        {/* Printable Document Body matching exact CCTNS I.I.F. format */}
+        {/* Printable Document Body matching exact CMS I.I.F. format */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70">
           <div
             ref={printContainerRef}
-            id="missing-person-cctns-document"
+            id="missing-person-cms-document"
             className="max-w-[794px] mx-auto bg-white p-8 sm:p-10 shadow-lg border border-slate-300 font-serif text-slate-900 text-[12px] leading-relaxed print:shadow-none print:border-none print:p-6"
             style={{ minHeight: "1123px" }}
           >
@@ -550,9 +550,9 @@ export const MissingPersonPreviewModal: React.FC<MissingPersonPreviewModalProps>
 
             {/* Statutory Disclaimer & Footer */}
             <div className="mt-8 pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-500 text-center font-sans">
-              * Statutory Missing Person Intimation Record generated via Haryana Police CCTNS System. Valid for inter-district alerts, railway police circulars, and SCRB publication.
+              * Statutory Missing Person Intimation Record generated via Haryana Police CMS System. Valid for inter-district alerts, railway police circulars, and SCRB publication.
               <br />
-              Generated via computerized Haryana Police Case Management System (CCTNS IIF-MP Compliant) &bull; Date of Generation: {new Date().toLocaleDateString("en-IN")}
+              Generated via computerized Haryana Police Case Management System (CMS IIF-MP Compliant) &bull; Date of Generation: {new Date().toLocaleDateString("en-IN")}
             </div>
           </div>
         </div>

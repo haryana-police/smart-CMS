@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Punjab Excise Act, 1914 (Haryana Amendment)
 // Total 498 items: Sections 1 to 82 with all statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const PUNJAB_EXCISE_1914_SECTIONS: CCTNSSectionItem[] = [
+export const PUNJAB_EXCISE_1914_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

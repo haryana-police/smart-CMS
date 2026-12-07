@@ -125,7 +125,7 @@ export const AddPropertyItemModal: React.FC<AddPropertyItemModalProps> = ({
               Add New Property Details (खोई संपत्ति विवरण)
             </h3>
             <p className="text-[11px] text-slate-300">
-              Haryana Police CCTNS Lost Property Sub-Record
+              Haryana Police CMS Lost Property Sub-Record
             </p>
           </div>
           <button

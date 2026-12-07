@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Scheduled Castes and the Scheduled Tribes (Prevention of Atrocities) Act, 1989 (SC/ST Act, 1989)
 // Total 196 items: Sections 1 to 23 with all statutory sub-sections, clauses, and sub-clauses.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const SC_ST_ACT_1989_SECTIONS: CCTNSSectionItem[] = [
+export const SC_ST_ACT_1989_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और प्रारंभ"

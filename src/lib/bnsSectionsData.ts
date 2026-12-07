@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for Bharatiya Nyaya Sanhita, 2023 (BNS)
 // Total 956 items: Sections 1 to 358 with all statutory sub-sections, clauses, and illustrations.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const BNS_2023_SECTIONS: CCTNSSectionItem[] = [
+export const BNS_2023_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, commencement and application"

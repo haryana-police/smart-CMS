@@ -3,9 +3,9 @@
 // for The Protection of Women from Domestic Violence Act, 2005 (Act No. 43 of 2005)
 // Total 188 complete statutory sections and sub-sections.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const DV_ACT_2005_SECTIONS: CCTNSSectionItem[] = [
+export const DV_ACT_2005_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement."

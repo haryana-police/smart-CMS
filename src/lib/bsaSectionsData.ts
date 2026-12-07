@@ -3,9 +3,9 @@
 // for The Bharatiya Sakshya Adhiniyam, 2023 (Act No. 47 of 2023)
 // Total 456 complete statutory sections and sub-sections.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const BSA_2023_SECTIONS: CCTNSSectionItem[] = [
+export const BSA_2023_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, application and commencement."

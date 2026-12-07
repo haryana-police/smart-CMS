@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Haryana Police Act, 2007
 // Total 320 items: Sections 1 to 96 with all statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const HARYANA_POLICE_2007_SECTIONS: CCTNSSectionItem[] = [
+export const HARYANA_POLICE_2007_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, extent and commencement"

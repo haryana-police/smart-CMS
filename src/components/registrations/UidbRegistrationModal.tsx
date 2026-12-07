@@ -847,7 +847,7 @@ export function UidbRegistrationModal({
                   </label>
                   <button
                     type="button"
-                    onClick={() => alert("Connecting to CCTNS State UIDB Repository...")}
+                    onClick={() => alert("Connecting to CMS State UIDB Repository...")}
                     className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer"
                   >
                     Import UIDB

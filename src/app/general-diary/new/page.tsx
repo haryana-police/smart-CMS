@@ -45,7 +45,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ActsService } from "@/services/actsService";
-import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cctnsActsData";
+import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cmsActsData";
 import { FIRActSectionEntry } from "@/types";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
@@ -457,7 +457,7 @@ function NewGDEntryContent() {
     setAttachments((prev) => prev.filter((doc) => doc.id !== docId));
   };
 
-  // Official Haryana CCTNS GD types are ALWAYS shown; extra custom types
+  // Official Haryana CMS GD types are ALWAYS shown; extra custom types
   // added via the Dropdown Manager (Settings) are appended on top.
   useEffect(() => {
     const appendCustom = (base: GDEntryTypeConfig[]) => {
@@ -664,7 +664,7 @@ function NewGDEntryContent() {
         break;
 
       default:
-        // No confirmed CCTNS template for this type — leave Subject and
+        // No confirmed CMS template for this type — leave Subject and
         // GD Brief EMPTY for the officer to fill in themselves.
         break;
     }
@@ -929,7 +929,7 @@ function NewGDEntryContent() {
     setSuccessMessage(null);
   };
 
-  // Searchable GD Type dropdown (official CCTNS list — user must select first)
+  // Searchable GD Type dropdown (official CMS list — user must select first)
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const [highlightedTypeIndex, setHighlightedTypeIndex] = useState(-1);
   const typeListRef = useRef<HTMLDivElement | null>(null);
@@ -1357,7 +1357,7 @@ function NewGDEntryContent() {
                       }
                     }
                   }}
-                  placeholder="Type to search from official CCTNS list…"
+                  placeholder="Type to search from official CMS list…"
                   className={`w-full pl-3 pr-14 py-2.5 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] ${
                     selectedType
                       ? "bg-slate-50 border-slate-300 text-slate-900"

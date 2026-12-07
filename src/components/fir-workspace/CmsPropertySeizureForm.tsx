@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Search, Plus, Pencil, Trash2, X, Upload } from "lucide-react";
 import type { PropertySeizureFormData } from "@/app/fir-workspace/property-seizure/page";
 
-interface CctnsPropertySeizureFormProps {
+interface CmsPropertySeizureFormProps {
   formData: PropertySeizureFormData;
   setFormData: React.Dispatch<React.SetStateAction<PropertySeizureFormData>>;
   onSaveToFir: () => void;
@@ -230,12 +230,12 @@ const POLICE_STATIONS = [
   "PS Industrial Sector 29 Panipat",
 ];
 
-export function CctnsPropertySeizureForm({
+export function CmsPropertySeizureForm({
   formData,
   setFormData,
   onSaveToFir,
   isSavingToFir,
-}: CctnsPropertySeizureFormProps) {
+}: CmsPropertySeizureFormProps) {
   const [activeTab, setActiveTab] = useState<MainTab>("general");
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [draftSavedMsg, setDraftSavedMsg] = useState("");
@@ -621,7 +621,7 @@ export function CctnsPropertySeizureForm({
 
   return (
     <div className="bg-white border border-slate-300 rounded shadow-sm text-xs text-slate-800">
-      {/* CCTNS Header Bar */}
+      {/* CMS Header Bar */}
       <div className="bg-[#eef3f8] border-b border-slate-300 px-3 py-2 flex items-center justify-between">
         <span className="font-bold text-[#1b4f72] text-sm">
           Preparation of Seizure Memo (IIF-IV)

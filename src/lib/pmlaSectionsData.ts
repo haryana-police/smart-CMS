@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE PREVENTION OF MONEY-LAUNDERING ACT, 2002 (Act No. 15 of 2003)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const PMLA_2002_SECTIONS: CCTNSSectionItem[] = [
+export const PMLA_2002_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title, territorial extent and commencement.",

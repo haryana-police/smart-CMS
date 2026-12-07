@@ -23,7 +23,7 @@ const inputClass = 'w-full border border-slate-300 rounded-md p-2 text-sm bg-whi
 const buttonClass = 'min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50';
 type Props = { fir: FIRItem; currentUser: { id: string; name: string }; existing?: ComplaintReportItem; onClose: () => void; onSaved: (report: ComplaintReportItem) => void | Promise<void>; initialFormType?: string; inline?: boolean };
 
-export function CctnsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType, inline = false }: Props) {
+export function CmsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType, inline = false }: Props) {
   const [data, setData] = useState<FinalReportData>(() => structuredClone(existing?.finalReportData || {...initialFinalReport(fir),...(initialFormType ? {formType:initialFormType} : {})}));
   const [tab, setTab] = useState(0);
   const [editingAccused, setEditingAccused] = useState<number | null>(null);

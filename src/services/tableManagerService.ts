@@ -49,7 +49,7 @@ export const MANAGED_TABLES: ManagedTableConfig[] = [
         label: "FIR No. & Reference",
         labelHi: "प्राथमिकी क्रमांक",
         dataType: "text",
-        description: "Permanent FIR registration number, CCTNS sync code, and source reference.",
+        description: "Permanent FIR registration number, CMS sync code, and source reference.",
         isDefault: true,
         isActive: true,
         width: "min-w-[170px]",

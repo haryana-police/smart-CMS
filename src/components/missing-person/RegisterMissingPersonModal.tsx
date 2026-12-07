@@ -568,7 +568,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                 <h2 className="font-bold text-sm sm:text-base tracking-wide flex items-center gap-2">
                   <span>Register Missing Person (लापता व्यक्ति का पंजीकरण)</span>
                   <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-mono font-medium">
-                    CCTNS FORM IIF-MP
+                    CMS FORM IIF-MP
                   </span>
                 </h2>
                 <p className="text-[11px] text-blue-200">

@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE ENVIRONMENT (PROTECTION) ACT, 1986 (Act No. 29 of 1986)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const EPA_1986_SECTIONS: CCTNSSectionItem[] = [
+export const EPA_1986_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title, extent and commencement.",

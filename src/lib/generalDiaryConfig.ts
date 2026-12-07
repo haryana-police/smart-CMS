@@ -1,11 +1,11 @@
 import { GDEntryCategory, GDEntryTypeConfig, GDTemplate } from "@/types/generalDiary";
 
 // ------------------------------------------------------------------
-// OFFICIAL HARYANA CCTNS GENERAL DIARY (Roznamcha) — GD Type master list
-// Names and order exactly as per the official Haryana CCTNS module.
+// OFFICIAL HARYANA CMS GENERAL DIARY (Roznamcha) — GD Type master list
+// Names and order exactly as per the official Haryana CMS module.
 // ------------------------------------------------------------------
 
-export const CCTNS_OFFICIAL_GD_TYPE_NAMES: string[] = [
+export const CMS_OFFICIAL_GD_TYPE_NAMES: string[] = [
   "Absent",
   "Accidental death",
   "Accidents/Incidents",
@@ -106,7 +106,7 @@ export const CCTNS_OFFICIAL_GD_TYPE_NAMES: string[] = [
   "Work Distribution",
 ];
 
-// CCTNS category bucket for each official entry (defaults to ROUTINE_ADMINISTRATION)
+// CMS category bucket for each official entry (defaults to ROUTINE_ADMINISTRATION)
 const CATEGORY_OVERRIDES: Record<string, GDEntryCategory> = {
   // Duty movement
   Arrival: "DUTY_MOVEMENT",
@@ -230,23 +230,23 @@ function toOfficialCode(name: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
-export const CCTNS_OFFICIAL_GD_TYPES: GDEntryTypeConfig[] =
-  CCTNS_OFFICIAL_GD_TYPE_NAMES.map((name) => ({
+export const CMS_OFFICIAL_GD_TYPES: GDEntryTypeConfig[] =
+  CMS_OFFICIAL_GD_TYPE_NAMES.map((name) => ({
     code: toOfficialCode(name),
     category: CATEGORY_OVERRIDES[name] ?? "ROUTINE_ADMINISTRATION",
     nameEn: name,
     nameHi: name,
-    description: `Official Haryana CCTNS General Diary entry type: ${name}`,
+    description: `Official Haryana CMS General Diary entry type: ${name}`,
     isEnabled: true,
     usedCount: 0,
     requiresOfficer: OFFICER_REQUIRED.has(name),
     defaultTemplates: [] as GDTemplate[],
   }));
 
-// Seed master list = official CCTNS list (replaces the old ad-hoc list)
-export const INITIAL_GD_TYPES: GDEntryTypeConfig[] = CCTNS_OFFICIAL_GD_TYPES;
+// Seed master list = official CMS list (replaces the old ad-hoc list)
+export const INITIAL_GD_TYPES: GDEntryTypeConfig[] = CMS_OFFICIAL_GD_TYPES;
 
-// Pre-CCTNS legacy type codes — must never surface as custom dropdown items
+// Pre-CMS legacy type codes — must never surface as custom dropdown items
 export const LEGACY_GD_TYPE_CODES: Set<string> = new Set([
   "AAGAZ_ROZNAMCHA",
   "SAFAI_THANA",

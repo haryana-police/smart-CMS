@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Explosive Substances Act, 1908
 // Total 19 items: Sections 1 to 7 with statutory sub-sections and clauses.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const EXPLOSIVES_ACT_1908_SECTIONS: CCTNSSectionItem[] = [
+export const EXPLOSIVES_ACT_1908_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और लागू होना"

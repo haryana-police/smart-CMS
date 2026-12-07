@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cmsPrompt = `You are a Senior Police Crime Investigator and CCTNS Form Document Analyzer for Haryana Police / Indian Criminal Justice System (BNSS 2023 / BNS 2023 / IPC).
+    const cmsPrompt = `You are a Senior Police Crime Investigator and CMS Form Document Analyzer for Haryana Police / Indian Criminal Justice System (BNSS 2023 / BNS 2023 / IPC).
 
 STRICT ANTI-HALLUCINATION & NO-FABRICATION MANDATE (अति आवश्यक निर्देश - दस्तावेज़ में जो है केवल वही भरें, खुद से कुछ न जोड़ें):
 1. MANDATORY RULE: Extract ONLY information that is EXPLICITLY and TRULY present in the uploaded complaint document/image.

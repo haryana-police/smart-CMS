@@ -237,7 +237,7 @@ export interface PendingComplaint05P {
   ioNameMobile: string;
   officeDiaryNo: string;
   date: string;
-  cctnsNo: string;
+  cmsNo: string;
   overDays?: string;
 }
 

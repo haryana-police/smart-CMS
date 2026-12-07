@@ -1,4 +1,4 @@
-// CCTNS & Standard FIR Form Master Dropdown Constants
+// CMS & Standard FIR Form Master Dropdown Constants
 
 export const SOURCE_OF_COMPLAINT_OPTIONS = [
   "Citizen Service Center",

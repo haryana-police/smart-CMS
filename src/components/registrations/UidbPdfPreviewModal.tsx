@@ -137,7 +137,7 @@ export function UidbPdfPreviewModal({
           </div>
         )}
 
-        {/* Printable Document Body matching exact CCTNS I.I.F.-X format */}
+        {/* Printable Document Body matching exact CMS I.I.F.-X format */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70">
           <div
             ref={printContainerRef}
@@ -564,7 +564,7 @@ export function UidbPdfPreviewModal({
 
             {/* Footer note */}
             <div className="mt-8 pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-500 text-center font-sans">
-              Generated via computerized Haryana Police Case Management System (CCTNS IIF-X Compliant) • Date of Generation: {new Date().toLocaleDateString("en-IN")}
+              Generated via computerized Haryana Police Case Management System (CMS IIF-X Compliant) • Date of Generation: {new Date().toLocaleDateString("en-IN")}
             </div>
           </div>
         </div>

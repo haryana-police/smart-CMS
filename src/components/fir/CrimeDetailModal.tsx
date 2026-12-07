@@ -313,7 +313,7 @@ export function CrimeDetailModal({
   }, [fir.actsAndSections, fir.actsAndSectionsList, fir.majorAct]);
 
   const handleDownloadProforma = () => {
-    const el = document.getElementById("cctns-iif2-official-sheet");
+    const el = document.getElementById("cms-iif2-official-sheet");
     if (!el) return;
     const filename = `CRIME_DETAILS_FORM_IIF2_${(fir.firNumber || "FIR").replace(/[\/\s]/g, "_")}.html`;
     const fullHtml = `<!DOCTYPE html>
@@ -342,7 +342,7 @@ export function CrimeDetailModal({
   };
 
   const handlePrintProforma = () => {
-    printA4Element("cctns-iif2-official-sheet", `CRIME_DETAILS_FORM_IIF2_${fir.firNumber}`);
+    printA4Element("cms-iif2-official-sheet", `CRIME_DETAILS_FORM_IIF2_${fir.firNumber}`);
   };
 
   const handleSaveToFirProfile = async () => {
@@ -351,7 +351,7 @@ export function CrimeDetailModal({
       return;
     }
     setIsSubmitting(true);
-    const el = document.getElementById("cctns-iif2-official-sheet");
+    const el = document.getElementById("cms-iif2-official-sheet");
     const htmlSnapshot = el ? `<!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -635,7 +635,7 @@ export function CrimeDetailModal({
 
   const innerModalContent = (
     <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl h-[90vh] shadow-2xl border border-slate-300"}`}>
-      {/* Modal Header Strip (CCTNS IIF-II Official Style) */}
+      {/* Modal Header Strip (CMS IIF-II Official Style) */}
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0b192c] via-[#1e3e62] to-[#0b192c] text-white flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
           <h3 className="text-sm sm:text-base font-black truncate">
@@ -657,7 +657,7 @@ export function CrimeDetailModal({
         </div>
       </div>
 
-        {/* CCTNS Navigation Tabs (Panels - Desktop) */}
+        {/* CMS Navigation Tabs (Panels - Desktop) */}
         <div className="hidden sm:flex items-center gap-1 px-4 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto text-xs shrink-0">
           {crimeDetailTabs.map((tab) => {
             const Icon = tab.icon;
@@ -1953,7 +1953,7 @@ export function CrimeDetailModal({
         </div>
 
         {/* ========================================================================= */}
-        {/* OFFICIAL CCTNS IIF-II PROFORMA PREVIEW (MATCHING HARYANA POLICE PDF EXACTLY) */}
+        {/* OFFICIAL CMS IIF-II PROFORMA PREVIEW (MATCHING HARYANA POLICE PDF EXACTLY) */}
         {/* ========================================================================= */}
         {showPdfPreview && (
           <div className="fixed inset-0 z-60 bg-slate-950/85 backdrop-blur-md flex flex-col p-2 sm:p-4 overflow-hidden animate-in fade-in-0 duration-200">
@@ -1995,7 +1995,7 @@ export function CrimeDetailModal({
               {/* Scrollable Proforma Canvas */}
               <div className="flex-1 overflow-auto bg-white">
                 <div
-                  id="cctns-iif2-official-sheet"
+                  id="cms-iif2-official-sheet"
                   data-no-translate="true"
                   data-processed="true"
                   data-autofill="true"
@@ -2032,7 +2032,7 @@ export function CrimeDetailModal({
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <strong>FIR No. (प्र.सू.रि. सं.):</strong> {fir.cctnsFirNumber || fir.firNumber}
+                        <strong>FIR No. (प्र.सू.रि. सं.):</strong> {fir.cmsFirNumber || fir.firNumber}
                       </div>
                       <div>
                         <strong>Date (दिनांक):</strong> {fir.firDate}
@@ -2472,7 +2472,7 @@ export function CrimeDetailModal({
                 <div className="page-sheet pt-6 border-t-2 border-dashed border-slate-400 mt-6">
                   <div className="text-right text-xs font-semibold mb-2">
                     <p className="font-bold">Haryana Police (हरियाणा पुलिस) • I.I.F.-II/एकीकृत जाँच फार्म-II</p>
-                    <p className="text-[10px] text-slate-500 font-mono">FIR No: {fir.cctnsFirNumber || fir.firNumber} • Page 2</p>
+                    <p className="text-[10px] text-slate-500 font-mono">FIR No: {fir.cmsFirNumber || fir.firNumber} • Page 2</p>
                   </div>
 
                   {/* Section 8: Suspected / Accused Persons */}

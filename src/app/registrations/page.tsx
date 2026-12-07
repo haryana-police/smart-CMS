@@ -94,20 +94,20 @@ function RegistrationsContent() {
     newStatus: RegistrationStatus;
   } | null>(null);
 
-  // Comprehensive UIDB CCTNS Form and PDF states
+  // Comprehensive UIDB CMS Form and PDF states
   const [isUidbModalOpen, setIsUidbModalOpen] = useState(false);
   const [uidbEditData, setUidbEditData] = useState<Partial<UidbFormData> | null>(null);
   const [isUidbPdfOpen, setIsUidbPdfOpen] = useState(false);
   const [uidbPdfData, setUidbPdfData] = useState<UidbFormData | null>(null);
   const [isPendingFinalSubmit, setIsPendingFinalSubmit] = useState(false);
 
-  // Comprehensive Lost Property CCTNS Form and PDF states
+  // Comprehensive Lost Property CMS Form and PDF states
   const [isLostPropertyModalOpen, setIsLostPropertyModalOpen] = useState(false);
   const [lostPropertyEditRecord, setLostPropertyEditRecord] = useState<LostPropertyRecord | null>(null);
   const [isLostPropertyPdfOpen, setIsLostPropertyPdfOpen] = useState(false);
   const [lostPropertyPdfData, setLostPropertyPdfData] = useState<Partial<LostPropertyRecord> | null>(null);
 
-  // Comprehensive Missing Person CCTNS Form and PDF states
+  // Comprehensive Missing Person CMS Form and PDF states
   const [isMissingPersonModalOpen, setIsMissingPersonModalOpen] = useState(false);
   const [missingPersonEditRecord, setMissingPersonEditRecord] = useState<MissingPersonRecord | null>(null);
   const [isMissingPersonPdfOpen, setIsMissingPersonPdfOpen] = useState(false);
@@ -1325,7 +1325,7 @@ function RegistrationsContent() {
       )}
 
       {/* ========================================================================= */}
-      {/* 5A. COMPREHENSIVE CCTNS 6-TAB UIDB / UD REGISTRATION MODAL                */}
+      {/* 5A. COMPREHENSIVE CMS 6-TAB UIDB / UD REGISTRATION MODAL                */}
       {/* ========================================================================= */}
       <UidbRegistrationModal
         isOpen={isUidbModalOpen}
@@ -1335,7 +1335,7 @@ function RegistrationsContent() {
       />
 
       {/* ========================================================================= */}
-      {/* 5A-2. OFFICIAL CCTNS I.I.F.-X PRINTABLE PDF PREVIEW MODAL                 */}
+      {/* 5A-2. OFFICIAL CMS I.I.F.-X PRINTABLE PDF PREVIEW MODAL                 */}
       {/* ========================================================================= */}
       {uidbPdfData && (
         <UidbPdfPreviewModal
@@ -1352,7 +1352,7 @@ function RegistrationsContent() {
       )}
 
       {/* ========================================================================= */}
-      {/* 5B. STATUTORY HARYANA POLICE CCTNS REGISTER MISSING PERSON MODAL          */}
+      {/* 5B. STATUTORY HARYANA POLICE CMS REGISTER MISSING PERSON MODAL          */}
       {/* ========================================================================= */}
       <RegisterMissingPersonModal
         isOpen={isMissingPersonModalOpen}
@@ -1394,7 +1394,7 @@ function RegistrationsContent() {
       />
 
       {/* ========================================================================= */}
-      {/* 5B-1. STATUTORY MISSING PERSON CCTNS PREVIEW / PRINT SLIP MODAL           */}
+      {/* 5B-1. STATUTORY MISSING PERSON CMS PREVIEW / PRINT SLIP MODAL           */}
       {/* ========================================================================= */}
       {isMissingPersonPdfOpen && missingPersonPdfData && (
         <MissingPersonPreviewModal
@@ -1645,7 +1645,7 @@ function RegistrationsContent() {
       )}
 
       {/* ========================================================================= */}
-      {/* 5D. STATUTORY HARYANA POLICE CCTNS REGISTER LOST PROPERTY MODAL          */}
+      {/* 5D. STATUTORY HARYANA POLICE CMS REGISTER LOST PROPERTY MODAL          */}
       {/* ========================================================================= */}
       <RegisterLostPropertyModal
         isOpen={isLostPropertyModalOpen}
@@ -1686,7 +1686,7 @@ function RegistrationsContent() {
       />
 
       {/* ========================================================================= */}
-      {/* 5E. STATUTORY LOST PROPERTY CCTNS PREVIEW / PRINT SLIP MODAL              */}
+      {/* 5E. STATUTORY LOST PROPERTY CMS PREVIEW / PRINT SLIP MODAL              */}
       {/* ========================================================================= */}
       {isLostPropertyPdfOpen && lostPropertyPdfData && (
         <LostPropertyPreviewModal

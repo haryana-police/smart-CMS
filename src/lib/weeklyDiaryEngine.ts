@@ -95,7 +95,7 @@ export function buildWeeklyDiary(input:{from:string;to:string;station:string;dis
     const b=c as unknown as Bag,received=diaryDate(c.createdAt),resolved=diaryDate(c.resolvedAt || c.disposedAt || c.firRegisteredAt);
     if(!received || received>to || (resolved && resolved<=to))continue;
     if(/COMPLETE|DISPOSED|FIR_REGISTERED/.test(c.status)&&!resolved){warnings.add('Resolved complaints without a disposal date cannot be reliably classified historically.');continue;}
-    add('complaints',[c.complaintNumber,received,[c.complainantName,c.complainantMobile].filter(Boolean).join(' / '),c.assignedEoName,b.officeDiaryNo,b.officeDiaryDate,b.cctnsNo,String(days(received))],`Complaint ${c.complaintNumber}`,c.id);
+    add('complaints',[c.complaintNumber,received,[c.complainantName,c.complainantMobile].filter(Boolean).join(' / '),c.assignedEoName,b.officeDiaryNo,b.officeDiaryDate,b.cmsNo,String(days(received))],`Complaint ${c.complaintNumber}`,c.id);
   }
   // Reuse dated, quote-verified extracted events. Processing/upload timestamps
   // never stand in for the date of an arrest, recovery or court action.

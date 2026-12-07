@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Electricity Act, 2003
 // Total 1159 items: Sections 1 to 185 with all statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const ELECTRICITY_ACT_2003_SECTIONS: CCTNSSectionItem[] = [
+export const ELECTRICITY_ACT_2003_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और प्रारंभ"

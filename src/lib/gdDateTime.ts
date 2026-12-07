@@ -1,4 +1,4 @@
-// CCTNS Haryana General Diary date/time conventions:
+// CMS Haryana General Diary date/time conventions:
 //   Date -> dd/mm/yyyy        Time -> hh:mm AM/PM (12-hour)
 // The register clock is SERVER-side, but officers may file BACK-DATED
 // entries by picking an earlier date/time on the Add New GD form.

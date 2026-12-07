@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Passports Act, 1967
 // Total 144 items: Sections 1 to 27 with statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const PASSPORTS_ACT_1967_SECTIONS: CCTNSSectionItem[] = [
+export const PASSPORTS_ACT_1967_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम और विस्तार"

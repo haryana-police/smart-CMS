@@ -397,7 +397,7 @@ export const lostPropertyService = {
   </table>
 
   <div style="font-size: 8.5pt; color: #475569; margin-top: 15px; border: 1px dashed #94a3b8; padding: 6px;">
-    <strong>Statutory Notice:</strong> This document is an electronically generated statutory registration of Lost Property under the regulations of Haryana Police & CCTNS. CEIR tracking / blocking must be submitted and confirmed separately by the authorized officer.
+    <strong>Statutory Notice:</strong> This document is an electronically generated statutory registration of Lost Property under the regulations of Haryana Police & CMS. CEIR tracking / blocking must be submitted and confirmed separately by the authorized officer.
   </div>
 
   <div class="footer-sign">

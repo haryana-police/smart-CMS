@@ -1,5 +1,5 @@
-// src/lib/cctnsActsData.ts
-// Comprehensive CCTNS & Statutory Acts and Sections Directory for Haryana Police
+// src/lib/cmsActsData.ts
+// Comprehensive CMS & Statutory Acts and Sections Directory for Haryana Police
 
 import { BNS_2023_SECTIONS } from "./bnsSectionsData";
 import { BNSS_2023_SECTIONS } from "./bnssSectionsData";
@@ -38,7 +38,7 @@ import { DRUGS_COSMETICS_ACT_SECTIONS } from "./drugsCosmeticsSectionsData";
 import { DISASTER_MANAGEMENT_ACT_SECTIONS } from "./disasterManagementSectionsData";
 import { PMLA_2002_SECTIONS } from "./pmlaSectionsData";
 
-export interface CCTNSSectionItem {
+export interface CMSSectionItem {
   sectionNumber: string;
   title?: string;
   description?: string;
@@ -46,15 +46,15 @@ export interface CCTNSSectionItem {
   isPopular?: boolean;
 }
 
-export interface CCTNSActItem {
+export interface CMSActItem {
   id: string;
   title: string;
   shortName: string;
   category: string;
-  sections: CCTNSSectionItem[];
+  sections: CMSSectionItem[];
 }
 
-export const CCTNS_ACTS_CATALOG: CCTNSActItem[] = [
+export const CMS_ACTS_CATALOG: CMSActItem[] = [
   {
     id: "act_bns_2023",
     title: "The Bharatiya Nyaya Sanhita, 2023",
@@ -325,7 +325,7 @@ export interface UnifiedActOption {
 }
 
 /**
- * Combines acts from ActsService (user custom uploads + built-ins) with CCTNS_ACTS_CATALOG
+ * Combines acts from ActsService (user custom uploads + built-ins) with CMS_ACTS_CATALOG
  * Deduplicates by canonical name/id and merges their section arrays seamlessly.
  */
 export function getUnifiedActsCatalog(userActs: any[] = []): UnifiedActOption[] {
@@ -338,8 +338,8 @@ export function getUnifiedActsCatalog(userActs: any[] = []): UnifiedActOption[] 
       .replace(/[^a-z0-9]/g, "");
   };
 
-  // 1. Seed with CCTNS_ACTS_CATALOG
-  for (const cAct of CCTNS_ACTS_CATALOG) {
+  // 1. Seed with CMS_ACTS_CATALOG
+  for (const cAct of CMS_ACTS_CATALOG) {
     const key = normalizeKey(cAct.title || cAct.shortName || cAct.id);
     const actOption: UnifiedActOption = {
       id: cAct.id,

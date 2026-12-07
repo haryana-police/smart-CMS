@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Dowry Prohibition Act, 1961
 // Total 66 items: Sections 1 to 10 with statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const DOWRY_ACT_1961_SECTIONS: CCTNSSectionItem[] = [
+export const DOWRY_ACT_1961_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "संक्षिप्त नाम, विस्तार और प्रारंभ"

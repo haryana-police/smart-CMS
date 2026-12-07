@@ -1360,7 +1360,7 @@ export interface LinkedFIREntry {
   id: string;
   firId: string;
   firNumber: string;
-  cctnsFirNumber?: string;
+  cmsFirNumber?: string;
   complainantName?: string;
   firDate?: string;
   linkType: "DUPLICATE" | "CROSS" | "CONNECTED";
@@ -1428,7 +1428,7 @@ export interface FIRAuditRecord {
 }
 
 // ==========================================
-// CCTNS 11-TAB & I.I.F.-I EXTENDED FIR TYPES
+// CMS 11-TAB & I.I.F.-I EXTENDED FIR TYPES
 // ==========================================
 
 export interface FIRActSectionEntry {
@@ -1652,8 +1652,8 @@ export interface FIRItem extends TransferableRecord {
   sourceComplaintId?: string;
   sourceComplaintSyncStatus?: "PENDING" | "SYNCED" | "ERROR";
   sourceComplaintNumber?: string;
-  cctnsFirNumber?: string;
-  cctnsSyncStatus?: 'LOCAL_ONLY' | 'PENDING_SYNC' | 'SYNCED' | 'SYNC_ERROR';
+  cmsFirNumber?: string;
+  cmsSyncStatus?: 'LOCAL_ONLY' | 'PENDING_SYNC' | 'SYNCED' | 'SYNC_ERROR';
 
   // Major Classification
   category: ComplaintCategory | string;
@@ -1844,7 +1844,7 @@ export interface FIRItem extends TransferableRecord {
   legalAnalysis?: LegalAnalysisReport;
   investigationSummary?: InvestigationSummaryReport;
 
-  // CCTNS Crime Detail Form (IIF-II)
+  // CMS Crime Detail Form (IIF-II)
   crimeDetailsFilled?: boolean;
   crimeDetailsData?: any;
   crimeDetailsFilledAt?: string;

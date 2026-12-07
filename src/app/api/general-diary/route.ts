@@ -75,7 +75,7 @@ async function pruneExpiredSuggestionsAndDrafts(force = false): Promise<number> 
 }
 
 // ------------------------------------------------------------------
-// CCTNS-style General Diary backend (Roznamcha, Register No. II)
+// CMS-style General Diary backend (Roznamcha, Register No. II)
 // - GD numbers are assigned SERVER-side: first entry of the day = 1,
 //   strictly sequential, unique per event per day.
 // - Date & time are captured from the SERVER clock and are NOT editable.
@@ -142,7 +142,7 @@ function mapRowToRecord(row: GDRecord, locations: MasterLocationReferences): Gen
     actsAndSections: related.actsAndSections,
     actsAndSectionsList: related.actsAndSectionsList,
     majorAct: related.majorAct,
-    // Server-standard CCTNS display: dd/mm/yyyy HH:mm (24-hour)
+    // Server-standard CMS display: dd/mm/yyyy HH:mm (24-hour)
     activityDateTime: formatGDActivityDateTime(new Date(row.entryDateTime)),
     officialCreationTimestamp: new Date(row.createdAt).toISOString(),
     verificationTimestamp: row.verificationTimestamp

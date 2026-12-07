@@ -2,9 +2,9 @@
 // Comprehensive Sections & Sub-sections for The Haryana Gauvansh Sanrakshan and Gausamvardhan Act, 2015
 // Total 99 items: Sections 1 to 20 with all statutory sub-sections, clauses, and provisos.
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const GAUVANSH_ACT_2015_SECTIONS: CCTNSSectionItem[] = [
+export const GAUVANSH_ACT_2015_SECTIONS: CMSSectionItem[] = [
   {
     "sectionNumber": "1",
     "title": "Short title"

@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import type {ComplaintReportItem,FIRItem} from '@/types';
-import {CctnsFinalReportModal} from './CctnsFinalReportModal';
+import {CmsFinalReportModal} from './CmsFinalReportModal';
 import {persistentFirService} from '@/services/persistentFirService';
 
 export interface IIFVChargesheetFormProps {
@@ -20,7 +20,7 @@ export function IIFVChargesheetForm({fir,currentUser,onSaved,onClose,inline=fals
  if(!currentUser.id || !currentUser.name)return <p role="alert">Sign in before preparing a final report.</p>;
  return <>
   {!open && inline && <button type="button" className="rounded-lg border px-4 py-2 font-semibold" onClick={()=>setOpen(true)}>Prepare</button>}
-  {open && <CctnsFinalReportModal inline={inline} initialFormType={initialFormType} fir={fir} currentUser={{id:currentUser.id,name:currentUser.name}} onClose={()=>{setOpen(false);onClose?.();}} onSaved={async report=>{
+  {open && <CmsFinalReportModal inline={inline} initialFormType={initialFormType} fir={fir} currentUser={{id:currentUser.id,name:currentUser.name}} onClose={()=>{setOpen(false);onClose?.();}} onSaved={async report=>{
    await persistentFirService.addReport(fir.id,report);
    onSaved?.(report);
   }}/>}

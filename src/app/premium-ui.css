@@ -79,7 +79,7 @@
 .cms-court-theme .cms-register-table .animate-pulse {animation:none}
 
 /* Global Form Typography Enhancement (Complaint, FIR, GD, Registrations, Modals) */
-.cms-court-theme :where(main, [role="dialog"], form) label:not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *, thead *) {
+.cms-court-theme :where(main, [role="dialog"], form) label:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, thead *) {
   font-size: 13.5px !important;
   line-height: 1.4 !important;
   background: transparent !important;
@@ -87,7 +87,7 @@
   box-shadow: none !important;
   padding: 0 !important;
 }
-.cms-court-theme :where(main, [role="dialog"], form) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea):not(.a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *) {
+.cms-court-theme :where(main, [role="dialog"], form) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
   font-size: 15px !important;
   line-height: 1.45 !important;
 }
@@ -151,7 +151,7 @@ html.dark .cms-court-theme :where(main, [role="dialog"], form, .cms-card, .round
 }
 
 /* Headings & Page Titles */
-html.dark .cms-court-theme :where(h1, h2, h3, h4, h5, h6):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *) {
+html.dark .cms-court-theme :where(h1, h2, h3, h4, h5, h6):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *) {
   color: #f8fafc !important;
 }
 html.dark .cms-court-theme .cms-complaints > .cms-page-heading h1 {
@@ -186,7 +186,7 @@ html.dark .cms-court-theme :is(
   .text-gray-700,
   .text-zinc-900,
   .text-zinc-800
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #f1f5f9 !important;
 }
 
@@ -201,11 +201,11 @@ html.dark .cms-court-theme :is(
   .text-zinc-500,
   .text-zinc-400,
   .text-muted-foreground
-):not(.cms-paper-sheet *, .printable-content *, .a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet *, .printable-content *, .a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
   color: #94a3b8 !important;
 }
 
-html.dark .cms-court-theme label:not(.cms-paper-sheet *, .printable-content *, .a4-sheet *, [id^="printable-"] *, #cctns-printable-fir *, #zimni-printable-canvas *) {
+html.dark .cms-court-theme label:not(.cms-paper-sheet *, .printable-content *, .a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
   color: #e2e8f0 !important;
 }
 
@@ -228,7 +228,7 @@ html.dark .cms-court-theme :is(
   [class*="bg-sky-1"],
   [class*="bg-[#eef1ff]"], [class*="bg-[#fffbeb]"], [class*="bg-[#f0f4ff]"],
   [class*="bg-[#faf8f5]"], [class*="bg-[#f7f9fc]"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #172747 !important;
   border-color: #273b63 !important;
   color: #e2e8f0 !important;
@@ -239,7 +239,7 @@ html.dark .cms-court-theme :is(
   [class*="bg-amber-1"], [class*="bg-amber-2"], [class*="bg-amber-4"],
   [class*="bg-yellow-1"], [class*="bg-yellow-2"],
   [class*="bg-[#fffbeb]"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #2f2305 !important;
   border-color: #78350f !important;
   color: #fde68a !important;
@@ -262,7 +262,7 @@ html.dark .cms-court-theme :is(
   [class*="text-violet-6"], [class*="text-violet-7"], [class*="text-violet-8"], [class*="text-violet-9"],
   [class*="text-purple-6"], [class*="text-purple-7"], [class*="text-purple-8"], [class*="text-purple-9"],
   [class*="text-fuchsia-6"], [class*="text-fuchsia-7"], [class*="text-fuchsia-8"], [class*="text-fuchsia-9"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #93c5fd !important;
 }
 
@@ -272,7 +272,7 @@ html.dark .cms-court-theme :is(
   [class*="text-green-6"], [class*="text-green-7"], [class*="text-green-8"], [class*="text-green-9"],
   [class*="text-teal-6"], [class*="text-teal-7"], [class*="text-teal-8"], [class*="text-teal-9"],
   [class*="text-cyan-6"], [class*="text-cyan-7"], [class*="text-cyan-8"], [class*="text-cyan-9"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #6ee7b7 !important;
 }
 
@@ -282,7 +282,7 @@ html.dark .cms-court-theme :is(
   [class*="text-yellow-6"], [class*="text-yellow-7"], [class*="text-yellow-8"], [class*="text-yellow-9"],
   [class*="text-orange-6"], [class*="text-orange-7"], [class*="text-orange-8"], [class*="text-orange-9"],
   [class*="text-lime-6"], [class*="text-lime-7"], [class*="text-lime-8"], [class*="text-lime-9"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #fcd34d !important;
 }
 
@@ -291,19 +291,19 @@ html.dark .cms-court-theme :is(
   [class*="text-red-6"], [class*="text-red-7"], [class*="text-red-8"], [class*="text-red-9"],
   [class*="text-rose-6"], [class*="text-rose-7"], [class*="text-rose-8"], [class*="text-rose-9"],
   [class*="text-pink-6"], [class*="text-pink-7"], [class*="text-pink-8"], [class*="text-pink-9"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #f87171 !important;
 }
 
 /* Hardcoded dark hex text → readable equivalents */
 html.dark .cms-court-theme :is(
   [class*="text-[#92400e]"], [class*="text-[#b45309]"], [class*="text-[#9a3412]"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #fcd34d !important;
 }
 html.dark .cms-court-theme :is(
   [class*="text-[#b8001f]"], [class*="text-[#990000]"], [class*="text-[#85182f]"]
-):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   color: #f87171 !important;
 }
 
@@ -371,11 +371,11 @@ html.dark .cms-shell header.lg\:hidden button:not(.absolute *):hover {
 }
 
 /* Cards, Panels & Filters */
-html.dark .cms-court-theme :is(.bg-white, [class*="bg-white/"]):not(.cms-paper-sheet):not(.cms-paper-sheet *):not(.printable-content):not(.printable-content *):not(.a4-sheet):not(.a4-sheet *):not([id^="printable-"]):not([id^="printable-"] *):not(#cctns-printable-fir):not(#cctns-printable-fir *):not(#zimni-printable-canvas):not(#zimni-printable-canvas *) {
+html.dark .cms-court-theme :is(.bg-white, [class*="bg-white/"]):not(.cms-paper-sheet):not(.cms-paper-sheet *):not(.printable-content):not(.printable-content *):not(.a4-sheet):not(.a4-sheet *):not([id^="printable-"]):not([id^="printable-"] *):not(#cms-printable-fir):not(#cms-printable-fir *):not(#zimni-printable-canvas):not(#zimni-printable-canvas *) {
   background-color: #101e38 !important;
   color: #f1f5f9 !important;
 }
-html.dark .cms-court-theme :is(.bg-slate-50, .bg-slate-100, .bg-slate-50\/80, .bg-slate-50\/90, .bg-slate-50\/50, .bg-slate-50\/60):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *) {
+html.dark .cms-court-theme :is(.bg-slate-50, .bg-slate-100, .bg-slate-50\/80, .bg-slate-50\/90, .bg-slate-50\/50, .bg-slate-50\/60):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *) {
   background-color: #0d182e !important;
   color: #e2e8f0 !important;
 }
@@ -481,7 +481,7 @@ html.dark .cms-court-theme .cms-pagination button:not(:disabled):hover {
 }
 
 /* Form Controls (Inputs, Selects, Textareas) */
-html.dark .cms-court-theme :where(main, [role="dialog"], form) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cctns-printable-fir *):not(#zimni-printable-canvas *) {
+html.dark .cms-court-theme :where(main, [role="dialog"], form) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cms-printable-fir *):not(#zimni-printable-canvas *) {
   background-color: #0d182e !important;
   color: #f8fafc !important;
   border-color: #273b63 !important;
@@ -496,12 +496,12 @@ html.dark .cms-court-theme input[type="date"]::-webkit-calendar-picker-indicator
 }
 
 /* Status Badges in Dark Mode (FIR Registered, Complete, Assigned, etc.) */
-html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #3b1219 !important;
   border-color: #881337 !important;
   color: #fecdd3 !important;
 }
-html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
+html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #fecdd3 !important;
 }
 html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) .bg-rose-600,
@@ -509,24 +509,24 @@ html.dark .cms-court-theme :is([class*="bg-rose-50"], [class*="bg-red-50"]) .bg-
   background-color: #f43f5e !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #062e24 !important;
   border-color: #065f46 !important;
   color: #a7f3d0 !important;
 }
-html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
+html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #a7f3d0 !important;
 }
 html.dark .cms-court-theme :is([class*="bg-emerald-50"], [class*="bg-green-50"]) .bg-emerald-600 {
   background-color: #10b981 !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #382106 !important;
   border-color: #78350f !important;
   color: #fde68a !important;
 }
-html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
+html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #fde68a !important;
 }
 html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) .bg-amber-500,
@@ -534,12 +534,12 @@ html.dark .cms-court-theme :is([class*="bg-amber-50"], [class*="bg-yellow-50"]) 
   background-color: #f59e0b !important;
 }
 
-html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
+html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) {
   background-color: #2b113f !important;
   border-color: #581c87 !important;
   color: #e9d5ff !important;
 }
-html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cctns-printable-fir, #cctns-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
+html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]):not(.cms-paper-sheet, .cms-paper-sheet *, .printable-content, .printable-content *, .a4-sheet, .a4-sheet *, [id^="printable-"], [id^="printable-"] *, #cms-printable-fir, #cms-printable-fir *, #zimni-printable-canvas, #zimni-printable-canvas *) span {
   color: #e9d5ff !important;
 }
 html.dark .cms-court-theme :is([class*="bg-purple-50"], [class*="bg-purple-100"]) .bg-purple-600 {
@@ -584,7 +584,7 @@ html.dark .cms-court-theme .cms-bail-dialog .cms-bail-field > :nth-child(2) {
   background-color: #0d182e !important;
 }
 
-html.dark .cms-court-theme :is(.bg-slate-100, [class*="bg-slate-100"]):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cctns-printable-fir *) {
+html.dark .cms-court-theme :is(.bg-slate-100, [class*="bg-slate-100"]):not(.cms-paper-sheet *):not(.printable-content *):not(.a4-sheet *):not([id^="printable-"] *):not(#cms-printable-fir *) {
   background-color: #172747 !important;
   color: #cbd5e1 !important;
   border-color: #223456 !important;

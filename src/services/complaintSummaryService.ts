@@ -415,7 +415,7 @@ export const ComplaintSummaryService = {
         id: "pend_act_7",
         category: "LEGAL_PROCEDURE",
         categoryLabel: "SHO Approval & FIR Lodging",
-        title: "SHO Approval & Lodging of FIR in CCTNS",
+        title: "SHO Approval & Lodging of FIR in CMS",
         detail: "SHO to review EO's recommendation and order formal registration of FIR under relevant BNS sections.",
         status: "CRITICAL",
         officerResponsible: "SHO",

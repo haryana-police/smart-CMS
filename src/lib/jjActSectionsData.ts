@@ -2,9 +2,9 @@
 // Comprehensive Sections, Sub-sections, Explanations and Provisos
 // for THE JUVENILE JUSTICE (CARE AND PROTECTION OF CHILDREN) ACT, 2015 (Act No. 2 of 2016)
 
-import type { CCTNSSectionItem } from "./cctnsActsData";
+import type { CMSSectionItem } from "./cmsActsData";
 
-export const JJ_ACT_2015_SECTIONS: CCTNSSectionItem[] = [
+export const JJ_ACT_2015_SECTIONS: CMSSectionItem[] = [
   {
     sectionNumber: "1",
     title: "Short title, extent, commencement and application.",

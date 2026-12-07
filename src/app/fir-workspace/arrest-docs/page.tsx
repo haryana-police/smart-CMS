@@ -1492,7 +1492,7 @@ function ArrestDocsContent() {
         d.title.toLowerCase().includes("crime detail") ||
         d.title.includes("IIF-II") ||
         d.title.includes("अपराध विवरण") ||
-        d.category === "CCTNS_IIF2"
+        d.category === "CMS_IIF2"
     )
   );
 
@@ -2095,7 +2095,7 @@ function ArrestDocsContent() {
     if (!isCrimeDetailsFilled) {
       alert(
         templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CCTNS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
+          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
           : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before printing Arrest Docs & IIF-III."
       );
       return;
@@ -2139,7 +2139,7 @@ function ArrestDocsContent() {
     if (!isCrimeDetailsFilled) {
       alert(
         templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CCTNS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
+          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
           : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before downloading Arrest Docs & IIF-III."
       );
       return;
@@ -2163,7 +2163,7 @@ function ArrestDocsContent() {
     if (!isCrimeDetailsFilled) {
       alert(
         templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CCTNS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
+          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
           : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before previewing Arrest Docs & IIF-III."
       );
       return;
@@ -2195,7 +2195,7 @@ function ArrestDocsContent() {
     if (!isCrimeDetailsFilled) {
       alert(
         templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CCTNS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
+          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
           : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before saving Arrest Docs & IIF-III."
       );
       return;
@@ -4147,7 +4147,7 @@ function ArrestDocsContent() {
               <div className="flex items-center gap-2.5">
                 <UserPlus className="w-4 h-4 text-amber-400" />
                 <h3 className="text-sm sm:text-base font-black">
-                  Add Accused — {activeFir.cctnsFirNumber || activeFir.firNumber}
+                  Add Accused — {activeFir.cmsFirNumber || activeFir.firNumber}
                 </h3>
               </div>
               <button
