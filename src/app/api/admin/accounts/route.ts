@@ -27,7 +27,7 @@ export async function GET(req: Request) {
       id: account.id,
       name: account.fullName,
       role: account.role,
-      roleDisplay: account.rank === "ASP" ? "ASP" : account.roleDisplay,
+      roleDisplay: (account.rank === "ASP" || account.rank === "ADDITIONAL_SP") ? "ASP" : account.roleDisplay,
       rank: account.rank,
       district: account.district,
       stationName: account.policeStation,

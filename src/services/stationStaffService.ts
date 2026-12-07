@@ -1,9 +1,13 @@
 import type { UserSession } from "@/types";
 import { StationStaffMember, StaffRoleCategory } from "@/types/stationStaff";
 
-const STORAGE_KEY = "haryana_police_cms_station_staff_v3";
+import hrmsStaffData from "../../public/hrms-panipat-staff.json";
 
-export const DEFAULT_STATION_STAFF: StationStaffMember[] = [
+const STORAGE_KEY = "haryana_police_cms_station_staff_v4";
+
+export const DEFAULT_STATION_STAFF: StationStaffMember[] = hrmsStaffData as StationStaffMember[];
+
+const LEGACY_DEFAULT_STATION_STAFF: StationStaffMember[] = [
   // 1. SHO
   {
     id: "staff-sho-1",

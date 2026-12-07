@@ -93,6 +93,12 @@ async function main() {
     await hrms.connect();
     console.log("[hrms-sync] Connected read-only to HRMS PostgreSQL.");
 
+    // Check if persons.status column exists (present in latest vacancy-and-duty-management schema)
+    const { rows: statusCol } = await hrms.query(
+      `SELECT 1 FROM information_schema.columns WHERE table_name = 'persons' AND column_name = 'status' LIMIT 1`
+    );
+    const statusFilter = statusCol.length > 0 ? `AND COALESCE(p.status, 'Active') = 'Active'` : "";
+
     // Read-only SELECT: fetch persons in the 3 Panipat PS + ASP in GO Staffs Panipat
     const { rows: psPersons } = await hrms.query(
       `
@@ -100,6 +106,7 @@ async function main() {
         p.id::text AS hrms_id,
         p.name,
         p.belt_no,
+        p.upc,
         p.rank,
         p.rank_exemptee,
         p.working_unit_id,
@@ -108,6 +115,7 @@ async function main() {
         COALESCE(p.role, '') AS role_title
       FROM persons p
       WHERE p.working_unit_id = ANY($1::text[])
+        ${statusFilter}
       ORDER BY p.working_unit_id, p.name
       `,
       [Object.keys(UNIT_MAP)]
@@ -124,6 +132,7 @@ async function main() {
         p.working_unit_id
       FROM persons p
       WHERE p.working_unit_id = 'panipat-district-go-staffs'
+        ${statusFilter}
         AND UPPER(COALESCE(p.rank, '')) LIKE '%ASP%'
       ORDER BY p.name
       `
@@ -139,27 +148,34 @@ async function main() {
       const cmsRole = mapCmsRole(person.role_title, person.rank, person.rank_exemptee);
       if (!cmsRole) continue; // Skip Constable, SPO, ERV, Rider, etc.
 
-      const pno = (person.belt_no && person.belt_no.trim()) || `HRMS-${person.hrms_id}`;
+      let pno = (person.belt_no && person.belt_no.trim()) || (person.upc && person.upc.trim()) || `HRMS-${person.hrms_id}`;
+      if (activePnos.has(pno)) pno = `${pno}-${person.hrms_id}`;
       activePnos.add(pno);
 
+      const userId = `usr_hrms_${person.hrms_id}`;
       await prisma.user.upsert({
-        where: { pno },
+        where: { id: userId },
         update: {
+          pno,
           fullName: person.name.trim(),
           beltNumber: person.belt_no?.trim() || pno,
           rank: normalizeCmsRank(person.rank, person.rank_exemptee),
           role: cmsRole,
           unitId: unitCode,
+          mobileNumber: person.mobile?.trim() || null,
+          email: person.email?.trim() || null,
           status: "ACTIVE",
         },
         create: {
-          id: `usr_hrms_${person.hrms_id}`,
+          id: userId,
           pno,
           beltNumber: person.belt_no?.trim() || pno,
           fullName: person.name.trim(),
           rank: normalizeCmsRank(person.rank, person.rank_exemptee),
           role: cmsRole,
           unitId: unitCode,
+          mobileNumber: person.mobile?.trim() || null,
+          email: person.email?.trim() || null,
           status: "ACTIVE",
           passwordHash: hashPin("1234"),
         },
@@ -177,7 +193,7 @@ async function main() {
           fullName: asp.name.trim(),
           beltNumber: asp.belt_no?.trim() || pno,
           rank: "ASP",
-          role: "DSP_SUBDIV",
+          role: "ASP",
           unitId: "HAR-PNP-PS-03",
           status: "ACTIVE",
         },
@@ -187,7 +203,7 @@ async function main() {
           beltNumber: asp.belt_no?.trim() || pno,
           fullName: asp.name.trim(),
           rank: "ASP",
-          role: "DSP_SUBDIV",
+          role: "ASP",
           unitId: "HAR-PNP-PS-03",
           status: "ACTIVE",
           passwordHash: hashPin("1234"),
@@ -206,8 +222,44 @@ async function main() {
       data: { status: "INACTIVE" },
     });
 
+    // Export all active staff for the 3 Panipat PS to public/hrms-panipat-staff.json for Station Staff Management
+    const STATION_DISPLAY_MAP = {
+      "ps-chandnibagh": "PS Chandni Bagh Panipat",
+      "ps-industrial-sector-29-panipat": "PS Industrial Sector 29 Panipat",
+      "ps-cyber-crime-police-station-panipat": "PS Cyber Crime Panipat",
+    };
+    const staffExport = psPersons.map((p) => {
+      const roleUpper = String(p.role_title || "").trim().toUpperCase();
+      let category = "CONSTABLE_GENERAL";
+      if (roleUpper === "SHO") category = "SHO";
+      else if (roleUpper === "IO") category = "EO_IO";
+      else if (roleUpper.includes("MHC")) category = "MHC";
+      else if (roleUpper.includes("MM")) category = "MALKHANA_MM";
+      else if (roleUpper.includes("ERV") || roleUpper.includes("RIDER")) category = "ERV_RIDER";
+      return {
+        id: `hrms-staff-${p.hrms_id}`,
+        name: p.name.trim(),
+        rank: p.rank_exemptee?.trim() || p.rank?.trim() || "Constable",
+        category,
+        pno: (p.belt_no && p.belt_no.trim()) || (p.upc && p.upc.trim()) || `HRMS-${p.hrms_id}`,
+        beltNumber: p.belt_no?.trim() || "",
+        mobile: p.mobile?.trim() || "",
+        email: p.email?.trim() || "",
+        assignedDuty: p.role_title?.trim() || "General Duty",
+        shift: "Day Shift (08:00 - 20:00)",
+        postingDate: new Date().toISOString().slice(0, 10),
+        status: "ON_DUTY",
+        stationName: STATION_DISPLAY_MAP[p.working_unit_id] || p.working_unit_id,
+      };
+    });
+    fs.writeFileSync(
+      path.resolve(process.cwd(), "public/hrms-panipat-staff.json"),
+      JSON.stringify(staffExport, null, 2),
+      "utf8"
+    );
+
     console.log(
-      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users.`
+      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users; exported ${staffExport.length} station staff.`
     );
   } finally {
     await hrms.end().catch(() => {});
