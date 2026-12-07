@@ -216,7 +216,9 @@ export function TopBarPersonaSwitcher({
                 </span>
               </div>
               <div className="text-[10px] text-slate-500 truncate">
-                {currentUser.stationName || "Haryana Police"}
+                {!["SHO", "ENQUIRY_OFFICER", "MHC_GD_INCHARGE", "MM", "CONSTABLE", "HC", "ASI", "SI"].includes(currentUser.role)
+                  ? currentUser.district || currentUser.stationName || "Haryana Police"
+                  : currentUser.stationName || "Haryana Police"}
               </div>
             </div>
           </div>
