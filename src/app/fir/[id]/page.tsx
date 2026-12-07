@@ -662,8 +662,25 @@ export default function FIRProfilePage() {
       });
     }
 
+    if (isIo && currentUser) {
+      const userId = (currentUser.id || "").trim().toLowerCase();
+      const userPno = (currentUser.pno || "").trim().toLowerCase();
+      const userName = (currentUser.name || "").trim().toLowerCase();
+      return list.filter((doc) => {
+        const docOwnerId = ((doc as { uploadedById?: string }).uploadedById || "").trim().toLowerCase();
+        if (docOwnerId) {
+          return (userId && docOwnerId === userId) || (userPno && docOwnerId === userPno);
+        }
+        const by = (doc.uploadedBy || "").trim().toLowerCase();
+        if (!by) return false;
+        if (userPno && by.includes(userPno)) return true;
+        if (userName && userName.length >= 3 && by.includes(userName)) return true;
+        return false;
+      });
+    }
+
     return list;
-  }, [fir, evidenceRefreshTrigger, telecomDocs]);
+  }, [fir, evidenceRefreshTrigger, telecomDocs, isIo, currentUser]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -1201,6 +1218,14 @@ export default function FIRProfilePage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    } else if (doc.fileUrl) {
+      const link = document.createElement("a");
+      link.href = doc.fileUrl;
+      link.download = doc.fileName || `${doc.title.replace(/\s+/g, "_")}.pdf`;
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     } else {
       const content = `HARYANA POLICE\nFIR No: ${fir?.firNumber || ""}\nDocument: ${
         doc.title
@@ -1376,7 +1401,16 @@ export default function FIRProfilePage() {
   };
 
   const handleDownloadReport = (report: ComplaintReportItem) => {
-    if (report.dataUrl && !report.dataUrl.startsWith("data:text/html")) {
+    const reportFileUrl = (report as { fileUrl?: string }).fileUrl;
+    if (reportFileUrl) {
+      const link = document.createElement("a");
+      link.href = reportFileUrl;
+      link.download = report.fileName || `${(report.dispatchNo || "POLICE_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}.pdf`;
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else if (report.dataUrl && !report.dataUrl.startsWith("data:text/html")) {
       const link = document.createElement("a");
       link.href = report.dataUrl;
       link.download = report.fileName || `${report.title}.pdf`;
@@ -3114,36 +3148,7 @@ export default function FIRProfilePage() {
                 );
               })}
             </div>
-          ) : (
-            <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-3">
-              <Scale className="hidden sm:block w-8 h-8 text-slate-400 mx-auto" />
-              <div>
-                <p className="text-xs font-bold text-slate-700">Investigation In Progress</p>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  When investigation concludes, the IO will file the Final Report (Chargesheet or Closure) under Sec 193 BNSS.
-                </p>
-              </div>
-              <div className="hidden sm:flex items-center justify-center gap-2 pt-2">
-                <Button
-                  size="sm"
-                  onClick={() => handleOpenGenerateReportDraft("CHARGESHEET")}
-                  className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold text-xs gap-1.5 shadow-sm"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Draft Chargesheet</span>
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => setIsFinalReportModalOpen(true)}
-                  data-agent-section="Investigation In Progress"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Scale className="w-3.5 h-3.5" />
-                  <span>Final Report</span>
-                </Button>
-              </div>
-            </div>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -3922,6 +3927,22 @@ export default function FIRProfilePage() {
                     {decodeURIComponent(docPreviewItem.dataUrl.split(",")[1] || "")}
                   </pre>
                 </div>
+              ) : docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:image/") ? (
+                <div className="w-full flex items-center justify-center p-2">
+                  <img
+                    src={docPreviewItem.dataUrl}
+                    alt={docPreviewItem.title}
+                    className="max-h-[78vh] w-auto rounded-xl border border-slate-300 shadow-md bg-white"
+                  />
+                </div>
+              ) : (docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:application/pdf")) || docPreviewItem.fileUrl ? (
+                <div className="w-full h-full flex flex-col p-1 sm:p-2">
+                  <iframe
+                    title={docPreviewItem.title}
+                    src={docPreviewItem.dataUrl || docPreviewItem.fileUrl}
+                    className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
+                  />
+                </div>
               ) : (
                 <div className="text-center p-8 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md space-y-3">
                   <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto">
@@ -4025,7 +4046,16 @@ export default function FIRProfilePage() {
 
               {reportPreviewItem.finalReportData && currentUser.role === "SHO" && currentUser.stationName === fir.policeStation && ['SENT_TO_SHO', 'SHO_VIEWED', 'REJECTED', 'UNDER_CHECKING'].includes(reportPreviewItem.finalReportWorkflow?.state || '') && <FinalReportShoReview key={`${reportPreviewItem.id}-${reportPreviewItem.versionNumber}`} report={reportPreviewItem} userId={currentUser.id} loaded={reviewPreviewLoaded} onUpdated={saved => { setReportPreviewItem(saved); setBackendReports(rows => rows.map(row => row.id === saved.id ? saved : row)); setReportRefresh(n => n + 1); }} />}
               {reportPreviewItem.finalReportData && isSuperior && ['SENT_TO_SO', 'SO_VIEWED'].includes(reportPreviewItem.finalReportWorkflow?.state || '') && <FinalReportSoReview key={`${reportPreviewItem.id}-${reportPreviewItem.versionNumber}-so`} report={reportPreviewItem} userId={currentUser.id} loaded={reviewPreviewLoaded} onUpdated={saved => { setReportPreviewItem(saved); setBackendReports(rows => rows.map(row => row.id === saved.id ? saved : row)); setReportRefresh(n => n + 1); }} />}
-              {previewHtml ? (
+              {(reportPreviewItem as { fileUrl?: string }).fileUrl ? (
+                <div className="flex-1 w-full bg-slate-100 overflow-hidden flex flex-col">
+                  <iframe
+                    title={reportPreviewItem.title}
+                    src={(reportPreviewItem as { fileUrl?: string }).fileUrl}
+                    onLoad={() => setReviewPreviewLoaded(true)}
+                    className="w-full h-full border-0 bg-white"
+                  />
+                </div>
+              ) : previewHtml ? (
                 /* Authentic Statutory A4 Proforma (Identical to Step 2 Statutory Preview) */
                 <div className="flex-1 w-full bg-slate-100 overflow-hidden flex flex-col">
                   <iframe

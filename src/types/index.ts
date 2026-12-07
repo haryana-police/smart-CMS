@@ -1401,6 +1401,7 @@ export interface FIRDocumentItem {
   fileName: string;
   category: string;
   uploadedBy: string;
+  uploadedById?: string;
   uploadedAt: string;
   fileSize?: string;
   fileUrl?: string;

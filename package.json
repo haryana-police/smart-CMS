@@ -7,7 +7,7 @@
     "predev": "node scripts/generate-runtime-prisma.mjs --dev && npm run whisper:setup",
     "build": "node scripts/generate-runtime-prisma.mjs && next build",
     "start": "next start",
-    "prestart": "node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat.mjs",
+    "prestart": "node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat.mjs && node scripts/sync-fir-76-2024.mjs",
     "whisper:setup": "node scripts/setup-whisper.mjs",
     "lint": "eslint",
     "test:credentials": "node --test tests/credential-hygiene.test.cjs",
