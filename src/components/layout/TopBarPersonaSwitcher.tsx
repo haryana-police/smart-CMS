@@ -27,7 +27,7 @@ function getRoleBadge(user: Pick<SwitchableOfficer, "role" | "rank">): { badge: 
   if (user.role === "SP_DISTRICT" || user.rank === "SUPERINTENDENT_OF_POLICE") {
     return { badge: "SP", colorClass: "bg-indigo-50 text-indigo-700 border-indigo-200" };
   }
-  if (user.rank === "ADDITIONAL_SP") {
+  if (user.rank === "ADDITIONAL_SP" || user.rank === "ASP") {
     return { badge: "ASP", colorClass: "bg-violet-50 text-violet-700 border-violet-200" };
   }
   if (user.role === "DSP_SUBDIV" || user.rank === "DEPUTY_SP") {
