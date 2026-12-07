@@ -915,8 +915,23 @@ function ComplaintListContent() {
     }
   };
 
+  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
+    const onStationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      setSupervisoryStation(detail || "");
+    };
+    window.addEventListener("cms:station-changed", onStationChanged);
+    return () => window.removeEventListener("cms:station-changed", onStationChanged);
+  }, []);
+
   const sortedComplaints = useMemo(() => {
     let list = [...complaints];
+    if (isSuperiorToSho(currentUser?.role) && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
+      list = list.filter((c) => c.policeStation === supervisoryStation);
+    }
 
     // Column-specific search filters
     for (const [col, term] of Object.entries(columnSearch)) {
