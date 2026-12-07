@@ -92,6 +92,7 @@ export function DatePickerDDMMYYYY({
   const generatedId = useId();
   const inputId = id || generatedId;
   const hiddenDateRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
 
   // Derive initial display value (DD/MM/YYYY)
   const [displayText, setDisplayText] = useState(() => isoToDdmmyyyy(value));
@@ -201,7 +202,20 @@ export function DatePickerDDMMYYYY({
   };
 
   const currentIso = ddmmyyyyToIso(displayText) || (value ? (value.includes("/") ? ddmmyyyyToIso(value) : value) : "");
-  const isInvalidComplete = displayText.trim().length >= 8 && !ddmmyyyyToIso(displayText);
+  const trimmedDisplay = displayText.trim();
+  const [rawDay, rawMonth] = trimmedDisplay.split("/");
+  const hasImpossiblePart =
+    (rawDay?.length === 2 && (Number(rawDay) < 1 || Number(rawDay) > 31)) ||
+    (rawMonth?.length === 2 && (Number(rawMonth) < 1 || Number(rawMonth) > 12));
+  const isInvalidComplete =
+    hasImpossiblePart || (trimmedDisplay.length >= 8 && !ddmmyyyyToIso(trimmedDisplay));
+
+  useEffect(() => {
+    if (!textInputRef.current) return;
+    textInputRef.current.setCustomValidity(
+      isInvalidComplete ? "Please enter a valid date in DD/MM/YYYY format." : ""
+    );
+  }, [isInvalidComplete]);
 
   const sizeStyles = {
     sm: {
@@ -226,64 +240,73 @@ export function DatePickerDDMMYYYY({
   };
 
   return (
-    <div className={`relative inline-flex items-center w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
-      {/* Anchored native input for calendar pop-up (left-aligned on mobile to avoid right-edge clipping) */}
-      <input
-        ref={hiddenDateRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={currentIso}
-        min={isoMin}
-        max={isoMax}
-        disabled={disabled}
-        onChange={(e) => {
-          let pickedIso = e.target.value;
-          if (pickedIso) {
-            if (isoMax && pickedIso > isoMax) {
-              pickedIso = isoMax;
+    <div className="w-full">
+      <div className={`relative inline-flex items-center w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
+        {/* Anchored native input for calendar pop-up (left-aligned on mobile to avoid right-edge clipping) */}
+        <input
+          ref={hiddenDateRef}
+          type="date"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={currentIso}
+          min={isoMin}
+          max={isoMax}
+          disabled={disabled}
+          onChange={(e) => {
+            let pickedIso = e.target.value;
+            if (pickedIso) {
+              if (isoMax && pickedIso > isoMax) {
+                pickedIso = isoMax;
+              }
+              if (isoMin && pickedIso < isoMin) {
+                pickedIso = isoMin;
+              }
+              setDisplayText(isoToDdmmyyyy(pickedIso));
+              triggerChange(pickedIso);
+            } else {
+              setDisplayText("");
+              triggerChange("");
             }
-            if (isoMin && pickedIso < isoMin) {
-              pickedIso = isoMin;
-            }
-            setDisplayText(isoToDdmmyyyy(pickedIso));
-            triggerChange(pickedIso);
-          } else {
-            setDisplayText("");
-            triggerChange("");
-          }
-        }}
-        className="opacity-0 pointer-events-none absolute left-2 sm:left-auto sm:right-2 top-full mt-1 w-1 h-1 z-[70]"
-      />
+          }}
+          className="opacity-0 pointer-events-none absolute left-2 sm:left-auto sm:right-2 top-full mt-1 w-1 h-1 z-[70]"
+        />
 
-      {/* Visible Input strictly showing DD/MM/YYYY */}
-      <input
-        id={inputId}
-        name={name}
-        type="text"
-        inputMode="numeric"
-        aria-invalid={isInvalidComplete || undefined}
-        placeholder={placeholder}
-        value={displayText}
-        onChange={handleTextChange}
-        onBlur={handleBlur}
-        disabled={disabled}
-        required={required}
-        title={title || "Enter date in DD/MM/YYYY format or pick from calendar"}
-        className={`w-full bg-slate-50 border ${isInvalidComplete ? "border-red-500 ring-1 ring-red-400" : "border-slate-300"} rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0b192c] focus:border-transparent transition-all placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 ${sizeStyles.input} ${className}`}
-      />
+        {/* Visible Input strictly showing DD/MM/YYYY */}
+        <input
+          ref={textInputRef}
+          id={inputId}
+          name={name}
+          type="text"
+          maxLength={10}
+          inputMode="numeric"
+          aria-invalid={isInvalidComplete || undefined}
+          placeholder={placeholder}
+          value={displayText}
+          onChange={handleTextChange}
+          onBlur={handleBlur}
+          disabled={disabled}
+          required={required}
+          title={title || "Enter date in DD/MM/YYYY format or pick from calendar"}
+          className={`w-full bg-slate-50 border ${isInvalidComplete ? "border-red-500 ring-1 ring-red-400" : "border-slate-300"} rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0b192c] focus:border-transparent transition-all placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 ${sizeStyles.input} ${className}`}
+        />
 
-      {/* Keyboard-accessible Calendar Button */}
-      <button
-        type="button"
-        onClick={openPicker}
-        disabled={disabled}
-        className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-slate-200/60 rounded transition-colors cursor-pointer ${sizeStyles.button}`}
-        title="Open calendar picker"
-        aria-label="Open calendar"
-      >
-        <Calendar className={sizeStyles.icon} />
-      </button>
+        {/* Keyboard-accessible Calendar Button */}
+        <button
+          type="button"
+          onClick={openPicker}
+          disabled={disabled}
+          className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-slate-200/60 rounded transition-colors cursor-pointer ${sizeStyles.button}`}
+          title="Open calendar picker"
+          aria-label="Open calendar"
+        >
+          <Calendar className={sizeStyles.icon} />
+        </button>
+      </div>
+      {isInvalidComplete && (
+        <p role="alert" className="text-[11px] text-red-600 mt-0.5">
+          Please enter a valid date (DD/MM/YYYY).
+        </p>
+      )}
     </div>
   );
 }

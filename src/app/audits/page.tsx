@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { auditColumns, auditSources, auditPeriod, type AuditFilter, type AuditRow } from '@/lib/audits';
 
-const tabs=['Overview','Complaint Audit','FIR Audit','Court Audit','GD Entry Audit','Reports Audit','Pendency Analysis','Officer Performance','Data Discrepancies','Custom Audit Builder','Saved Audits','Audit History'];
+const tabs=['Overview','Pendency Analysis','Officer Performance','Data Discrepancies','Custom Audit Builder','Saved Audits','Audit History'];
 const sources:Record<string,string>={'Complaint Audit':'complaints','FIR Audit':'firs','Court Audit':'courts','GD Entry Audit':'gd','Reports Audit':'reports'};
 const templates:Record<string,Partial<AuditFilter>>={
  'Unassigned complaint audit':{source:'complaints',metric:'Unassigned'},
@@ -67,7 +67,7 @@ export default function AuditsPage(){
   }
   const groups=data?.summary[({status:'byStatus',station:'byStation',officer:'byOfficer',category:'byCategory',source:'bySource'} as const)[group]]||[];
   return <main className="space-y-4 p-3 text-slate-800">
-    <header className="flex flex-wrap justify-between items-center gap-3"><div><h1 className="text-2xl font-bold">Audits, Inspection & Compliance</h1><p className="text-sm mt-1">Read-only operational records · {data?.scope||'Authorized user scope'}</p></div><Link href="/" className={control}>Modules Home</Link></header>
+    <header className="flex flex-wrap justify-between items-center gap-3"><div><h1 className="text-2xl font-bold">Audits, Inspection & Compliance</h1><p className="hidden sm:block text-sm mt-1">Read-only operational records · {data?.scope||'Authorized user scope'}</p></div><Link href="/" className={`${control} hidden sm:inline-flex`}>Modules Home</Link></header>
     <nav className="flex flex-wrap gap-1 border-b pb-3" aria-label="Audit sections">{tabs.map(t=><button key={t} onClick={()=>selectTab(t)} className={`${control} ${tab===t?'!bg-blue-900 !text-white':''}`}>{t}</button>)}</nav>
     <section className="p-4 border bg-white space-y-3">
       <div className="flex flex-wrap gap-2 items-end">

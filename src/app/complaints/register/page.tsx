@@ -3352,12 +3352,43 @@ export default function RegisterComplaintPage() {
                       </div>
                       <input
                         type="number"
+                        inputMode="numeric"
                         min="10"
                         max="120"
                         value={comp.age || ""}
+                        onKeyDown={(e) => {
+                          if (["-", "+", "e", "E", "."].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
                         onChange={(e) => {
-                          handleComplainantChange(idx, "age", e.target.value);
+                          const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 3);
+                          handleComplainantChange(idx, "age", digitsOnly);
                           if (idx === 0) markFieldAsEdited("complainantAge");
+                        }}
+                        onBlur={(e) => {
+                          const raw = e.target.value.trim();
+                          if (!raw) {
+                            setValidationErrors((prev) => {
+                              const next = { ...prev };
+                              delete next[`comp_${idx}_age`];
+                              return next;
+                            });
+                            return;
+                          }
+                          const n = Number(raw);
+                          if (!Number.isInteger(n) || n < 10 || n > 120) {
+                            setValidationErrors((prev) => ({
+                              ...prev,
+                              [`comp_${idx}_age`]: `Complainant ${idx + 1}: Valid age (10-120 years) is required`,
+                            }));
+                          } else {
+                            setValidationErrors((prev) => {
+                              const next = { ...prev };
+                              delete next[`comp_${idx}_age`];
+                              return next;
+                            });
+                          }
                         }}
                         placeholder="35"
                         className={`w-full h-10 px-2 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] text-center transition-all ${

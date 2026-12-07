@@ -7,6 +7,7 @@ import { ModuleProvider } from "@/context/ModuleContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { GlobalAutoResizeTextareas } from "@/components/ui/auto-resize-textarea";
+import { GlobalEmojiBlocker } from "@/components/ui/global-emoji-blocker";
 
 export const metadata: Metadata = {
   title: "Haryana Police - Case Management System (CMS)",
@@ -53,6 +54,7 @@ export default function RootLayout({
           <ModuleProvider>
             <LanguageProvider>
               <GlobalAutoResizeTextareas />
+              <GlobalEmojiBlocker />
               <AppShell>{children}</AppShell>
             </LanguageProvider>
           </ModuleProvider>
