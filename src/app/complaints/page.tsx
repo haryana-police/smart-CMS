@@ -155,6 +155,17 @@ function ComplaintListContent() {
   const unassignedComplaintNo = searchParams.get("unassigned");
 
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
+  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
+    const onStationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      setSupervisoryStation(detail || "");
+    };
+    window.addEventListener("cms:station-changed", onStationChanged);
+    return () => window.removeEventListener("cms:station-changed", onStationChanged);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const fetchRequestIdRef = useRef(0);
@@ -914,18 +925,6 @@ function ComplaintListContent() {
       setSortOrder("asc");
     }
   };
-
-  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
-    const onStationChanged = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      setSupervisoryStation(detail || "");
-    };
-    window.addEventListener("cms:station-changed", onStationChanged);
-    return () => window.removeEventListener("cms:station-changed", onStationChanged);
-  }, []);
 
   const sortedComplaints = useMemo(() => {
     let list = [...complaints];
