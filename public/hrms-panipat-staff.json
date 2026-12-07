@@ -3133,5 +3133,20 @@
     "postingDate": "2026-12-07",
     "status": "ON_DUTY",
     "stationName": "PS Industrial Sector 29 Panipat"
+  },
+  {
+    "id": "hrms-staff-asp-per_UEBJTE",
+    "name": "HARSHIT GOYAL",
+    "rank": "ASP",
+    "category": "ASP",
+    "pno": "HRMS-ASP-per_UEBJTE",
+    "beltNumber": "",
+    "mobile": "",
+    "email": "",
+    "assignedDuty": "ASP (Supervisory Officer)",
+    "shift": "Round the Clock (24x7)",
+    "postingDate": "2026-12-07",
+    "status": "ON_DUTY",
+    "stationName": "PS Chandni Bagh Panipat"
   }
 ]

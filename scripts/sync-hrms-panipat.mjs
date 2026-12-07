@@ -252,14 +252,30 @@ async function main() {
         stationName: STATION_DISPLAY_MAP[p.working_unit_id] || p.working_unit_id,
       };
     });
+    const aspExport = aspPersons.map((asp) => ({
+      id: `hrms-staff-asp-${asp.hrms_id}`,
+      name: asp.name.trim(),
+      rank: "ASP",
+      category: "ASP",
+      pno: (asp.belt_no && asp.belt_no.trim()) || `HRMS-ASP-${asp.hrms_id}`,
+      beltNumber: asp.belt_no?.trim() || "",
+      mobile: "",
+      email: "",
+      assignedDuty: "ASP (Supervisory Officer)",
+      shift: "Round the Clock (24x7)",
+      postingDate: new Date().toISOString().slice(0, 10),
+      status: "ON_DUTY",
+      stationName: "PS Chandni Bagh Panipat",
+    }));
+    const allStaffExport = [...staffExport, ...aspExport];
     fs.writeFileSync(
       path.resolve(process.cwd(), "public/hrms-panipat-staff.json"),
-      JSON.stringify(staffExport, null, 2),
+      JSON.stringify(allStaffExport, null, 2),
       "utf8"
     );
 
     console.log(
-      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users; exported ${staffExport.length} station staff.`
+      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users; exported ${allStaffExport.length} station staff.`
     );
   } finally {
     await hrms.end().catch(() => {});
