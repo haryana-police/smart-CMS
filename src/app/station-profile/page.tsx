@@ -667,7 +667,7 @@ export default function StationProfilePage() {
                       {/* Identifiers (PNO & Belt) */}
                       <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-xs">
                         <div className="bg-slate-50 p-1.5 rounded border border-slate-100">
-                          <span className="text-[10px] text-slate-400 block font-medium">PNO No:</span>
+                          <span className="text-[10px] text-slate-400 block font-medium">UPC:</span>
                           <span className="font-mono font-bold text-slate-800">{staff.pno}</span>
                         </div>
                         <div className="bg-slate-50 p-1.5 rounded border border-slate-100">

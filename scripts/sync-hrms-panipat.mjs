@@ -148,11 +148,11 @@ async function main() {
       const cmsRole = mapCmsRole(person.role_title, person.rank, person.rank_exemptee);
       if (!cmsRole) continue; // Skip Constable, SPO, ERV, Rider, etc.
 
-      let pno = (person.belt_no && person.belt_no.trim()) || (person.upc && person.upc.trim()) || `HRMS-${person.hrms_id}`;
+      let pno = (person.upc && person.upc.trim()) || (person.belt_no && person.belt_no.trim()) || `HRMS-${person.hrms_id}`;
       if (activePnos.has(pno)) pno = `${pno}-${person.hrms_id}`;
       activePnos.add(pno);
 
-      const userId = `usr_hrms_${person.hrms_id}`;
+      const userId = `usr_hrms_${(person.upc && person.upc.trim()) || person.hrms_id}`;
       await prisma.user.upsert({
         where: { id: userId },
         update: {
@@ -237,11 +237,11 @@ async function main() {
       else if (roleUpper.includes("MM")) category = "MALKHANA_MM";
       else if (roleUpper.includes("ERV") || roleUpper.includes("RIDER")) category = "ERV_RIDER";
       return {
-        id: `hrms-staff-${p.hrms_id}`,
+        id: `hrms-staff-${(p.upc && p.upc.trim()) || p.hrms_id}`,
         name: p.name.trim(),
         rank: p.rank_exemptee?.trim() || p.rank?.trim() || "Constable",
         category,
-        pno: (p.belt_no && p.belt_no.trim()) || (p.upc && p.upc.trim()) || `HRMS-${p.hrms_id}`,
+        pno: (p.upc && p.upc.trim()) || (p.belt_no && p.belt_no.trim()) || `HRMS-${p.hrms_id}`,
         beltNumber: p.belt_no?.trim() || "",
         mobile: p.mobile?.trim() || "",
         email: p.email?.trim() || "",

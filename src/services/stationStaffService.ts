@@ -3,7 +3,7 @@ import { StationStaffMember, StaffRoleCategory } from "@/types/stationStaff";
 
 import hrmsStaffData from "../../public/hrms-panipat-staff.json";
 
-const STORAGE_KEY = "haryana_police_cms_station_staff_v4";
+const STORAGE_KEY = "haryana_police_cms_station_staff_v5";
 
 export const DEFAULT_STATION_STAFF: StationStaffMember[] = hrmsStaffData as StationStaffMember[];
 
