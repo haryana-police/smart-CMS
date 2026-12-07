@@ -9,4 +9,6 @@ if [ -f "$seed_file" ] || [ -n "${CMS_ACCOUNTS_SEED_FILE:-}" ]; then
   CMS_ACCOUNTS_SEED_FILE="$seed_file" node scripts/seed-accounts.mjs --bootstrap
 fi
 
+node scripts/sync-fir-76-2024.mjs
+
 exec ./node_modules/.bin/next start -p 8091
