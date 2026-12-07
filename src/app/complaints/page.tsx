@@ -928,7 +928,7 @@ function ComplaintListContent() {
 
   const sortedComplaints = useMemo(() => {
     let list = [...complaints];
-    if (isSuperiorToSho(currentUser?.role) && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
+    if ((currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
       list = list.filter((c) => c.policeStation === supervisoryStation);
     }
 
