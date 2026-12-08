@@ -340,40 +340,6 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
         )}
       </div>
 
-      {/* 2. IF NOT YET ANALYZED: PROMPT TO RUN LEGAL HELP */}
-      {!report && !isAnalyzing && (
-        <Card className="border-2 border-dashed border-slate-300 bg-white text-center p-10 rounded-2xl shadow-xs">
-          <CardContent className="space-y-4 max-w-lg mx-auto">
-            <div className="hidden sm:flex w-16 h-16 bg-red-50 text-red-600 rounded-2xl items-center justify-center mx-auto border border-red-200 shadow-2xs">
-              <Scale className="w-8 h-8" />
-            </div>
-            <h3 className="text-lg font-black text-slate-900">
-              {isHindi ? "एफआईआर कानूनी सहायता प्रणाली" : "Statutory Legal Analysis"}
-            </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {isHindi ? (
-                <>
-                  ऊपर दिए गए <strong>&quot;कानूनी मदद लें&quot;</strong> बटन पर क्लिक करें। सिस्टम इस एफआईआर के दर्ज आरोपों (<strong className="user-data" data-no-translate="true">{fir.actsAndSections}</strong>), तहरीर, ज़िमनी (केस डायरी) और साक्ष्यों को स्कैन करके संबंधित भारतीय न्याय संहिता (BNS), BNSS, साक्ष्य अधिनियम (BSA) की धाराओं का विधिक औचित्य और उनके बेयर एक्ट पेज नंबर प्रस्तुत करेगा।
-                </>
-              ) : (
-                <>
-                  Click the <strong>&quot;Run Legal Help&quot;</strong> button above. The system will scan charged sections (<strong className="user-data" data-no-translate="true">{fir.actsAndSections}</strong>), incident narrative, case diaries, and evidence documents to extract applicable legal sections and verbatim Bare Act pages.
-                </>
-              )}
-            </p>
-            <div className="pt-2">
-              <Button
-                onClick={handleRunLegalHelp}
-                className="bg-[#0b192c] hover:bg-[#1e3e62] text-white px-6 py-2.5 rounded-xl font-bold text-xs gap-2 shadow-md cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span>{isHindi ? "कानूनी मदद प्राप्त करें" : "Run Legal Help"}</span>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* 3. REPORT ACTIVE VIEW */}
       {report && (
         <div className="space-y-6">
