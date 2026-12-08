@@ -1,13 +1,13 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
-import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
 import { FinalReportSoReview } from "@/components/fir/FinalReportSoReview";
 import { SendReportToSoModal, type SupervisoryStatusOption } from "@/components/complaints/SendReportToSoModal";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { writeCaseDraft } from "@/lib/caseWritingClient";
 import { escapeDraftText } from "@/utils/documentHtmlGenerators";
 import { useParams, useSearchParams } from "next/navigation";
@@ -224,6 +224,24 @@ export default function FIRProfilePage() {
       setActiveTab(normalizeFirTab(paramTab));
     }
   }, [searchParams]);
+
+  // Leaving this profile marks a register-return (the literal must match
+  // FIR_SCROLL_RETURN_FLAG in src/app/fir/page.tsx): /fir consumes it to
+  // restore the scroll depth the desk left at. The back arrow is a push
+  // navigation, so without this the register would open at the top. This MUST
+  // be a layout effect: its cleanup runs in the commit's mutation phase —
+  // before the register's own layout effects read the flag, and before
+  // Next.js resets the window for the navigation that unmounts this page.
+  const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+  useIsoLayoutEffect(() => {
+    return () => {
+      try {
+        window.sessionStorage.setItem("cms_fir_register_scroll_return", "1");
+      } catch {
+        // ignore — best-effort
+      }
+    };
+  }, []);
 
   const handleTabChange = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -1707,7 +1725,7 @@ export default function FIRProfilePage() {
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-          <Link href={backHref} className="shrink-0">
+          <Link href={backHref} scroll={backHref === "/fir" ? false : undefined} className="shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -2274,7 +2292,7 @@ export default function FIRProfilePage() {
                     </div>
                     <div>
                       <span className="text-slate-500 font-semibold">{t("रैंक व बेल्ट:", "Rank & Belt:")}</span>{" "}
-                      <span>{fir.assignedIoRank || "IO"} ({fir.assignedIoBeltNumber || "—"})</span>
+                      <span>{formatPoliceRank(fir.assignedIoRank) || "IO"} ({fir.assignedIoBeltNumber || "—"})</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-semibold">{t("फ़ोन:", "Phone:")}</span>{" "}
@@ -3495,7 +3513,7 @@ export default function FIRProfilePage() {
                   {fir.assignedIoId && !ioRoster.some(officer => officer.id === fir.assignedIoId) && <option value={fir.assignedIoId} disabled>Current IO: {fir.assignedIoName || fir.assignedIoId}</option>}
                   {ioRoster.map((officer) => (
                     <option key={officer.id} value={officer.id}>
-                      {officer.name} ({officer.rank} • UPC: {officer.pno})
+                      {officer.name} ({formatPoliceRank(officer.rank)} • UPC: {officer.pno})
                     </option>
                   ))}
                 </select>

@@ -3,7 +3,7 @@ import { StationStaffMember, StaffRoleCategory } from "@/types/stationStaff";
 
 import hrmsStaffData from "../../public/hrms-panipat-staff.json";
 
-const STORAGE_KEY = "haryana_police_cms_station_staff_v5";
+const STORAGE_KEY = "haryana_police_cms_station_staff_v6";
 
 export const DEFAULT_STATION_STAFF: StationStaffMember[] = hrmsStaffData as StationStaffMember[];
 
@@ -326,12 +326,60 @@ const LEGACY_DEFAULT_STATION_STAFF: StationStaffMember[] = [
 function stationKey(value:string){return value.toLowerCase().replace(/^(police station|ps)\s*/,'').trim();}
 const EXEMPTEE_RANKS_APPLIED_KEY = `${STORAGE_KEY}:chandni-bagh-exemptee-ranks-2026-11-26`;
 const IMPORTED_ROSTERS_KEY = `${STORAGE_KEY}:imported-rosters`;
+const SYNC_FINGERPRINT_KEY = `${STORAGE_KEY}:hrms-default-fingerprint`;
 const chandniBaghStationKey = stationKey("PS Chandni Bagh Panipat");
 const chandniBaghExempteeRanks = new Map(
   DEFAULT_STATION_STAFF
     .filter(member => stationKey(member.stationName) === chandniBaghStationKey && member.rank.startsWith("E/"))
     .map(member => [member.pno.toUpperCase(), member.rank])
 );
+
+// HRMS sync exports must use the StaffRoleCategory codes the roster UI filters
+// by; older exports cached in browsers or seeded roster documents used
+// out-of-union codes (CONSTABLE_GENERAL, ERV_RIDER, MALKHANA_MM) that matched
+// no category chip, leaving most synced staff visible under "All Staff" only.
+function normalizeStaffCategory(member: StationStaffMember): StationStaffMember {
+  const duty = (member.assignedDuty || "").trim().toUpperCase();
+  switch (member.category as string) {
+    case "CONSTABLE_GENERAL":
+      return { ...member, category: "GENERAL" };
+    case "MALKHANA_MM":
+      return { ...member, category: "MM" };
+    case "ERV_RIDER":
+      return { ...member, category: duty.includes("RIDER") ? "RIDER" : "ERV" };
+    default:
+      return member;
+  }
+}
+
+// Fingerprint of the HRMS default roster. When a new sync ships a different
+// roster, cached browser rosters refresh automatically instead of staying
+// frozen at whatever snapshot first seeded localStorage.
+function defaultRosterFingerprint(): string {
+  const source = DEFAULT_STATION_STAFF
+    .map((member) => `${member.id}|${member.category}|${member.rank}|${member.assignedDuty}|${member.status}`)
+    .join("\n");
+  let hash = 5381;
+  for (let i = 0; i < source.length; i++) {
+    hash = (((hash << 5) + hash) + source.charCodeAt(i)) | 0;
+  }
+  return `${DEFAULT_STATION_STAFF.length}:${(hash >>> 0).toString(36)}`;
+}
+
+// Rebuild the stored roster around the fresh HRMS default: every HRMS-sourced
+// member is replaced by the synced record, while locally added staff (ids not
+// issued by the sync, and pnos not already covered by HRMS) survive.
+function refreshFromHrmsDefault(stored: StationStaffMember[]): StationStaffMember[] {
+  const defaultPnos = new Set(DEFAULT_STATION_STAFF.map((member) => (member.pno || "").trim().toUpperCase()));
+  const localOnly = stored.filter(
+    (member) =>
+      member &&
+      typeof member.id === "string" &&
+      !member.id.startsWith("hrms-staff-") &&
+      !defaultPnos.has((member.pno || "").trim().toUpperCase())
+  );
+  return [...DEFAULT_STATION_STAFF, ...localOnly];
+}
 
 function canManage(actor?:UserSession,station?:string){return !!actor && (actor.role === 'SUPER_ADMIN' || ['SHO','SP_DISTRICT','DSP_SUBDIV'].includes(actor.role) && !!station && stationKey(actor.stationName)===stationKey(station));}
 export const stationStaffService = {
@@ -343,7 +391,9 @@ export const stationStaffService = {
     if (members.length && !imported.includes(key)) {
       const existing = new Set(roster.filter(member => stationKey(member.stationName) === key)
         .map(member => member.pno.trim().toUpperCase()));
-      roster.push(...members.filter(member => stationKey(member.stationName) === key && !existing.has(member.pno.trim().toUpperCase())));
+      roster.push(...members
+        .filter(member => stationKey(member.stationName) === key && !existing.has(member.pno.trim().toUpperCase()))
+        .map(normalizeStaffCategory));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(roster));
       localStorage.setItem(IMPORTED_ROSTERS_KEY, JSON.stringify([...imported, key]));
     }
@@ -351,16 +401,30 @@ export const stationStaffService = {
   },
   getStaffMembers: (): StationStaffMember[] => {
     if (typeof window === "undefined") {
-      return DEFAULT_STATION_STAFF;
+      return DEFAULT_STATION_STAFF.map(normalizeStaffCategory);
     }
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (!stored) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_STATION_STAFF));
         localStorage.setItem(EXEMPTEE_RANKS_APPLIED_KEY, "1");
-        return DEFAULT_STATION_STAFF;
+        localStorage.setItem(SYNC_FINGERPRINT_KEY, defaultRosterFingerprint());
+        return DEFAULT_STATION_STAFF.map(normalizeStaffCategory);
       }
-      const roster: StationStaffMember[] = JSON.parse(stored);
+      let roster: StationStaffMember[] = JSON.parse(stored);
+      // A newer HRMS sync shipped a different roster: refresh HRMS-sourced
+      // members from the built-in default instead of staying frozen at the
+      // snapshot that first seeded localStorage.
+      const fingerprint = defaultRosterFingerprint();
+      if (localStorage.getItem(SYNC_FINGERPRINT_KEY) !== fingerprint) {
+        roster = refreshFromHrmsDefault(roster);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(roster));
+        } catch {
+          // Storage full — the refreshed roster still applies for this view.
+        }
+        localStorage.setItem(SYNC_FINGERPRINT_KEY, fingerprint);
+      }
       const applyExempteeRanks = !localStorage.getItem(EXEMPTEE_RANKS_APPLIED_KEY);
       const updatedRoster = roster.map(member => {
         const rank = applyExempteeRanks && stationKey(member.stationName) === chandniBaghStationKey
@@ -376,11 +440,13 @@ export const stationStaffService = {
           // The updated ranks are still available for this view if storage is full.
         }
       }
-      return updatedRoster.map(member => member.category === "MHC" && member.assignedDuty?.trim().toLowerCase() === "mm staff"
-        ? { ...member, category: "MM" }
-        : member);
+      return updatedRoster
+        .map(normalizeStaffCategory)
+        .map(member => member.category === "MHC" && member.assignedDuty?.trim().toLowerCase() === "mm staff"
+          ? { ...member, category: "MM" }
+          : member);
     } catch {
-      return DEFAULT_STATION_STAFF;
+      return DEFAULT_STATION_STAFF.map(normalizeStaffCategory);
     }
   },
 
@@ -431,6 +497,7 @@ export const stationStaffService = {
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_STATION_STAFF));
       localStorage.removeItem(IMPORTED_ROSTERS_KEY);
+      localStorage.setItem(SYNC_FINGERPRINT_KEY, defaultRosterFingerprint());
     }
     return DEFAULT_STATION_STAFF;
   },

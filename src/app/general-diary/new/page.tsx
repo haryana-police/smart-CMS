@@ -51,6 +51,7 @@ import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { DropdownManagerService } from "@/services/dropdownManagerService";
 import { LEGACY_GD_TYPE_CODES } from "@/lib/generalDiaryConfig";
 import { CmsAgentService } from "@/services/agent/cmsAgentService";
@@ -1153,7 +1154,7 @@ function NewGDEntryContent() {
                 className="w-full flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer text-left shadow-2xs"
               >
                 <div className="truncate">
-                  {currentOfficer.name ? `${currentOfficer.name} (${currentOfficer.rank}${currentOfficer.beltNumber ? ` - ${currentOfficer.beltNumber}` : ""})` : officersLoading ? "Loading station officers…" : "Select an officer"}
+                  {currentOfficer.name ? `${currentOfficer.name} (${formatPoliceRank(currentOfficer.rank)}${currentOfficer.beltNumber ? ` - ${currentOfficer.beltNumber}` : ""})` : officersLoading ? "Loading station officers…" : "Select an officer"}
                 </div>
                 <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${officerDropdownOpen ? "rotate-180" : ""}`} />
               </button>
@@ -1202,7 +1203,7 @@ function NewGDEntryContent() {
                         <div className="flex-1 min-w-0 pr-2">
                           <p className="font-semibold text-slate-900 truncate">{o.name}</p>
                           <p className="text-[11px] text-slate-500 truncate">
-                            {o.rank} • {o.role === "ENQUIRY_OFFICER" ? "IO" : o.role === "MHC_GD_INCHARGE" ? "MHC" : o.role} • {o.pno}
+                            {formatPoliceRank(o.rank)} • {o.role === "ENQUIRY_OFFICER" ? "IO" : o.role === "MHC_GD_INCHARGE" ? "MHC" : o.role} • {o.pno}
                           </p>
                         </div>
                       </div>

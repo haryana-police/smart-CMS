@@ -1,9 +1,10 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 
-import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
@@ -90,6 +91,51 @@ const FIR_STATUS_OPTIONS = [
 
 const ALL_FIR_STATUS_KEYS = FIR_STATUS_OPTIONS.map((o) => o.key);
 
+// ── FIR Register desk-state persistence ─────────────────────────────────────
+// Opening an FIR profile and coming back must land the desk EXACTLY where it
+// was: same filters, same page, same sort, same scroll. The profile's back
+// button is a plain push to /fir, so the register remounts from scratch — these
+// sessionStorage keys carry the desk state across that round trip
+// (sessionStorage = per tab, cleared when the tab closes).
+const FIR_VIEW_STORAGE_KEY = "cms_fir_register_view_v1";
+const FIR_SCROLL_STORAGE_KEY = "cms_fir_register_scroll";
+// Set by the FIR profile on unmount (must match the literal there): the
+// register consumes it to restore the scroll depth the desk left at. Without
+// the flag, a fresh navigation into the register keeps opening at the top.
+const FIR_SCROLL_RETURN_FLAG = "cms_fir_register_scroll_return";
+
+type FirRegisterViewState = {
+  searchQuery: string;
+  dateFrom: string;
+  dateTo: string;
+  selectedStatuses: string[];
+  currentPage: number;
+  pageSize: number;
+  masterFilterTab: string;
+  columnSearch: Record<string, string>;
+  showAdvanceFilters: boolean;
+  showDateFilter: boolean;
+  // NOTE: sortField/sortDirection are deliberately NOT persisted — the register
+  // must always OPEN newest-first (the default), so a stray header click cannot
+  // stick an oldest-first order across visits.
+};
+
+function readFirRegisterView(): Partial<FirRegisterViewState> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(FIR_VIEW_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+// useLayoutEffect warns during SSR; the register is a client component that is
+// still server-rendered for its first HTML, so pick the right one per runtime.
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 function FIRRegisterPageContent() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -98,8 +144,16 @@ function FIRRegisterPageContent() {
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
   const [supervisoryStation, setSupervisoryStation] = useState<string>("");
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(200);
+  // Desk state restores from sessionStorage so the profile round trip
+  // (open FIR → back) lands exactly where the register was left.
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    const saved = Number(readFirRegisterView().currentPage);
+    return Number.isFinite(saved) && saved >= 1 ? Math.floor(saved) : 1;
+  });
+  const [pageSize, setPageSize] = useState<number>(() => {
+    const saved = Number(readFirRegisterView().pageSize);
+    return saved === 200 || saved === 300 || saved === 500 ? saved : 200;
+  });
   useEffect(() => {
     if (typeof window === "undefined") return;
     setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
@@ -112,21 +166,26 @@ function FIRRegisterPageContent() {
   }, []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState<string>(() => readFirRegisterView().searchQuery || "");
   // Date Range Search Filter (From - To)
   const [dateFrom, setDateFrom] = useState<string>(
-    () => searchParams.get("dateFrom") || searchParams.get("from") || ""
+    () => searchParams.get("dateFrom") || searchParams.get("from") || readFirRegisterView().dateFrom || ""
   );
   const [dateTo, setDateTo] = useState<string>(
-    () => searchParams.get("dateTo") || searchParams.get("to") || ""
+    () => searchParams.get("dateTo") || searchParams.get("to") || readFirRegisterView().dateTo || ""
   );
 
   // Status Filter with Dropdown and Checkboxes
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>(ALL_FIR_STATUS_KEYS);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>(() => {
+    const saved = readFirRegisterView().selectedStatuses;
+    return Array.isArray(saved) && saved.length > 0 && saved.every((s) => typeof s === "string")
+      ? (saved as string[])
+      : ALL_FIR_STATUS_KEYS;
+  });
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [showAdvanceFilters, setShowAdvanceFilters] = useState(false);
-  const [showDateFilter, setShowDateFilter] = useState(false);
+  const [showAdvanceFilters, setShowAdvanceFilters] = useState<boolean>(() => readFirRegisterView().showAdvanceFilters === true);
+  const [showDateFilter, setShowDateFilter] = useState<boolean>(() => readFirRegisterView().showDateFilter === true);
   const [viewMode, setViewMode] = useState<"list" | "table">(() =>
     typeof window !== "undefined" && window.innerWidth < 768 ? "list" : "table"
   );
@@ -309,7 +368,10 @@ function FIRRegisterPageContent() {
   };
 
   // Column-specific search states (click column name to search, click arrow to sort)
-  const [columnSearch, setColumnSearch] = useState<Record<string, string>>({});
+  const [columnSearch, setColumnSearch] = useState<Record<string, string>>(() => {
+    const saved = readFirRegisterView().columnSearch;
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? (saved as Record<string, string>) : {};
+  });
   const [activeSearchCol, setActiveSearchCol] = useState<string | null>(null);
 
   const toggleColumn = (key: string) => {
@@ -344,7 +406,10 @@ function FIRRegisterPageContent() {
   };
 
   // Master Filter Tabs
-  const [masterFilterTab, setMasterFilterTab] = useState<string>("ALL");
+  const [masterFilterTab, setMasterFilterTab] = useState<string>(() => {
+    const saved = readFirRegisterView().masterFilterTab;
+    return typeof saved === "string" && saved ? saved : "ALL";
+  });
 
   const handleMasterTabChange = (tab: string) => {
     setMasterFilterTab(tab);
@@ -383,7 +448,10 @@ function FIRRegisterPageContent() {
     }
   }, [selectedStatuses]);
 
-  // Sorting
+  // Sorting — deliberately NOT restored from the saved desk state: the register
+  // always opens newest-first (firDate desc), so a stray header click cannot
+  // leave the desk stuck on oldest-first across visits. Within a sitting the
+  // chosen sort keeps working (and resets page 1 via the signature effect).
   const [sortField, setSortField] = useState<FIRSortField>("firDate");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
@@ -654,9 +722,159 @@ function FIRRegisterPageContent() {
     return sortedFirs.slice(start, start + pageSize);
   }, [sortedFirs, currentPage, pageSize]);
 
+  // Return to page 1 only when the desk CHANGES a filter, sort or page size —
+  // never when the underlying list length changes (server re-pull, subscribe)
+  // and never on the restored mount, so returning from an FIR profile stays on
+  // the page where the profile was opened.
+  const firViewSignature = [
+    selectedStatuses.join(","),
+    searchQuery,
+    dateFrom,
+    dateTo,
+    pageSize,
+    sortField,
+    sortDirection,
+    masterFilterTab,
+    JSON.stringify(columnSearch),
+  ].join("|");
+  const prevFirViewSignatureRef = useRef<string | null>(null);
   useEffect(() => {
-    setCurrentPage(1);
-  }, [sortedFirs.length, pageSize]);
+    if (prevFirViewSignatureRef.current === null) {
+      prevFirViewSignatureRef.current = firViewSignature;
+      return;
+    }
+    if (prevFirViewSignatureRef.current !== firViewSignature) {
+      prevFirViewSignatureRef.current = firViewSignature;
+      setCurrentPage(1);
+    }
+  }, [firViewSignature]);
+
+  // If the current page fell out of range because data shrank (transfers,
+  // closures), clamp to the last available page instead of showing an empty one.
+  useEffect(() => {
+    if (!loading && firs.length > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [loading, firs.length, currentPage, totalPages]);
+
+  // Persist the desk state after every change; sessionStorage keeps it per tab
+  // so the profile round trip (open FIR → back) restores filters, page and
+  // panels. Sort is intentionally excluded — the register must open
+  // newest-first every time.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const view: FirRegisterViewState = {
+      searchQuery,
+      dateFrom,
+      dateTo,
+      selectedStatuses,
+      currentPage,
+      pageSize,
+      masterFilterTab,
+      columnSearch,
+      showAdvanceFilters,
+      showDateFilter,
+    };
+    try {
+      window.sessionStorage.setItem(FIR_VIEW_STORAGE_KEY, JSON.stringify(view));
+    } catch {
+      // Storage unavailable — the register simply won't persist its desk state.
+    }
+  }, [searchQuery, dateFrom, dateTo, selectedStatuses, currentPage, pageSize, masterFilterTab, columnSearch, showAdvanceFilters, showDateFilter]);
+
+  // Remember scroll depth while browsing so the round trip lands at the same
+  // row instead of the top of the register (rAF-throttled continuous save).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let frame = 0;
+    const saveNow = () => {
+      try {
+        window.sessionStorage.setItem(FIR_SCROLL_STORAGE_KEY, String(window.scrollY));
+      } catch {
+        // ignore — scroll memory is best-effort
+      }
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        saveNow();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+  }, []);
+
+  // Capture the final position synchronously at unmount. This is a layout
+  // effect on purpose: its cleanup runs in the commit's mutation phase —
+  // before Next.js resets the window to the top for the navigation that
+  // unmounts this page, so the desk's real depth is what gets saved.
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === "undefined") return;
+    return () => {
+      try {
+        window.sessionStorage.setItem(FIR_SCROLL_STORAGE_KEY, String(window.scrollY));
+      } catch {
+        // ignore — scroll memory is best-effort
+      }
+    };
+  }, []);
+
+  // Restore the saved scroll ONLY when the desk is returning from an FIR
+  // profile (the profile sets the return flag on unmount). Next.js App Router
+  // scrolls the window back to the top after a push navigation — sometimes
+  // after this page's own effects — so the saved position is also re-asserted
+  // over the next few frames. That re-assertion cancels the moment the desk
+  // scrolls itself (wheel / touch / keyboard / mouse), so it never fights the
+  // user, and a fresh navigation into the register keeps opening at the top.
+  // The flag consumption itself is the one-shot guard (StrictMode-safe).
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === "undefined") return;
+    if (loading || firs.length === 0) return;
+    let returning = false;
+    try {
+      returning = window.sessionStorage.getItem(FIR_SCROLL_RETURN_FLAG) === "1";
+      if (returning) window.sessionStorage.removeItem(FIR_SCROLL_RETURN_FLAG);
+    } catch {
+      // ignore — treat a blocked storage as "not returning"
+    }
+    const saved = Number(window.sessionStorage.getItem(FIR_SCROLL_STORAGE_KEY) || 0);
+    if (!returning || !(saved > 0)) return;
+
+    const cancelEvents: Array<[string, Window]> = [
+      ["wheel", window],
+      ["touchstart", window],
+      ["keydown", window],
+      ["mousedown", window],
+    ];
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+      for (const [name, target] of cancelEvents) target.removeEventListener(name, cancel);
+    };
+    for (const [name, target] of cancelEvents) target.addEventListener(name, cancel, { passive: true });
+
+    const scrollToSaved = () => {
+      if (!cancelled) window.scrollTo(0, saved);
+    };
+    scrollToSaved();
+    const raf1 = window.requestAnimationFrame(scrollToSaved);
+    const raf2 = window.requestAnimationFrame(scrollToSaved);
+    const timer = window.setTimeout(scrollToSaved, 150);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+      cancel();
+    };
+  }, [loading, firs.length]);
 
   const handleSort = (field: FIRSortField) => {
     if (sortField === field) {
@@ -950,7 +1168,7 @@ function FIRRegisterPageContent() {
                   <span>{fir.assignedIoName}</span>
                 </div>
                 <div className="text-[10px] text-slate-500 font-mono">
-                  {fir.assignedIoRank || "IO"} {fir.assignedIoBeltNumber ? `(${fir.assignedIoBeltNumber})` : ""}
+                  {formatPoliceRank(fir.assignedIoRank) || "IO"} {fir.assignedIoBeltNumber ? `(${fir.assignedIoBeltNumber})` : ""}
                 </div>
               </div>
             ) : (
@@ -1840,7 +2058,7 @@ function FIRRegisterPageContent() {
                   {selectedFirForAssign.assignedIoId && !ioRoster.some(officer => officer.id === selectedFirForAssign.assignedIoId) && <option value={selectedFirForAssign.assignedIoId} disabled>Current IO: {selectedFirForAssign.assignedIoName || selectedFirForAssign.assignedIoId}</option>}
                   {ioRoster.map((officer) => (
                     <option key={officer.id} value={officer.id}>
-                      {officer.name} ({officer.rank} • UPC: {officer.pno})
+                      {officer.name} ({formatPoliceRank(officer.rank)} • UPC: {officer.pno})
                     </option>
                   ))}
                 </select>

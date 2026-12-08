@@ -63,15 +63,21 @@ function isAboveConstable(rank, rankExemptee) {
 }
 
 function normalizeCmsRank(rank, rankExemptee) {
-  const r = String(rankExemptee || rank || "").trim().toUpperCase();
-  if (r.includes("ASP")) return "ASP";
-  if (r.includes("DSP")) return "DSP";
+  const r = String(rankExemptee || rank || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+  if (r === "ASP" || /\bASP\b/.test(r) || r.includes("ADDL SP") || r.includes("ADDITIONAL SP")) return "ASP";
+  if (r === "DSP" || /\bDSP\b/.test(r) || r.includes("DEPUTY SP")) return "DSP";
+  // SI / ASI must be resolved BEFORE the generic "INSP" match below:
+  // "SUB INSPECTOR" and "ASSISTANT SUB INSPECTOR" both contain "INSP", so the
+  // old order mis-stored every SI and ASI as INSPECTOR — collapsing the whole
+  // officer roster into just two visible ranks (INSPECTOR / HEAD_CONSTABLE).
+  if (/\bASST\b|\bASSISTANT\b/.test(r) && r.includes("INSP")) return "ASSISTANT_SUB_INSPECTOR";
+  if (/\bASI\b/.test(r)) return "ASSISTANT_SUB_INSPECTOR";
+  if ((/\bSUB\b/.test(r) && r.includes("INSP")) || /\bSI\b/.test(r)) return "SUB_INSPECTOR";
   if (r.includes("INSP")) return "INSPECTOR";
-  if (r === "SI" || r.includes("SUB INSPECTOR") || r.includes("SUB_INSPECTOR")) {
-    if (r.includes("ASSISTANT") || r === "ASI") return "ASSISTANT_SUB_INSPECTOR";
-    return "SUB_INSPECTOR";
-  }
-  if (r === "ASI") return "ASSISTANT_SUB_INSPECTOR";
   if (r === "HC" || r.includes("HEAD")) return "HEAD_CONSTABLE";
   return "CONSTABLE";
 }
@@ -150,7 +156,6 @@ async function main() {
 
       let pno = (person.upc && person.upc.trim()) || (person.belt_no && person.belt_no.trim()) || `HRMS-${person.hrms_id}`;
       if (activePnos.has(pno)) pno = `${pno}-${person.hrms_id}`;
-      activePnos.add(pno);
 
       const userId = `usr_hrms_${(person.upc && person.upc.trim()) || person.hrms_id}`;
       const baseData = {
@@ -164,41 +169,46 @@ async function main() {
         email: person.email?.trim() || null,
         status: "ACTIVE",
       };
+
+      // Reconcile duplicate accounts: older sync runs keyed rows by the HRMS
+      // person id (usr_hrms_per_<UPC>) while the current scheme keys by UPC
+      // (usr_hrms_<UPC>). When both exist, the row already owning the pno
+      // wins and the duplicate copy is left INACTIVE by the transferred-out
+      // pass below — one ACTIVE account per officer, always carrying the
+      // fresh rank, so rosters never show a stale duplicate.
+      const pnoOwner = await prisma.user.findUnique({ where: { pno } });
+      const reconciled = Boolean(pnoOwner && pnoOwner.id !== userId && pnoOwner.id.startsWith("usr_hrms_"));
+      const targetId = reconciled ? pnoOwner.id : userId;
+
+      const writeOnce = (data) => prisma.user.upsert({
+        where: { id: targetId },
+        update: data,
+        create: { id: targetId, ...data, passwordHash: hashPin("1234") },
+      });
+
+      // Degrade gracefully on unique-constraint collisions: mobileNumber and
+      // email are optional, so drop them first; only suffix the pno as a
+      // genuine last resort (e.g. the UPC is held by a non-HRMS account).
+      let written;
       try {
-        await prisma.user.upsert({
-          where: { id: userId },
-          update: baseData,
-          create: { id: userId, ...baseData, passwordHash: hashPin("1234") },
-        });
+        written = await writeOnce(baseData);
       } catch (err) {
-        if (err?.code === "P2002") {
-          const target = err?.meta?.target || [];
-          const fallbackData = {
+        if (err?.code !== "P2002") throw err;
+        try {
+          written = await writeOnce({ ...baseData, mobileNumber: null, email: null });
+        } catch (err2) {
+          if (err2?.code !== "P2002") throw err2;
+          written = await writeOnce({
             ...baseData,
-            mobileNumber: target.includes("mobileNumber") ? null : baseData.mobileNumber,
-            email: target.includes("email") ? null : baseData.email,
-            pno: target.includes("pno") ? `${pno}-${person.hrms_id}` : baseData.pno,
-          };
-          await prisma.user.upsert({
-            where: { id: userId },
-            update: fallbackData,
-            create: { id: userId, ...fallbackData, passwordHash: hashPin("1234") },
-          }).catch(async (err2) => {
-            if (err2?.code === "P2002") {
-              const safeData = { ...fallbackData, mobileNumber: null, email: null, pno: `${pno}-${person.hrms_id}` };
-              await prisma.user.upsert({
-                where: { id: userId },
-                update: safeData,
-                create: { id: userId, ...safeData, passwordHash: hashPin("1234") },
-              });
-            } else {
-              throw err2;
-            }
+            mobileNumber: null,
+            email: null,
+            pno: `${pno}-${person.hrms_id}`,
           });
-        } else {
-          throw err;
         }
       }
+      // Track the pno that actually landed on the row so the transferred-out
+      // pass below never deactivates an account this sync just refreshed.
+      activePnos.add(written.pno);
       syncedUsers++;
     }
 
@@ -249,12 +259,19 @@ async function main() {
     };
     const staffExport = psPersons.map((p) => {
       const roleUpper = String(p.role_title || "").trim().toUpperCase();
-      let category = "CONSTABLE_GENERAL";
+      // Categories must use the StaffRoleCategory codes the roster UI filters
+      // by (SHO | EO_IO | GENERAL | ERV | RIDER | MHC | MM — see
+      // src/types/stationStaff.ts). Out-of-union codes like CONSTABLE_GENERAL,
+      // ERV_RIDER and MALKHANA_MM matched no category chip, so most synced
+      // staff showed up under "All Staff" only and the category counters
+      // (General / ERV / Rider / MM) silently read zero.
+      let category = "GENERAL";
       if (roleUpper === "SHO") category = "SHO";
       else if (roleUpper === "IO") category = "EO_IO";
       else if (roleUpper.includes("MHC")) category = "MHC";
-      else if (roleUpper.includes("MM")) category = "MALKHANA_MM";
-      else if (roleUpper.includes("ERV") || roleUpper.includes("RIDER")) category = "ERV_RIDER";
+      else if (roleUpper.includes("MM")) category = "MM";
+      else if (roleUpper.includes("ERV")) category = "ERV";
+      else if (roleUpper.includes("RIDER")) category = "RIDER";
       return {
         id: `hrms-staff-${(p.upc && p.upc.trim()) || p.hrms_id}`,
         name: p.name.trim(),
@@ -293,8 +310,27 @@ async function main() {
       "utf8"
     );
 
+    // Refresh the per-station roster documents served by /api/station-profile/roster
+    // (ImportedJsonDocument). The browser imports each station's document only ONCE,
+    // so stale documents kept resurrecting transferred-out staff and old IO counts
+    // (cyber 37 members/17 IO and sector-29 110 members/25 IO vs the current HRMS
+    // truth of 34/16 and 94/17). Upserting them here keeps every sync authoritative.
+    const stationRosterDocs = new Map();
+    for (const member of allStaffExport) {
+      const key = member.stationName.toLowerCase().replace(/^(police station|ps)\s+/, "").trim().replace(/\s+/g, "-");
+      if (!stationRosterDocs.has(key)) stationRosterDocs.set(key, []);
+      stationRosterDocs.get(key).push(member);
+    }
+    for (const [key, members] of stationRosterDocs) {
+      await prisma.importedJsonDocument.upsert({
+        where: { path: `station-roster/${key}.json` },
+        update: { payload: members },
+        create: { path: `station-roster/${key}.json`, payload: members },
+      });
+    }
+
     console.log(
-      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users; exported ${allStaffExport.length} station staff.`
+      `[hrms-sync] Done. Synced ${syncedUsers} active SHO/IO/MHC/MM/ASP users; deactivated ${deactivated.count} transferred-out users; exported ${allStaffExport.length} station staff; refreshed station-roster docs: ${[...stationRosterDocs.entries()].map(([k, v]) => `${k}=${v.length}`).join(", ")}.`
     );
   } finally {
     await hrms.end().catch(() => {});

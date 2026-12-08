@@ -90,6 +90,7 @@ import { getFirTimePeriod } from "@/lib/firOccurrence";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { MOCK_GD_ENTRIES } from "@/lib/mockData";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
 import {
@@ -5337,7 +5338,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
                             {ioRoster.map((eo) => (
                               <option key={eo.id} value={eo.id}>
-                                {eo.name} ({eo.rank}) - UPC: {eo.pno}
+                                {eo.name} ({formatPoliceRank(eo.rank)}) - UPC: {eo.pno}
                               </option>
                             ))}
                           </select>

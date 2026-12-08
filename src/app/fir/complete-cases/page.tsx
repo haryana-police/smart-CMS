@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 import Link from "next/link";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
@@ -527,7 +528,7 @@ function CompleteCasesContent() {
                     {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
                     {ioRoster.map((io) => (
                       <option key={io.id} value={io.id}>
-                        {io.name} ({io.rank})
+                        {io.name} ({formatPoliceRank(io.rank)})
                       </option>
                     ))}
                   </select>

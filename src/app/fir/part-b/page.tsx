@@ -1,6 +1,7 @@
 "use client";
 import { finalReportClient } from "@/services/finalReportClient";
 import { finalReportChiState } from "@/lib/finalReport";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
@@ -552,7 +553,7 @@ function FIRPartBContent() {
                           {fir.assignedIoName || "Not Assigned"}
                         </span>
                         <span className="text-[10px] text-slate-400 block font-mono">
-                          {fir.assignedIoRank || "IO"}
+                          {formatPoliceRank(fir.assignedIoRank) || "IO"}
                         </span>
                       </td>
 

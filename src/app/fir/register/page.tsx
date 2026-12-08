@@ -3,6 +3,7 @@
 import { RegistrationService } from "@/services/registrationService";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
 import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
@@ -5486,7 +5487,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
                             {ioRoster.map((eo) => (
                               <option key={eo.id} value={eo.id}>
-                                {eo.name} ({eo.rank}) - UPC: {eo.pno}
+                                {eo.name} ({formatPoliceRank(eo.rank)}) - UPC: {eo.pno}
                               </option>
                             ))}
                           </select>
