@@ -252,10 +252,11 @@ export function CourtAffidavitEditor({ kind, record, onClose, onSaved }: { kind:
         const cell = preview.querySelector('[data-linked-scan="' + index + '"]');
         if (cell) cell.textContent = "Appended scan (" + indices.length + " pages)";
       }
-      const body: ArrayBuffer = await html2pdf().from(preview).set({
-        margin: 8, jsPDF: { unit: "mm", format: "a4", compress: true },
+      const printOptions = {
+        margin: 8, jsPDF: { unit: "mm", format: "a4" },
         pagebreak: { before: ".court-sheet + .court-sheet", avoid: "tr" },
-      }).toPdf().output("arraybuffer");
+      };
+      const body: ArrayBuffer = await html2pdf().from(preview).set(printOptions).toPdf().output("arraybuffer");
       const bundle = await PDFDocument.load(body);
       for (const { scan, indices } of scans) {
         for (const page of await bundle.copyPages(scan, indices)) bundle.addPage(page);

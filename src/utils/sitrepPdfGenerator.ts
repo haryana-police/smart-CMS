@@ -493,7 +493,7 @@ export async function downloadSitrepDataAsPdf(data: CrimeSitrepData, customFilen
     const opt = {
       margin: [10, 8, 10, 8] as [number, number, number, number],
       filename: `${filename}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
+      image: { type: "jpeg" as const, quality: 0.98 },
       html2canvas: {
         scale: 2,
         useCORS: true,
@@ -571,7 +571,7 @@ export async function downloadElementAsPdf(elementOrId: HTMLElement | string, fi
     const opt = {
       margin: [8, 8, 8, 8] as [number, number, number, number],
       filename: `${filename}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
+      image: { type: "jpeg" as const, quality: 0.98 },
       html2canvas: {
         scale: 2,
         useCORS: true,
