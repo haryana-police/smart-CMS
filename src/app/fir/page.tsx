@@ -519,18 +519,25 @@ function FIRRegisterPageContent() {
         }
       }
 
-      // Search Filter
+      // Search Filter — every field is read type-safely: imported records have
+      // carried numeric values where strings are expected (e.g. accused names),
+      // and calling string methods on them crashes the whole register view.
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
-        const matchesNo = fir.firNumber?.toLowerCase().includes(query) ?? false;
-        const matchesCms = fir.cmsFirNumber?.toLowerCase().includes(query) ?? false;
-        const matchesComplaint = fir.sourceComplaintNumber?.toLowerCase().includes(query) ?? false;
-        const matchesComplainant = fir.complainantName?.toLowerCase().includes(query) ?? false;
-        const matchesPhone = fir.complainantMobile?.includes(query) ?? false;
-        const matchesActs = fir.actsAndSections?.toLowerCase().includes(query) ?? false;
-        const matchesPlace = fir.incidentPlace?.toLowerCase().includes(query) ?? false;
-        const matchesIoName = fir.assignedIoName?.toLowerCase().includes(query) ?? false;
-        const matchesAccused = fir.accusedList?.some((acc) => acc.name?.toLowerCase().includes(query)) ?? false;
+        const text = (value: unknown): string =>
+          typeof value === "string" ? value.toLowerCase() : typeof value === "number" ? String(value) : "";
+        const textMatch = (value: unknown): boolean => text(value).includes(query);
+        const matchesNo = textMatch(fir.firNumber);
+        const matchesCms = textMatch(fir.cmsFirNumber);
+        const matchesComplaint = textMatch(fir.sourceComplaintNumber);
+        const matchesComplainant = textMatch(fir.complainantName);
+        const matchesPhone = textMatch(fir.complainantMobile);
+        const matchesActs = textMatch(fir.actsAndSections);
+        const matchesPlace = textMatch(fir.incidentPlace);
+        const matchesIoName = textMatch(fir.assignedIoName);
+        const matchesAccused = Array.isArray(fir.accusedList)
+          ? fir.accusedList.some((acc) => textMatch(acc?.name))
+          : false;
 
         if (
           !matchesNo &&
@@ -547,49 +554,41 @@ function FIRRegisterPageContent() {
         }
       }
 
-      // Column-specific search filters
+      // Column-specific search filters — same type-safe reads as above.
       for (const [col, term] of Object.entries(columnSearch)) {
         if (!term || !term.trim()) continue;
         const q = term.toLowerCase().trim();
+        const text = (value: unknown): string =>
+          typeof value === "string" ? value.toLowerCase() : typeof value === "number" ? String(value) : "";
         if (col === "firNumber") {
           const match =
-            fir.firNumber.toLowerCase().includes(q) ||
-            (fir.cmsFirNumber?.toLowerCase().includes(q) ?? false) ||
-            (fir.sourceComplaintNumber?.toLowerCase().includes(q) ?? false);
+            text(fir.firNumber).includes(q) ||
+            text(fir.cmsFirNumber).includes(q) ||
+            text(fir.sourceComplaintNumber).includes(q);
           if (!match) return false;
         } else if (col === "firDate") {
-          const formatted = formatDate(fir.firDate);
+          const formatted = fir.firDate ? formatDate(fir.firDate) : "";
           const match =
-            fir.firDate.includes(q) ||
-            formatted.includes(q) ||
-            (fir.firTime?.includes(q) ?? false);
+            text(fir.firDate).includes(q) ||
+            formatted.toLowerCase().includes(q) ||
+            text(fir.firTime).includes(q);
           if (!match) return false;
         } else if (col === "policeStation") {
-          const match =
-            fir.policeStation?.toLowerCase().includes(q) ||
-            (fir.district?.toLowerCase().includes(q) ?? false);
+          const match = text(fir.policeStation).includes(q) || text(fir.district).includes(q);
           if (!match) return false;
         } else if (col === "complainantName") {
-          const match =
-            fir.complainantName.toLowerCase().includes(q) ||
-            (fir.complainantMobile?.includes(q) ?? false);
+          const match = text(fir.complainantName).includes(q) || text(fir.complainantMobile).includes(q);
           if (!match) return false;
         } else if (col === "actsAndSections") {
-          const match =
-            fir.actsAndSections.toLowerCase().includes(q) ||
-            (fir.incidentPlace?.toLowerCase().includes(q) ?? false);
+          const match = text(fir.actsAndSections).includes(q) || text(fir.incidentPlace).includes(q);
           if (!match) return false;
         } else if (col === "status") {
-          const match =
-            fir.status.toLowerCase().includes(q) ||
-            (fir.mainStatus?.toLowerCase().includes(q) ?? false);
+          const match = text(fir.status).includes(q) || text(fir.mainStatus).includes(q);
           if (!match) return false;
         } else if (col === "assignedIoName") {
-          const match = fir.assignedIoName?.toLowerCase().includes(q) ?? false;
-          if (!match) return false;
+          if (!text(fir.assignedIoName).includes(q)) return false;
         } else if (col === "daysPending") {
-          const match = String(fir.daysPending || 0).includes(q);
-          if (!match) return false;
+          if (!String(fir.daysPending || 0).includes(q)) return false;
         }
       }
 
