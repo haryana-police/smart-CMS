@@ -27,6 +27,7 @@ import {
   Camera,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   RegistrationEntry,
@@ -62,6 +63,7 @@ function RegistrationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currentUser } = useAuth();
+  const { matchesSupervisoryStation } = useSupervisoryStation();
   const { t, isHindi } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<RegistrationType>("UIDB");
@@ -156,10 +158,11 @@ function RegistrationsContent() {
 
   // Use the same permitted records for the table, tab badges and total.
   const accessibleEntries = useMemo(() => entries.filter(e =>
-    currentUser.role === "SUPER_ADMIN" ||
+    (currentUser.role === "SUPER_ADMIN" ||
     e.district?.toLowerCase() === currentUser.district.toLowerCase() &&
-    (["SP_DISTRICT", "DSP_SUBDIV"].includes(currentUser.role) || e.stationName?.toLowerCase() === currentUser.stationName.toLowerCase())
-  ), [entries, currentUser]);
+    (["SP_DISTRICT", "DSP_SUBDIV", "ASP"].includes(currentUser.role) || e.stationName?.toLowerCase() === currentUser.stationName.toLowerCase())) &&
+    matchesSupervisoryStation(currentUser.role, e.stationName)
+  ), [entries, currentUser, matchesSupervisoryStation]);
   const currentTabEntries = useMemo(() => accessibleEntries.filter(e => e.type === activeTab), [accessibleEntries, activeTab]);
 
   const filteredEntries = useMemo(() => {

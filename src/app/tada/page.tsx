@@ -2616,7 +2616,7 @@ export default function TADAPage() {
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>
-                  <strong>गोपनीय एवं सुरक्षित:</strong> आप <strong>{currentUser?.name || userName}</strong> (PNO: {currentUser?.pno || "N/A"}) के रूप में लॉग-इन हैं। केवल आपके TA/DA दावे यहाँ प्रदर्शित हैं।
+                  <strong>गोपनीय एवं सुरक्षित:</strong> आप <strong>{currentUser?.name || userName}</strong> (UPC: {currentUser?.pno || "N/A"}) के रूप में लॉग-इन हैं। केवल आपके TA/DA दावे यहाँ प्रदर्शित हैं।
                 </span>
               </div>
               <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-md border border-blue-200">

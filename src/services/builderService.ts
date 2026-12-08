@@ -67,7 +67,7 @@ export const CMS_DYNAMIC_FIELDS: DynamicFieldDef[] = [
   // Officer
   { key: "OFFICER_NAME", token: "{{OFFICER_NAME}}", label: "Investigating Officer Name", category: "Officer", example: "Surender Pal" },
   { key: "OFFICER_RANK", token: "{{OFFICER_RANK}}", label: "Officer Rank", category: "Officer", example: "Sub-Inspector" },
-  { key: "OFFICER_BELT_NUMBER", token: "{{OFFICER_BELT_NUMBER}}", label: "Officer Belt / PNO Number", category: "Officer", example: "PNO-23841" },
+  { key: "OFFICER_BELT_NUMBER", token: "{{OFFICER_BELT_NUMBER}}", label: "Officer Belt / UPC Number", category: "Officer", example: "UPC-23841" },
 
   // Parties
   { key: "COMPLAINANT_NAME", token: "{{COMPLAINANT_NAME}}", label: "Complainant Full Name", category: "Parties", example: "Rajesh Kumar" },

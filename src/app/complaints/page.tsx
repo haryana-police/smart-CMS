@@ -1349,7 +1349,7 @@ function ComplaintListContent() {
             ) : c.assignedEoName ? (
               <div className="space-y-0.5">
                 <p className="font-semibold text-slate-900">{c.assignedEoName}</p>
-                <p className="text-[10px] text-slate-500 font-mono">PNO: {c.assignedEoPno}</p>
+                <p className="text-[10px] text-slate-500 font-mono">UPC: {c.assignedEoPno}</p>
               </div>
             ) : (
               <div className="space-y-1">
@@ -1532,7 +1532,7 @@ function ComplaintListContent() {
                 </span>
               </div>
               <p className="text-[11px] text-blue-800 mt-0.5">
-                Showing exclusively complaints assigned to you (PNO: <strong className="font-mono">{currentUser.pno}</strong>). Other complaints are restricted to their respective officers or station supervision.
+                Showing exclusively complaints assigned to you (UPC: <strong className="font-mono">{currentUser.pno}</strong>). Other complaints are restricted to their respective officers or station supervision.
               </p>
             </div>
           </div>
@@ -2330,7 +2330,7 @@ function ComplaintListContent() {
           title={isEo ? `No complaints assigned to ${currentUser.name}` : "No complaints found"}
           description={
             isEo
-              ? "You currently have no complaints marked to your PNO/Name matching the filters. Any complaint assigned to you by SHO will appear here automatically."
+              ? "You currently have no complaints marked to your UPC/Name matching the filters. Any complaint assigned to you by SHO will appear here automatically."
               : "Try clearing your search query or selecting different statuses from the status dropdown."
           }
           actionLabel="Clear Filters"
@@ -2911,7 +2911,7 @@ function ComplaintListContent() {
                       <span>
                         {selectedComplaint.assignedEoName}{" "}
                         <span className="text-xs font-normal text-slate-500">
-                          ({selectedComplaint.assignedEoRank}, PNO: {selectedComplaint.assignedEoPno})
+                          ({selectedComplaint.assignedEoRank}, UPC: {selectedComplaint.assignedEoPno})
                         </span>
                       </span>
                     ) : (
@@ -3173,7 +3173,7 @@ function ComplaintListContent() {
                                     <span className="truncate font-semibold text-slate-900">{label}</span>
                                   </div>
                                   <div className="flex items-center gap-2 text-[10px] text-slate-500 font-normal">
-                                    <span>PNO: {eo.pno}</span>
+                                    <span>UPC: {eo.pno}</span>
                                   </div>
                                 </div>
                                 {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
@@ -3276,7 +3276,7 @@ function ComplaintListContent() {
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
                 <p><strong>Complaint No:</strong> {shoRejectModalComplaint.complaintNumber}</p>
                 <p><strong>Complainant:</strong> {shoRejectModalComplaint.complainantName}</p>
-                <p><strong>Assigned EO:</strong> {shoRejectModalComplaint.assignedEoName} (PNO: {shoRejectModalComplaint.assignedEoPno})</p>
+                <p><strong>Assigned EO:</strong> {shoRejectModalComplaint.assignedEoName} (UPC: {shoRejectModalComplaint.assignedEoPno})</p>
                 <p className="text-rose-800 font-semibold pt-1">
                   On rejection submission, this complaint will be returned to the same assigned EO ({shoRejectModalComplaint.assignedEoName}) for correction and resubmission.
                   The complaint status will change to <strong>&ldquo;Correction Required&rdquo;</strong>, and the rejection reason will be clearly displayed in the EO account.
@@ -3337,7 +3337,7 @@ function ComplaintListContent() {
                 <p><strong>Police Station:</strong> {firRegisterModalComplaint.policeStation}</p>
                 <p>
                   <strong>Enquiry/Investigating Officer:</strong>{" "}
-                  {firRegisterModalComplaint.assignedEoName ? `${firRegisterModalComplaint.assignedEoName} (${firRegisterModalComplaint.assignedEoRank || "EO"}, PNO: ${firRegisterModalComplaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
+                  {firRegisterModalComplaint.assignedEoName ? `${firRegisterModalComplaint.assignedEoName} (${firRegisterModalComplaint.assignedEoRank || "EO"}, UPC: ${firRegisterModalComplaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
                 </p>
               </div>
 

@@ -1736,7 +1736,7 @@ export default function FIRProfilePage() {
                 {fir.mainStatus || fir.status.replace(/_/g, " ")}
               </span>
               {(() => {
-                const effectiveState = fir.trackingState || getAuthoritativeTrackingState(fir);
+                const effectiveState = getAuthoritativeTrackingState(fir);
                 const badgeMap: Record<string, { label: string; cls: string }> = {
                   PART_A_FRESH: { label: "Part A - Fresh", cls: "bg-sky-50 text-sky-800 border-sky-300" },
                   PART_B_PARTIAL: { label: "Part B - Partial", cls: "bg-blue-50 text-blue-800 border-blue-300" },
@@ -3432,7 +3432,7 @@ export default function FIRProfilePage() {
                     <span className="truncate">
                       {(() => {
                         const matched = ioRoster.find((o) => o.id === selectedIoId);
-                        if (matched) return `${formatOfficerLabel(matched.rank, matched.name)} (PNO: ${matched.pno})`;
+                        if (matched) return `${formatOfficerLabel(matched.rank, matched.name)} (UPC: ${matched.pno})`;
                         if (selectedIoId && fir.assignedIoId === selectedIoId) {
                           return `Current IO: ${fir.assignedIoName || fir.assignedIoId}`;
                         }
@@ -3475,7 +3475,7 @@ export default function FIRProfilePage() {
                             selectedIoId === officer.id ? "bg-blue-50 font-semibold text-[#203c88]" : "text-slate-800"
                           }`}
                         >
-                          {formatOfficerLabel(officer.rank, officer.name)} (PNO: {officer.pno})
+                          {formatOfficerLabel(officer.rank, officer.name)} (UPC: {officer.pno})
                         </button>
                       ))}
                     </div>
@@ -3495,7 +3495,7 @@ export default function FIRProfilePage() {
                   {fir.assignedIoId && !ioRoster.some(officer => officer.id === fir.assignedIoId) && <option value={fir.assignedIoId} disabled>Current IO: {fir.assignedIoName || fir.assignedIoId}</option>}
                   {ioRoster.map((officer) => (
                     <option key={officer.id} value={officer.id}>
-                      {officer.name} ({officer.rank} • PNO: {officer.pno})
+                      {officer.name} ({officer.rank} • UPC: {officer.pno})
                     </option>
                   ))}
                 </select>
@@ -3933,6 +3933,14 @@ export default function FIRProfilePage() {
                         return docPreviewItem.dataUrl;
                       }
                     })()}
+                    className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
+                  />
+                </div>
+              ) : docPreviewItem.dataUrl && (docPreviewItem.dataUrl.startsWith("data:application/pdf") || docPreviewItem.dataUrl.toLowerCase().endsWith(".pdf") || docPreviewItem.fileType === "application/pdf") ? (
+                <div className="w-full h-full flex flex-col p-1 sm:p-2">
+                  <iframe
+                    title={docPreviewItem.title}
+                    src={docPreviewItem.dataUrl}
                     className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
                   />
                 </div>

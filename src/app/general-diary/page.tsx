@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import {
   GeneralDiaryRecord,
@@ -74,6 +75,7 @@ function GeneralDiaryContent() {
   const { t } = useLanguage();
   const router = useRouter();
   const { currentUser } = useAuth();
+  const { supervisoryStation } = useSupervisoryStation();
   const searchParams = useSearchParams();
   const printRegisterFromNav = searchParams.get("printRegister") === "1";
   const initialType = searchParams.get("type") || "ALL";
@@ -374,7 +376,9 @@ function GeneralDiaryContent() {
       startDate: dateFrom || undefined,
       endDate: dateTo || undefined,
       officerQuery: debouncedOfficerQuery.trim() || undefined,
-      policeStation: (currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SP_DISTRICT' || currentUser?.role === 'DSP_SUBDIV') ? undefined : (currentUser?.stationName || undefined),
+      policeStation: (currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SP_DISTRICT' || currentUser?.role === 'DSP_SUBDIV' || currentUser?.role === 'ASP')
+        ? (supervisoryStation && !supervisoryStation.startsWith("All Stations") ? supervisoryStation : undefined)
+        : (currentUser?.stationName || undefined),
     };
 
     if (activeTab === "REGISTER") {
@@ -416,7 +420,7 @@ function GeneralDiaryContent() {
   useEffect(() => {
     fetchEntries();
     return () => abortControllerRef.current?.abort();
-  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
+  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName, supervisoryStation]);
 
   useEffect(() => {
     const handleGdUpdated = () => {
@@ -424,7 +428,7 @@ function GeneralDiaryContent() {
     };
     window.addEventListener("cms-gd-updated", handleGdUpdated);
     return () => window.removeEventListener("cms-gd-updated", handleGdUpdated);
-  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName]);
+  }, [page, pageSize, typeFilter, dateFrom, dateTo, debouncedKeyword, debouncedOfficerQuery, activeTab, currentUser?.stationName, supervisoryStation]);
 
   // Brief description dialog modal state (opens popup dialog on click)
   const [briefModalRecord, setBriefModalRecord] = useState<GeneralDiaryRecord | null>(null);

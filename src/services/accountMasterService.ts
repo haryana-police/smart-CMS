@@ -377,7 +377,7 @@ export async function createAccount(
     (a) => a.username.toUpperCase() === normalizedPno || a.pno.toUpperCase() === normalizedPno
   );
   if (existing) {
-    throw new Error(`An account with PNO / Username '${input.pno}' already exists.`);
+    throw new Error(`An account with UPC / Username '${input.pno}' already exists.`);
   }
 
   const mobileNumber = input.mobileNumber?.trim() || '';

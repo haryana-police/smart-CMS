@@ -2465,7 +2465,7 @@ export class CmsAgentService {
     return {
       id: `msg_${Date.now()}`,
       sender: "agent",
-      text: `👮 **थाना स्टाफ व वर्तमान नफरी स्थिति:**\n\n* **थाना प्रभारी (SHO):** Inspector Rajesh Kumar (PNO: HR-04291882)\n* **मुंशी (MHC):** Head Constable Devinder Kumar (PNO: HR-05192834)\n* **ड्यूटी ऑफिसर (Counter):** ASI Surender Pal (PNO: HR-09384712)\n* **जांच अधिकारी (EO 1):** SI Vikram Singh (PNO: HR-07182930)\n* **जांच अधिकारी (EO 2):** ASI Ramesh Chander (PNO: HR-06281923)\n\n*आप रोल स्विच करने के लिए "Role switcher dialogue kholo" बोल सकते हैं।*`,
+      text: `👮 **थाना स्टाफ व वर्तमान नफरी स्थिति:**\n\n* **थाना प्रभारी (SHO):** Inspector Rajesh Kumar (UPC: HR-04291882)\n* **मुंशी (MHC):** Head Constable Devinder Kumar (UPC: HR-05192834)\n* **ड्यूटी ऑफिसर (Counter):** ASI Surender Pal (UPC: HR-09384712)\n* **जांच अधिकारी (EO 1):** SI Vikram Singh (UPC: HR-07182930)\n* **जांच अधिकारी (EO 2):** ASI Ramesh Chander (UPC: HR-06281923)\n\n*आप रोल स्विच करने के लिए "Role switcher dialogue kholo" बोल सकते हैं।*`,
       timestamp: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
       suggestedPrompts: ["Staff पेज खोलें", "Role switcher dialogue kholo", "General Diary देखें"],
     };

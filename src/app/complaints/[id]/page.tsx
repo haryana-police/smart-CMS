@@ -698,7 +698,7 @@ export default function ComplaintProfilePage() {
           generatedDate: getTodayIsoIST(),
           officerName: uploadReportOfficer || currentUser.name || "Enquiry Officer",
           officerRank: uploadReportRank || currentUser.rankDisplay || "Sub-Inspector",
-          officerPno: currentUser.pno || "PNO-23841",
+          officerPno: currentUser.pno || "UPC-23841",
           conclusionSummary: uploadReportConclusion || "Signed report uploaded to complaint file.",
           fileName: uploadReportFileName,
           fileSize: uploadReportFileSize,
@@ -1334,7 +1334,7 @@ export default function ComplaintProfilePage() {
       const updated = await ComplaintService.sendReportToSho(
         complaint.id,
         currentUser.name || complaint.assignedEoName || "Enquiry Officer",
-        currentUser.pno || "PNO-23841",
+        currentUser.pno || "UPC-23841",
         data.remarks || `Enquiry report "${selectedReportForSho?.title || "Enquiry Report"}" submitted with EO recommendation: ${displayCat}. Forwarded for SHO decision.`,
         {
           recommendedCategory: data.recommendedCategory,
@@ -3063,7 +3063,7 @@ export default function ComplaintProfilePage() {
                           </span>
                         </div>
                         <p className="text-slate-600 text-[11px]">
-                          {formatRankLabel(complaint.assignedEoRank)} • PNO: {complaint.assignedEoPno}
+                          {formatRankLabel(complaint.assignedEoRank)} • UPC: {complaint.assignedEoPno}
                         </p>
                         <p className="text-blue-900 font-semibold text-[11px]">
                           Roster Duty: {complaint.assignedRosterDuty || "Field Enquiry"}
@@ -3238,7 +3238,7 @@ export default function ComplaintProfilePage() {
                                               <span className="truncate font-semibold text-slate-900">{label}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-[10px] text-slate-500 font-normal">
-                                              <span>PNO: {eo.pno}</span>
+                                              <span>UPC: {eo.pno}</span>
                                             </div>
                                           </div>
                                           {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
@@ -3314,7 +3314,7 @@ export default function ComplaintProfilePage() {
                                           <span className="truncate font-semibold text-slate-900">{label}</span>
                                         </div>
                                         <div className="flex items-center gap-2 text-[10px] text-slate-500 font-normal">
-                                          <span>PNO: {eo.pno}</span>
+                                          <span>UPC: {eo.pno}</span>
                                         </div>
                                       </div>
                                       {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
@@ -4874,7 +4874,7 @@ export default function ComplaintProfilePage() {
                         <div>
                           <h4 className="text-sm font-bold text-slate-900">{entry.title}</h4>
                           <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                            Recorded by: <strong className="text-slate-700">{entry.officerName}</strong> ({entry.officerRank || "EO"}, PNO: {entry.officerPno})
+                            Recorded by: <strong className="text-slate-700">{entry.officerName}</strong> ({entry.officerRank || "EO"}, UPC: {entry.officerPno})
                           </div>
                         </div>
 
@@ -5608,7 +5608,7 @@ export default function ComplaintProfilePage() {
                 <p><strong>Police Station:</strong> {complaint.policeStation}</p>
                 <p>
                   <strong>Enquiry/Investigating Officer:</strong>{" "}
-                  {complaint.assignedEoName ? `${complaint.assignedEoName} (${complaint.assignedEoRank || "EO"}, PNO: ${complaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
+                  {complaint.assignedEoName ? `${complaint.assignedEoName} (${complaint.assignedEoRank || "EO"}, UPC: ${complaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
                 </p>
               </div>
 
@@ -5801,7 +5801,7 @@ export default function ComplaintProfilePage() {
                 </div>
                 <div className="font-bold text-slate-900 text-sm">{complaint.assignedEoName}</div>
                 <div className="text-xs text-slate-600 font-mono">
-                  Rank: {complaint.assignedEoRank} • PNO: {complaint.assignedEoPno} • Roster: {complaint.assignedRosterDuty || "Investigation Duty"}
+                  Rank: {complaint.assignedEoRank} • UPC: {complaint.assignedEoPno} • Roster: {complaint.assignedRosterDuty || "Investigation Duty"}
                 </div>
               </div>
 
@@ -6830,7 +6830,7 @@ export default function ComplaintProfilePage() {
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
                 <p><strong>Complaint No:</strong> {complaint.complaintNumber}</p>
                 <p><strong>Complainant:</strong> {complaint.complainantName}</p>
-                <p><strong>Assigned EO:</strong> {complaint.assignedEoName} (PNO: {complaint.assignedEoPno})</p>
+                <p><strong>Assigned EO:</strong> {complaint.assignedEoName} (UPC: {complaint.assignedEoPno})</p>
                 <p className="text-rose-800 font-semibold pt-1">
                   On rejection submission, this complaint will be returned to the same assigned EO ({complaint.assignedEoName}) for correction and resubmission.
                   The complaint status will change to <strong>&ldquo;Correction Required&rdquo;</strong>, and your rejection reason will be prominently displayed in the EO account.

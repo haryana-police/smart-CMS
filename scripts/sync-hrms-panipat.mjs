@@ -153,33 +153,52 @@ async function main() {
       activePnos.add(pno);
 
       const userId = `usr_hrms_${(person.upc && person.upc.trim()) || person.hrms_id}`;
-      await prisma.user.upsert({
-        where: { id: userId },
-        update: {
-          pno,
-          fullName: person.name.trim(),
-          beltNumber: person.belt_no?.trim() || pno,
-          rank: normalizeCmsRank(person.rank, person.rank_exemptee),
-          role: cmsRole,
-          unitId: unitCode,
-          mobileNumber: person.mobile?.trim() || null,
-          email: person.email?.trim() || null,
-          status: "ACTIVE",
-        },
-        create: {
-          id: userId,
-          pno,
-          beltNumber: person.belt_no?.trim() || pno,
-          fullName: person.name.trim(),
-          rank: normalizeCmsRank(person.rank, person.rank_exemptee),
-          role: cmsRole,
-          unitId: unitCode,
-          mobileNumber: person.mobile?.trim() || null,
-          email: person.email?.trim() || null,
-          status: "ACTIVE",
-          passwordHash: hashPin("1234"),
-        },
-      });
+      const baseData = {
+        pno,
+        fullName: person.name.trim(),
+        beltNumber: person.belt_no?.trim() || pno,
+        rank: normalizeCmsRank(person.rank, person.rank_exemptee),
+        role: cmsRole,
+        unitId: unitCode,
+        mobileNumber: person.mobile?.trim() || null,
+        email: person.email?.trim() || null,
+        status: "ACTIVE",
+      };
+      try {
+        await prisma.user.upsert({
+          where: { id: userId },
+          update: baseData,
+          create: { id: userId, ...baseData, passwordHash: hashPin("1234") },
+        });
+      } catch (err) {
+        if (err?.code === "P2002") {
+          const target = err?.meta?.target || [];
+          const fallbackData = {
+            ...baseData,
+            mobileNumber: target.includes("mobileNumber") ? null : baseData.mobileNumber,
+            email: target.includes("email") ? null : baseData.email,
+            pno: target.includes("pno") ? `${pno}-${person.hrms_id}` : baseData.pno,
+          };
+          await prisma.user.upsert({
+            where: { id: userId },
+            update: fallbackData,
+            create: { id: userId, ...fallbackData, passwordHash: hashPin("1234") },
+          }).catch(async (err2) => {
+            if (err2?.code === "P2002") {
+              const safeData = { ...fallbackData, mobileNumber: null, email: null, pno: `${pno}-${person.hrms_id}` };
+              await prisma.user.upsert({
+                where: { id: userId },
+                update: safeData,
+                create: { id: userId, ...safeData, passwordHash: hashPin("1234") },
+              });
+            } else {
+              throw err2;
+            }
+          });
+        } else {
+          throw err;
+        }
+      }
       syncedUsers++;
     }
 

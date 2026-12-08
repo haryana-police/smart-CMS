@@ -1603,14 +1603,14 @@ export default function AccountManagementPage() {
     setError(null);
     if (createStep === 0) {
       if (!formData.fullName.trim() || !formData.pno.trim() || !formData.mobileNumber.trim()) {
-        setError("Enter the officer name, PNO and mobile number.");
+        setError("Enter the officer name, UPC and mobile number.");
         return;
       }
       setCreateStep(1);
       return;
     }
     if (!formData.fullName || !formData.pno || !formData.mobileNumber) {
-      setError("Please fill all required personal fields (Name, PNO, Mobile).");
+      setError("Please fill all required personal fields (Name, UPC, Mobile).");
       return;
     }
     if (!formData.role) {
@@ -1935,7 +1935,7 @@ export default function AccountManagementPage() {
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search by Name, PNO, Police Station, District..."
+                  placeholder="Search by Name, UPC, Police Station, District..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -1998,7 +1998,7 @@ export default function AccountManagementPage() {
                 <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold text-slate-600 uppercase">
                   <tr>
                     <th className="p-3">Officer Details</th>
-                    <th className="p-3">PNO / Belt</th>
+                    <th className="p-3">UPC / Belt</th>
                     <th className="p-3">Role & Rank</th>
                     <th className="p-3">Assigned Unit</th>
                     <th className="p-3">Posting / Jurisdiction</th>
@@ -2164,7 +2164,7 @@ export default function AccountManagementPage() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="create-pno-employee-id" className="font-semibold text-slate-700 block mb-1">PNO / Employee ID *</label>
+                    <label htmlFor="create-pno-employee-id" className="font-semibold text-slate-700 block mb-1">UPC / Employee ID *</label>
                     <input id="create-pno-employee-id"
                       type="text"
                       required
@@ -3825,7 +3825,7 @@ export default function AccountManagementPage() {
               <div className="bg-white p-3 rounded-lg border border-red-100 space-y-1 text-slate-700">
                 <div className="font-bold text-slate-900 text-sm">{accountToDelete.fullName}</div>
                 <div className="text-[11px] text-slate-600">
-                  <span className="font-semibold text-slate-500">PNO / Belt:</span>{" "}
+                  <span className="font-semibold text-slate-500">UPC / Belt:</span>{" "}
                   <span className="font-mono font-bold text-[#1e3a8a]">{accountToDelete.pno}</span>
                   {accountToDelete.beltNumber ? ` (Belt: ${accountToDelete.beltNumber})` : ""}
                 </div>

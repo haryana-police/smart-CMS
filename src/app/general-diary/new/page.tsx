@@ -1166,7 +1166,7 @@ function NewGDEntryContent() {
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                       <input
                         type="text"
-                        placeholder="Search officer by name, rank, or PNO..."
+                        placeholder="Search officer by name, rank, or UPC..."
                         value={officerSearchQuery}
                         onChange={(e) => setOfficerSearchQuery(e.target.value)}
                         className="w-full pl-8 pr-7 py-1.5 bg-white rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-[#0b192c]"

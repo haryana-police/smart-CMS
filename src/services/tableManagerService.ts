@@ -104,7 +104,7 @@ export const MANAGED_TABLES: ManagedTableConfig[] = [
         label: "Investigating Officer (IO)",
         labelHi: "जांच अधिकारी (IO)",
         dataType: "text",
-        description: "Rank, name, and PNO of the assigned Investigating Officer.",
+        description: "Rank, name, and UPC of the assigned Investigating Officer.",
         isDefault: true,
         isActive: true,
         width: "min-w-[160px]",

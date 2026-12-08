@@ -90,7 +90,7 @@ export const DEFAULT_SAMPLE_DATA_HI: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "सुरेन्द्र पाल",
     officerRank: "सब-इंस्पेक्टर",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
   },
 
@@ -127,7 +127,7 @@ export const DEFAULT_SAMPLE_DATA_HI: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "सुरेन्द्र पाल",
     officerRank: "सब-इंस्पेक्टर",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
 
     shoName: "प्रबंधक अफसर",
@@ -158,7 +158,7 @@ export const DEFAULT_SAMPLE_DATA_HI: Record<FIRNoticeTemplateType, NoticeFormDat
     officerName: "सुरेन्द्र पाल",
     officerRank: "सब-इंस्पेक्टर",
     officerPhone: "9812034567",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
 
     natgridNationalSecurity: false,
     natgridCounterTerror: false,
@@ -221,7 +221,7 @@ export const DEFAULT_SAMPLE_DATA_HI: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "सुरेन्द्र पाल",
     officerRank: "सब-इंस्पेक्टर",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
   },
 };
@@ -263,7 +263,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "Surender Pal",
     officerRank: "Sub-Inspector",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
   },
 
@@ -300,7 +300,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "Surender Pal",
     officerRank: "Sub-Inspector",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
 
     shoName: "Station House Officer (SHO)",
@@ -331,7 +331,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
     officerName: "Surender Pal",
     officerRank: "Sub-Inspector",
     officerPhone: "9812034567",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
 
     natgridNationalSecurity: false,
     natgridCounterTerror: false,
@@ -394,7 +394,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
 
     officerName: "Surender Pal",
     officerRank: "Sub-Inspector",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
   },
 };

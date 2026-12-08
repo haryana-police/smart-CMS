@@ -194,7 +194,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 )}
               </div>
               <p className="text-[11px] text-slate-600">{t(sessionUser.roleDisplay)}</p>
-              <p className="text-[10px] text-slate-400 font-mono mt-0.5">PNO: {sessionUser.pno}</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">UPC: {sessionUser.pno}</p>
               {isViewAs && (
                 <p className="mt-1.5 text-[10px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-1">
                   Opened under your own ID — {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.

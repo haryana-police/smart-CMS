@@ -41,6 +41,7 @@ import { formatDate } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { canManageLegacyChallan, isFirVisibleToUser } from "@/lib/firIntegrity";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 
 // 3 Authoritative Tabs as per Specification
 export type PartBTab = "PARTIAL" | "UNDER_CHECKING" | "REOPEN";
@@ -100,6 +101,7 @@ function FIRPartBContent() {
   const router = useRouter();
   const { t } = useLanguage();
   const { currentUser } = useAuth();
+  const { matchesSupervisoryStation } = useSupervisoryStation();
 
   const tabParam = searchParams.get("tab")?.toUpperCase();
   const initialTab: PartBTab =
@@ -173,8 +175,8 @@ function FIRPartBContent() {
 
   // Role & Jurisdiction Visibility
   const visibleFirs = useMemo(() => {
-    return firs.filter((fir) => isFirVisibleToUser(currentUser, fir));
-  }, [firs, currentUser]);
+    return firs.filter((fir) => isFirVisibleToUser(currentUser, fir) && matchesSupervisoryStation(currentUser?.role, fir.policeStation));
+  }, [firs, currentUser, matchesSupervisoryStation]);
 
   // Tab Scoped Counts (Exclusive Partitioning across Part B)
   const counts = useMemo(() => {

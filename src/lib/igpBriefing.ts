@@ -3,6 +3,7 @@ import type { UniversalEvidenceRecord } from '@/types/evidence';
 import { diaryDate } from '@/lib/weeklyDiaryEngine';
 import { isComplaintResolved } from '@/lib/complaintIntegrity';
 import { igpCellKey, igpTables, type IgpBriefing } from '@/lib/igpTemplate';
+import { getAuthoritativeTrackingState } from '@/lib/firIntegrity';
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
 const firText = (fir: FIRItem) => normalize([fir.category, fir.categoryDisplay, fir.majorAct, fir.specialActs].filter(Boolean).join(' ').replaceAll('_', ' '));
@@ -152,7 +153,7 @@ export function buildIgpBriefing(district: string, cutoff: string, records: FIRI
     }
     if(firs.length && firs.every(f=>known(f,end)))set(25,0,8,i+1,pct(firs.filter(workout).length,firs.length));
   });
-  const pendency = asOf.filter(f=>known(f,cutoff) && active(f) && (!f.trackingState || f.trackingState==='PART_A_FRESH'));
+  const pendency = asOf.filter(f=>known(f,cutoff) && active(f) && getAuthoritativeTrackingState(f)==='PART_A_FRESH');
   const age = (f:FIRItem) => (Date.parse(cutoff)-Date.parse(diaryDate(f.firDate)))/86400000;
   const rolling = asOf.filter(f=>diaryDate(f.firDate)>periodEnd(year-1));
   for(const slide of [9,10,11]){

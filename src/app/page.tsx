@@ -26,10 +26,12 @@ import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { RegistrationService } from "@/services/registrationService";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { Button } from "@/components/ui/button";
 
 export default function PostLoginPortalPage() {
   const { currentUser } = useAuth();
+  const { matchesSupervisoryStation } = useSupervisoryStation();
   const { switchToModule } = useModule();
 
   const [complaintCount, setComplaintCount] = useState<number | null>(null);
@@ -50,21 +52,24 @@ export default function PostLoginPortalPage() {
           if (!isSuperior && currentUser.stationName && c.policeStation && c.policeStation.trim().toLowerCase() !== currentUser.stationName.trim().toLowerCase()) {
             return false;
           }
+          if (!matchesSupervisoryStation(currentUser.role, c.policeStation)) {
+            return false;
+          }
           return ! /^(COMPLETE|DISPOSED|FIR_REGISTER|TRANSFERRED)/.test(String(c.status).toUpperCase().replace(/ /g,"_"));
         });
         setComplaintCount(activeComplaints.length);
         setGdCount(gdEntries.length);
         const firs = firService.getAllFirs();
-        const visibleFirs = firs.filter(f=>isFirVisibleToUser(currentUser,f));
+        const visibleFirs = firs.filter(f => isFirVisibleToUser(currentUser, f) && matchesSupervisoryStation(currentUser.role, f.policeStation));
         setFirCount(visibleFirs.length);
         const regs = RegistrationService.getEntries();
-        setRegCount(regs.filter(r=>currentUser.role === "SUPER_ADMIN" || r.district?.toLowerCase() === currentUser.district.toLowerCase() && (["SP_DISTRICT","DSP_SUBDIV"].includes(currentUser.role) || r.stationName?.toLowerCase()===currentUser.stationName.toLowerCase())).length);
+        setRegCount(regs.filter(r => (currentUser.role === "SUPER_ADMIN" || r.district?.toLowerCase() === currentUser.district.toLowerCase() && (["SP_DISTRICT","DSP_SUBDIV"].includes(currentUser.role) || r.stationName?.toLowerCase()===currentUser.stationName.toLowerCase())) && matchesSupervisoryStation(currentUser.role, r.stationName)).length);
       } catch (e) {
         // Fallback
       }
     }
     loadStats();
-  }, [currentUser]);
+  }, [currentUser, matchesSupervisoryStation]);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 py-2 sm:py-3 animate-in fade-in-50 text-slate-800">

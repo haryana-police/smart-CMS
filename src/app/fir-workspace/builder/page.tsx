@@ -161,7 +161,7 @@ export const STANDARD_FIR_INVESTIGATION_TEMPLATES: FIRInvestigationTemplate[] = 
       <strong>हस्ताक्षर तफ्तीश अधिकारी (IO):</strong><br/><br/>
       <strong>({{OFFICER_NAME}})</strong><br/>
       {{OFFICER_RANK}}<br/>
-      PNO/Belt No: {{OFFICER_BELT_NUMBER}}<br/>
+      UPC/Belt No: {{OFFICER_BELT_NUMBER}}<br/>
       थाना: {{POLICE_STATION}}, {{DISTRICT}}
     </td>
   </tr>
@@ -230,7 +230,7 @@ export const STANDARD_FIR_INVESTIGATION_TEMPLATES: FIRInvestigationTemplate[] = 
       <strong>हस्ताक्षर तफ्तीश अधिकारी (IO):</strong><br/><br/>
       <strong>({{OFFICER_NAME}})</strong><br/>
       {{OFFICER_RANK}}<br/>
-      PNO/Belt: {{OFFICER_BELT_NUMBER}}<br/>
+      UPC/Belt: {{OFFICER_BELT_NUMBER}}<br/>
       थाना: {{POLICE_STATION}}
     </td>
   </tr>
@@ -288,7 +288,7 @@ export const STANDARD_FIR_INVESTIGATION_TEMPLATES: FIRInvestigationTemplate[] = 
 
 <br/><br/>
 <div style="text-align: right;">
-  <p><strong>({{OFFICER_NAME}})</strong><br/>{{OFFICER_RANK}}<br/>थाना {{POLICE_STATION}}, जिला {{DISTRICT}}<br/>PNO: {{OFFICER_BELT_NUMBER}}</p>
+  <p><strong>({{OFFICER_NAME}})</strong><br/>{{OFFICER_RANK}}<br/>थाना {{POLICE_STATION}}, जिला {{DISTRICT}}<br/>UPC: {{OFFICER_BELT_NUMBER}}</p>
 </div>`,
   },
   {
@@ -431,7 +431,7 @@ export const STANDARD_FIR_INVESTIGATION_TEMPLATES: FIRInvestigationTemplate[] = 
 
 <br/><br/>
 <div style="text-align: right; margin-top: 30px;">
-  <p><strong>({{OFFICER_NAME}})</strong><br/>{{OFFICER_RANK}}<br/>PNO: {{OFFICER_BELT_NUMBER}}<br/>थाना: {{POLICE_STATION}}, {{DISTRICT}}</p>
+  <p><strong>({{OFFICER_NAME}})</strong><br/>{{OFFICER_RANK}}<br/>UPC: {{OFFICER_BELT_NUMBER}}<br/>थाना: {{POLICE_STATION}}, {{DISTRICT}}</p>
 </div>`,
   },
 ];
@@ -728,7 +728,7 @@ function FIRTemplateBuilderContent() {
               <b>हस्ताक्षर अनुसंधान अधिकारी / IO Signature</b><br/>
               नाम / Name: ${selectedFir?.assignedIoName || currentUser?.name || "..........................................."}<br/>
               रैंक / Rank: ${selectedFir?.assignedIoRank || currentUser?.rankDisplay || "............................................"}<br/>
-              PNO / Belt No: ${selectedFir?.assignedIoBeltNumber || currentUser?.pno || "...................................."}<br/>
+              UPC / Belt No: ${selectedFir?.assignedIoBeltNumber || currentUser?.pno || "...................................."}<br/>
               थाना / Police Station: ${selectedFir?.policeStation || "............................"}<br/>
               दिनांक / Date: ${formatDate(new Date())}
             </td>

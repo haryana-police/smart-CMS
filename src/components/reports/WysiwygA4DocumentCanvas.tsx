@@ -221,7 +221,7 @@ I inspected the site in Sector 12 today in connection with the above complaint. 
                 {t("[डिजिटल हस्ताक्षर]", "[Digital signature]")}
               </div>
               <p className="font-bold text-slate-950">{currentUser.name}</p>
-              <p className="text-[11px] text-slate-600">{currentUser.roleDisplay} • PNO: {currentUser.pno}</p>
+              <p className="text-[11px] text-slate-600">{currentUser.roleDisplay} • UPC: {currentUser.pno}</p>
               <p className="text-[10px] text-slate-500">{currentUser.stationName}</p>
             </div>
           </div>

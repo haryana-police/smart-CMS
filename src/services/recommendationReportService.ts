@@ -245,7 +245,7 @@ export const RecommendationReportService = {
     const officerRank =
       officerOverride?.rank || complaint.assignedEoRank || "Assistant Superintendent of Police";
     const officerPno =
-      officerOverride?.pno || complaint.assignedEoPno || "PNO-23841";
+      officerOverride?.pno || complaint.assignedEoPno || "UPC-23841";
     const officerLocation =
       officerOverride?.station || station;
 

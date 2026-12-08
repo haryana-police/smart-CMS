@@ -42,7 +42,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { persistentFirService as firService } from "@/services/persistentFirService";
+import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, MainFIRStatus, getMainFIRStatus } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,15 @@ import { canRegisterFir, isUserAssignedIo, isFirVisibleToUser, getAuthoritativeT
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { BnssChallanCountdown } from "@/components/fir/BnssChallanCountdown";
 import { LawSectionTooltip } from "@/components/common/LawSectionTooltip";
+
+// FIR numbers are written as FIR/<serial>/<year> (e.g. FIR/00027/2025). Sorting
+// the raw string interleaves years ("FIR/00001/2024" vs "FIR/00001/2025") and
+// misorders zero-padded serials, so sorting uses the record's firYear first and
+// the serial number (first digit group of the reference) second — both numeric.
+function firSerialNumber(value: unknown): number {
+  const groups = String(value ?? "").match(/\d+/g) || [];
+  return groups.length ? Number(groups[0]) : 0;
+}
 
 type FIRSortField =
   | "firNumber"
@@ -88,6 +97,19 @@ function FIRRegisterPageContent() {
   const searchParams = useSearchParams();
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(200);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
+    const onStationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      setSupervisoryStation(detail || "");
+    };
+    window.addEventListener("cms:station-changed", onStationChanged);
+    return () => window.removeEventListener("cms:station-changed", onStationChanged);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -412,7 +434,7 @@ function FIRRegisterPageContent() {
       // Section 1 & 2 Specification: FIR Register is Part A.
       // Displays exclusively cases whose authoritative trackingState is PART_A_FRESH.
       // Cases moved to Part B (Partial, Under checking, Reopen) or Complete cases are excluded from Part A.
-      const partAFirs = data.filter((f) => (f.trackingState || getAuthoritativeTrackingState(f)) === "PART_A_FRESH");
+      const partAFirs = data.filter((f) => getAuthoritativeTrackingState(f) === "PART_A_FRESH");
       const relevantData = partAFirs.filter((f) => isFirVisibleToUser(currentUser, f));
 
       const underInvestigation = relevantData.filter((f) => f.status === "UNDER_INVESTIGATION").length;
@@ -437,11 +459,23 @@ function FIRRegisterPageContent() {
     }
   };
 
+  // Re-pull the authoritative register from the server before rendering counts.
+  // fetchFirs() alone only re-reads the browser store, which silently hides
+  // records synced after sign-in (e.g. bulk FIR imports from another session).
+  const refreshFirs = () => {
+    setLoading(true);
+    firPersistence.refresh().catch(() => {}).finally(() => fetchFirs());
+  };
+
   useEffect(() => {
-    fetchFirs();
     const unsubscribe = firService.subscribe(() => {
       fetchFirs();
     });
+    fetchFirs();
+    // Re-hydrate from the server on every visit: the browser store only refreshes
+    // at sign-in, so FIRs synced/imported after sign-in stay invisible (the
+    // register kept showing an older count until a re-login).
+    firPersistence.refresh().catch(() => {});
     return unsubscribe;
   }, []);
 
@@ -466,7 +500,7 @@ function FIRRegisterPageContent() {
       }
 
       // Active tracking state: FIR Register / Part A displays only PART_A_FRESH
-      const trackState = fir.trackingState || getAuthoritativeTrackingState(fir);
+      const trackState = getAuthoritativeTrackingState(fir);
       if (trackState !== "PART_A_FRESH") {
         return false;
       }
@@ -479,18 +513,24 @@ function FIRRegisterPageContent() {
         return false;
       }
 
+      if ((currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
+        if (fir.policeStation !== supervisoryStation) {
+          return false;
+        }
+      }
+
       // Search Filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
-        const matchesNo = fir.firNumber.toLowerCase().includes(query);
+        const matchesNo = fir.firNumber?.toLowerCase().includes(query) ?? false;
         const matchesCms = fir.cmsFirNumber?.toLowerCase().includes(query) ?? false;
         const matchesComplaint = fir.sourceComplaintNumber?.toLowerCase().includes(query) ?? false;
-        const matchesComplainant = fir.complainantName.toLowerCase().includes(query);
+        const matchesComplainant = fir.complainantName?.toLowerCase().includes(query) ?? false;
         const matchesPhone = fir.complainantMobile?.includes(query) ?? false;
-        const matchesActs = fir.actsAndSections.toLowerCase().includes(query);
-        const matchesPlace = fir.incidentPlace.toLowerCase().includes(query);
+        const matchesActs = fir.actsAndSections?.toLowerCase().includes(query) ?? false;
+        const matchesPlace = fir.incidentPlace?.toLowerCase().includes(query) ?? false;
         const matchesIoName = fir.assignedIoName?.toLowerCase().includes(query) ?? false;
-        const matchesAccused = fir.accusedList?.some((acc) => acc.name.toLowerCase().includes(query)) ?? false;
+        const matchesAccused = fir.accusedList?.some((acc) => acc.name?.toLowerCase().includes(query)) ?? false;
 
         if (
           !matchesNo &&
@@ -566,7 +606,7 @@ function FIRRegisterPageContent() {
 
       return true;
     });
-  }, [firs, selectedStatuses, searchQuery, dateFrom, dateTo, columnSearch, isIo, isSho, isSuperior, isMhc, currentUser]);
+  }, [firs, selectedStatuses, searchQuery, dateFrom, dateTo, columnSearch, isIo, isSho, isSuperior, isMhc, currentUser, supervisoryStation]);
 
   // Sorted FIRs
   const sortedFirs = useMemo(() => {
@@ -577,6 +617,24 @@ function FIRRegisterPageContent() {
       if (sortField === "daysPending") {
         aVal = a.daysPending || 0;
         bVal = b.daysPending || 0;
+      }
+
+      // FIR No. column: year first (the record's firYear), then the serial
+      // number — never the raw string, which mixes FIR/00001/2024 with
+      // FIR/00001/2025 and breaks on zero-padded serials.
+      if (sortField === "firNumber") {
+        const cmp = (Number(a.firYear) || 0) - (Number(b.firYear) || 0) || firSerialNumber(aVal) - firSerialNumber(bVal);
+        return sortDirection === "asc" ? cmp : -cmp;
+      }
+
+      // DATE & TIME column: comparing the date string alone ignores the
+      // registration time, so same-day records kept an arbitrary order. Combine
+      // date + time (both fixed-width) into one chronological key.
+      if (sortField === "firDate") {
+        const key = (fir: { firDate?: string; firTime?: string }) =>
+          `${fir.firDate || ""} ${(fir.firTime || "00:00").padStart(5, "0")}`;
+        const cmp = key(a).localeCompare(key(b));
+        return sortDirection === "asc" ? cmp : -cmp;
       }
 
       if (aVal === undefined || aVal === null) aVal = "";
@@ -591,12 +649,24 @@ function FIRRegisterPageContent() {
     });
   }, [filteredFirs, sortField, sortDirection]);
 
+  const totalPages = Math.max(1, Math.ceil(sortedFirs.length / pageSize));
+  const paginatedFirs = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedFirs.slice(start, start + pageSize);
+  }, [sortedFirs, currentPage, pageSize]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [sortedFirs.length, pageSize]);
+
   const handleSort = (field: FIRSortField) => {
     if (sortField === field) {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortField(field);
-      setSortDirection("asc");
+      // Date and FIR-reference columns read naturally with the newest case on
+      // top, so the first click sorts newest-first; text columns start A→Z.
+      setSortDirection(field === "firDate" || field === "firNumber" ? "desc" : "asc");
     }
   };
 
@@ -885,9 +955,15 @@ function FIRRegisterPageContent() {
                 </div>
               </div>
             ) : (
-              <span className="inline-block text-[11px] text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                Not Assigned
-              </span>
+              <button
+                type="button"
+                onClick={() => handleOpenAssign(fir)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded border border-blue-200 transition-colors cursor-pointer"
+                title="Assign Investigating Officer (IO)"
+              >
+                <UserCheck className="w-3 h-3" />
+                <span>Assign IO</span>
+              </button>
             )}
           </td>
         );
@@ -1069,7 +1145,7 @@ function FIRRegisterPageContent() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={fetchFirs}
+                onClick={refreshFirs}
                 className="lg:hidden h-9 w-9 p-0 border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0"
                 title="Refresh FIR Register"
               >
@@ -1317,7 +1393,7 @@ function FIRRegisterPageContent() {
             <Button
               variant="outline"
               size="sm"
-              onClick={fetchFirs}
+              onClick={refreshFirs}
               className="hidden lg:inline-flex border-slate-200 text-slate-700 shadow-2xs"
               title="Refresh FIR Register"
             >
@@ -1386,7 +1462,7 @@ function FIRRegisterPageContent() {
               <div className="inline-flex flex-col items-center gap-2 p-4 bg-red-50/70 border border-red-200 rounded-xl">
                 <AlertCircle className="w-6 h-6 text-red-600" />
                 <p className="text-xs font-semibold text-red-800">{loadError}</p>
-                <Button size="sm" variant="outline" onClick={fetchFirs} className="text-xs">
+                <Button size="sm" variant="outline" onClick={refreshFirs} className="text-xs">
                   Retry
                 </Button>
               </div>
@@ -1403,7 +1479,7 @@ function FIRRegisterPageContent() {
               }
             />
           ) : (
-            sortedFirs.map((fir) => {
+            paginatedFirs.map((fir) => {
               const firStatus = getMainFIRStatus(fir);
               return (
                 <div
@@ -1575,7 +1651,7 @@ function FIRRegisterPageContent() {
                     <div className="inline-flex flex-col items-center gap-2 p-6 bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
                       <AlertCircle className="w-6 h-6 text-red-600" />
                       <p className="text-xs font-semibold text-red-800 dark:text-red-300">{loadError}</p>
-                      <Button size="sm" variant="outline" onClick={fetchFirs} className="text-xs">
+                      <Button size="sm" variant="outline" onClick={refreshFirs} className="text-xs">
                         Retry
                       </Button>
                     </div>
@@ -1597,7 +1673,7 @@ function FIRRegisterPageContent() {
                   </td>
                 </tr>
               ) : (
-                sortedFirs.map((fir) => {
+                paginatedFirs.map((fir) => {
                   return (
                     <tr
                       key={fir.id}
@@ -1658,6 +1734,50 @@ function FIRRegisterPageContent() {
             </tbody>
           </table>
         </div>
+        {sortedFirs.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-600">
+            <div className="flex items-center gap-2">
+              <span>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
+              >
+                <option value={200}>200</option>
+                <option value={300}>300</option>
+                <option value={500}>500</option>
+              </select>
+              <span className="ml-2">
+                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, sortedFirs.length)} of {sortedFirs.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="h-7 px-2.5 text-xs"
+              >
+                Previous
+              </Button>
+              <span className="font-medium text-slate-700">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="h-7 px-2.5 text-xs"
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
       )}
 
@@ -1721,7 +1841,7 @@ function FIRRegisterPageContent() {
                   {selectedFirForAssign.assignedIoId && !ioRoster.some(officer => officer.id === selectedFirForAssign.assignedIoId) && <option value={selectedFirForAssign.assignedIoId} disabled>Current IO: {selectedFirForAssign.assignedIoName || selectedFirForAssign.assignedIoId}</option>}
                   {ioRoster.map((officer) => (
                     <option key={officer.id} value={officer.id}>
-                      {officer.name} ({officer.rank} • PNO: {officer.pno})
+                      {officer.name} ({officer.rank} • UPC: {officer.pno})
                     </option>
                   ))}
                 </select>

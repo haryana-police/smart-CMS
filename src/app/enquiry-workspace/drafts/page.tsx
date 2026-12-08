@@ -1014,7 +1014,7 @@ function EnquiryDraftsContent() {
       generatedDate: getTodayIsoIST(),
       officerName: officerName || currentUser.name || "Enquiry Officer",
       officerRank: officerRank || currentUser.rankDisplay || "Assistant Superintendent of Police",
-      officerPno: currentUser.pno || "PNO-23841",
+      officerPno: currentUser.pno || "UPC-23841",
       conclusionSummary: findingSummary,
       content: docText,
       contentHtml: reportHtml,
@@ -1051,7 +1051,7 @@ function EnquiryDraftsContent() {
         outcome,
         officerName || currentUser.name || "Enquiry Officer",
         officerRank || currentUser.rankDisplay || "Assistant Superintendent of Police",
-        currentUser.pno || "PNO-23841",
+        currentUser.pno || "UPC-23841",
         currentUser.role
       );
     }
@@ -1110,7 +1110,7 @@ function EnquiryDraftsContent() {
       await ComplaintService.sendReportToSho(
         updatedComp.id,
         officerName || currentUser.name || "Enquiry Officer",
-        currentUser.pno || "PNO-23841",
+        currentUser.pno || "UPC-23841",
         data.remarks || `Enquiry report "${savedReport.title}" submitted with EO recommendation: ${displayCat}. Forwarded for SHO decision.`,
         {
           recommendedCategory: data.recommendedCategory,

@@ -2776,7 +2776,7 @@ export default function RegisterComplaintPage() {
                 </div>
                 <div className="text-[11px] text-emerald-900 space-y-0.5">
                   <p>
-                    <strong>Officer PNO:</strong> {createdComplaint.assignedEoPno} • <strong>Status:</strong> ASSIGNED_TO_EO
+                    <strong>Officer UPC:</strong> {createdComplaint.assignedEoPno} • <strong>Status:</strong> ASSIGNED_TO_EO
                   </p>
                   {createdComplaint.assignedDirections && (
                     <p className="italic text-emerald-950 pt-1 border-t border-emerald-200/80">

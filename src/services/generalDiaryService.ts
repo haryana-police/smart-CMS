@@ -1541,7 +1541,7 @@ export const GeneralDiaryService = {
       if (departures.length > returns.length) {
         return {
           hasWarning: true,
-          warningMessage: `चेतावनी (Duplicate Warning): अधिकारी (PNO: ${officerPno}) की आज पहले से रवानगी दर्ज है जिसका वापसी (Wapsi) इंद्राज अभी लंबित है।`,
+          warningMessage: `चेतावनी (Duplicate Warning): अधिकारी (UPC: ${officerPno}) की आज पहले से रवानगी दर्ज है जिसका वापसी (Wapsi) इंद्राज अभी लंबित है।`,
         };
       }
     }

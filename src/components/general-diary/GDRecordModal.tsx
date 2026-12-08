@@ -299,7 +299,7 @@ export function GDRecordModal({
                     <span className="font-bold text-slate-950">{record.entryForOfficer.name}</span>
                   </div>
                   <div>
-                    <span className="font-semibold text-slate-700">{isHindi ? "बेल्ट/PNO: " : "Belt/PNO: "}</span>
+                    <span className="font-semibold text-slate-700">{isHindi ? "बेल्ट/UPC: " : "Belt/UPC: "}</span>
                     <span className="font-mono text-slate-950 font-semibold">
                       {record.entryForOfficer.beltNumber || record.entryForOfficer.pno}
                     </span>

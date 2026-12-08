@@ -52,7 +52,7 @@ export function firPendingDays(fir:Pick<FIRItem,'firDate'|'status'|'finalFormDat
 }
 
 export function isFirVisibleToUser(
-  user?: { id?: string; pno?: string; name?: string; role?: string; stationName?: string; district?: string; unitId?: string; jurisdictionUnits?: string[] } | null,
+  user?: { id?: string; pno?: string; name?: string; role?: string; rank?: string; stationName?: string; district?: string; unitId?: string; jurisdictionUnits?: string[] } | null,
   fir?: Pick<FIRItem, 'assignedIoId' | 'assignedIoName' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>> & TransferableRecord | null
 ): boolean {
   if (!user || !fir) return false;
@@ -70,7 +70,7 @@ export function isFirVisibleToUser(
   if (role === 'SUPER_ADMIN') return true;
   const norm = (value?: string) => (value || '').trim().toLowerCase();
   if (user.unitId && (!norm(user.district) || norm(user.district) !== norm(jurisdiction.district))) return false;
-  if (role === 'DSP_SUBDIV' && user.unitId) {
+  if (role === 'DSP_SUBDIV' && user.unitId && user.rank !== 'ASP' && user.jurisdictionUnits?.length) {
     return Boolean(user.jurisdictionUnits?.some(name => norm(name) === norm(jurisdiction.policeStation)));
   }
   if (isSuperior) {
@@ -108,7 +108,7 @@ export function isUserAssignedIo(
   if (!user || !fir) return false;
   if (!fir.assignedIoId && !fir.assignedIoName) return false;
 
-  // 1. Direct ID / PNO match
+  // 1. Direct ID / UPC match
   if (fir.assignedIoId && (fir.assignedIoId === user.id || fir.assignedIoId === user.pno)) {
     return true;
   }
@@ -158,16 +158,24 @@ export function isUserAssignedIo(
 
 import type { FIRTrackingState, ChallanMode, ChallanType } from '@/types';
 
+// The only tracking states the workflow understands. Imports from external
+// sources have been observed writing other values (e.g. "ACTIVE"), which makes
+// records invisible to every tracking view that compares against these
+// literals — so an unrecognized stored value is treated as "not set".
+const VALID_TRACKING_STATES: readonly string[] = ['PART_A_FRESH', 'PART_B_PARTIAL', 'PART_B_UNDER_CHECKING', 'PART_B_REOPEN', 'COMPLETED'];
+
 /**
  * Resolves the authoritative tracking state of an FIR.
- * If trackingState is already set explicitly, returns it.
+ * If trackingState is already set to a valid state, returns it.
  * Otherwise, maps existing historical status cleanly:
  * - Direct closure/cancelled/untraced -> COMPLETED
  * - Chargesheet filed without ongoing reopen/partial -> COMPLETED
  * - Default -> PART_A_FRESH
  */
 export function getAuthoritativeTrackingState(fir: Pick<FIRItem, 'trackingState' | 'status' | 'finalFormType' | 'reopenHistory' | 'challanRecords'>): FIRTrackingState {
-  if (fir.trackingState) {
+  // An invalid stored value (e.g. "ACTIVE" written by an importer) falls through
+  // to the status-derived mapping instead of hiding the record.
+  if (fir.trackingState && VALID_TRACKING_STATES.includes(fir.trackingState)) {
     return fir.trackingState;
   }
 

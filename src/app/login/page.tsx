@@ -85,7 +85,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
     if(ok){
       setPin("");
       if (!showOfficerPicker || username.trim().toUpperCase() !== "DEV-ADMIN") router.push('/');
-    }else setError((window as any).__lastLoginError || 'Invalid PNO or PIN. Please verify your credentials.');
+    }else setError((window as any).__lastLoginError || 'Invalid UPC or PIN. Please verify your credentials.');
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -148,7 +148,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
                   <h2 className="text-base font-bold text-slate-900">Police Personnel Login</h2>
                 </div>
                 <p className="hidden sm:block text-xs text-slate-500 mt-1">
-                  Sign in with your assigned PNO and PIN.
+                  Sign in with your assigned UPC and PIN.
                 </p>
               </div>
 
@@ -162,7 +162,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="login-pno" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Permanent Police Number (PNO)
+                    Permanent Police Number (UPC)
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />

@@ -113,7 +113,7 @@ export const RecommendationReportModal: React.FC<RecommendationReportModalProps>
       setDispatchNo(existingReport.dispatchNo || `DISPATCH/${complaint.complaintNumber}`);
       setOfficerName(existingReport.officerName || currentUser.name);
       setOfficerRank(existingReport.officerRank || currentUser.rankDisplay || "Enquiry Officer");
-      setOfficerPno(existingReport.officerPno || currentUser.pno || "PNO-23841");
+      setOfficerPno(existingReport.officerPno || currentUser.pno || "UPC-23841");
       setOfficerLocation(complaint.policeStation || "Panipat");
       setReportDateStr(formatDate(new Date()));
       setActiveVersionNumber(existingReport.versionNumber || 1);
@@ -191,7 +191,7 @@ export const RecommendationReportModal: React.FC<RecommendationReportModalProps>
       {
         name: currentUser.name,
         rank: currentUser.rankDisplay || "Enquiry Officer",
-        pno: currentUser.pno || "PNO-23841",
+        pno: currentUser.pno || "UPC-23841",
         station: complaint.policeStation,
       }
     );
@@ -762,7 +762,7 @@ Dated: ${reportDateStr}
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Rank &amp; PNO
+                      Rank &amp; UPC
                     </label>
                     <div className="flex gap-1.5">
                       <input
@@ -783,7 +783,7 @@ Dated: ${reportDateStr}
                           setIsDirty(true);
                         }}
                         className="w-1/3 text-xs font-mono text-slate-900 border border-slate-300 rounded-lg p-2"
-                        placeholder="PNO"
+                        placeholder="UPC"
                       />
                     </div>
                   </div>

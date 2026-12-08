@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
@@ -60,7 +60,7 @@ export type PresetTemplateType = "haryana_notice";
 function localizeIncidentDateForTemplate(value: string | undefined, templateType: PresetTemplateType): string {
   const trimmed = (value || "").trim();
   if (templateType === "haryana_notice" && trimmed.toLowerCase() === "undated") {
-    return "अदिनांकित";
+    return "?????????";
   }
   return trimmed;
 }
@@ -78,14 +78,14 @@ interface CustomTemplate {
 
 const DEFAULT_SAMPLE_DATA: Record<string, NoticeFormData> = {
   haryana_notice: {
-    headerDept: "हरियाणा पुलिस",
-    headerGovt: "जिला अम्बाला।",
-    docTitle: "सूचना-पत्र",
+    headerDept: "??????? ?????",
+    headerGovt: "???? ????????",
+    docTitle: "?????-????",
     docSubTitle: "",
     recipientDesignation: "",
     dispatchNo: "",
-    policeStation: "थाना शहर अम्बाला",
-    district: "जिला अम्बाला।",
+    policeStation: "???? ??? ???????",
+    district: "???? ????????",
     issueDate: formatDate(new Date()),
 
     noticeeName: "",
@@ -108,32 +108,32 @@ const DEFAULT_SAMPLE_DATA: Record<string, NoticeFormData> = {
     appearancePlace: "",
     documentsRequired: "",
     statutoryClarification:
-      "इस नोटिस के सम्बन्ध में आपको यह भी स्पष्ट किया जाता है कि यह नोटिस केवल शिकायत की जांच के सम्बन्ध में जारी किया गया है। अभी तक आपके विरुद्ध कोई भी प्रथम सूचना रिपोर्ट अंकित नहीं की गई है और शिकायत की जांच के दौरान आपको गिरफ्तार नहीं किया जायेगा।",
-    annexureText: "शिकायत की छायाप्रति।",
-    sealLabel: "थाना/यूनिट की मोहर",
-    ioSignLabel: "जांच अधिकारी के हस्ताक्षर",
+      "?? ????? ?? ??????? ??? ???? ?? ?? ?????? ???? ???? ?? ?? ?? ????? ???? ?????? ?? ???? ?? ??????? ??? ???? ???? ??? ??? ??? ?? ???? ??????? ??? ?? ????? ????? ??????? ????? ???? ?? ?? ?? ?? ?????? ?? ???? ?? ????? ???? ???????? ???? ???? ???????",
+    annexureText: "?????? ?? ??????????",
+    sealLabel: "????/????? ?? ????",
+    ioSignLabel: "???? ??????? ?? ?????????",
 
     stationEmail: "",
     officerEmail: "",
     videoConferenceDeadline: "",
 
-    officerName: "सुरेन्द्र पाल",
-    officerRank: "सब-इंस्पेक्टर",
-    officerPno: "PNO-23841",
+    officerName: "????????? ???",
+    officerRank: "??-??????????",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
   },
 
   cdr_requisition: {
-    headerDept: "थाना शहर पानीपत",
-    headerGovt: "जिला पानीपत",
-    docTitle: "प्रारुप बाबत काल डिटेल",
+    headerDept: "???? ??? ??????",
+    headerGovt: "???? ??????",
+    docTitle: "??????? ???? ??? ?????",
     docSubTitle: "",
     dispatchNo: "",
-    policeStation: "थाना शहर पानीपत",
-    district: "जिला पानीपत",
+    policeStation: "???? ??? ??????",
+    district: "???? ??????",
     issueDate: formatDate(new Date()),
 
-    toAuthority: "पुलिस अधीक्षक पानीपत।",
+    toAuthority: "????? ??????? ???????",
 
     noticeeName: "",
     noticeeFather: "",
@@ -145,169 +145,169 @@ const DEFAULT_SAMPLE_DATA: Record<string, NoticeFormData> = {
     complaintNo: "128/2026",
     complainantName: "",
     incidentDate: "18-09-2026",
-    sectionsOfLaw: "धारा 318(4), 316(2) BNS",
+    sectionsOfLaw: "???? 318(4), 316(2) BNS",
     allegationsBrief:
-      "निवेदन है कि उपरोक्त अभियोग में निम्नलिखित मोबाईल फोन की काल डिटेल व कैफ आई0डी0/आई.एम.ई.आई. की सर्चिंग की आवश्यकता है। उपलब्ध करवायी जावे।",
+      "?????? ?? ?? ??????? ?????? ??? ?????????? ?????? ??? ?? ??? ????? ? ??? ??0??0/??.??.?.??. ?? ??????? ?? ???????? ??? ?????? ?????? ?????",
 
     appearanceDate: "",
     appearanceTime: "",
     appearancePlace: "",
     documentsRequired: "",
 
-    officerName: "सुरेन्द्र पाल",
-    officerRank: "सब-इंस्पेक्टर",
-    officerPno: "PNO-23841",
+    officerName: "????????? ???",
+    officerRank: "??-??????????",
+    officerPno: "UPC-23841",
     officerPhone: "9812034567",
 
-    shoName: "प्रबंधक अफसर",
-    supervisoryOfficerName: "पर्यवेक्षण अधिकारी",
+    shoName: "??????? ????",
+    supervisoryOfficerName: "?????????? ???????",
     certificateText:
       "1. The Subscriber identity has been ascertained and it is ensured that person in question is not someone whose call details are of sensitive nature.\n2. The number is not subscribed in the name of a sitting MP/MLA/MLC & Governor.",
   },
 
   arrest_memo: {
-    headerDept: "हरियाणा पुलिस",
-    headerGovt: "फार्म संख्या 26.8(1)",
-    docTitle: "गिरफ्तारी/ न्यायालय में समर्पण फार्म",
-    docSubTitle: "भाग-1 फार्म संख्या 26.8(1) (प्रत्येक अभियुक्त के लिए अलग अलग फार्म)",
+    headerDept: "??????? ?????",
+    headerGovt: "????? ?????? 26.8(1)",
+    docTitle: "?????????/ ???????? ??? ?????? ?????",
+    docSubTitle: "???-1 ????? ?????? 26.8(1) (???????? ???????? ?? ??? ??? ??? ?????)",
     headerVersion: "v3.0 dt 07.04.2025",
-    district: "पानीपत",
-    policeStation: "थाना शहर पानीपत",
+    district: "??????",
+    policeStation: "???? ??? ??????",
     arrestYear: "2026",
     complaintNo: "128/2026",
     issueDate: "18.09.2026",
     incidentDate: "18.09.2026",
-    sectionsOfLaw: "धारा 318(4), 316(2), 351(2) BNS, 2023",
+    sectionsOfLaw: "???? 318(4), 316(2), 351(2) BNS, 2023",
 
     arrestDate: "18.09.2026",
-    arrestTime: "11:30 प्रात:",
-    arrestGdNo: "रपट न0 24",
-    arrestPlace: "रेलवे रोड चौक, पानीपत",
-    arrestPlaceContinuation: "बस स्टैंड के पास",
-    arrestPoliceStation: "थाना शहर पानीपत",
-    arrestDistrict: "पानीपत",
+    arrestTime: "11:30 ?????:",
+    arrestGdNo: "??? ?0 24",
+    arrestPlace: "????? ??? ???, ??????",
+    arrestPlaceContinuation: "?? ?????? ?? ???",
+    arrestPoliceStation: "???? ??? ??????",
+    arrestDistrict: "??????",
     courtNameSurrender: "",
 
-    noticeeName: "विकास शर्मा",
-    noticeeFather: "रमेश चंद शर्मा",
-    noticeeAlias1: "विक्की",
+    noticeeName: "????? ?????",
+    noticeeFather: "???? ??? ?????",
+    noticeeAlias1: "??????",
     noticeeAlias2: "",
-    noticeeNationality: "भारतीय",
+    noticeeNationality: "??????",
     voterOrIdCardNo: "HR/04/028/194821",
     passportNo: "",
     passportIssueDate: "",
     passportIssuePlace: "",
-    religion: "हिन्दू",
-    categoryCaste: "सामान्य",
-    occupation: "प्राइवेट नौकरी / व्यवसाय",
-    permanentAddress: "मकान न0 412, सेक्टर 7, अर्बन एस्टेट, पानीपत",
-    currentAddress: "मकान न0 412, सेक्टर 7, अर्बन एस्टेट, पानीपत",
+    religion: "??????",
+    categoryCaste: "???????",
+    occupation: "???????? ????? / ???????",
+    permanentAddress: "???? ?0 412, ?????? 7, ????? ??????, ??????",
+    currentAddress: "???? ?0 412, ?????? 7, ????? ??????, ??????",
     mobileNo: "9812044551",
     phoneNo: "",
     userIdentificationNo: "8492-3810-4921",
     panNo: "ABCPS1234F",
-    noticeeAge: "34 वर्ष",
+    noticeeAge: "34 ????",
     noticeePhone: "9812044551",
-    noticeeAddress: "मकान न0 412, सेक्टर 7, अर्बन एस्टेट, पानीपत",
-    noticeeRole: "गिरफ्तार अभियुक्त",
-    accusedGender: "पुरुष",
+    noticeeAddress: "???? ?0 412, ?????? 7, ????? ??????, ??????",
+    noticeeRole: "???????? ????????",
+    accusedGender: "?????",
     accusedAadhaar: "8492-3810-4921",
     accusedPan: "ABCPS1234F",
 
-    physicalConditionOrInjuries: "शारीरिक दशा सामान्य है। कोई ताजा जाहिरा चोट नहीं है। (सामान्य डाक्टरी मुलाहिजा करवाया गया)",
+    physicalConditionOrInjuries: "??????? ??? ??????? ??? ??? ???? ?????? ??? ???? ??? (??????? ??????? ???????? ?????? ???)",
     custodyDate: "18.09.2026",
-    custodyTime: "11:30 प्रात:",
-    custodyPlace: "रेलवे रोड चौक, पानीपत",
+    custodyTime: "11:30 ?????:",
+    custodyPlace: "????? ??? ???, ??????",
 
     arrestWitnesses: [
-      { id: "wit_1", srNo: "1", name: "बलजीत सिंह सुपुत्र हरनाम सिंह", address: "वार्ड न0 5, पानीपत", signature: "बलजीत सिंह" },
-      { id: "wit_2", srNo: "2", name: "रमेश लाल सुपुत्र वेद प्रकाश", address: "न्यू बस स्टैंड, पानीपत", signature: "रमेश लाल" },
+      { id: "wit_1", srNo: "1", name: "????? ???? ??????? ????? ????", address: "????? ?0 5, ??????", signature: "????? ????" },
+      { id: "wit_2", srNo: "2", name: "???? ??? ??????? ??? ??????", address: "???? ?? ??????, ??????", signature: "???? ???" },
       { id: "wit_3", srNo: "3", name: "", address: "", signature: "" },
     ],
 
     // Page 2
-    relativeName: "अमित शर्मा",
-    relativeRelation: "भाई",
+    relativeName: "???? ?????",
+    relativeRelation: "???",
     intimationDate: "18.09.2026",
-    intimationTime: "11:45 प्रात:",
+    intimationTime: "11:45 ?????:",
     relativeMobile: "9812099881",
-    familyMember1: "रमेश चंद (पिता)",
-    familyMember2: "अमित शर्मा (भाई)",
-    familyMember3: "सुनीता शर्मा (पत्नी)",
+    familyMember1: "???? ??? (????)",
+    familyMember2: "???? ????? (???)",
+    familyMember3: "?????? ????? (?????)",
 
-    grounds47Sections: "धारा 318(4), 316(2), 351(2) BNS, 2023",
-    grounds47Role: "परिवादी के साथ 4,50,000/- रुपये की धोखाधड़ी करने एवं जान से मारने की धमकी देने में मुख्य भूमिका।",
-    grounds47Evidence: "परिवादी का ब्यान, बैंक खाता ट्रांजेक्शन रिकॉर्ड एवं कॉल रिकॉर्डिंग साक्ष्य।",
-    grounds47Other: "आरोपी द्वारा गवाहों को धमकाने एवं फरार होने की संभावना को रोकने हेतु।",
+    grounds47Sections: "???? 318(4), 316(2), 351(2) BNS, 2023",
+    grounds47Role: "??????? ?? ??? 4,50,000/- ????? ?? ???????? ???? ??? ??? ?? ????? ?? ???? ???? ??? ????? ???????",
+    grounds47Evidence: "??????? ?? ?????, ???? ???? ??????????? ??????? ??? ??? ?????????? ????????",
+    grounds47Other: "????? ?????? ?????? ?? ?????? ??? ???? ???? ?? ??????? ?? ????? ?????",
 
     jamaTalashiItems: [
-      { id: "jt_1", srNo: "1.", description: "नकदी रुपये 1,450/- (एक हजार चार सौ पचास रुपये)", quantity: "1,450/-" },
-      { id: "jt_2", srNo: "2.", description: "एक मोबाइल फोन सैमसंग (नीला रंग, चालू हालत)", quantity: "1" },
-      { id: "jt_3", srNo: "3.", description: "पर्स चमड़ा भूरा रंग मय आधार कार्ड व ड्राइविंग लाइसेंस", quantity: "1" },
+      { id: "jt_1", srNo: "1.", description: "???? ????? 1,450/- (?? ???? ??? ?? ???? ?????)", quantity: "1,450/-" },
+      { id: "jt_2", srNo: "2.", description: "?? ?????? ??? ?????? (???? ???, ???? ????)", quantity: "1" },
+      { id: "jt_3", srNo: "3.", description: "???? ????? ???? ??? ?? ???? ????? ? ????????? ???????", quantity: "1" },
     ],
-    witnessSign1: "बलजीत सिंह सुपुत्र हरनाम सिंह",
-    witnessSign2: "रमेश लाल सुपुत्र वेद प्रकाश",
-    ioSignPlace: "पानीपत",
+    witnessSign1: "????? ???? ??????? ????? ????",
+    witnessSign2: "???? ??? ??????? ??? ??????",
+    ioSignPlace: "??????",
     ioSignDate: "18.09.2026",
-    officerName: "सुरेंद्र पाल",
-    officerRank: "उप-निरीक्षक (SI)",
+    officerName: "???????? ???",
+    officerRank: "??-???????? (SI)",
     officerPno: "04291885",
     officerPhone: "9812034567",
 
     // Page 3 Identification Form
-    stateCaseTitle: "हरियाणा राज्य",
+    stateCaseTitle: "??????? ?????",
     caseNo: "128/2026",
     caseDate: "18.09.2026",
     caseSections: "318(4), 316(2), 351(2) BNS",
-    casePs: "थाना शहर पानीपत",
-    vsName: "विकास शर्मा सुपुत्र रमेश चंद",
-    gender: "पुरुष",
-    dobYear: "14.08.1992 / 34 वर्ष",
-    bodyBuild: "मध्यम",
-    heightCm: "173 सेमी",
-    colorBloodGroup: "गेहुंआ / B+ve",
-    identMarks: "दाहिनी भौंह पर पुराना 1 इंच कट का निशान",
-    deformities: "कोई नहीं",
-    teeth: "सामान्य",
-    hair: "काले छोटे",
-    eyes: "काली",
-    habits: "सामान्य",
-    dress: "नीली जींस व सफेद शर्ट",
-    languageDialect: "हिन्दी / हरियाणवी",
-    burnMarks: "कोई नहीं",
-    leukodermaSpots: "कोई नहीं",
-    moleMarks: "बाएं गाल पर काला तिल",
-    scarWoundMarks: "दाहिनी कोहनी पर पुराना निशान",
-    tattooMarks: "दाहिने हाथ पर ॐ का निशान",
-    otherIdentTraits: "कोई अन्य विशेष लक्षण नहीं",
-    fingerprintsTaken: "हाँ",
-    livingStandard: "मध्यम",
-    educationalQualification: "स्नातक (B.Com)",
-    profession: "दुकानदार / प्राइवेट कार्य",
-    incomeGroup: "2 से 5 लाख वार्षिक",
+    casePs: "???? ??? ??????",
+    vsName: "????? ????? ??????? ???? ???",
+    gender: "?????",
+    dobYear: "14.08.1992 / 34 ????",
+    bodyBuild: "?????",
+    heightCm: "173 ????",
+    colorBloodGroup: "?????? / B+ve",
+    identMarks: "?????? ???? ?? ?????? 1 ??? ?? ?? ?????",
+    deformities: "??? ????",
+    teeth: "???????",
+    hair: "???? ????",
+    eyes: "????",
+    habits: "???????",
+    dress: "???? ???? ? ???? ????",
+    languageDialect: "?????? / ????????",
+    burnMarks: "??? ????",
+    leukodermaSpots: "??? ????",
+    moleMarks: "???? ??? ?? ???? ???",
+    scarWoundMarks: "?????? ????? ?? ?????? ?????",
+    tattooMarks: "?????? ??? ?? ? ?? ?????",
+    otherIdentTraits: "??? ???? ????? ????? ????",
+    fingerprintsTaken: "???",
+    livingStandard: "?????",
+    educationalQualification: "?????? (B.Com)",
+    profession: "???????? / ???????? ?????",
+    incomeGroup: "2 ?? 5 ??? ???????",
 
     // Page 4 Risk evaluation & MHC
-    isDangerous: "नही",
-    isBailJumped: "नही",
-    usuallyCarriesArms: "नही",
-    activeWithGang: "नही",
-    isKnownListedCriminal: "नही",
-    isHabitualOffender: "नही",
-    isLikelyToEscapeBail: "नही",
-    isLikelyToThreatenOrRepeat: "नही",
-    wantedInOtherCrime: "कोई नहीं",
-    riskNotesRemarks: "उपरोक्त सभी बिंदुओं पर रिकॉर्ड अनुसार कोई प्रतिकूल तथ्य नहीं पाया गया।",
-    ioSignPlaceP4: "पानीपत",
+    isDangerous: "???",
+    isBailJumped: "???",
+    usuallyCarriesArms: "???",
+    activeWithGang: "???",
+    isKnownListedCriminal: "???",
+    isHabitualOffender: "???",
+    isLikelyToEscapeBail: "???",
+    isLikelyToThreatenOrRepeat: "???",
+    wantedInOtherCrime: "??? ????",
+    riskNotesRemarks: "??????? ??? ??????? ?? ??????? ?????? ??? ???????? ???? ???? ???? ????",
+    ioSignPlaceP4: "??????",
     ioSignDateP4: "18.09.2026",
-    ioNameP4: "सुरेंद्र पाल",
-    ioRankP4: "उप-निरीक्षक",
+    ioNameP4: "???????? ???",
+    ioRankP4: "??-????????",
     ioBeltNoP4: "04291885",
-    priorRecord1: "कोई पूर्व आपराधिक रिकॉर्ड नहीं पाया गया।",
+    priorRecord1: "??? ????? ??????? ??????? ???? ???? ????",
     priorRecord2: "",
     priorRecord3: "",
     eagleCriminalId: "EAGLE-HR-PNP-2026-9812",
-    mhcName: "देविंदर कुमार",
-    mhcRank: "मुख्य सिपाही (MHC)",
+    mhcName: "??????? ?????",
+    mhcRank: "????? ?????? (MHC)",
     mhcBeltNumber: "889/PNP",
   },
 
@@ -333,7 +333,7 @@ const DEFAULT_SAMPLE_DATA: Record<string, NoticeFormData> = {
     officerName: "Surender Pal",
     officerRank: "Sub-Inspector",
     officerPhone: "9812034567",
-    officerPno: "PNO-23841",
+    officerPno: "UPC-23841",
 
     natgridNationalSecurity: false,
     natgridCounterTerror: false,
@@ -366,11 +366,11 @@ const TEMPLATE_CONFIG: Record<
   { label: string; icon: any; color: string; badge: string; desc: string }
 > = {
   haryana_notice: {
-    label: "Haryana Police Appearance Notice (सूचना-पत्र)",
+    label: "Haryana Police Appearance Notice (?????-????)",
     icon: FileText,
     color: "text-blue-600",
-    badge: "सूचना-पत्र",
-    desc: "हरियाणा पुलिस प्रारूप सूचना-पत्र (थाना/यूनिट, परिवादी, उपस्थिति एवं वीडियो कॉन्फ्रेंस)",
+    badge: "?????-????",
+    desc: "??????? ????? ??????? ?????-???? (????/?????, ???????, ???????? ??? ?????? ??????????)",
   },
 };
 
@@ -477,18 +477,18 @@ function NoticeTemplatesContent() {
   const [noticeEditMode, setNoticeEditMode] = useState<"guided" | "fulltext">("guided");
 
   const buildDefaultHaryanaNoticeText = useCallback(() => {
-    const p1 = `आपको इस नोटिस के माध्यम से सूचित किया जाता है कि परिवादी ${formData.complainantName || "..................."} वासी ${formData.complainantAddress || "...................................................."} से शिकायत संख्या ${formData.complaintNo || "..................................."} दिनांक ${localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice") || "............................."} को थाना/यूनिट ${formData.policeStation || "...................................................."} में प्राप्त हुई है। (छायाप्रति साथ संलग्न है)`;
+    const p1 = `???? ?? ????? ?? ?????? ?? ????? ???? ???? ?? ?? ??????? ${formData.complainantName || "..................."} ???? ${formData.complainantAddress || "...................................................."} ?? ?????? ?????? ${formData.complaintNo || "..................................."} ?????? ${localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice") || "............................."} ?? ????/????? ${formData.policeStation || "...................................................."} ??? ??????? ??? ??? (????????? ??? ?????? ??)`;
 
-    const p2 = `इसलिये आप ${formData.noticeeName ? `${formData.noticeeName}${formData.noticeeFather ? ` आत्मज/पत्नी ${formData.noticeeFather}` : ""}${formData.noticeeAddress ? ` वासी ${formData.noticeeAddress}` : ""}${formData.noticeePhone ? ` (मोबाईल: ${formData.noticeePhone})` : ""}` : "....................................................................................."} को निर्देश दिये जाते है कि आप दिनांक ${formData.appearanceDate || "............................."} को थाना/यूनिट ${formData.appearancePlace || formData.policeStation || "................................."} में समय ${formData.appearanceTime || "........................"} पर प्रारम्भिक जांच में सभी प्रासंगिक दस्तावेजो, साक्ष्यों और रिकार्ड सहित व्यक्तिगत तौर पर या अपने प्रतिनिधि के माध्यम से शामिल होवें।`;
+    const p2 = `?????? ?? ${formData.noticeeName ? `${formData.noticeeName}${formData.noticeeFather ? ` ?????/????? ${formData.noticeeFather}` : ""}${formData.noticeeAddress ? ` ???? ${formData.noticeeAddress}` : ""}${formData.noticeePhone ? ` (??????: ${formData.noticeePhone})` : ""}` : "....................................................................................."} ?? ??????? ???? ???? ?? ?? ?? ?????? ${formData.appearanceDate || "............................."} ?? ????/????? ${formData.appearancePlace || formData.policeStation || "................................."} ??? ??? ${formData.appearanceTime || "........................"} ?? ?????????? ???? ??? ??? ????????? ?????????, ????????? ?? ??????? ???? ????????? ??? ?? ?? ???? ????????? ?? ?????? ?? ????? ??????`;
 
-    const p3 = `शिकायत की जांच के सम्बन्ध में यदि आप अपनी उपस्थिति को वीडियो कान्फ्रेंस के माध्यम से चाहते है तो इस थाना/यूनिट की ई.मेल आई.डी. ${formData.stationEmail || formData.officerEmail || "..................................................................................................."} पर लिखित निवेदन दिनांक ${formData.videoConferenceDeadline || formData.appearanceDate || "............................."} से पहले भेजना सुनिश्चित करें।`;
+    const p3 = `?????? ?? ???? ?? ??????? ??? ??? ?? ???? ???????? ?? ?????? ?????????? ?? ?????? ?? ????? ?? ?? ?? ????/????? ?? ?.??? ??.??. ${formData.stationEmail || formData.officerEmail || "..................................................................................................."} ?? ????? ?????? ?????? ${formData.videoConferenceDeadline || formData.appearanceDate || "............................."} ?? ???? ????? ????????? ?????`;
 
-    const p4 = formData.statutoryClarification || `इस नोटिस के सम्बन्ध में आपको यह भी स्पष्ट किया जाता है कि यह नोटिस केवल शिकायत की जांच के सम्बन्ध में जारी किया गया है। अभी तक आपके विरुद्ध कोई भी प्रथम सूचना रिपोर्ट अंकित नहीं की गई है और शिकायत की जांच के दौरान आपको गिरफ्तार नहीं किया जायेगा।`;
+    const p4 = formData.statutoryClarification || `?? ????? ?? ??????? ??? ???? ?? ?? ?????? ???? ???? ?? ?? ?? ????? ???? ?????? ?? ???? ?? ??????? ??? ???? ???? ??? ??? ??? ?? ???? ??????? ??? ?? ????? ????? ??????? ????? ???? ?? ?? ?? ?? ?????? ?? ???? ?? ????? ???? ???????? ???? ???? ???????`;
 
     return `${p1}\n\n${p2}\n\n${p3}\n\n${p4}`;
   }, [formData]);
 
-  // Dynamic Multi-row Target Device Table for CDR Requisition (हरियाणा पुलिस प्रारूप बाबत काल डिटेल)
+  // Dynamic Multi-row Target Device Table for CDR Requisition (??????? ????? ??????? ???? ??? ?????)
   const [cdrTargetRows, setCdrTargetRows] = useState<Array<{ id: string; phone: string; periodFrom: string; periodTo: string; reason: string; operator?: string; period?: string; details?: string }>>([
     { id: "cdr_1", phone: "", periodFrom: "", periodTo: "", reason: "" },
     { id: "cdr_2", phone: "", periodFrom: "", periodTo: "", reason: "" },
@@ -510,8 +510,8 @@ function NoticeTemplatesContent() {
   const [natgridRows, setNatgridRows] = useState<Array<{ id: string; label: string; value: string }>>([
     { id: "ng_1", label: "Incharge Unit / SHO Details", value: "Inspector Ramesh Kumar (Mob: 9812033441)" },
     { id: "ng_2", label: "Case Particulars & Sections", value: "FIR No. 184/2026, PS City, u/s 318(4), 316(2) BNS, 2023 & Sec 66D IT Act" },
-    { id: "ng_3", label: "Brief Summary of Case", value: "Organized financial fraud cheating victims of ₹38,50,000/- through fake banking and shell entities." },
-    { id: "ng_4", label: "Investigating Officer (IO)", value: "SI Surender Pal (Mob: 9812034567, PNO-23841)" },
+    { id: "ng_3", label: "Brief Summary of Case", value: "Organized financial fraud cheating victims of ?38,50,000/- through fake banking and shell entities." },
+    { id: "ng_4", label: "Investigating Officer (IO)", value: "SI Surender Pal (Mob: 9812034567, UPC-23841)" },
     { id: "ng_5", label: "Reason for Querying NATGRID", value: "Financial Fraud / Organized Crime Syndicate / Heinous Crime / Inter-State Suspect Tracing" },
     { id: "ng_6", label: "Department / Database Queried", value: "FIU-IND (Banks), Bureau of Immigration, Telecom, PAN Database, VAHAN/SARATHI" },
     { id: "ng_7", label: "Information Required from NATGRID", value: "All linked bank accounts, travel history, active SIMs, vehicle registrations" },
@@ -548,7 +548,7 @@ function NoticeTemplatesContent() {
       appearancePlace: comp.policeStation || "",
       dispatchNo: currentType === "haryana_notice" ? "" : `HP/${(comp.district || "AMB").substring(0, 3).toUpperCase()}/CT/${new Date().getFullYear()}/DOC-${comp.complaintNumber.split("-").pop() || "01"}`,
       policeStation: comp.policeStation || currentUser.stationName || sample.policeStation,
-      district: comp.district ? (comp.district.startsWith("जिला") ? comp.district : `जिला ${comp.district}।`) : sample.district,
+      district: comp.district ? (comp.district.startsWith("????") ? comp.district : `???? ${comp.district}?`) : sample.district,
       complaintNo: comp.complaintNumber,
       complainantName: comp.complainantName,
       complainantAddress: comp.complainantAddress || "",
@@ -585,10 +585,10 @@ function NoticeTemplatesContent() {
       return;
     }
 
-    let roleDisplay = "नोटिस प्राप्तकर्ता";
-    if (person.role === "Complainant") roleDisplay = "शिकायतकर्ता / Complainant";
-    else if (person.role === "Respondent / Accused") roleDisplay = "प्रतिवादी / आरोपी / Accused";
-    else if (person.role === "Witness") roleDisplay = "गवाह / साक्षी / Witness";
+    let roleDisplay = "????? ????????????";
+    if (person.role === "Complainant") roleDisplay = "??????????? / Complainant";
+    else if (person.role === "Respondent / Accused") roleDisplay = "????????? / ????? / Accused";
+    else if (person.role === "Witness") roleDisplay = "???? / ?????? / Witness";
     else if (person.role) roleDisplay = person.role;
 
     // 1. Update form data with comprehensive person fields
@@ -637,7 +637,7 @@ function NoticeTemplatesContent() {
         r.id === "ng_8"
           ? {
               ...r,
-              value: `Full Name: ${person.name}, Father: ${person.fatherOrSpouse || "—"}, Address: ${person.address || "—"}, Mobile: ${person.phone || "—"}, Role: ${roleDisplay}`,
+              value: `Full Name: ${person.name}, Father: ${person.fatherOrSpouse || "�"}, Address: ${person.address || "�"}, Mobile: ${person.phone || "�"}, Role: ${roleDisplay}`,
             }
           : r
       )
@@ -680,7 +680,7 @@ function NoticeTemplatesContent() {
             noticeeFather = primaryAccused.fatherName || (found as any).accusedFather || sample.noticeeFather;
             noticeeAddress = primaryAccused.address || (found as any).accusedAddress || sample.noticeeAddress;
             noticeePhone = primaryAccused.phone || (found as any).accusedPhone || sample.noticeePhone;
-            noticeeRole = "नोटिस प्राप्तकर्ता";
+            noticeeRole = "????? ????????????";
           } else if (currentType === "arrest_memo" || currentType === "cdr_requisition" || currentType === "natgrid_proforma") {
             noticeeName = primaryAccused.name || (found as any).accusedName || sample.noticeeName;
             noticeeFather = primaryAccused.fatherName || (found as any).accusedFather || sample.noticeeFather;
@@ -692,7 +692,7 @@ function NoticeTemplatesContent() {
           setFormData({
             dispatchNo: currentType === "haryana_notice" ? "" : `HP/${(found.district || "AMB").substring(0, 3).toUpperCase()}/CT/${new Date().getFullYear()}/DOC-${found.complaintNumber.split("-").pop() || "01"}`,
             policeStation: found.policeStation || currentUser.stationName || sample.policeStation,
-            district: found.district ? (found.district.startsWith("जिला") ? found.district : `जिला ${found.district}।`) : sample.district,
+            district: found.district ? (found.district.startsWith("????") ? found.district : `???? ${found.district}?`) : sample.district,
             issueDate: formatDate(new Date()),
 
             noticeeName,
@@ -781,7 +781,7 @@ function NoticeTemplatesContent() {
         noticeeFather = primaryAccused.fatherName || (complaint as any).accusedFather || sample.noticeeFather;
         noticeeAddress = primaryAccused.address || (complaint as any).accusedAddress || sample.noticeeAddress;
         noticeePhone = primaryAccused.phone || (complaint as any).accusedPhone || sample.noticeePhone;
-        noticeeRole = "नोटिस प्राप्तकर्ता";
+        noticeeRole = "????? ????????????";
       } else {
         noticeeName = primaryAccused.name || (complaint as any).accusedName || sample.noticeeName;
         noticeeFather = primaryAccused.fatherName || (complaint as any).accusedFather || sample.noticeeFather;
@@ -803,7 +803,7 @@ function NoticeTemplatesContent() {
         complainantAddress: complaint.complainantAddress || sample.complainantAddress,
         incidentDate: complaint.incidentDate || (complaint as any).dateReported || sample.incidentDate,
         policeStation: complaint.policeStation || currentUser.stationName || sample.policeStation,
-        district: complaint.district ? (complaint.district.startsWith("जिला") ? complaint.district : `जिला ${complaint.district}।`) : sample.district,
+        district: complaint.district ? (complaint.district.startsWith("????") ? complaint.district : `???? ${complaint.district}?`) : sample.district,
         allegationsBrief: complaint.complaintDescription || sample.allegationsBrief,
       }));
     } else {
@@ -866,8 +866,8 @@ function NoticeTemplatesContent() {
     setNatgridRows([
       { id: "ng_1", label: "Incharge Unit / SHO Details", value: "Inspector Ramesh Kumar (Mob: 9812033441)" },
       { id: "ng_2", label: "Case Particulars & Sections", value: "FIR No. 184/2026, PS City, u/s 318(4), 316(2) BNS, 2023 & Sec 66D IT Act" },
-      { id: "ng_3", label: "Brief Summary of Case", value: "Organized financial fraud cheating victims of ₹38,50,000/- through fake banking and shell entities." },
-      { id: "ng_4", label: "Investigating Officer (IO)", value: "SI Surender Pal (Mob: 9812034567, PNO-23841)" },
+      { id: "ng_3", label: "Brief Summary of Case", value: "Organized financial fraud cheating victims of ?38,50,000/- through fake banking and shell entities." },
+      { id: "ng_4", label: "Investigating Officer (IO)", value: "SI Surender Pal (Mob: 9812034567, UPC-23841)" },
       { id: "ng_5", label: "Reason for Querying NATGRID", value: "Financial Fraud / Organized Crime Syndicate / Heinous Crime / Inter-State Suspect Tracing" },
       { id: "ng_6", label: "Department / Database Queried", value: "FIU-IND (Banks), Bureau of Immigration, Telecom, PAN Database, VAHAN/SARATHI" },
       { id: "ng_7", label: "Information Required from NATGRID", value: "All linked bank accounts, travel history, active SIMs, vehicle registrations" },
@@ -1095,7 +1095,7 @@ function NoticeTemplatesContent() {
 
           officerName: pData.officerName || currentUser.name || "Enquiry Officer",
           officerRank: pData.officerRank || currentUser.rankDisplay || "Sub-Inspector",
-          officerPno: currentUser.pno || "PNO-23841",
+          officerPno: currentUser.pno || "UPC-23841",
           officerPhone: (currentUser as any).phone || "9812000000",
 
           mhcName: "HC Devinder Kumar",
@@ -1219,7 +1219,7 @@ function NoticeTemplatesContent() {
       ? formData.arrestWitnesses
       : (DEFAULT_SAMPLE_DATA.arrest_memo.arrestWitnesses || []);
     if (current.length <= 1) {
-      alert("कम से कम एक गवाह आवश्यक है।");
+      alert("?? ?? ?? ?? ???? ?????? ???");
       return;
     }
     const updated = current.filter((_, i) => i !== index).map((w, idx) => ({ ...w, srNo: String(idx + 1) }));
@@ -1253,7 +1253,7 @@ function NoticeTemplatesContent() {
       ? formData.jamaTalashiItems
       : (DEFAULT_SAMPLE_DATA.arrest_memo.jamaTalashiItems || []);
     if (current.length <= 1) {
-      alert("कम से कम एक पंक्ति आवश्यक है।");
+      alert("?? ?? ?? ?? ?????? ?????? ???");
       return;
     }
     const updated = current.filter((_, i) => i !== index).map((item, idx) => ({ ...item, srNo: `${idx + 1}.` }));
@@ -1412,7 +1412,7 @@ function NoticeTemplatesContent() {
               >
                 <span className="truncate">
                   {customTemplates[activeTemplate]
-                    ? `📁 ${customTemplates[activeTemplate].name}`
+                    ? `?? ${customTemplates[activeTemplate].name}`
                     : TEMPLATE_CONFIG[activeTemplate as PresetTemplateType]?.label || "Select Template"}
                 </span>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${templateDropdownOpen ? "rotate-180" : ""}`} />
@@ -1467,7 +1467,7 @@ function NoticeTemplatesContent() {
                   {/* Uploaded Documents Section */}
                   <div className="border-t border-slate-200 mt-1 pt-1.5">
                     <div className="px-3 py-1 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-amber-700 bg-amber-50">
-                      <span>📁 Uploaded Templates ({Object.keys(customTemplates).length})</span>
+                      <span>?? Uploaded Templates ({Object.keys(customTemplates).length})</span>
                     </div>
 
                     {Object.keys(customTemplates).length === 0 ? (
@@ -1495,7 +1495,7 @@ function NoticeTemplatesContent() {
                                 className="flex-1 flex items-center gap-2 text-xs text-left truncate mr-2"
                                 title={tmpl.name}
                               >
-                                <span className="shrink-0 text-amber-600 font-mono text-[11px]">📁</span>
+                                <span className="shrink-0 text-amber-600 font-mono text-[11px]">??</span>
                                 <span className="truncate">{tmpl.name}</span>
                                 {tmpl.badge && (
                                   <span className="shrink-0 text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
@@ -1561,7 +1561,7 @@ function NoticeTemplatesContent() {
                               className="flex-1 flex items-center gap-2 text-xs text-left truncate mr-2"
                               title={`${bt.name} (Click to open and auto-populate in Builder)`}
                             >
-                              <span className="shrink-0 text-blue-600 font-mono text-[11px]">📝</span>
+                              <span className="shrink-0 text-blue-600 font-mono text-[11px]">??</span>
                               <span className="truncate font-medium">{bt.name}</span>
                               <span className="shrink-0 text-[11px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
                                 v{bt.version || 1}
@@ -1846,7 +1846,7 @@ function NoticeTemplatesContent() {
             </div>
           )}
 
-          {/* ================= TEMPLATE 1: HARYANA POLICE APPEARANCE NOTICE (हरियाणा पुलिस सूचना-पत्र) ================= */}
+          {/* ================= TEMPLATE 1: HARYANA POLICE APPEARANCE NOTICE (??????? ????? ?????-????) ================= */}
           {activeTemplate === "haryana_notice" && (
             <div className="space-y-6 text-slate-950 font-sans text-sm">
               {/* Customization & Editing Mode Switcher */}
@@ -1860,9 +1860,9 @@ function NoticeTemplatesContent() {
                         ? "bg-blue-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
                     }`}
-                    title={language === "hi" ? "संरचित प्रारूप" : "Guided Fields"}
+                    title={language === "hi" ? "?????? ???????" : "Guided Fields"}
                   >
-                    📋
+                    ??
                   </button>
                   <button
                     type="button"
@@ -1878,9 +1878,9 @@ function NoticeTemplatesContent() {
                         ? "bg-purple-600 text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
                     }`}
-                    title={language === "hi" ? "पूर्ण मुक्त संपादन" : "Full Free-Text"}
+                    title={language === "hi" ? "????? ????? ??????" : "Full Free-Text"}
                   >
-                    ✍️
+                    ??
                   </button>
                   {noticeEditMode === "fulltext" && (
                     <button
@@ -1889,31 +1889,31 @@ function NoticeTemplatesContent() {
                         const refreshed = buildDefaultHaryanaNoticeText();
                         handleFieldChange("haryanaNoticeFullText", refreshed);
                       }}
-                      title="मूल प्रारूप टेक्स्ट पुनः लोड करें"
+                      title="??? ??????? ??????? ???? ??? ????"
                       className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-950 bg-white border border-slate-300 rounded cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3 inline mr-1" />
-                      रीसेट
+                      ?????
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* 1. शीर्ष हेडिंग: हरियाणा पुलिस (केंद्रित, रेखांकित) */}
+              {/* 1. ????? ??????: ??????? ????? (????????, ????????) */}
               <div className="text-center pt-2">
                 <input
                   type="text"
-                  value={formData.headerDept || "हरियाणा पुलिस"}
+                  value={formData.headerDept || "??????? ?????"}
                   onChange={(e) => handleFieldChange("headerDept", e.target.value)}
                   className="font-black text-slate-950 underline underline-offset-8 text-xl sm:text-2xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wider"
-                  placeholder="हरियाणा पुलिस"
+                  placeholder="??????? ?????"
                 />
               </div>
 
-              {/* 2. थाना/यूनिट एवं जिला अम्बाला। पंक्ति */}
+              {/* 2. ????/????? ??? ???? ???????? ?????? */}
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 sm:gap-4 font-bold text-base text-slate-950 pt-2">
                 <div className="flex items-center gap-1.5 w-full sm:flex-1 sm:max-w-md min-w-0">
-                  <span className="whitespace-nowrap">थाना/यूनिट</span>
+                  <span className="whitespace-nowrap">????/?????</span>
                   <input
                     type="text"
                     value={formData.policeStation || ""}
@@ -1925,29 +1925,29 @@ function NoticeTemplatesContent() {
                 <div className="flex items-center sm:justify-end gap-1 w-full sm:w-auto min-w-0">
                   <input
                     type="text"
-                    value={formData.district ? (formData.district.startsWith("जिला") ? formData.district : `जिला ${formData.district}`) : "जिला अम्बाला।"}
+                    value={formData.district ? (formData.district.startsWith("????") ? formData.district : `???? ${formData.district}`) : "???? ????????"}
                     onChange={(e) => handleFieldChange("district", e.target.value)}
-                    placeholder="जिला अम्बाला।"
+                    placeholder="???? ????????"
                     className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none sm:text-right w-full sm:w-44 min-w-0"
                   />
                 </div>
               </div>
 
-              {/* 3. मुख्य शीर्षक: सूचना-पत्र (केंद्रित) */}
+              {/* 3. ????? ??????: ?????-???? (????????) */}
               <div className="text-center py-2">
                 <input
                   type="text"
-                  value={formData.docTitle || "सूचना-पत्र"}
+                  value={formData.docTitle || "?????-????"}
                   onChange={(e) => handleFieldChange("docTitle", e.target.value)}
                   className="font-black text-slate-950 text-lg sm:text-xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wide w-full max-w-full"
-                  placeholder="सूचना-पत्र"
+                  placeholder="?????-????"
                 />
               </div>
 
-              {/* 4. क्रमांक एवं दिनांक पंक्ति */}
+              {/* 4. ??????? ??? ?????? ?????? */}
               <div className="flex flex-wrap items-center gap-3 sm:gap-8 font-medium text-slate-900 pb-2">
                 <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-                  <span className="whitespace-nowrap">क्रमांक</span>
+                  <span className="whitespace-nowrap">???????</span>
                   <input
                     type="text"
                     value={formData.dispatchNo || ""}
@@ -1957,7 +1957,7 @@ function NoticeTemplatesContent() {
                   />
                 </div>
                 <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-                  <span className="whitespace-nowrap">दिनांक</span>
+                  <span className="whitespace-nowrap">??????</span>
                   <input
                     type="text"
                     value={formData.issueDate || ""}
@@ -1969,15 +1969,15 @@ function NoticeTemplatesContent() {
               </div>
 
               {noticeEditMode === "fulltext" ? (
-                /* ================= पूर्ण मुक्त संपादन (Full Free-Text Editor) ================= */
+                /* ================= ????? ????? ?????? (Full Free-Text Editor) ================= */
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between text-xs text-slate-600 font-semibold pb-1">
                     <span className="flex items-center gap-1">
-                      <span>नोटिस का सम्पूर्ण मुख्य भाग (Full Editable Body Text):</span>
+                      <span>????? ?? ???????? ????? ??? (Full Editable Body Text):</span>
                     </span>
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("haryanaNoticeFullText", (formData.haryanaNoticeFullText || "") + " " + text)}
-                      fieldLabel="मुख्य सूचना-पत्र"
+                      fieldLabel="????? ?????-????"
                       preferredLang={voiceLang}
                       iconOnly={true}
                     />
@@ -1987,15 +1987,15 @@ function NoticeTemplatesContent() {
                     value={formData.haryanaNoticeFullText !== undefined ? formData.haryanaNoticeFullText : buildDefaultHaryanaNoticeText()}
                     onChange={(e) => handleFieldChange("haryanaNoticeFullText", e.target.value)}
                     className="w-full text-slate-950 bg-white hover:bg-slate-50 focus:bg-white border border-slate-300 focus:border-blue-500 rounded-xl p-4 text-[13.5px] sm:text-[14.5px] leading-loose text-justify font-sans shadow-inner outline-none"
-                    placeholder="यहाँ सूचना-पत्र का संपूर्ण विवरण लिखें या संपादित करें..."
+                    placeholder="???? ?????-???? ?? ??????? ????? ????? ?? ??????? ????..."
                   />
                 </div>
               ) : (
-                /* ================= संरचित प्रारूप (Guided Fields Mode) ================= */
+                /* ================= ?????? ??????? (Guided Fields Mode) ================= */
                 <>
-                  {/* 5. पैरा 1: परिवादी एवं शिकायत विवरण */}
+                  {/* 5. ???? 1: ??????? ??? ?????? ????? */}
                   <div className="text-justify leading-loose text-[13.5px] sm:text-[14.5px] text-slate-900" style={{ textIndent: "40px" }}>
-                    <span>आपको इस नोटिस के माध्यम से सूचित किया जाता है कि परिवादी </span>
+                    <span>???? ?? ????? ?? ?????? ?? ????? ???? ???? ?? ?? ??????? </span>
                     <input
                       type="text"
                       size={Math.max(16, (formData.complainantName || "").length + 2)}
@@ -2007,11 +2007,11 @@ function NoticeTemplatesContent() {
                     />
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("complainantName", text)}
-                      fieldLabel="परिवादी नाम"
+                      fieldLabel="??????? ???"
                       preferredLang={voiceLang}
                       iconOnly={true}
                     />
-                    <span> वासी </span>
+                    <span> ???? </span>
                     <input
                       type="text"
                       size={Math.max(20, (formData.complainantAddress || "").length + 2)}
@@ -2021,7 +2021,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> से शिकायत संख्या </span>
+                    <span> ?? ?????? ?????? </span>
                     <input
                       type="text"
                       size={Math.max(18, (formData.complaintNo || "").length + 2)}
@@ -2031,7 +2031,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> दिनांक </span>
+                    <span> ?????? </span>
                     <input
                       type="text"
                       size={Math.max(14, (localizeIncidentDateForTemplate(formData.incidentDate, "haryana_notice") || "").length + 2)}
@@ -2041,7 +2041,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> को थाना/यूनिट </span>
+                    <span> ?? ????/????? </span>
                     <input
                       type="text"
                       size={Math.max(20, (formData.policeStation || "").length + 2)}
@@ -2051,67 +2051,67 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full sm:w-auto max-w-full min-w-0 text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> में प्राप्त हुई है। (छायाप्रति साथ संलग्न है)</span>
+                    <span> ??? ??????? ??? ??? (????????? ??? ?????? ??)</span>
                   </div>
 
-                  {/* 6. पैरा 2: उपस्थिति निर्देश (नोटिस प्राप्तकर्ता विवरण सहित) */}
+                  {/* 6. ???? 2: ???????? ??????? (????? ???????????? ????? ????) */}
                   <div className="text-justify leading-loose text-[13.5px] sm:text-[14.5px] text-slate-900 pt-2" style={{ textIndent: "40px" }}>
-                    <span>इसलिये आप </span>
+                    <span>?????? ?? </span>
                     <input
                       type="text"
                       value={formData.noticeeName || ""}
                       onChange={(e) => handleFieldChange("noticeeName", e.target.value)}
-                      placeholder="नाम दर्ज करें"
+                      placeholder="??? ???? ????"
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[180px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeName", text)}
-                      fieldLabel="नोटिस प्राप्तकर्ता का नाम"
+                      fieldLabel="????? ???????????? ?? ???"
                       preferredLang={voiceLang}
                       iconOnly={true}
                     />
-                    <span> आत्मज/पत्नी </span>
+                    <span> ?????/????? </span>
                     <input
                       type="text"
                       value={formData.noticeeFather || ""}
                       onChange={(e) => handleFieldChange("noticeeFather", e.target.value)}
-                      placeholder="पिता/पति का नाम"
+                      placeholder="????/??? ?? ???"
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[160px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeFather", text)}
-                      fieldLabel="पिता/पति का नाम"
+                      fieldLabel="????/??? ?? ???"
                       preferredLang={voiceLang}
                       iconOnly={true}
                     />
-                    <span> वासी </span>
+                    <span> ???? </span>
                     <input
                       type="text"
                       value={formData.noticeeAddress || ""}
                       onChange={(e) => handleFieldChange("noticeeAddress", e.target.value)}
-                      placeholder="पूरा पता"
+                      placeholder="???? ???"
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[240px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <VoiceInputButton
                       onTranscript={(text) => handleFieldChange("noticeeAddress", text)}
-                      fieldLabel="पता"
+                      fieldLabel="???"
                       preferredLang={voiceLang}
                       iconOnly={true}
                     />
-                    <span> (मोबाईल: </span>
+                    <span> (??????: </span>
                     <input
                       type="text"
                       value={formData.noticeePhone || ""}
                       onChange={(e) => handleFieldChange("noticeePhone", e.target.value)}
-                      placeholder="मोबाईल नं."
+                      placeholder="?????? ??."
                       className="font-bold text-slate-950 bg-transparent border-b border-dotted border-slate-700 px-1 outline-none min-w-[120px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
                     <span>) </span>
-                    <span> को निर्देश दिये जाते है कि आप दिनांक </span>
+                    <span> ?? ??????? ???? ???? ?? ?? ?? ?????? </span>
                     <input
                       type="text"
                       value={formData.appearanceDate || ""}
@@ -2120,7 +2120,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[130px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> को थाना/यूनिट </span>
+                    <span> ?? ????/????? </span>
                     <input
                       type="text"
                       value={formData.appearancePlace || formData.policeStation || ""}
@@ -2129,7 +2129,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[200px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> में समय </span>
+                    <span> ??? ??? </span>
                     <input
                       type="text"
                       value={formData.appearanceTime || ""}
@@ -2138,12 +2138,12 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[120px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> पर प्रारम्भिक जांच में सभी प्रासंगिक दस्तावेजो, साक्ष्यों और रिकार्ड सहित व्यक्तिगत तौर पर या अपने प्रतिनिधि के माध्यम से शामिल होवें।</span>
+                    <span> ?? ?????????? ???? ??? ??? ????????? ?????????, ????????? ?? ??????? ???? ????????? ??? ?? ?? ???? ????????? ?? ?????? ?? ????? ??????</span>
                   </div>
 
-                  {/* 7. पैरा 3: वीडियो कॉन्फ्रेंसिंग का विकल्प */}
+                  {/* 7. ???? 3: ?????? ????????????? ?? ?????? */}
                   <div className="text-justify leading-loose text-[13.5px] sm:text-[14.5px] text-slate-900 pt-2" style={{ textIndent: "40px" }}>
-                    <span>शिकायत की जांच के सम्बन्ध में यदि आप अपनी उपस्थिति को वीडियो कान्फ्रेंस के माध्यम से चाहते है तो इस थाना/यूनिट की ई.मेल आई.डी. </span>
+                    <span>?????? ?? ???? ?? ??????? ??? ??? ?? ???? ???????? ?? ?????? ?????????? ?? ?????? ?? ????? ?? ?? ?? ????/????? ?? ?.??? ??.??. </span>
                     <input
                       type="text"
                       value={formData.stationEmail || formData.officerEmail || ""}
@@ -2152,7 +2152,7 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[320px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> पर लिखित निवेदन दिनांक </span>
+                    <span> ?? ????? ?????? ?????? </span>
                     <input
                       type="text"
                       value={formData.videoConferenceDeadline || formData.appearanceDate || ""}
@@ -2161,39 +2161,39 @@ function NoticeTemplatesContent() {
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none min-w-[130px] text-center inline-block"
                       style={{ textIndent: 0 }}
                     />
-                    <span> से पहले भेजना सुनिश्चित करें।</span>
+                    <span> ?? ???? ????? ????????? ?????</span>
                   </div>
 
-                  {/* 8. पैरा 4: वैधानिक स्पष्टीकरण (एफआईआर अंकित नहीं / गिरफ्तारी नहीं) - Fully Editable */}
+                  {/* 8. ???? 4: ??????? ?????????? (?????? ????? ???? / ????????? ????) - Fully Editable */}
                   <div className="pt-2">
                     <div className="flex items-center justify-between text-xs text-slate-600 font-semibold pb-1">
-                      <span>वैधानिक स्पष्टीकरण एवं गैर-गिरफ्तारी सुरक्षा (Statutory Clarification):</span>
+                      <span>??????? ?????????? ??? ???-????????? ??????? (Statutory Clarification):</span>
                       <VoiceInputButton
                         onTranscript={(text) => handleFieldChange("statutoryClarification", text)}
-                        fieldLabel="वैधानिक स्पष्टीकरण"
+                        fieldLabel="??????? ??????????"
                         preferredLang={voiceLang}
                         iconOnly={true}
                       />
                     </div>
                     <textarea
                       rows={3}
-                      value={formData.statutoryClarification !== undefined ? formData.statutoryClarification : "इस नोटिस के सम्बन्ध में आपको यह भी स्पष्ट किया जाता है कि यह नोटिस केवल शिकायत की जांच के सम्बन्ध में जारी किया गया है। अभी तक आपके विरुद्ध कोई भी प्रथम सूचना रिपोर्ट अंकित नहीं की गई है और शिकायत की जांच के दौरान आपको गिरफ्तार नहीं किया जायेगा।"}
+                      value={formData.statutoryClarification !== undefined ? formData.statutoryClarification : "?? ????? ?? ??????? ??? ???? ?? ?? ?????? ???? ???? ?? ?? ?? ????? ???? ?????? ?? ???? ?? ??????? ??? ???? ???? ??? ??? ??? ?? ???? ??????? ??? ?? ????? ????? ??????? ????? ???? ?? ?? ?? ?? ?????? ?? ???? ?? ????? ???? ???????? ???? ???? ???????"}
                       onChange={(e) => handleFieldChange("statutoryClarification", e.target.value)}
                       className="w-full text-justify leading-relaxed text-[13.5px] sm:text-[14.5px] text-slate-900 bg-white hover:bg-slate-50 focus:bg-white border border-slate-300 focus:border-blue-500 rounded-lg p-2.5 outline-none font-sans"
-                      placeholder="वैधानिक स्पष्टीकरण..."
+                      placeholder="??????? ??????????..."
                     />
                   </div>
                 </>
               )}
 
-              {/* 8B. अतिरिक्त खंड / Dynamic Clauses (यदि जोड़े गए हों) */}
+              {/* 8B. ???????? ??? / Dynamic Clauses (??? ????? ?? ???) */}
               {customClauses && customClauses.length > 0 && (
                 <div className="space-y-3 pt-3 border-t border-slate-200">
-                  <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">अतिरिक्त शर्तें व खंड (Custom Clauses):</p>
+                  <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">???????? ?????? ? ??? (Custom Clauses):</p>
                   {customClauses.map((clause, idx) => (
                     <div key={clause.id} className="text-justify leading-loose text-[13.5px] sm:text-[14.5px] text-slate-900" style={{ textIndent: "40px" }}>
                       <p className="font-bold underline text-slate-950 mb-1" style={{ textIndent: 0 }}>
-                        {clause.title || `विशेष निर्देश ${idx + 1}`}
+                        {clause.title || `????? ??????? ${idx + 1}`}
                       </p>
                       <p style={{ textIndent: "40px" }}>
                         {clause.content}
@@ -2203,36 +2203,36 @@ function NoticeTemplatesContent() {
                 </div>
               )}
 
-              {/* 9. संलग्नक (संपादनीय) */}
+              {/* 9. ??????? (????????) */}
               <div className="pt-4 flex items-center gap-2">
-                <span className="font-bold text-base text-slate-950 whitespace-nowrap">संलग्न :-</span>
+                <span className="font-bold text-base text-slate-950 whitespace-nowrap">?????? :-</span>
                 <input
                   type="text"
-                  value={formData.annexureText !== undefined ? formData.annexureText : "शिकायत की छायाप्रति।"}
+                  value={formData.annexureText !== undefined ? formData.annexureText : "?????? ?? ??????????"}
                   onChange={(e) => handleFieldChange("annexureText", e.target.value)}
-                  placeholder="शिकायत की छायाप्रति।"
+                  placeholder="?????? ?? ??????????"
                   className="font-bold text-base text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none flex-1"
                 />
                 <VoiceInputButton
                   onTranscript={(text) => handleFieldChange("annexureText", text)}
-                  fieldLabel="संलग्न दस्तावेज"
+                  fieldLabel="?????? ????????"
                   preferredLang={voiceLang}
                   iconOnly={true}
                 />
               </div>
 
-              {/* 10. हस्ताक्षर एवं मोहर भाग (संपादनीय) */}
+              {/* 10. ????????? ??? ???? ??? (????????) */}
               <div className="pt-8 flex flex-col sm:flex-row justify-between items-start gap-6 text-sm">
                 <div className="w-full sm:w-5/12 pt-4">
                   <input
                     type="text"
-                    value={formData.sealLabel || "थाना/यूनिट की मोहर"}
+                    value={formData.sealLabel || "????/????? ?? ????"}
                     onChange={(e) => handleFieldChange("sealLabel", e.target.value)}
                     className="font-bold text-base text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none w-full max-w-[200px]"
-                    placeholder="थाना/यूनिट की मोहर"
+                    placeholder="????/????? ?? ????"
                   />
                   <div className="mt-14 text-xs text-slate-400 italic">
-                    [थाना/यूनिट की आधिकारिक मोहर का स्थान]
+                    [????/????? ?? ???????? ???? ?? ?????]
                   </div>
                 </div>
 
@@ -2240,15 +2240,15 @@ function NoticeTemplatesContent() {
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <input
                       type="text"
-                      value={formData.ioSignLabel || "जांच अधिकारी के हस्ताक्षर"}
+                      value={formData.ioSignLabel || "???? ??????? ?? ?????????"}
                       onChange={(e) => handleFieldChange("ioSignLabel", e.target.value)}
                       className="min-w-0 font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 outline-none"
-                      placeholder="जांच अधिकारी के हस्ताक्षर"
+                      placeholder="???? ??????? ?? ?????????"
                     />
                     <span className="flex-1 min-w-[40px] border-b border-dotted border-slate-500 h-4" aria-hidden="true" />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="whitespace-nowrap font-bold">नाम व पद</span>
+                    <span className="whitespace-nowrap font-bold">??? ? ??</span>
                     <input
                       type="text"
                       value={formData.officerName ? `${formData.officerName}${formData.officerRank ? `, ${formData.officerRank}` : ""}` : ""}
@@ -2258,7 +2258,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="whitespace-nowrap font-bold">थाना/यूनिट</span>
+                    <span className="whitespace-nowrap font-bold">????/?????</span>
                     <input
                       type="text"
                       value={formData.policeStation || ""}
@@ -2268,7 +2268,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="whitespace-nowrap font-bold">मोबाईल नम्बर</span>
+                    <span className="whitespace-nowrap font-bold">?????? ?????</span>
                     <input
                       type="text"
                       value={formData.officerPhone || ""}
@@ -2278,7 +2278,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="whitespace-nowrap font-bold">ई.मेल आई.डी.</span>
+                    <span className="whitespace-nowrap font-bold">?.??? ??.??.</span>
                     <input
                       type="text"
                       value={formData.officerEmail || formData.stationEmail || ""}
@@ -2292,39 +2292,39 @@ function NoticeTemplatesContent() {
             </div>
           )}
 
-          {/* ================= TEMPLATE 2: CDR & DIGITAL EVIDENCE REQUISITION (हरियाणा पुलिस प्रारूप बाबत काल डिटेल) ================= */}
+          {/* ================= TEMPLATE 2: CDR & DIGITAL EVIDENCE REQUISITION (??????? ????? ??????? ???? ??? ?????) ================= */}
           {activeTemplate === "cdr_requisition" && (
             <div className="space-y-6 text-slate-950 font-sans text-sm">
-              {/* 1. Top Header: Left (थाना शहर पानीपत), Center (प्रारुप बाबत काल डिटेल), Right (जिला पानीपत, नम्बर, दिनांक) */}
+              {/* 1. Top Header: Left (???? ??? ??????), Center (??????? ???? ??? ?????), Right (???? ??????, ?????, ??????) */}
               <div className="flex items-start justify-between gap-4 pt-2">
                 <div className="w-1/3">
                   <input
                     type="text"
-                    value={formData.policeStation || "थाना शहर पानीपत"}
+                    value={formData.policeStation || "???? ??? ??????"}
                     onChange={(e) => handleFieldChange("policeStation", e.target.value)}
                     className="font-bold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 outline-none text-base"
-                    placeholder="थाना शहर पानीपत"
+                    placeholder="???? ??? ??????"
                   />
                 </div>
                 <div className="w-1/3 text-center">
                   <input
                     type="text"
-                    value={formData.docTitle || "प्रारुप बाबत काल डिटेल"}
+                    value={formData.docTitle || "??????? ???? ??? ?????"}
                     onChange={(e) => handleFieldChange("docTitle", e.target.value)}
                     className="font-black text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none text-base sm:text-lg text-center"
-                    placeholder="प्रारुप बाबत काल डिटेल"
+                    placeholder="??????? ???? ??? ?????"
                   />
                 </div>
                 <div className="w-1/3 text-right space-y-1">
                   <input
                     type="text"
-                    value={formData.district ? (formData.district.startsWith("जिला") ? formData.district : `जिला ${formData.district}`) : "जिला पानीपत"}
+                    value={formData.district ? (formData.district.startsWith("????") ? formData.district : `???? ${formData.district}`) : "???? ??????"}
                     onChange={(e) => handleFieldChange("district", e.target.value)}
                     className="font-bold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 outline-none text-base text-right w-full"
-                    placeholder="जिला पानीपत"
+                    placeholder="???? ??????"
                   />
                   <div className="flex items-center justify-end gap-1 text-sm font-semibold text-slate-800">
-                    <span>नम्बर-</span>
+                    <span>?????-</span>
                     <input
                       type="text"
                       value={formData.dispatchNo || ""}
@@ -2334,7 +2334,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex items-center justify-end gap-1 text-sm font-semibold text-slate-800">
-                    <span>दिनांक-</span>
+                    <span>??????-</span>
                     <input
                       type="text"
                       value={formData.issueDate || ""}
@@ -2346,10 +2346,10 @@ function NoticeTemplatesContent() {
                 </div>
               </div>
 
-              {/* 2. Case Details Row: अभियोग संख्या, दिनांक, धारा, थाना शहर पानीपत */}
+              {/* 2. Case Details Row: ?????? ??????, ??????, ????, ???? ??? ?????? */}
               <div className="grid grid-cols-4 items-center gap-3 py-2 border-y border-slate-300 text-sm font-bold text-slate-900">
                 <div className="flex items-center gap-1.5">
-                  <span className="whitespace-nowrap">अभियोग संख्या</span>
+                  <span className="whitespace-nowrap">?????? ??????</span>
                   <input
                     type="text"
                     value={formData.complaintNo || ""}
@@ -2359,7 +2359,7 @@ function NoticeTemplatesContent() {
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="whitespace-nowrap">दिनांक</span>
+                  <span className="whitespace-nowrap">??????</span>
                   <input
                     type="text"
                     value={formData.incidentDate || ""}
@@ -2369,7 +2369,7 @@ function NoticeTemplatesContent() {
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="whitespace-nowrap">धारा</span>
+                  <span className="whitespace-nowrap">????</span>
                   <input
                     type="text"
                     value={formData.sectionsOfLaw || ""}
@@ -2381,38 +2381,38 @@ function NoticeTemplatesContent() {
                 <div className="flex items-center gap-1.5">
                   <input
                     type="text"
-                    value={formData.policeStation || "थाना शहर पानीपत"}
+                    value={formData.policeStation || "???? ??? ??????"}
                     onChange={(e) => handleFieldChange("policeStation", e.target.value)}
-                    placeholder="थाना शहर पानीपत"
+                    placeholder="???? ??? ??????"
                     className="w-full font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-right"
                   />
                 </div>
               </div>
 
-              {/* 3. सेवा में, पुलिस अधीक्षक पानीपत। */}
+              {/* 3. ???? ???, ????? ??????? ??????? */}
               <div className="space-y-1 text-sm">
-                <p className="font-bold text-slate-900">सेवा में,</p>
+                <p className="font-bold text-slate-900">???? ???,</p>
                 <div className="pl-8">
                   <input
                     type="text"
-                    value={formData.toAuthority || "पुलिस अधीक्षक पानीपत।"}
+                    value={formData.toAuthority || "????? ??????? ???????"}
                     onChange={(e) => handleFieldChange("toAuthority", e.target.value)}
                     className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-1.5 py-0.5 outline-none w-full max-w-md text-sm"
-                    placeholder="पुलिस अधीक्षक पानीपत।"
+                    placeholder="????? ??????? ???????"
                   />
                 </div>
               </div>
 
-              {/* 4. श्रीमान जी, निवेदन है कि... */}
+              {/* 4. ??????? ??, ?????? ?? ??... */}
               <div className="space-y-1 text-sm">
-                <p className="font-bold text-slate-900">श्रीमान जी,</p>
+                <p className="font-bold text-slate-900">??????? ??,</p>
                 <div className="pl-8">
                   <textarea
                     rows={2}
-                    value={formData.allegationsBrief || "निवेदन है कि उपरोक्त अभियोग में निम्नलिखित मोबाईल फोन की काल डिटेल व कैफ आई0डी0/आई.एम.ई.आई. की सर्चिंग की आवश्यकता है। उपलब्ध करवायी जावे।"}
+                    value={formData.allegationsBrief || "?????? ?? ?? ??????? ?????? ??? ?????????? ?????? ??? ?? ??? ????? ? ??? ??0??0/??.??.?.??. ?? ??????? ?? ???????? ??? ?????? ?????? ?????"}
                     onChange={(e) => handleFieldChange("allegationsBrief", e.target.value)}
                     className="w-full font-medium text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded p-1.5 outline-none leading-relaxed text-sm resize-y"
-                    placeholder="निवेदन है कि उपरोक्त अभियोग में निम्नलिखित मोबाईल फोन की काल डिटेल व कैफ आई0डी0/आई.एम.ई.आई. की सर्चिंग की आवश्यकता है। उपलब्ध करवायी जावे।"
+                    placeholder="?????? ?? ?? ??????? ?????? ??? ?????????? ?????? ??? ?? ??? ????? ? ??? ??0??0/??.??.?.??. ?? ??????? ?? ???????? ??? ?????? ?????? ?????"
                   />
                 </div>
               </div>
@@ -2421,7 +2421,7 @@ function NoticeTemplatesContent() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between no-print">
                   <span className="text-xs font-bold text-slate-700">
-                    मोबाईल फोन विवरण तालिका ({cdrTargetRows.length} पंक्तियाँ):
+                    ?????? ??? ????? ?????? ({cdrTargetRows.length} ?????????):
                   </span>
                   <div className="flex items-center gap-2">
                     <Button
@@ -2432,7 +2432,7 @@ function NoticeTemplatesContent() {
                       className="text-xs bg-slate-50 hover:bg-slate-100 text-slate-900 border-slate-300 font-bold gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>नई पंक्ति जोड़ें (Add Row)</span>
+                      <span>?? ?????? ?????? (Add Row)</span>
                     </Button>
                   </div>
                 </div>
@@ -2442,27 +2442,27 @@ function NoticeTemplatesContent() {
                     <thead>
                       <tr className="bg-slate-50 border-b-2 border-slate-900">
                         <th rowSpan={2} className="w-12 p-2 font-black border-r-2 border-slate-900 text-center align-middle">
-                          क्र.स.
+                          ???.?.
                         </th>
                         <th rowSpan={2} className="p-2 font-black border-r-2 border-slate-900 text-center align-middle min-w-[200px]">
-                          मोबाईल फोन/ आई.एम.ई.आई. / आई पी/ व्हाटसअप नम्बर जिनकी डिटेल की आवश्यकता है
+                          ?????? ???/ ??.??.?.??. / ?? ??/ ???????? ????? ????? ????? ?? ???????? ??
                         </th>
                         <th colSpan={2} className="p-1.5 font-black border-r-2 border-slate-900 text-center border-b-2 border-slate-900">
-                          समय अवधि
+                          ??? ????
                         </th>
                         <th rowSpan={2} className="p-2 font-black border-r-2 border-slate-900 text-center align-middle min-w-[240px]">
-                          अभियोग का विवरण एवं डाटा किस कारण से जरूरी है संक्षिप्त विवरण
+                          ?????? ?? ????? ??? ???? ??? ???? ?? ????? ?? ????????? ?????
                         </th>
                         <th rowSpan={2} className="w-10 p-1 font-black text-center align-middle no-print">
-                          हटाएं
+                          ?????
                         </th>
                       </tr>
                       <tr className="bg-slate-50 border-b-2 border-slate-900">
                         <th className="w-28 p-1.5 font-black border-r-2 border-slate-900 text-center">
-                          कब से
+                          ?? ??
                         </th>
                         <th className="w-28 p-1.5 font-black border-r-2 border-slate-900 text-center">
-                          कब तक
+                          ?? ??
                         </th>
                       </tr>
                     </thead>
@@ -2477,7 +2477,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={row.phone}
                               onChange={(e) => handleUpdateCdrRow(row.id, "phone", e.target.value)}
-                              placeholder="मोबाईल / IMEI / IP / WhatsApp"
+                              placeholder="?????? / IMEI / IP / WhatsApp"
                               className="w-full text-xs font-semibold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 p-1 rounded outline-none"
                             />
                           </td>
@@ -2486,7 +2486,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={row.periodFrom || ""}
                               onChange={(e) => handleUpdateCdrRow(row.id, "periodFrom", e.target.value)}
-                              placeholder="कब से"
+                              placeholder="?? ??"
                               className="w-full text-xs text-center text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 p-1 rounded outline-none"
                             />
                           </td>
@@ -2495,7 +2495,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={row.periodTo || ""}
                               onChange={(e) => handleUpdateCdrRow(row.id, "periodTo", e.target.value)}
-                              placeholder="कब तक"
+                              placeholder="?? ??"
                               className="w-full text-xs text-center text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 p-1 rounded outline-none"
                             />
                           </td>
@@ -2504,7 +2504,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={row.reason || ""}
                               onChange={(e) => handleUpdateCdrRow(row.id, "reason", e.target.value)}
-                              placeholder="अभियोग का संक्षिप्त विवरण व डाटा का कारण"
+                              placeholder="?????? ?? ????????? ????? ? ???? ?? ????"
                               className="w-full text-xs text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 p-1 rounded outline-none"
                             />
                           </td>
@@ -2540,12 +2540,12 @@ function NoticeTemplatesContent() {
 
               {/* 7. Signatures and Forwarding blocks (Matching Image Exactly) */}
               <div className="pt-6 space-y-10">
-                {/* Right: हस्ताक्षर अनुसंधान अधिकारी block */}
+                {/* Right: ????????? ???????? ??????? block */}
                 <div className="flex justify-end">
                   <div className="w-64 space-y-1.5 text-xs">
-                    <p className="font-bold text-slate-950">हस्ताक्षर अनुसंधान अधिकारी</p>
+                    <p className="font-bold text-slate-950">????????? ???????? ???????</p>
                     <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">नाम-</span>
+                      <span className="font-semibold text-slate-800">???-</span>
                       <input
                         type="text"
                         value={formData.officerName || ""}
@@ -2555,7 +2555,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">रैन्क-</span>
+                      <span className="font-semibold text-slate-800">?????-</span>
                       <input
                         type="text"
                         value={formData.officerRank || ""}
@@ -2565,7 +2565,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">फोन न0-</span>
+                      <span className="font-semibold text-slate-800">??? ?0-</span>
                       <input
                         type="text"
                         value={formData.officerPhone || ""}
@@ -2575,7 +2575,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">थाना/यूनिट-</span>
+                      <span className="font-semibold text-slate-800">????/?????-</span>
                       <input
                         type="text"
                         value={formData.policeStation || ""}
@@ -2587,23 +2587,23 @@ function NoticeTemplatesContent() {
                   </div>
                 </div>
 
-                {/* Bottom Endorsements: Left (अग्रेषित प्रबंधक अफसर) & Center (अग्रेषित पर्यवेक्षण अधिकारी) */}
+                {/* Bottom Endorsements: Left (???????? ??????? ????) & Center (???????? ?????????? ???????) */}
                 <div className="space-y-6 pt-4">
                   <div className="text-left w-48 space-y-1 text-xs">
-                    <p className="font-bold text-slate-900">अग्रेषित</p>
+                    <p className="font-bold text-slate-900">????????</p>
                     <input
                       type="text"
-                      value={formData.shoName || "प्रबंधक अफसर"}
+                      value={formData.shoName || "??????? ????"}
                       onChange={(e) => handleFieldChange("shoName", e.target.value)}
                       className="font-bold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 px-1 py-0.5 outline-none w-full"
                     />
                   </div>
 
                   <div className="text-center w-64 mx-auto space-y-1 text-xs">
-                    <p className="font-bold text-slate-900">अग्रेषित</p>
+                    <p className="font-bold text-slate-900">????????</p>
                     <input
                       type="text"
-                      value={formData.supervisoryOfficerName || "पर्यवेक्षण अधिकारी"}
+                      value={formData.supervisoryOfficerName || "?????????? ???????"}
                       onChange={(e) => handleFieldChange("supervisoryOfficerName", e.target.value)}
                       className="font-bold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-blue-400 px-1 py-0.5 outline-none w-full text-center"
                     />
@@ -2620,22 +2620,22 @@ function NoticeTemplatesContent() {
               <div className="bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-10 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-xs font-black uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2.5 py-1 rounded-md">
-                    पृष्ठ 1 / 4: गिरफ्तारी/ न्यायालय में समर्पण फार्म - भाग-1 (फार्म 26.8(1))
+                    ????? 1 / 4: ?????????/ ???????? ??? ?????? ????? - ???-1 (????? 26.8(1))
                   </span>
                 </div>
 
                 <div className="text-center space-y-0.5 py-1">
-                  <h3 className="font-bold text-base sm:text-lg text-slate-950">गिरफ्तारी/ न्यायालय में समर्पण फार्म</h3>
-                  <h4 className="font-bold text-sm text-slate-900">भाग-1</h4>
-                  <h4 className="font-bold text-sm text-slate-900">फार्म संख्या 26.8(1)</h4>
-                  <p className="text-xs text-slate-700 font-medium">(प्रत्येक अभियुक्त के लिए अलग अलग फार्म)</p>
+                  <h3 className="font-bold text-base sm:text-lg text-slate-950">?????????/ ???????? ??? ?????? ?????</h3>
+                  <h4 className="font-bold text-sm text-slate-900">???-1</h4>
+                  <h4 className="font-bold text-sm text-slate-900">????? ?????? 26.8(1)</h4>
+                  <p className="text-xs text-slate-700 font-medium">(???????? ???????? ?? ??? ??? ??? ?????)</p>
                 </div>
 
                 {/* Point 1 */}
                 <div className="space-y-1.5 pt-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">1.</span>
-                    <span>जिला</span>
+                    <span>????</span>
                     <input
                       type="text"
                       value={formData.district || ""}
@@ -2643,7 +2643,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[140px]"
                     />
-                    <span>थाना</span>
+                    <span>????</span>
                     <input
                       type="text"
                       value={formData.policeStation || ""}
@@ -2651,7 +2651,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[140px]"
                     />
-                    <span>वर्ष</span>
+                    <span>????</span>
                     <input
                       type="text"
                       value={formData.arrestYear || "2026"}
@@ -2661,7 +2661,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pl-5">
-                    <span>FIR/ रोजनामचा रपट संख्या</span>
+                    <span>FIR/ ???????? ??? ??????</span>
                     <input
                       type="text"
                       value={formData.complaintNo || ""}
@@ -2669,7 +2669,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[180px]"
                     />
-                    <span>दिनांक</span>
+                    <span>??????</span>
                     <input
                       type="text"
                       value={formData.issueDate || formData.incidentDate || ""}
@@ -2684,8 +2684,8 @@ function NoticeTemplatesContent() {
                 <div className="space-y-1.5 pt-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">2.</span>
-                    <span>गिरफ्तारी/ आत्म समर्पण की तिथि व समय :</span>
-                    <span>दिनांक</span>
+                    <span>?????????/ ???? ?????? ?? ???? ? ??? :</span>
+                    <span>??????</span>
                     <input
                       type="text"
                       value={formData.arrestDate || ""}
@@ -2693,7 +2693,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-32"
                     />
-                    <span>समय</span>
+                    <span>???</span>
                     <input
                       type="text"
                       value={formData.arrestTime || ""}
@@ -2703,7 +2703,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pl-5">
-                    <span>रोजनामचा रपट संख्या</span>
+                    <span>???????? ??? ??????</span>
                     <input
                       type="text"
                       value={formData.arrestGdNo || ""}
@@ -2711,7 +2711,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-36"
                     />
-                    <span>गिरफ्तारी का स्थान</span>
+                    <span>????????? ?? ?????</span>
                     <input
                       type="text"
                       value={formData.arrestPlace || ""}
@@ -2728,7 +2728,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[220px]"
                     />
-                    <span>थाना</span>
+                    <span>????</span>
                     <input
                       type="text"
                       value={formData.arrestPoliceStation || formData.policeStation || ""}
@@ -2736,7 +2736,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[140px]"
                     />
-                    <span>जिला</span>
+                    <span>????</span>
                     <input
                       type="text"
                       value={formData.arrestDistrict || formData.district || ""}
@@ -2750,7 +2750,7 @@ function NoticeTemplatesContent() {
                 {/* Point 3 */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   <span className="font-bold">3.</span>
-                  <span>न्यायालय का नाम ( यदि आत्मसमर्पण किया हो)</span>
+                  <span>???????? ?? ??? ( ??? ?????????? ???? ??)</span>
                   <input
                     type="text"
                     value={formData.courtNameSurrender || ""}
@@ -2763,7 +2763,7 @@ function NoticeTemplatesContent() {
                 {/* Point 4 */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   <span className="font-bold">4.</span>
-                  <span>अधिनियम एंव धाराएं</span>
+                  <span>??????? ??? ??????</span>
                   <input
                     type="text"
                     value={formData.sectionsOfLaw || ""}
@@ -2773,16 +2773,16 @@ function NoticeTemplatesContent() {
                   />
                 </div>
 
-                {/* Point 5: गिरफ्तार व्यक्ति का विवरण */}
+                {/* Point 5: ???????? ??????? ?? ????? */}
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center gap-1.5">
                     <span className="font-bold">5.</span>
-                    <span className="font-bold">गिरफ्तार व्यक्ति का विवरण :-</span>
+                    <span className="font-bold">???????? ??????? ?? ????? :-</span>
                   </div>
 
                   <div className="pl-5 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(i) नाम</span>
+                      <span>(i) ???</span>
                       <input
                         type="text"
                         value={formData.noticeeName || ""}
@@ -2793,7 +2793,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(ii) पिता/पति/संरक्षक का नाम</span>
+                      <span>(ii) ????/???/??????? ?? ???</span>
                       <input
                         type="text"
                         value={formData.noticeeFather || ""}
@@ -2805,7 +2805,7 @@ function NoticeTemplatesContent() {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <span>(iii) प्रथम उपनाम</span>
+                        <span>(iii) ????? ?????</span>
                         <input
                           type="text"
                           value={formData.noticeeAlias1 || ""}
@@ -2815,7 +2815,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span>(iv) द्वितीय उपनाम</span>
+                        <span>(iv) ??????? ?????</span>
                         <input
                           type="text"
                           value={formData.noticeeAlias2 || ""}
@@ -2828,17 +2828,17 @@ function NoticeTemplatesContent() {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <span>(v) राष्ट्रीयता</span>
+                        <span>(v) ???????????</span>
                         <input
                           type="text"
-                          value={formData.noticeeNationality || "भारतीय"}
+                          value={formData.noticeeNationality || "??????"}
                           onChange={(e) => handleFieldChange("noticeeNationality", e.target.value)}
                           placeholder="...................."
                           className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-32"
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span>(vi) (क) मतदाता या अन्य पहचान पत्र संख्या</span>
+                        <span>(vi) (?) ?????? ?? ???? ????? ???? ??????</span>
                         <input
                           type="text"
                           value={formData.voterOrIdCardNo || ""}
@@ -2851,7 +2851,7 @@ function NoticeTemplatesContent() {
 
                     <div className="flex flex-wrap items-center gap-4 pl-8">
                       <div className="flex items-center gap-2">
-                        <span>(ख) पासपोर्ट संख्या</span>
+                        <span>(?) ???????? ??????</span>
                         <input
                           type="text"
                           value={formData.passportNo || ""}
@@ -2861,7 +2861,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span>(ग) जारी करने की तिथि</span>
+                        <span>(?) ???? ???? ?? ????</span>
                         <input
                           type="text"
                           value={formData.passportIssueDate || ""}
@@ -2873,7 +2873,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pl-8">
-                      <span>(घ) जारी करने का स्थान</span>
+                      <span>(?) ???? ???? ?? ?????</span>
                       <input
                         type="text"
                         value={formData.passportIssuePlace || ""}
@@ -2884,7 +2884,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(vii) धर्म</span>
+                      <span>(vii) ????</span>
                       <input
                         type="text"
                         value={formData.religion || ""}
@@ -2895,7 +2895,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(viii) अनुसूचित जाति/अनुसूचित जनजाति/ अन्य पिछड़ा वर्ग/ सामान्य</span>
+                      <span>(viii) ???????? ????/???????? ??????/ ???? ?????? ????/ ???????</span>
                       <input
                         type="text"
                         value={formData.categoryCaste || ""}
@@ -2906,7 +2906,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(ix) व्यवसाय</span>
+                      <span>(ix) ???????</span>
                       <input
                         type="text"
                         value={formData.occupation || ""}
@@ -2917,7 +2917,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(x) स्थाई पता</span>
+                      <span>(x) ????? ???</span>
                       <input
                         type="text"
                         value={formData.permanentAddress || formData.noticeeAddress || ""}
@@ -2928,7 +2928,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>(xi) वर्तमान पता</span>
+                      <span>(xi) ??????? ???</span>
                       <input
                         type="text"
                         value={formData.currentAddress || formData.noticeeAddress || ""}
@@ -2940,7 +2940,7 @@ function NoticeTemplatesContent() {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <span>(xii) मोबाईल नम्बर</span>
+                        <span>(xii) ?????? ?????</span>
                         <input
                           type="text"
                           value={formData.mobileNo || formData.noticeePhone || ""}
@@ -2950,7 +2950,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span>(xiii) फोन नम्बर</span>
+                        <span>(xiii) ??? ?????</span>
                         <input
                           type="text"
                           value={formData.phoneNo || ""}
@@ -2963,7 +2963,7 @@ function NoticeTemplatesContent() {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <span>(xiv) उपयोगकर्ता पहचान संख्या</span>
+                        <span>(xiv) ?????????? ????? ??????</span>
                         <input
                           type="text"
                           value={formData.userIdentificationNo || formData.accusedAadhaar || ""}
@@ -2973,7 +2973,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span>(xv) स्थाई खाता संख्या</span>
+                        <span>(xv) ????? ???? ??????</span>
                         <input
                           type="text"
                           value={formData.panNo || formData.accusedPan || ""}
@@ -2990,7 +2990,7 @@ function NoticeTemplatesContent() {
                 <div className="space-y-1 pt-2">
                   <div className="flex items-start gap-2 leading-relaxed">
                     <span className="font-bold">6.</span>
-                    <span>गिरफ्तार व्यक्ति की शारीरिक दशा/ यदि कोई चोट लगी हो तो चोट तथा उसके कारण /कारणों का विवरण (यदि डाक्टरी जांच करवाई गई हो तो उल्लेख करे)</span>
+                    <span>???????? ??????? ?? ??????? ???/ ??? ??? ??? ??? ?? ?? ??? ??? ???? ???? /?????? ?? ????? (??? ??????? ???? ????? ?? ?? ?? ?????? ???)</span>
                   </div>
                   <div className="pl-5">
                     <textarea
@@ -3007,7 +3007,7 @@ function NoticeTemplatesContent() {
                 <div className="space-y-1 pt-2">
                   <div className="flex flex-wrap items-baseline gap-2 leading-relaxed">
                     <span className="font-bold">7.</span>
-                    <span>गिरफ्तार व्यक्ति को उसकी गिरफ्तार का कारण और उसके कानूनी अधिकार को बताते हुए दिनांक</span>
+                    <span>???????? ??????? ?? ???? ???????? ?? ???? ?? ???? ?????? ?????? ?? ????? ??? ??????</span>
                     <input
                       type="text"
                       value={formData.custodyDate || formData.arrestDate || ""}
@@ -3015,7 +3015,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-32"
                     />
-                    <span>समय</span>
+                    <span>???</span>
                     <input
                       type="text"
                       value={formData.custodyTime || formData.arrestTime || ""}
@@ -3023,7 +3023,7 @@ function NoticeTemplatesContent() {
                       placeholder=".........."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-28"
                     />
-                    <span>स्थान</span>
+                    <span>?????</span>
                     <input
                       type="text"
                       value={formData.custodyPlace || formData.arrestPlace || ""}
@@ -3031,33 +3031,33 @@ function NoticeTemplatesContent() {
                       placeholder="...................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[200px]"
                     />
-                    <span>से हिरासत में लिया गया।</span>
+                    <span>?? ?????? ??? ???? ????</span>
                   </div>
                 </div>
 
-                {/* Point 8: गवाहो के नाम और पता */}
+                {/* Point 8: ????? ?? ??? ?? ??? */}
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 font-bold">
                       <span>8.</span>
-                      <span>गवाहो के नाम और पता (कम से कम दो गवाह आवश्यक हैं) -</span>
+                      <span>????? ?? ??? ?? ??? (?? ?? ?? ?? ???? ?????? ???) -</span>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddWitnessRow}
                       className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded text-xs font-bold hover:bg-blue-100 cursor-pointer"
                     >
-                      + गवाह जोड़ें
+                      + ???? ??????
                     </button>
                   </div>
 
                   <table className="w-full border-collapse border border-slate-900 text-xs">
                     <thead>
                       <tr className="bg-slate-100">
-                        <th className="border border-slate-900 p-1.5 w-12 text-center">क्र.स.</th>
-                        <th className="border border-slate-900 p-1.5 text-center">नाम</th>
-                        <th className="border border-slate-900 p-1.5 text-center">पता</th>
-                        <th className="border border-slate-900 p-1.5 w-32 text-center">हस्ताक्षर</th>
+                        <th className="border border-slate-900 p-1.5 w-12 text-center">???.?.</th>
+                        <th className="border border-slate-900 p-1.5 text-center">???</th>
+                        <th className="border border-slate-900 p-1.5 text-center">???</th>
+                        <th className="border border-slate-900 p-1.5 w-32 text-center">?????????</th>
                         <th className="border border-slate-900 p-1 w-8 text-center no-print"></th>
                       </tr>
                     </thead>
@@ -3070,7 +3070,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={w.name || ""}
                               onChange={(e) => handleUpdateWitnessRow(idx, "name", e.target.value)}
-                              placeholder="गवाह का नाम व पिता का नाम..."
+                              placeholder="???? ?? ??? ? ???? ?? ???..."
                               className="w-full font-bold text-slate-900 bg-transparent px-1 outline-none"
                             />
                           </td>
@@ -3079,7 +3079,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={w.address || ""}
                               onChange={(e) => handleUpdateWitnessRow(idx, "address", e.target.value)}
-                              placeholder="गवाह का पूरा पता व मोबाइल..."
+                              placeholder="???? ?? ???? ??? ? ??????..."
                               className="w-full text-slate-900 bg-transparent px-1 outline-none"
                             />
                           </td>
@@ -3088,7 +3088,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={w.signature || ""}
                               onChange={(e) => handleUpdateWitnessRow(idx, "signature", e.target.value)}
-                              placeholder="हस्ताक्षर..."
+                              placeholder="?????????..."
                               className="w-full font-serif text-slate-900 bg-transparent px-1 outline-none text-center"
                             />
                           </td>
@@ -3113,16 +3113,16 @@ function NoticeTemplatesContent() {
               <div className="bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-10 shadow-sm space-y-5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-xs font-black uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
-                    पृष्ठ 2 / 4: वारसान सूचना, धारा 47 BNSS आधार, जामा तलाशी एवं गवाह
+                    ????? 2 / 4: ?????? ?????, ???? 47 BNSS ????, ???? ????? ??? ????
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-700">फार्म संख्या 26.8(1)</span>
+                  <span className="font-mono text-xs font-bold text-slate-700">????? ?????? 26.8(1)</span>
                 </div>
 
                 {/* Point 9 */}
                 <div className="space-y-1.5 pt-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">9.</span>
-                    <span>वारसान</span>
+                    <span>??????</span>
                     <input
                       type="text"
                       value={formData.relativeName || ""}
@@ -3130,7 +3130,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none min-w-[200px]"
                     />
-                    <span>सम्बन्ध</span>
+                    <span>???????</span>
                     <input
                       type="text"
                       value={formData.relativeRelation || ""}
@@ -3138,7 +3138,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-32"
                     />
-                    <span>दिनांक</span>
+                    <span>??????</span>
                     <input
                       type="text"
                       value={formData.intimationDate || ""}
@@ -3148,7 +3148,7 @@ function NoticeTemplatesContent() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pl-5">
-                    <span>समय पर</span>
+                    <span>??? ??</span>
                     <input
                       type="text"
                       value={formData.intimationTime || ""}
@@ -3156,7 +3156,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................."
                       className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-28"
                     />
-                    <span>मोबाईल नम्बर</span>
+                    <span>?????? ?????</span>
                     <input
                       type="text"
                       value={formData.relativeMobile || ""}
@@ -3164,7 +3164,7 @@ function NoticeTemplatesContent() {
                       placeholder="...................................."
                       className="font-bold font-mono text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 px-1 outline-none w-44"
                     />
-                    <span>पर सूचना दी गई।</span>
+                    <span>?? ????? ?? ???</span>
                   </div>
                 </div>
 
@@ -3172,7 +3172,7 @@ function NoticeTemplatesContent() {
                 <div className="space-y-1.5 pt-2">
                   <div className="flex items-center gap-1.5 font-bold">
                     <span>10.</span>
-                    <span>आरोपी के पारिवारिक सदस्यो का विवरण</span>
+                    <span>????? ?? ????????? ?????? ?? ?????</span>
                   </div>
                   <div className="pl-5 space-y-1.5">
                     <div className="flex items-center gap-2">
@@ -3212,11 +3212,11 @@ function NoticeTemplatesContent() {
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center gap-1.5 font-bold">
                     <span>11.</span>
-                    <span>आरोपी के गिरफ्तारी करने के आधार (47 BNSS) –</span>
+                    <span>????? ?? ????????? ???? ?? ???? (47 BNSS) �</span>
                   </div>
                   <div className="pl-5 space-y-2">
                     <div className="space-y-1">
-                      <span className="block font-medium">(क) धाराएं जिनके तहत आरोपी द्वारा अपराध किया गया है</span>
+                      <span className="block font-medium">(?) ?????? ????? ??? ????? ?????? ????? ???? ??? ??</span>
                       <input
                         type="text"
                         value={formData.grounds47Sections || formData.sectionsOfLaw || ""}
@@ -3227,7 +3227,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="space-y-1">
-                      <span className="block font-medium">(ख) इन अपराधों में आरोपी की विशिष्ट भूमिका</span>
+                      <span className="block font-medium">(?) ?? ??????? ??? ????? ?? ??????? ??????</span>
                       <input
                         type="text"
                         value={formData.grounds47Role || ""}
@@ -3239,7 +3239,7 @@ function NoticeTemplatesContent() {
 
                     <div className="space-y-1">
                       <span className="block font-medium">
-                        (ग) इन अपराधों में अपराधी की संलिप्ता बारे आधार (जैसे कि प्रत्यक्षदर्शी का ब्यान, BNSS 180/183 का ब्यान, CCTV/ Audio Recording, बरामदगी, फर्द इंक्साफ इत्यादि)
+                        (?) ?? ??????? ??? ?????? ?? ???????? ???? ???? (???? ?? ?????????????? ?? ?????, BNSS 180/183 ?? ?????, CCTV/ Audio Recording, ???????, ???? ??????? ???????)
                       </span>
                       <textarea
                         rows={2}
@@ -3251,7 +3251,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="space-y-1">
-                      <span className="block font-medium">(घ) अन्य आधार</span>
+                      <span className="block font-medium">(?) ???? ????</span>
                       <input
                         type="text"
                         value={formData.grounds47Other || ""}
@@ -3263,28 +3263,28 @@ function NoticeTemplatesContent() {
                   </div>
                 </div>
 
-                {/* Point 12: जामा तलाशी */}
+                {/* Point 12: ???? ????? */}
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-baseline gap-1.5 font-bold">
                       <span>12.</span>
-                      <span><u>जामा तलाशी</u> - गिरफ्तार व्यक्ति की जामा तलाशी लेने पर निम्नलिखित सामान पाया, जिसे कब्जे में लेकर रसीद दी गई। यदि कुछ भी सामान नहीं पाया तो कुछ भी नहीं लिखा जाए।</span>
+                      <span><u>???? ?????</u> - ???????? ??????? ?? ???? ????? ???? ?? ?????????? ????? ????, ???? ????? ??? ???? ???? ?? ??? ??? ??? ?? ????? ???? ???? ?? ??? ?? ???? ???? ????</span>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddJtRow}
                       className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded text-xs font-bold hover:bg-blue-100 cursor-pointer shrink-0 ml-2"
                     >
-                      + सामान जोड़ें
+                      + ????? ??????
                     </button>
                   </div>
 
                   <table className="w-full border-collapse border border-slate-900 text-xs mt-2">
                     <thead>
                       <tr className="bg-slate-100">
-                        <th className="border border-slate-900 p-1.5 w-16 text-center">क्र.स.</th>
-                        <th className="border border-slate-900 p-1.5 text-center">पाए गए सामान का विवरण</th>
-                        <th className="border border-slate-900 p-1.5 w-36 text-center">मात्रा/संख्या</th>
+                        <th className="border border-slate-900 p-1.5 w-16 text-center">???.?.</th>
+                        <th className="border border-slate-900 p-1.5 text-center">??? ?? ????? ?? ?????</th>
+                        <th className="border border-slate-900 p-1.5 w-36 text-center">??????/??????</th>
                         <th className="border border-slate-900 p-1 w-8 text-center no-print"></th>
                       </tr>
                     </thead>
@@ -3297,7 +3297,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={item.description || ""}
                               onChange={(e) => handleUpdateJtRow(idx, "description", e.target.value)}
-                              placeholder="पाए गए सामान का विवरण..."
+                              placeholder="??? ?? ????? ?? ?????..."
                               className="w-full font-bold text-slate-900 bg-transparent px-1 outline-none"
                             />
                           </td>
@@ -3306,7 +3306,7 @@ function NoticeTemplatesContent() {
                               type="text"
                               value={item.quantity || ""}
                               onChange={(e) => handleUpdateJtRow(idx, "quantity", e.target.value)}
-                              placeholder="मात्रा/संख्या..."
+                              placeholder="??????/??????..."
                               className="w-full text-slate-900 bg-transparent px-1 outline-none text-center"
                             />
                           </td>
@@ -3326,18 +3326,18 @@ function NoticeTemplatesContent() {
                   </table>
 
                   <ul className="list-disc pl-8 space-y-1 text-xs text-slate-800 pt-1">
-                    <li>मानवीय गरिमा तथा शारीरिक बचाव हेतू आवश्यक कपडे गिरफ्तार व्यक्ति के शरीर पर रहने दिए गए।</li>
-                    <li>शिनाख्त हेतू अपने आप को मुंह ढककर रखने के लिए गिरफ्तार व्यक्ति को सचेत किया गया।</li>
+                    <li>?????? ????? ??? ??????? ???? ???? ?????? ???? ???????? ??????? ?? ???? ?? ???? ??? ???</li>
+                    <li>??????? ???? ???? ?? ?? ???? ???? ???? ?? ??? ???????? ??????? ?? ???? ???? ????</li>
                   </ul>
 
                   <div className="pt-3 space-y-1">
-                    <p className="font-bold text-xs">गिरफ्तार व्यक्ति के हस्ताक्षर या बायें अगूंठे का निशान:</p>
+                    <p className="font-bold text-xs">???????? ??????? ?? ????????? ?? ????? ?????? ?? ?????:</p>
                     <div className="border-b border-slate-800 w-80 pt-4"></div>
                   </div>
 
                   <div className="pt-3 space-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold">गवाह के हस्ताक्षर 1.</span>
+                      <span className="font-bold">???? ?? ????????? 1.</span>
                       <input
                         type="text"
                         value={formData.witnessSign1 || ""}
@@ -3359,7 +3359,7 @@ function NoticeTemplatesContent() {
                   </div>
 
                   <div className="pt-3 space-y-1">
-                    <p className="font-bold text-xs">गिरफ्तार व्यक्ति के हस्ताक्षर या बायें अगूंठे का निशान:</p>
+                    <p className="font-bold text-xs">???????? ??????? ?? ????????? ?? ????? ?????? ?? ?????:</p>
                     <div className="border-b border-slate-800 w-80 pt-4"></div>
                   </div>
 
@@ -3367,7 +3367,7 @@ function NoticeTemplatesContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 text-xs">
                     <div className="space-y-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold">स्थान</span>
+                        <span className="font-bold">?????</span>
                         <input
                           type="text"
                           value={formData.ioSignPlace || formData.district || ""}
@@ -3377,7 +3377,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold">दिनांक</span>
+                        <span className="font-bold">??????</span>
                         <input
                           type="text"
                           value={formData.ioSignDate || formData.issueDate || ""}
@@ -3389,9 +3389,9 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="space-y-1.5 pl-0 sm:pl-8">
-                      <p className="font-bold">जांच अधिकारी के हस्ताक्षर</p>
+                      <p className="font-bold">???? ??????? ?? ?????????</p>
                       <div className="flex items-center gap-1.5">
-                        <span>नाम</span>
+                        <span>???</span>
                         <input
                           type="text"
                           value={formData.officerName || ""}
@@ -3401,7 +3401,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span>पद</span>
+                        <span>??</span>
                         <input
                           type="text"
                           value={formData.officerRank || ""}
@@ -3411,7 +3411,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span>नम्बर</span>
+                        <span>?????</span>
                         <input
                           type="text"
                           value={formData.officerPno || formData.officerBeltNo || ""}
@@ -3429,15 +3429,15 @@ function NoticeTemplatesContent() {
               <div className="bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-10 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-xs font-black uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md">
-                    पृष्ठ 3 / 4: भाग-2 पहचान पत्र एवं 18-शारीरिक लक्षण तालिका
+                    ????? 3 / 4: ???-2 ????? ???? ??? 18-??????? ????? ??????
                   </span>
                 </div>
 
                 <div className="text-center space-y-0.5 py-1">
-                  <h3 className="font-bold text-base sm:text-lg text-slate-950">गिरफ्तारी/ न्यायालय में समर्पण फार्म</h3>
-                  <h4 className="font-bold text-sm text-slate-900">भाग-2</h4>
-                  <h4 className="font-bold text-sm text-slate-900">पहचान पत्र</h4>
-                  <p className="text-xs text-slate-700 font-medium">(प्रत्येक अभियुक्त के लिए अलग अलग फार्म)</p>
+                  <h3 className="font-bold text-base sm:text-lg text-slate-950">?????????/ ???????? ??? ?????? ?????</h3>
+                  <h4 className="font-bold text-sm text-slate-900">???-2</h4>
+                  <h4 className="font-bold text-sm text-slate-900">????? ????</h4>
+                  <p className="text-xs text-slate-700 font-medium">(???????? ???????? ?? ??? ??? ??? ?????)</p>
                 </div>
 
                 {/* Header row with Photo box */}
@@ -3445,7 +3445,7 @@ function NoticeTemplatesContent() {
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold">थाना</span>
+                        <span className="font-bold">????</span>
                         <input
                           type="text"
                           value={formData.policeStation || ""}
@@ -3455,7 +3455,7 @@ function NoticeTemplatesContent() {
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold">जिला</span>
+                        <span className="font-bold">????</span>
                         <input
                           type="text"
                           value={formData.district || ""}
@@ -3467,10 +3467,10 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="font-bold">राज्य द्वारा</span>
+                      <span className="font-bold">????? ??????</span>
                       <input
                         type="text"
-                        value={formData.stateCaseTitle || "हरियाणा राज्य"}
+                        value={formData.stateCaseTitle || "??????? ?????"}
                         onChange={(e) => handleFieldChange("stateCaseTitle", e.target.value)}
                         placeholder="................................................................................................"
                         className="font-bold text-slate-950 bg-transparent border-b border-dotted border-slate-700 px-1 outline-none flex-1"
@@ -3478,7 +3478,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span>अभियोग संख्या</span>
+                      <span>?????? ??????</span>
                       <input
                         type="text"
                         value={formData.caseNo || formData.complaintNo || ""}
@@ -3486,7 +3486,7 @@ function NoticeTemplatesContent() {
                         placeholder=".........."
                         className="font-bold text-slate-950 bg-transparent border-b border-dotted border-slate-700 px-1 outline-none w-28"
                       />
-                      <span>दिनांक</span>
+                      <span>??????</span>
                       <input
                         type="text"
                         value={formData.caseDate || formData.issueDate || ""}
@@ -3494,7 +3494,7 @@ function NoticeTemplatesContent() {
                         placeholder=".........."
                         className="font-bold text-slate-950 bg-transparent border-b border-dotted border-slate-700 px-1 outline-none w-28"
                       />
-                      <span>धारा</span>
+                      <span>????</span>
                       <input
                         type="text"
                         value={formData.caseSections || formData.sectionsOfLaw || ""}
@@ -3502,7 +3502,7 @@ function NoticeTemplatesContent() {
                         placeholder=".........."
                         className="font-bold text-slate-950 bg-transparent border-b border-dotted border-slate-700 px-1 outline-none w-32"
                       />
-                      <span>थाना</span>
+                      <span>????</span>
                       <input
                         type="text"
                         value={formData.casePs || formData.policeStation || ""}
@@ -3513,7 +3513,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="font-bold">बनाम:</span>
+                      <span className="font-bold">????:</span>
                       <input
                         type="text"
                         value={formData.vsName || formData.noticeeName || ""}
@@ -3526,7 +3526,7 @@ function NoticeTemplatesContent() {
 
                   {/* Accused Photo Box */}
                   <div className="w-28 h-32 border-2 border-slate-800 rounded flex flex-col items-center justify-center text-center p-2 text-xs font-bold shrink-0 bg-slate-50">
-                    <span>फोटोग्राफ आरोपी</span>
+                    <span>????????? ?????</span>
                   </div>
                 </div>
 
@@ -3534,102 +3534,102 @@ function NoticeTemplatesContent() {
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center gap-1.5 font-bold">
                     <span>1.</span>
-                    <span>गिरफ्तार व्यक्ति की शारीरिक बनावट, विकृतियाँ एंव अन्य विवरण-</span>
+                    <span>???????? ??????? ?? ??????? ?????, ????????? ??? ???? ?????-</span>
                   </div>
 
                   <table className="w-full border-collapse border border-slate-900 text-xs">
                     <thead>
                       <tr className="bg-slate-100">
-                        <th className="border border-slate-900 p-1.5 w-1/6">लिंग<br/>(1)</th>
-                        <th className="border border-slate-900 p-1.5 w-1/6">जन्म तिथि / वर्ष<br/>(2)</th>
-                        <th className="border border-slate-900 p-1.5 w-1/6">शारीरिक बनावट<br/>(3)</th>
-                        <th className="border border-slate-900 p-1.5 w-1/6">कद (सें.मी)<br/>(4)</th>
-                        <th className="border border-slate-900 p-1.5 w-1/6">रंग/ब्लड ग्रुप<br/>(5)</th>
-                        <th className="border border-slate-900 p-1.5 w-1/6">पहचान के चिन्ह<br/>(6)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">????<br/>(1)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">???? ???? / ????<br/>(2)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">??????? ?????<br/>(3)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">?? (???.??)<br/>(4)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">???/???? ?????<br/>(5)</th>
+                        <th className="border border-slate-900 p-1.5 w-1/6">????? ?? ?????<br/>(6)</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.gender || formData.accusedGender || ""} onChange={(e) => handleFieldChange("gender", e.target.value)} placeholder="लिंग..." className="w-full font-bold text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.gender || formData.accusedGender || ""} onChange={(e) => handleFieldChange("gender", e.target.value)} placeholder="????..." className="w-full font-bold text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.dobYear || formData.noticeeAge || ""} onChange={(e) => handleFieldChange("dobYear", e.target.value)} placeholder="जन्म तिथि..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.dobYear || formData.noticeeAge || ""} onChange={(e) => handleFieldChange("dobYear", e.target.value)} placeholder="???? ????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.bodyBuild || ""} onChange={(e) => handleFieldChange("bodyBuild", e.target.value)} placeholder="बनावट..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.bodyBuild || ""} onChange={(e) => handleFieldChange("bodyBuild", e.target.value)} placeholder="?????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.heightCm || ""} onChange={(e) => handleFieldChange("heightCm", e.target.value)} placeholder="कद..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.heightCm || ""} onChange={(e) => handleFieldChange("heightCm", e.target.value)} placeholder="??..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.colorBloodGroup || ""} onChange={(e) => handleFieldChange("colorBloodGroup", e.target.value)} placeholder="रंग/ब्लड..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.colorBloodGroup || ""} onChange={(e) => handleFieldChange("colorBloodGroup", e.target.value)} placeholder="???/????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.identMarks || ""} onChange={(e) => handleFieldChange("identMarks", e.target.value)} placeholder="पहचान चिन्ह..." className="w-full font-bold text-center bg-transparent outline-none" />
-                        </td>
-                      </tr>
-                      <tr className="bg-slate-100">
-                        <th className="border border-slate-900 p-1.5">विकृतिया/ विशिष्टयां<br/>(7)</th>
-                        <th className="border border-slate-900 p-1.5">दाँत<br/>(8)</th>
-                        <th className="border border-slate-900 p-1.5">बाल<br/>(9)</th>
-                        <th className="border border-slate-900 p-1.5">आंखें<br/>(10)</th>
-                        <th className="border border-slate-900 p-1.5">आदतें<br/>(11)</th>
-                        <th className="border border-slate-900 p-1.5">पहनावा<br/>(12)</th>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.deformities || ""} onChange={(e) => handleFieldChange("deformities", e.target.value)} placeholder="विकृतिया..." className="w-full text-center bg-transparent outline-none" />
-                        </td>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.teeth || ""} onChange={(e) => handleFieldChange("teeth", e.target.value)} placeholder="दाँत..." className="w-full text-center bg-transparent outline-none" />
-                        </td>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.hair || ""} onChange={(e) => handleFieldChange("hair", e.target.value)} placeholder="बाल..." className="w-full text-center bg-transparent outline-none" />
-                        </td>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.eyes || ""} onChange={(e) => handleFieldChange("eyes", e.target.value)} placeholder="आंखें..." className="w-full text-center bg-transparent outline-none" />
-                        </td>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.habits || ""} onChange={(e) => handleFieldChange("habits", e.target.value)} placeholder="आदतें..." className="w-full text-center bg-transparent outline-none" />
-                        </td>
-                        <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.dress || ""} onChange={(e) => handleFieldChange("dress", e.target.value)} placeholder="पहनावा..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.identMarks || ""} onChange={(e) => handleFieldChange("identMarks", e.target.value)} placeholder="????? ?????..." className="w-full font-bold text-center bg-transparent outline-none" />
                         </td>
                       </tr>
                       <tr className="bg-slate-100">
-                        <th className="border border-slate-900 p-1.5">भाषा/बोली<br/>(13)</th>
-                        <th className="border border-slate-900 p-1.5">जले हुये का निशान<br/>(14)</th>
-                        <th className="border border-slate-900 p-1.5">लुकोदर्मा/सफेद धब्बे<br/>(15)</th>
-                        <th className="border border-slate-900 p-1.5">मस्सा<br/>(16)</th>
-                        <th className="border border-slate-900 p-1.5">घाव<br/>(17)</th>
-                        <th className="border border-slate-900 p-1.5">गुदे हुये का निशान<br/>(18)</th>
+                        <th className="border border-slate-900 p-1.5">????????/ ??????????<br/>(7)</th>
+                        <th className="border border-slate-900 p-1.5">????<br/>(8)</th>
+                        <th className="border border-slate-900 p-1.5">???<br/>(9)</th>
+                        <th className="border border-slate-900 p-1.5">?????<br/>(10)</th>
+                        <th className="border border-slate-900 p-1.5">?????<br/>(11)</th>
+                        <th className="border border-slate-900 p-1.5">??????<br/>(12)</th>
                       </tr>
                       <tr>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.languageDialect || ""} onChange={(e) => handleFieldChange("languageDialect", e.target.value)} placeholder="भाषा/बोली..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.deformities || ""} onChange={(e) => handleFieldChange("deformities", e.target.value)} placeholder="????????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.burnMarks || ""} onChange={(e) => handleFieldChange("burnMarks", e.target.value)} placeholder="जले का निशान..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.teeth || ""} onChange={(e) => handleFieldChange("teeth", e.target.value)} placeholder="????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.leukodermaSpots || ""} onChange={(e) => handleFieldChange("leukodermaSpots", e.target.value)} placeholder="सफेद धब्बे..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.hair || ""} onChange={(e) => handleFieldChange("hair", e.target.value)} placeholder="???..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.moleMarks || ""} onChange={(e) => handleFieldChange("moleMarks", e.target.value)} placeholder="मस्सा/तिल..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.eyes || ""} onChange={(e) => handleFieldChange("eyes", e.target.value)} placeholder="?????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.scarWoundMarks || ""} onChange={(e) => handleFieldChange("scarWoundMarks", e.target.value)} placeholder="घाव का निशान..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.habits || ""} onChange={(e) => handleFieldChange("habits", e.target.value)} placeholder="?????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                         <td className="border border-slate-900 p-1">
-                          <input type="text" value={formData.tattooMarks || ""} onChange={(e) => handleFieldChange("tattooMarks", e.target.value)} placeholder="गुदा निशान..." className="w-full text-center bg-transparent outline-none" />
+                          <input type="text" value={formData.dress || ""} onChange={(e) => handleFieldChange("dress", e.target.value)} placeholder="??????..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                      </tr>
+                      <tr className="bg-slate-100">
+                        <th className="border border-slate-900 p-1.5">????/????<br/>(13)</th>
+                        <th className="border border-slate-900 p-1.5">??? ???? ?? ?????<br/>(14)</th>
+                        <th className="border border-slate-900 p-1.5">?????????/???? ?????<br/>(15)</th>
+                        <th className="border border-slate-900 p-1.5">?????<br/>(16)</th>
+                        <th className="border border-slate-900 p-1.5">???<br/>(17)</th>
+                        <th className="border border-slate-900 p-1.5">???? ???? ?? ?????<br/>(18)</th>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.languageDialect || ""} onChange={(e) => handleFieldChange("languageDialect", e.target.value)} placeholder="????/????..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.burnMarks || ""} onChange={(e) => handleFieldChange("burnMarks", e.target.value)} placeholder="??? ?? ?????..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.leukodermaSpots || ""} onChange={(e) => handleFieldChange("leukodermaSpots", e.target.value)} placeholder="???? ?????..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.moleMarks || ""} onChange={(e) => handleFieldChange("moleMarks", e.target.value)} placeholder="?????/???..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.scarWoundMarks || ""} onChange={(e) => handleFieldChange("scarWoundMarks", e.target.value)} placeholder="??? ?? ?????..." className="w-full text-center bg-transparent outline-none" />
+                        </td>
+                        <td className="border border-slate-900 p-1">
+                          <input type="text" value={formData.tattooMarks || ""} onChange={(e) => handleFieldChange("tattooMarks", e.target.value)} placeholder="???? ?????..." className="w-full text-center bg-transparent outline-none" />
                         </td>
                       </tr>
                     </tbody>
                   </table>
 
                   <div className="flex items-center gap-2 pt-2">
-                    <span>अन्य लक्षण यदि कोई हो तो-</span>
+                    <span>???? ????? ??? ??? ?? ??-</span>
                     <input
                       type="text"
                       value={formData.otherIdentTraits || ""}
@@ -3640,46 +3640,46 @@ function NoticeTemplatesContent() {
                   </div>
                 </div>
 
-                {/* Point 2: उंगलियों के निशान */}
+                {/* Point 2: ???????? ?? ????? */}
                 <div className="flex items-center gap-3 pt-2">
                   <span className="font-bold">2.</span>
-                  <span>उंगलियो के निशान लिये गए :</span>
+                  <span>??????? ?? ????? ???? ?? :</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleFieldChange("fingerprintsTaken", "हाँ")}
+                      onClick={() => handleFieldChange("fingerprintsTaken", "???")}
                       className={`px-3 py-0.5 rounded text-xs font-bold border transition-colors ${
-                        (formData.fingerprintsTaken || "हाँ") === "हाँ"
+                        (formData.fingerprintsTaken || "???") === "???"
                           ? "bg-emerald-600 text-white border-emerald-600"
                           : "bg-white text-slate-700 border-slate-300"
                       }`}
                     >
-                      हाँ
+                      ???
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleFieldChange("fingerprintsTaken", "नही")}
+                      onClick={() => handleFieldChange("fingerprintsTaken", "???")}
                       className={`px-3 py-0.5 rounded text-xs font-bold border transition-colors ${
-                        formData.fingerprintsTaken === "नही"
+                        formData.fingerprintsTaken === "???"
                           ? "bg-rose-600 text-white border-rose-600"
                           : "bg-white text-slate-700 border-slate-300"
                       }`}
                     >
-                      नही
+                      ???
                     </button>
                   </div>
                 </div>
 
-                {/* Point 3: सामाजिक व आर्थिक स्थिति */}
+                {/* Point 3: ??????? ? ?????? ?????? */}
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center gap-1.5 font-bold">
                     <span>3.</span>
-                    <span>गिरफ्तार व्यक्ति की सामाजिक व आर्थिक स्थिति :</span>
+                    <span>???????? ??????? ?? ??????? ? ?????? ?????? :</span>
                   </div>
 
                   <div className="pl-5 space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span>(क) जीवन स्तर</span>
+                      <span>(?) ???? ????</span>
                       <input
                         type="text"
                         value={formData.livingStandard || ""}
@@ -3689,7 +3689,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span>(ख) शैक्षणिक योग्यता</span>
+                      <span>(?) ???????? ???????</span>
                       <input
                         type="text"
                         value={formData.educationalQualification || ""}
@@ -3699,7 +3699,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span>(ग) व्यवसाय</span>
+                      <span>(?) ???????</span>
                       <input
                         type="text"
                         value={formData.profession || formData.occupation || ""}
@@ -3709,7 +3709,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span>(घ) आय वर्ग</span>
+                      <span>(?) ?? ????</span>
                       <input
                         type="text"
                         value={formData.incomeGroup || ""}
@@ -3726,51 +3726,51 @@ function NoticeTemplatesContent() {
               <div className="bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-10 shadow-sm space-y-5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-xs font-black uppercase tracking-wider text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-md">
-                    पृष्ठ 4 / 4: जोखिम मूल्यांकन एवं केवल मोहर्र थाना के प्रयोग हेतू
+                    ????? 4 / 4: ????? ????????? ??? ???? ?????? ???? ?? ?????? ????
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-700">फार्म संख्या 26.8(1)</span>
+                  <span className="font-mono text-xs font-bold text-slate-700">????? ?????? 26.8(1)</span>
                 </div>
 
                 {/* Point 4 */}
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center gap-1.5 font-bold">
                     <span>4.</span>
-                    <span>जांच पडताल एंव ज्ञात पुलिस रिकार्ड के आधार पर ,क्या गिरफ्तार व्यक्ति:</span>
+                    <span>???? ????? ??? ????? ????? ??????? ?? ???? ?? ,???? ???????? ???????:</span>
                   </div>
 
                   <div className="pl-5 space-y-1.5 text-xs">
                     {[
-                      { key: "isDangerous", label: "(क) खतरनाक है :" },
-                      { key: "isBailJumped", label: "(ख) पूर्व में किसी जमानत से बच निकला है :" },
-                      { key: "usuallyCarriesArms", label: "(ग) आमतौर पर शस्त्र रखता है :" },
-                      { key: "activeWithGang", label: "(घ) सहयोगियो सहित क्रियाशील है :" },
-                      { key: "isKnownListedCriminal", label: "(ङ) ज्ञात/ सूचिबद्ध अपराधी है या नही:" },
-                      { key: "isHabitualOffender", label: "(च) आदतन अपराधी है या नही:" },
-                      { key: "isLikelyToEscapeBail", label: "(छ) जमानत के दौरान बच निकलने की सम्भावना है:" },
-                      { key: "isLikelyToThreatenOrRepeat", label: "(ज) जमानत पर रिहा होने के बाद अपराध करने या पीडितो / गवाहो को धमकाने की सम्भावना है :" },
+                      { key: "isDangerous", label: "(?) ?????? ?? :" },
+                      { key: "isBailJumped", label: "(?) ????? ??? ???? ????? ?? ?? ????? ?? :" },
+                      { key: "usuallyCarriesArms", label: "(?) ????? ?? ?????? ???? ?? :" },
+                      { key: "activeWithGang", label: "(?) ???????? ???? ????????? ?? :" },
+                      { key: "isKnownListedCriminal", label: "(?) ?????/ ???????? ?????? ?? ?? ???:" },
+                      { key: "isHabitualOffender", label: "(?) ???? ?????? ?? ?? ???:" },
+                      { key: "isLikelyToEscapeBail", label: "(?) ????? ?? ????? ?? ?????? ?? ???????? ??:" },
+                      { key: "isLikelyToThreatenOrRepeat", label: "(?) ????? ?? ???? ???? ?? ??? ????? ???? ?? ?????? / ????? ?? ?????? ?? ???????? ?? :" },
                     ].map((item) => {
-                      const val = (formData as any)[item.key] || "नही";
+                      const val = (formData as any)[item.key] || "???";
                       return (
                         <div key={item.key} className="flex items-center justify-between max-w-xl py-0.5 border-b border-slate-100">
                           <span>{item.label}</span>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => handleFieldChange(item.key as any, "हाँ")}
+                              onClick={() => handleFieldChange(item.key as any, "???")}
                               className={`px-2.5 py-0.5 rounded text-[11px] font-bold border transition-colors ${
-                                val === "हाँ" ? "bg-red-600 text-white border-red-600" : "bg-white text-slate-700 border-slate-300"
+                                val === "???" ? "bg-red-600 text-white border-red-600" : "bg-white text-slate-700 border-slate-300"
                               }`}
                             >
-                              हाँ
+                              ???
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleFieldChange(item.key as any, "नही")}
+                              onClick={() => handleFieldChange(item.key as any, "???")}
                               className={`px-2.5 py-0.5 rounded text-[11px] font-bold border transition-colors ${
-                                val === "नही" ? "bg-slate-700 text-white border-slate-700" : "bg-white text-slate-700 border-slate-300"
+                                val === "???" ? "bg-slate-700 text-white border-slate-700" : "bg-white text-slate-700 border-slate-300"
                               }`}
                             >
-                              नही
+                              ???
                             </button>
                           </div>
                         </div>
@@ -3778,7 +3778,7 @@ function NoticeTemplatesContent() {
                     })}
 
                     <div className="flex items-center gap-2 pt-1">
-                      <span>(झ) किसी अन्य अपराध में वांछित है :</span>
+                      <span>(?) ???? ???? ????? ??? ?????? ?? :</span>
                       <input
                         type="text"
                         value={formData.wantedInOtherCrime || ""}
@@ -3789,7 +3789,7 @@ function NoticeTemplatesContent() {
                     </div>
 
                     <div className="pt-2 text-slate-800 leading-relaxed">
-                      <p>यदि ख,ङ, अथवा झ का उत्तर हाँ है तो मामला संदर्भ / धाराओ का उल्लेख करे , यदि आवश्यक हो तो अलग से पृष्ठ नत्थी करें</p>
+                      <p>??? ?,?, ???? ? ?? ????? ??? ?? ?? ????? ?????? / ????? ?? ?????? ??? , ??? ?????? ?? ?? ??? ?? ????? ????? ????</p>
                       <input
                         type="text"
                         value={formData.riskNotesRemarks || ""}
@@ -3805,7 +3805,7 @@ function NoticeTemplatesContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs">
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold">स्थान</span>
+                      <span className="font-bold">?????</span>
                       <input
                         type="text"
                         value={formData.ioSignPlaceP4 || formData.ioSignPlace || formData.district || ""}
@@ -3815,7 +3815,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold">दिनांक</span>
+                      <span className="font-bold">??????</span>
                       <input
                         type="text"
                         value={formData.ioSignDateP4 || formData.ioSignDate || formData.issueDate || ""}
@@ -3827,9 +3827,9 @@ function NoticeTemplatesContent() {
                   </div>
 
                   <div className="space-y-1.5 pl-0 sm:pl-8">
-                    <p className="font-bold">जांच अधिकारी के हस्ताक्षर</p>
+                    <p className="font-bold">???? ??????? ?? ?????????</p>
                     <div className="flex items-center gap-1.5">
-                      <span>नाम</span>
+                      <span>???</span>
                       <input
                         type="text"
                         value={formData.ioNameP4 || formData.officerName || ""}
@@ -3839,7 +3839,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span>पद</span>
+                      <span>??</span>
                       <input
                         type="text"
                         value={formData.ioRankP4 || formData.officerRank || ""}
@@ -3849,7 +3849,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span>नम्बर</span>
+                      <span>?????</span>
                       <input
                         type="text"
                         value={formData.ioBeltNoP4 || formData.officerPno || formData.officerBeltNo || ""}
@@ -3861,15 +3861,15 @@ function NoticeTemplatesContent() {
                   </div>
                 </div>
 
-                {/* केवल मोहर्र थाना के प्रयोग हेतू */}
+                {/* ???? ?????? ???? ?? ?????? ???? */}
                 <div className="pt-6 border-t-2 border-slate-900 space-y-3">
-                  <h4 className="font-bold text-sm underline text-slate-950">केवल मोहर्र थाना के प्रयोग हेतू :</h4>
+                  <h4 className="font-bold text-sm underline text-slate-950">???? ?????? ???? ?? ?????? ???? :</h4>
 
                   {/* Point 5 */}
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-1.5 font-bold">
                       <span>5.</span>
-                      <span>आरोपी का पूर्व आपराधिक रिकार्ड : (ICJS /Eagle /गृह थाना के रिकॉर्ड अनुसार )</span>
+                      <span>????? ?? ????? ??????? ??????? : (ICJS /Eagle /??? ???? ?? ??????? ?????? )</span>
                     </div>
                     <div className="pl-5 space-y-1.5">
                       <div className="flex items-center gap-2">
@@ -3909,7 +3909,7 @@ function NoticeTemplatesContent() {
                   {/* Point 6 */}
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     <span className="font-bold">6.</span>
-                    <span className="font-bold">Eagle Software अनुसार अपराधी का Criminal ID No.-------------------------</span>
+                    <span className="font-bold">Eagle Software ?????? ?????? ?? Criminal ID No.-------------------------</span>
                     <input
                       type="text"
                       value={formData.eagleCriminalId || ""}
@@ -3919,11 +3919,11 @@ function NoticeTemplatesContent() {
                     />
                   </div>
 
-                  {/* मोहर्र थाना के हस्ताक्षर */}
+                  {/* ?????? ???? ?? ????????? */}
                   <div className="pt-4 text-right space-y-1 text-xs">
-                    <p className="font-bold">मोहर्र थाना के हस्ताक्षर</p>
+                    <p className="font-bold">?????? ???? ?? ?????????</p>
                     <div className="flex items-center justify-end gap-1.5">
-                      <span>नाम</span>
+                      <span>???</span>
                       <input
                         type="text"
                         value={formData.mhcName || ""}
@@ -3933,7 +3933,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center justify-end gap-1.5">
-                      <span>पद</span>
+                      <span>??</span>
                       <input
                         type="text"
                         value={formData.mhcRank || ""}
@@ -3943,7 +3943,7 @@ function NoticeTemplatesContent() {
                       />
                     </div>
                     <div className="flex items-center justify-end gap-1.5">
-                      <span>नम्बर</span>
+                      <span>?????</span>
                       <input
                         type="text"
                         value={formData.mhcBeltNumber || ""}
@@ -4238,7 +4238,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Name –</span>
+                          <span className="whitespace-nowrap w-44">Name �</span>
                           <input
                             type="text"
                             value={formData.noticeeName || ""}
@@ -4249,7 +4249,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Father Name –</span>
+                          <span className="whitespace-nowrap w-44">Father Name �</span>
                           <input
                             type="text"
                             value={formData.noticeeFather || ""}
@@ -4260,7 +4260,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Address –</span>
+                          <span className="whitespace-nowrap w-44">Address �</span>
                           <input
                             type="text"
                             value={formData.noticeeAddress || ""}
@@ -4271,7 +4271,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Date of Birth –</span>
+                          <span className="whitespace-nowrap w-44">Date of Birth �</span>
                           <input
                             type="text"
                             value={formData.noticeeDob || formData.appearanceDate || ""}
@@ -4285,7 +4285,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Mobile No. –</span>
+                          <span className="whitespace-nowrap w-44">Mobile No. �</span>
                           <input
                             type="text"
                             value={formData.noticeePhone || ""}
@@ -4296,7 +4296,7 @@ function NoticeTemplatesContent() {
                         </div>
 
                         <div className="flex items-center gap-1 font-medium">
-                          <span className="whitespace-nowrap w-44">Aadhar No. –</span>
+                          <span className="whitespace-nowrap w-44">Aadhar No. �</span>
                           <input
                             type="text"
                             value={formData.accusedAadhaar || ""}

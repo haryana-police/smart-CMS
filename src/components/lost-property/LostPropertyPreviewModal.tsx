@@ -491,7 +491,7 @@ export const LostPropertyPreviewModal: React.FC<LostPropertyPreviewModalProps> =
                   <span className="font-semibold">{record.nameOfEo || "Lalit Kumar (I (Inspector))-53175"}</span>
                 </div>
                 <div>
-                  <span className="font-bold">Designated Rank &amp; PNO: </span>
+                  <span className="font-bold">Designated Rank &amp; UPC: </span>
                   <span>Rank: <strong>{record.eoRank || "I (Inspector)"}</strong> | Number: <strong className="font-mono">{record.eoNumber || "53175"}</strong></span>
                 </div>
                 <div>

@@ -539,7 +539,7 @@ const DEFAULT_SAMPLE_DATA_HI: Record<ArrestDocTemplateType, ArrestDocsFormData> 
     mhcBeltNo: "23114/पानीपत",
 
     articlesHandedOverToMhc: "उपरोक्त जामातलाशी का सम्पूर्ण सामान बमुताबिक फर्द थाना मालखाना मोहर्रिर (MHC) को सुरक्षित रखवाया गया।",
-    mhcSignRankPno: "MHC HC रमेश कुमार, PNO-23114, थाना शहर पानीपत",
+    mhcSignRankPno: "MHC HC रमेश कुमार, UPC-23114, थाना शहर पानीपत",
     mhcDepositDate: "18.09.2026",
     stateVs: "हरियाणा राज्य",
     gender: "पुरुष",
@@ -1040,7 +1040,7 @@ const DEFAULT_SAMPLE_DATA_EN: Record<ArrestDocTemplateType, ArrestDocsFormData> 
     mhcBeltNo: "23114/Panipat",
 
     articlesHandedOverToMhc: "All articles recovered in personal search handed over to Malkhana Moharrir (MHC) in safe custody.",
-    mhcSignRankPno: "MHC HC Ramesh Kumar, PNO-23114, PS City Panipat",
+    mhcSignRankPno: "MHC HC Ramesh Kumar, UPC-23114, PS City Panipat",
     mhcDepositDate: "18.09.2026",
     stateVs: "State of Haryana",
     gender: "Male",

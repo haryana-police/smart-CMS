@@ -296,7 +296,7 @@ export const UTILITY_MODULES: WebsiteRouteInfo[] = [
     path: "/users",
     title: "थाना स्टाफ व नफरी (Staff & Duty Roster)",
     category: "Administration",
-    description: "थाने के समस्त अधिकारियों (SHO, MHC, IO, EO) का विवरण, PNO, मोबाइल व रोस्टर।",
+    description: "थाने के समस्त अधिकारियों (SHO, MHC, IO, EO) का विवरण, UPC, मोबाइल व रोस्टर।",
     supportedActions: ["स्टाफ सूची देखना", "ड्यूटी ऑफिसर चेक करना"],
     primaryApis: ["/api/users"],
     databaseEntities: ["User"],

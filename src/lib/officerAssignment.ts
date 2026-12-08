@@ -1,7 +1,7 @@
 // Shared matching logic for releasing case assignments when an officer leaves a
 // station (transfer, deactivation or account deletion). Complaints store the
 // assignment as assignedEo* fields and FIRs as assignedIo* fields, but both keep
-// the same triple: officer id, PNO and name. The matcher accepts that triple so
+// the same triple: officer id, UPC and name. The matcher accepts that triple so
 // the repositories can share one rule set.
 
 export interface OfficerIdentity {
@@ -41,7 +41,7 @@ export function normalizeAssignedName(value?: string): string {
 }
 
 // An assignment belongs to the officer when the stored id matches, or the stored
-// PNO matches, or — only when the record carries neither id nor PNO — the stored
+// UPC matches, or — only when the record carries neither id nor UPC — the stored
 // name matches. Name matching stays conservative so two officers sharing a name
 // are never confused when a stronger identifier exists.
 export function officerAssignmentMatches(officer: OfficerIdentity, assigned: StoredAssignment): boolean {

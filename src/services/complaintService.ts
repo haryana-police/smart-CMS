@@ -900,8 +900,8 @@ export const ComplaintService = {
       userRole: user?.role || "SHO",
       timestamp: nowIso,
       details: isReassignment
-        ? `Case reassigned from ${previousEoName || "Previous EO"} to ${eoName} (PNO: ${eoPno}). Reason: "${directions}". All previously uploaded documents remain intact.`
-        : `Enquiry Officer assigned: ${eoName}, PNO: ${eoPno}. Target: ${targetDays} days. Directions: "${directions}". Status changed to Pending.`,
+        ? `Case reassigned from ${previousEoName || "Previous EO"} to ${eoName} (UPC: ${eoPno}). Reason: "${directions}". All previously uploaded documents remain intact.`
+        : `Enquiry Officer assigned: ${eoName}, UPC: ${eoPno}. Target: ${targetDays} days. Directions: "${directions}". Status changed to Pending.`,
     };
 
     if (!updated.auditTrail) updated.auditTrail = [];
@@ -2020,7 +2020,7 @@ export const ComplaintService = {
     // Add supervisory directive event into case timeline
     this.addTimelineEvent(complaint.id, {
       title: `Supervisory Directive: Progress Report Demanded`,
-      description: `${requesterRole} ${requesterName} (PNO: ${shoPno}) ordered interim progress submission from EO ${complaint.assignedEoName || "Officer"} within ${deadlineHours} hours. Instructions: "${remarks}"`,
+      description: `${requesterRole} ${requesterName} (UPC: ${shoPno}) ordered interim progress submission from EO ${complaint.assignedEoName || "Officer"} within ${deadlineHours} hours. Instructions: "${remarks}"`,
       category: "PROGRESS_REQUEST",
       officerName: requesterName,
       officerRank: requesterRole,
@@ -3091,7 +3091,7 @@ export const ComplaintService = {
 हस्ताक्षर / आदेशकर्ता:
 (${shoName})
 थाना प्रभारी (Station House Officer)
-PNO: ${shoPno}
+UPC: ${shoPno}
 थाना: ${complaint.policeStation || "थाना क्षेत्र"}
 `;
 
@@ -3358,7 +3358,7 @@ PNO: ${shoPno}
 थाना: ${psName}, जिला: ${distName} | दिनांक: ${dateStr} समय: ${timeStr}
 कानूनी प्रावधान: भारतीय नागरिक सुरक्षा संहिता (BNSS), 2023 धारा 174
 ================================================================================
-वक्त बाबत: आज दिनांक ${dateStr} को समय ${timeStr} बजे, नागरिक शिकायत सं. ${complaint.complaintNumber} (${complaint.categoryDisplay || "General"}) की जांच रिपोर्ट SHO ${shoName} (PNO: ${shoPno}) द्वारा अवलोकित व स्वीकृत की गई। जांच अधिकारी ${eoName} (${eoRank}) द्वारा प्रस्तुत आख्या के आधार पर मामला असंज्ञेय (Non-Cognizable) अपराध की श्रेणी में पाया गया, जिसके फलस्वरूप इसे NCR के रूप में निस्तारित किया जाता है।
+वक्त बाबत: आज दिनांक ${dateStr} को समय ${timeStr} बजे, नागरिक शिकायत सं. ${complaint.complaintNumber} (${complaint.categoryDisplay || "General"}) की जांच रिपोर्ट SHO ${shoName} (UPC: ${shoPno}) द्वारा अवलोकित व स्वीकृत की गई। जांच अधिकारी ${eoName} (${eoRank}) द्वारा प्रस्तुत आख्या के आधार पर मामला असंज्ञेय (Non-Cognizable) अपराध की श्रेणी में पाया गया, जिसके फलस्वरूप इसे NCR के रूप में निस्तारित किया जाता है।
 
 1. शिकायतकर्ता का विवरण (Complainant Particulars):
 - नाम: ${complaint.complainantName || "नागरिक"}
@@ -3371,7 +3371,7 @@ PNO: ${shoPno}
 
 3. जांच अधिकारी (Enquiry Officer Details):
 - नाम व पद: ${eoName} (${eoRank})
-- PNO: ${eoPno}
+- UPC: ${eoPno}
 
 4. SHO आदेश व टिप्पणी (SHO Final Order & Remarks):
 - ${remarks ? remarks.trim() : "जांच रिपोर्ट का गहनता से अवलोकन किया गया। संज्ञेय अपराध नहीं बनता, अतः रिपोर्ट अनुसार NCR स्वीकृत कर शिकायत निस्तारित की जाती है।"}
@@ -3496,9 +3496,9 @@ ${reportBody}
 थाना: ${psName}, जिला: ${distName} | दिनांक: ${dateStr} समय: ${timeStr}
 कानूनी प्रावधान: भारतीय नागरिक सुरक्षा संहिता (BNSS), 2023 धारा 173
 ================================================================================
-वक्त बाबत: आज दिनांक ${dateStr} को समय ${timeStr} बजे, दरख्वास्त शिकायत क्रमांक ${complaint.complaintNumber} मनजानिब ${complaint.complainantName} (मोबाइल: ${complaint.complainantMobile || "N/A"}) निवासी ${complaint.complainantAddress || complaint.incidentPlace || "इलाका थाना"} बाबत '${compSubject}' की जांच आख्या जांच अधिकारी ${eoName} (${eoRank}, PNO: ${eoPno}) द्वारा प्रस्तुत की गई।
+वक्त बाबत: आज दिनांक ${dateStr} को समय ${timeStr} बजे, दरख्वास्त शिकायत क्रमांक ${complaint.complaintNumber} मनजानिब ${complaint.complainantName} (मोबाइल: ${complaint.complainantMobile || "N/A"}) निवासी ${complaint.complainantAddress || complaint.incidentPlace || "इलाका थाना"} बाबत '${compSubject}' की जांच आख्या जांच अधिकारी ${eoName} (${eoRank}, UPC: ${eoPno}) द्वारा प्रस्तुत की गई।
 
-थाना प्रभारी (SHO) ${shoName} (PNO: ${shoPno}) द्वारा पत्रावली व प्राथमिक जांच आख्या का सूक्ष्मता से अवलोकन किया गया। मामले में संज्ञेय अपराध (Cognizable Offence) का घटित होना प्रथम दृष्टया प्रमाणित पाया गया। अतः SHO महोदय द्वारा नियमित FIR पंजीकृत करने की अनुशंसा (Recommended for FIR) स्वीकृत की गई।
+थाना प्रभारी (SHO) ${shoName} (UPC: ${shoPno}) द्वारा पत्रावली व प्राथमिक जांच आख्या का सूक्ष्मता से अवलोकन किया गया। मामले में संज्ञेय अपराध (Cognizable Offence) का घटित होना प्रथम दृष्टया प्रमाणित पाया गया। अतः SHO महोदय द्वारा नियमित FIR पंजीकृत करने की अनुशंसा (Recommended for FIR) स्वीकृत की गई।
 
 1. घटना विवरण (Occurrence Details):
 - घटनास्थल: ${complaint.incidentPlace || "थाना क्षेत्र"}
@@ -3581,7 +3581,7 @@ ${reportBody}
 
         const closureSubject = `फैसला / अंतिम निस्तारण शिकायत - ${complaint.complaintNumber} (${complaint.complainantName})`;
 
-        const closureNarrative = `बवक्त हाजा (${timeStr}), दरख्वास्त शिकायत क्रमांक ${complaint.complaintNumber} मनजानिब ${complaint.complainantName} (मोबाइल: ${complaint.complainantMobile || "N/A"}) निवासी ${complaint.complainantAddress || complaint.incidentPlace || "इलाका थाना"} बाबत '${compSubject}' की जांच आख्या जांच अधिकारी ${eoName} (${eoRank}, PNO: ${eoPno}) द्वारा प्रस्तुत की गई। थाना प्रभारी (SHO) ${shoName} (PNO: ${shoPno}) द्वारा पत्रावली व जांच आख्या का पूर्ण अवलोकन किया गया। मामले में कोई संज्ञेय अपराध घटित होना नहीं पाया गया / दोनों पक्षों के मध्य राजीनामा अथवा तथ्य निराधार पाए जाने के फलस्वरूप SHO महोदय द्वारा अंतिम निर्णय 'Closure (निस्तारण / फाइल दाखिल)' अनुमोदित किया गया। SHO आदेश/टिप्पणी: "${remarks ? remarks.trim() : "जांच आख्या अनुसार मामले में कोई संज्ञेय अपराध नहीं बनता। दोनों पक्षों में राजीनामा / शिकायत निराधार पाई गई। अतः दरख्वास्त शिकायत को निस्तारित (Closed) किया जाता है।"}" शिकायत पत्रावली को केंद्रीय शिकायत रजिस्टर में 'Complete / Closed' दर्ज किया गया तथा रपट दर्ज रोजनामचा की गई।`;
+        const closureNarrative = `बवक्त हाजा (${timeStr}), दरख्वास्त शिकायत क्रमांक ${complaint.complaintNumber} मनजानिब ${complaint.complainantName} (मोबाइल: ${complaint.complainantMobile || "N/A"}) निवासी ${complaint.complainantAddress || complaint.incidentPlace || "इलाका थाना"} बाबत '${compSubject}' की जांच आख्या जांच अधिकारी ${eoName} (${eoRank}, UPC: ${eoPno}) द्वारा प्रस्तुत की गई। थाना प्रभारी (SHO) ${shoName} (UPC: ${shoPno}) द्वारा पत्रावली व जांच आख्या का पूर्ण अवलोकन किया गया। मामले में कोई संज्ञेय अपराध घटित होना नहीं पाया गया / दोनों पक्षों के मध्य राजीनामा अथवा तथ्य निराधार पाए जाने के फलस्वरूप SHO महोदय द्वारा अंतिम निर्णय 'Closure (निस्तारण / फाइल दाखिल)' अनुमोदित किया गया। SHO आदेश/टिप्पणी: "${remarks ? remarks.trim() : "जांच आख्या अनुसार मामले में कोई संज्ञेय अपराध नहीं बनता। दोनों पक्षों में राजीनामा / शिकायत निराधार पाई गई। अतः दरख्वास्त शिकायत को निस्तारित (Closed) किया जाता है।"}" शिकायत पत्रावली को केंद्रीय शिकायत रजिस्टर में 'Complete / Closed' दर्ज किया गया तथा रपट दर्ज रोजनामचा की गई।`;
 
         await GeneralDiaryService.generateSuggestionFromSystemEvent({
           eventType: "COMPLAINT_CLOSURE",
@@ -3666,7 +3666,7 @@ ${reportBody}
       userRole: "SHO",
       timestamp: nowIso,
       reason,
-      details: `SHO ordered re-enquiry. Re-assigned to EO ${complaint.assignedEoName} (PNO: ${complaint.assignedEoPno}). Reason/Directions: "${reason}".`,
+      details: `SHO ordered re-enquiry. Re-assigned to EO ${complaint.assignedEoName} (UPC: ${complaint.assignedEoPno}). Reason/Directions: "${reason}".`,
     });
 
     // Timeline
@@ -3747,7 +3747,7 @@ ${reportBody}
       userRole: "SHO",
       timestamp: nowIso,
       reason,
-      details: `SHO rejected enquiry report. Returned to assigned EO ${complaint.assignedEoName} (PNO: ${complaint.assignedEoPno}) for correction and report resubmission. Reason: "${reason}".`,
+      details: `SHO rejected enquiry report. Returned to assigned EO ${complaint.assignedEoName} (UPC: ${complaint.assignedEoPno}) for correction and report resubmission. Reason: "${reason}".`,
     });
 
     // Timeline
@@ -4028,7 +4028,7 @@ ${reportBody}
 जांच अधिकारी / अनुसंधान अधिकारी (Enquiry / Investigating Officer - EO/IO):
 - नाम (Name): ${eoIoName}
 - पद (Rank): ${eoIoRank}
-- PNO: ${eoIoPno}
+- UPC: ${eoIoPno}
 - बेल्ट नंबर (Belt No): ${eoIoBelt}
 - संपर्क नंबर (Phone): ${eoIoPhone}
 शिकायत का संक्षिप्त विवरण (Brief Narrative of Complaint):

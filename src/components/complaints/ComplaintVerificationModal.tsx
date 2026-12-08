@@ -401,7 +401,7 @@ export function ComplaintVerificationModal({
                       Assigned Officer: {previewData.selectedEoName} ({formatPoliceRank(previewData.selectedEoRank) || previewData.selectedEoRank})
                     </span>
                     <span className="font-mono text-slate-800 text-[11px]">
-                      PNO: {previewData.selectedEoPno || "—"} • Target: {previewData.targetDays || 14} Days
+                      UPC: {previewData.selectedEoPno || "—"} • Target: {previewData.targetDays || 14} Days
                     </span>
                   </div>
                   {previewData.assignedDirections && (

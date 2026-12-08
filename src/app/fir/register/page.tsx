@@ -5486,7 +5486,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
                             {ioRoster.map((eo) => (
                               <option key={eo.id} value={eo.id}>
-                                {eo.name} ({eo.rank}) - PNO: {eo.pno}
+                                {eo.name} ({eo.rank}) - UPC: {eo.pno}
                               </option>
                             ))}
                           </select>
@@ -6119,7 +6119,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 block">Belt / PNO No.</span>
+                          <span className="text-[10px] text-slate-500 block">Belt / UPC No.</span>
                           <input
                             type="text"
                             value={officerNumber}

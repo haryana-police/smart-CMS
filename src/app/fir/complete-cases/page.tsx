@@ -34,12 +34,14 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { isFirVisibleToUser, getAuthoritativeTrackingState } from "@/lib/firIntegrity";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 
 function CompleteCasesContent() {
   const router = useRouter();
   const { t } = useLanguage();
   const { currentUser } = useAuth();
+  const { matchesSupervisoryStation } = useSupervisoryStation();
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -84,11 +86,15 @@ function CompleteCasesContent() {
   const completedFirs = useMemo(() => {
     return firs.filter((fir) => {
       // 1. Authoritative tracking state must be COMPLETED
-      const tracking = fir.trackingState || getAuthoritativeTrackingState(fir);
+      const tracking = getAuthoritativeTrackingState(fir);
       if (tracking !== "COMPLETED") return false;
 
       // 2. Permission / visibility check
       if (currentUser && !isFirVisibleToUser(currentUser, fir)) {
+        return false;
+      }
+
+      if (!matchesSupervisoryStation(currentUser?.role, fir.policeStation)) {
         return false;
       }
 
@@ -125,7 +131,7 @@ function CompleteCasesContent() {
 
       return true;
     });
-  }, [firs, currentUser, selectedStation, selectedYear, searchQuery]);
+  }, [firs, currentUser, selectedStation, selectedYear, searchQuery, matchesSupervisoryStation]);
 
   // Unique police stations & years for filter dropdowns
   const policeStations = useMemo(() => {

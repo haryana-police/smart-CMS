@@ -43,7 +43,7 @@ export default function UsersDirectoryPage() {
             ? isViewAs
               ? `You are viewing ${currentUser.name}'s ID with your Developer Admin session. Return to your own ID anytime; sign out stays under your control.`
               : "Developer Admin can enter any officer ID with their own session — no separate login, no sign-out. See and work in that role's view; changes follow that role's context. Sign out only when you choose."
-            : "Officer IDs are shown for reference. Sign out and sign in with the assigned PNO to use another account."}
+            : "Officer IDs are shown for reference. Sign out and sign in with the assigned UPC to use another account."}
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export default function UsersDirectoryPage() {
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-slate-900">{user.name}</h3>
                     <p className="text-xs font-semibold text-[#b8001f]">{user.roleDisplay}</p>
-                    <p className="text-xs text-slate-500 font-mono">PNO: {user.pno}</p>
+                    <p className="text-xs text-slate-500 font-mono">UPC: {user.pno}</p>
                     <p className="text-[11px] text-slate-400">{user.stationName}</p>
                   </div>
                 </div>

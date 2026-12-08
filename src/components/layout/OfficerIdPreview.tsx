@@ -18,7 +18,7 @@ export function OfficerIdPreview({
   compact?: boolean;
 }) {
   const fields: Array<[string, string | undefined]> = [
-    ["Login ID (PNO)", user.pno],
+    ["Login ID (UPC)", user.pno],
     ["Rank", user.rankDisplay],
     ["Role", user.role],
     ["Police Station", user.stationName],

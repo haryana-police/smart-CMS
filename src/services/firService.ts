@@ -1006,7 +1006,7 @@ function loadFirsFromStorage(): FIRItem[] {
 
             return {
               ...fir,
-              trackingState: fir.trackingState || getAuthoritativeTrackingState(fir),
+              trackingState: getAuthoritativeTrackingState(fir),
               crimeDetailsFilled: true,
               crimeDetailsData: fir.crimeDetailsData || parsedCrime,
               crimeDetailsFilledAt: fir.crimeDetailsFilledAt || parsedCrime.submittedAt || new Date().toISOString(),
@@ -1089,7 +1089,7 @@ export const firService = {
     }
     return [...firsStore].map((fir) => ({
       ...fir,
-      trackingState: fir.trackingState || getAuthoritativeTrackingState(fir),
+      trackingState: getAuthoritativeTrackingState(fir),
       mainStatus: getMainFIRStatus(fir),
       daysPending: firPendingDays(fir),
     }));

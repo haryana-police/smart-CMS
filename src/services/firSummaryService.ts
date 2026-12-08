@@ -39,7 +39,7 @@ export const FirSummaryService = {
       `पंजीकरण तिथि: ${fir.firDate} (${fir.firTime || "10:00"} बजे) थाना ${fir.policeStation}, ${fir.district}`,
       `अधिनियम व धाराएँ: ${fir.actsAndSections || "Section 173 BNSS"}`,
       `शिकायतकर्ता: ${fir.complainantName} (मोबाइल: ${fir.complainantMobile})`,
-      `जांच अधिकारी: ${fir.assignedIoName ? `${fir.assignedIoRank || "IO"} ${fir.assignedIoName} (PNO: ${fir.assignedIoPno || "04291882"})` : "अभी तक नियुक्त नहीं (Unassigned)"}`,
+      `जांच अधिकारी: ${fir.assignedIoName ? `${fir.assignedIoRank || "IO"} ${fir.assignedIoName} (UPC: ${fir.assignedIoPno || "04291882"})` : "अभी तक नियुक्त नहीं (Unassigned)"}`,
       `वर्तमान स्थिति: ${fir.status.replace(/_/g, " ")} | लंबित दिन: ${fir.daysPending || 0} दिन`,
     ];
 

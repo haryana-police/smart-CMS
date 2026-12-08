@@ -936,7 +936,7 @@ export const ArrestMemoForm268: React.FC<ArrestMemoForm268Props> = ({
               />
             </div>
             <div className="flex items-baseline justify-end gap-1.5">
-              <span className="font-bold">{isHi ? "नम्बर" : "PNO / No."}</span>
+              <span className="font-bold">{isHi ? "नम्बर" : "UPC / No."}</span>
               <input
                 type="text"
                 readOnly={readOnly}
@@ -1549,7 +1549,7 @@ export const ArrestMemoForm268: React.FC<ArrestMemoForm268Props> = ({
               />
             </div>
             <div className="flex items-baseline justify-end gap-1.5">
-              <span className="font-bold">{isHi ? "नम्बर" : "PNO / No."}</span>
+              <span className="font-bold">{isHi ? "नम्बर" : "UPC / No."}</span>
               <input
                 type="text"
                 readOnly={readOnly}
@@ -1648,7 +1648,7 @@ export const ArrestMemoForm268: React.FC<ArrestMemoForm268Props> = ({
                 />
               </div>
               <div className="flex items-baseline justify-end gap-1.5">
-                <span className="font-bold">{isHi ? "नम्बर" : "Belt No. / PNO"}</span>
+                <span className="font-bold">{isHi ? "नम्बर" : "Belt No. / UPC"}</span>
                 <input
                   type="text"
                   readOnly={readOnly}
@@ -2164,7 +2164,7 @@ export function generateArrestMemo4PageHtml(
           <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.officerRank)}</span>
         </div>
         <div class="row" style="justify-content: flex-end;">
-          <span class="font-bold">${isHi ? "नम्बर" : "PNO / No."}</span>
+          <span class="font-bold">${isHi ? "नम्बर" : "UPC / No."}</span>
           <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.officerPno)}</span>
         </div>
       </div>
@@ -2411,7 +2411,7 @@ export function generateArrestMemo4PageHtml(
           <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.officerRank)}</span>
         </div>
         <div class="row" style="justify-content: flex-end;">
-          <span class="font-bold">${isHi ? "नम्बर" : "PNO / No."}</span>
+          <span class="font-bold">${isHi ? "नम्बर" : "UPC / No."}</span>
           <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.officerPno)}</span>
         </div>
       </div>
@@ -2468,7 +2468,7 @@ export function generateArrestMemo4PageHtml(
             <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.mhcRank)}</span>
           </div>
           <div class="row" style="justify-content: flex-end;">
-            <span class="font-bold">${isHi ? "नम्बर" : "Belt No. / PNO"}</span>
+            <span class="font-bold">${isHi ? "नम्बर" : "Belt No. / UPC"}</span>
             <span class="dotted-line" style="min-width: 160px; text-align: right;">${safeVal(formData.mhcBeltNo)}</span>
           </div>
         </div>

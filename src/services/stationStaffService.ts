@@ -394,7 +394,7 @@ export const stationStaffService = {
     if(!canManage(actor,member.stationName))throw new Error("Only an authorized station supervisor may edit the roster.");
     const all = stationStaffService.getStaffMembers();
     if(member.id && !canManage(actor,all.find(s=>s.id===member.id)?.stationName))throw new Error("Staff member belongs to another station.");
-    if(all.some(s=>s.id!==member.id && s.pno.trim().toLowerCase()===member.pno.trim().toLowerCase()))throw new Error("This PNO already exists in the roster.");
+    if(all.some(s=>s.id!==member.id && s.pno.trim().toLowerCase()===member.pno.trim().toLowerCase()))throw new Error("This UPC already exists in the roster.");
     if (member.id) {
       // Edit existing
       const updated = all.map((item) => (item.id === member.id ? ({ ...member, id: member.id } as StationStaffMember) : item));

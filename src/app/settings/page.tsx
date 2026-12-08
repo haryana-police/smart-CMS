@@ -828,7 +828,7 @@ function SettingsPageContent() {
               <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
                 <span className="text-[11px] font-bold text-slate-500 uppercase">Station In-Charge (SHO)</span>
                 <p className="text-sm font-bold text-slate-900">Inspector Rajesh Kumar</p>
-                <span className="text-xs text-slate-500 font-mono">PNO: 04291882 · Belt: 04291882</span>
+                <span className="text-xs text-slate-500 font-mono">UPC: 04291882 · Belt: 04291882</span>
               </div>
             </div>
 

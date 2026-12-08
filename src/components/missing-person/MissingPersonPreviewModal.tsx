@@ -485,7 +485,7 @@ export const MissingPersonPreviewModal: React.FC<MissingPersonPreviewModalProps>
                   <span className="font-semibold">{record.nameOfEo || "ASI Sandeep Singh - 49102"}</span>
                 </div>
                 <div>
-                  <span className="font-bold">Rank &amp; Belt/PNO: </span>
+                  <span className="font-bold">Rank &amp; Belt/UPC: </span>
                   <span>{record.eoRank || "Assistant Sub Inspector"} &bull; {record.eoNumber || "49102"}</span>
                 </div>
                 <div>

@@ -27,6 +27,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StationStaffMember,
@@ -85,6 +86,8 @@ const STATUS_OPTIONS: { value: StationStaffMember["status"]; label: string; labe
 export default function StationProfilePage() {
   const { t } = useLanguage();
   const { currentUser } = useAuth();
+  const { supervisoryStation } = useSupervisoryStation();
+  const activeStation = (supervisoryStation && !supervisoryStation.startsWith("All Stations")) ? supervisoryStation : currentUser.stationName;
 
   // Active top-level tab
   const [activeTab, setActiveTab] = useState<"overview" | "staff">("overview");
@@ -119,7 +122,7 @@ export default function StationProfilePage() {
   });
 
   useEffect(() => {
-    const station = currentUser.stationName;
+    const station = activeStation;
     const controller = new AbortController();
     setStaffList(stationStaffService.getStaffForStation(station));
     fetch("/api/station-profile/roster", { signal: controller.signal })
@@ -130,10 +133,10 @@ export default function StationProfilePage() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [currentUser.id, currentUser.stationName]);
+  }, [currentUser.id, activeStation]);
 
   const loadStaff = () => {
-    const list = stationStaffService.getStaffForStation(currentUser.stationName);
+    const list = stationStaffService.getStaffForStation(activeStation);
     setStaffList(list);
   };
 
@@ -195,7 +198,7 @@ export default function StationProfilePage() {
       return;
     }
     if (!formData.pno.trim()) {
-      alert("Please enter PNO number.");
+      alert("Please enter UPC number.");
       return;
     }
 
@@ -581,7 +584,7 @@ export default function StationProfilePage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by Name, PNO, Belt No, Duty, Vehicle or Mobile..."
+                  placeholder="Search by Name, UPC, Belt No, Duty, Vehicle or Mobile..."
                   className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b192c] bg-slate-50/50"
                 />
                 {searchQuery && (
@@ -664,7 +667,7 @@ export default function StationProfilePage() {
                         </span>
                       </div>
 
-                      {/* Identifiers (PNO & Belt) */}
+                      {/* Identifiers (UPC & Belt) */}
                       <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-xs">
                         <div className="bg-slate-50 p-1.5 rounded border border-slate-100">
                           <span className="text-[10px] text-slate-400 block font-medium">UPC:</span>
@@ -832,17 +835,17 @@ export default function StationProfilePage() {
                   </select>
                 </div>
 
-                {/* PNO Number */}
+                {/* UPC Number */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    PNO Number (पी.एन.ओ. संख्या) <span className="text-red-600">*</span>
+                    UPC Number (पी.एन.ओ. संख्या) <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.pno}
                     onChange={(e) => setFormData({ ...formData, pno: e.target.value })}
-                    placeholder="e.g. HR-12040051 / PNO-14060012"
+                    placeholder="e.g. HR-12040051 / UPC-14060012"
                     className="w-full text-xs sm:text-sm px-3 py-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#0b192c] focus:outline-none font-mono"
                   />
                 </div>
@@ -1008,7 +1011,7 @@ export default function StationProfilePage() {
                   <strong>Name:</strong> {deleteConfirmStaff.name} ({deleteConfirmStaff.rank})
                 </div>
                 <div>
-                  <strong>PNO:</strong> {deleteConfirmStaff.pno} • <strong>Belt:</strong> {deleteConfirmStaff.beltNumber}
+                  <strong>UPC:</strong> {deleteConfirmStaff.pno} • <strong>Belt:</strong> {deleteConfirmStaff.beltNumber}
                 </div>
                 <div>
                   <strong>Category:</strong> {deleteConfirmStaff.category}
