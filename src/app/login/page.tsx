@@ -60,10 +60,22 @@ export default function LoginPage() {
   const stations = [...new Set(districtOfficers.map(officer => officer.stationName))];
   const station = stations.includes(selectedStation) ? selectedStation : stations.length === 1 ? stations[0] : "";
   const searchTerm = officerSearch.trim().toLowerCase();
-  const visibleOfficers = districtOfficers.filter(officer =>
-    (!station || officer.stationName === station) &&
-    (!searchTerm || officer.name.toLowerCase().includes(searchTerm) || officer.roleDisplay.toLowerCase().includes(searchTerm))
-  );
+const getRoleSeniority = (roleDisplay: string): number => {
+  const r = roleDisplay.toUpperCase();
+  if (r.includes("SP") || r.includes("ASP") || r.includes("DSP")) return 1;
+  if (r.includes("SHO") || r.includes("INSPECTOR")) return 2;
+  if (r.includes("IO") || r.includes("INVESTIGATING") || r.includes("EO")) return 3;
+  if (r.includes("MHC")) return 4;
+  if (r === "MM" || r.includes("MALKHANA") || r.includes("MM ")) return 5;
+  return 99;
+};
+
+  const visibleOfficers = districtOfficers
+    .filter(officer =>
+      (!station || officer.stationName === station) &&
+      (!searchTerm || officer.name.toLowerCase().includes(searchTerm) || officer.roleDisplay.toLowerCase().includes(searchTerm))
+    )
+    .sort((a, b) => getRoleSeniority(a.roleDisplay) - getRoleSeniority(b.roleDisplay) || a.name.localeCompare(b.name));
 
   const signIn = async (username: string, password: string) => {
     setError(null);
