@@ -6,3 +6,5 @@ node_modules
 .env.*
 deploy/bootstrap/
 **/*accounts-seed*.json
+# ...but the tracked bootstrap roster for the 5 Panipat accounts MUST ship in the image:
+!prisma/panipat-5-accounts-seed.json
