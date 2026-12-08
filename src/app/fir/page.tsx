@@ -757,6 +757,22 @@ function FIRRegisterPageContent() {
     }
   }, [loading, firs.length, currentPage, totalPages]);
 
+  // Restore scroll position when returning from an FIR profile
+  useEffect(() => {
+    if (loading || firs.length === 0 || typeof window === "undefined") return;
+    const savedY = sessionStorage.getItem("fir_register_scroll_y");
+    if (savedY !== null) {
+      sessionStorage.removeItem("fir_register_scroll_y");
+      const y = Number(savedY);
+      if (Number.isFinite(y) && y > 0) {
+        const timer = setTimeout(() => {
+          window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+        }, 120);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [loading, firs.length]);
+
   // Persist the desk state after every change; sessionStorage keeps it per tab
   // so the profile round trip (open FIR → back) restores filters, page and
   // panels. Sort is intentionally excluded — the register must open
@@ -1017,7 +1033,7 @@ function FIRRegisterPageContent() {
                 <span>{fir.firNumber}</span>
               </Link>
 
-              {fir.cmsFirNumber && (
+              {fir.cmsFirNumber && fir.cmsFirNumber !== fir.firNumber && (
                 <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
                   <span className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded">
                     {fir.cmsFirNumber}
@@ -1701,7 +1717,12 @@ function FIRRegisterPageContent() {
               return (
                 <div
                   key={fir.id}
-                  onClick={() => router.push(`/fir/${fir.id}`)}
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      sessionStorage.setItem("fir_register_scroll_y", String(window.scrollY));
+                    }
+                    router.push(`/fir/${fir.id}`);
+                  }}
                   className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs hover:border-slate-300 transition-all cursor-pointer space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1898,6 +1919,9 @@ function FIRRegisterPageContent() {
                         const target = e.target as HTMLElement | null;
                         if (target?.closest("a, button, input, select, textarea, [role='button']")) {
                           return;
+                        }
+                        if (typeof window !== "undefined") {
+                          sessionStorage.setItem("fir_register_scroll_y", String(window.scrollY));
                         }
                         router.push(`/fir/${fir.id}`);
                       }}

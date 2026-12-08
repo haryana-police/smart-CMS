@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Printer, X, FileDown } from "lucide-react";
 import { FIRItem } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,97 @@ interface FIRReceiptModalProps {
 export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) {
   const receiptRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [generatedPdfUrl, setGeneratedPdfUrl] = useState<string | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   useEscapeKey(isOpen && Boolean(fir), onClose);
+
+  const originalFirPdfDoc = fir?.documents?.find((d) => {
+    const isPdf =
+      Boolean(d.dataUrl) &&
+      (d.dataUrl.startsWith("data:application/pdf") ||
+        d.dataUrl.toLowerCase().endsWith(".pdf") ||
+        d.fileType === "application/pdf");
+    if (!isPdf) return false;
+    const label = `${d.title || ""} ${d.category || ""}`.toLowerCase();
+    return (
+      label.includes("i.i.f.-i") ||
+      label.includes("first information report") ||
+      label.includes("fir")
+    );
+  });
+
+  useEffect(() => {
+    if (!isOpen || !fir || originalFirPdfDoc?.dataUrl) {
+      setGeneratedPdfUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    setIsGeneratingPdf(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const el = document.getElementById("cms-printable-fir");
+        if (!el || cancelled) return;
+        const html2canvasModule = (await import("html2canvas-pro")) as {
+          default?: (el: HTMLElement, opt?: Record<string, unknown>) => Promise<HTMLCanvasElement>;
+        };
+        const html2canvas = (html2canvasModule.default || html2canvasModule) as (
+          el: HTMLElement,
+          opt?: Record<string, unknown>
+        ) => Promise<HTMLCanvasElement>;
+        const { jsPDF } = await import("jspdf");
+
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          backgroundColor: "#ffffff",
+          windowWidth: 1024,
+        });
+
+        if (cancelled) return;
+        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imgWidth = pageWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const imgData = canvas.toDataURL("image/jpeg", 0.95);
+
+        let heightLeft = imgHeight;
+        let position = 0;
+        pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+
+        const blob = pdf.output("blob");
+        objectUrl = URL.createObjectURL(blob);
+        if (!cancelled) {
+          setGeneratedPdfUrl(objectUrl);
+        } else {
+          URL.revokeObjectURL(objectUrl);
+        }
+      } catch (err) {
+        console.error("Failed to generate I.I.F.-I PDF preview:", err);
+      } finally {
+        if (!cancelled) setIsGeneratingPdf(false);
+      }
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isOpen, fir, originalFirPdfDoc?.dataUrl]);
 
   if (!isOpen || !fir) return null;
 
@@ -93,6 +182,16 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   };
 
   const handleDownload = async () => {
+    if (originalFirPdfDoc?.dataUrl) {
+      const link = document.createElement("a");
+      link.href = originalFirPdfDoc.dataUrl;
+      const safeName = (firNumberDisplay || "FIR").replace(/[^a-zA-Z0-9_-]/g, "_");
+      link.download = `FIR_${safeName}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
     if (isDownloading) return;
     setIsDownloading(true);
     try {
@@ -104,8 +203,19 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 overflow-y-auto animate-in fade-in-50">
-      <div className="relative w-full max-w-4xl bg-white rounded-lg shadow-2xl border border-neutral-300 overflow-hidden flex flex-col my-auto max-h-[96vh]">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-0 bg-black/75 overflow-hidden animate-in fade-in-50">
+      <style>{`
+        #cms-printable-fir {
+          font-family: "Times New Roman", "Nirmala UI", "Noto Sans Devanagari", "Mangal", serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+        #cms-printable-fir strong,
+        #cms-printable-fir .font-bold {
+          font-weight: 600;
+        }
+      `}</style>
+      <div className="relative w-full h-full max-w-none max-h-none bg-white rounded-none shadow-2xl border-0 overflow-hidden flex flex-col">
         {/* Top Floating Control Bar - Pure Dark Neutral (No Blue Tint) */}
         <div className="no-print flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-neutral-900 text-white border-b border-neutral-700">
           <div className="min-w-0">
@@ -147,8 +257,22 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
           </div>
         </div>
 
-        {/* Printable Official Form Area - Neutral Desk Backdrop, Continuous White A4 Sheet */}
-        <div className="p-2 sm:p-8 overflow-auto flex-1 bg-neutral-200/90 block">
+        {/* Printable Official Form Area - Show PDF in iframe */}
+        {originalFirPdfDoc?.dataUrl || generatedPdfUrl ? (
+          <div className="flex-1 w-full h-full bg-white overflow-hidden">
+            <iframe
+              title={originalFirPdfDoc?.title || "I.I.F.-I (First Information Report) PDF"}
+              src={originalFirPdfDoc?.dataUrl || generatedPdfUrl || ""}
+              className="w-full h-full bg-white border-0"
+            />
+          </div>
+        ) : (
+        <div className="p-2 sm:p-8 overflow-auto flex-1 bg-neutral-200/90 block relative">
+          {isGeneratingPdf && (
+            <div className="fixed inset-0 z-20 flex items-center justify-center bg-white/80 text-sm font-semibold text-neutral-700">
+              Generating I.I.F.-I PDF...
+            </div>
+          )}
           <div
             id="cms-printable-fir"
             ref={receiptRef}
@@ -779,8 +903,8 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
                 </div>
 
                 <div>
-                  <strong>(3) Refused investigation due to (जांच के लिए):</strong> {fir.actionTakenData?.refusedReason || ""} &nbsp;&nbsp;&nbsp;&nbsp;
-                  <strong>or (के कारण इंकार किया या)</strong>
+                  <strong>(3) Refused investigation due to (जांच के लिए):</strong> {fir.actionTakenData?.refusedReason || ""} &nbsp;&nbsp;
+                  <strong>(के कारण इंकार किया) or (या)</strong>
                 </div>
 
                 <div>
@@ -833,6 +957,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

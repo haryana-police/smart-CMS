@@ -2328,65 +2328,68 @@ export default function FIRProfilePage() {
             </Card>
           </div>
 
-          {/* Occurrence Place & Time */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-emerald-600" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                {t("घटना का विवरण", "Occurrence of Offence")}
-              </h3>
-            </div>
-            <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div>
-                <span className="text-slate-500 font-semibold block">{t("दिनांक एवं समय", "Date & Time")}</span>
-                <strong className="text-slate-900">
-                  {fir.incidentDateFrom} {fir.incidentTimeFrom || ""}
-                </strong>
-                {fir.incidentDateTo && (
-                  <span className="text-slate-500 block text-[11px]">{t("से", "to")} {fir.incidentDateTo} {fir.incidentTimeTo || ""}</span>
-                )}
-              </div>
-              <div className="md:col-span-2">
-                <span className="text-slate-500 font-semibold block">{t("घटना स्थल", "Place of Occurrence")}</span>
-                <strong className="text-slate-900">{fir.incidentPlace}</strong>
-                {fir.incidentLandmark && (
-                  <span className="text-slate-500 block text-[11px]">{t("पहचान चिन्ह:", "Landmark:")} {fir.incidentLandmark}</span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Accused Persons */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-amber-600" />
+          {/* Occurrence of Offence + Accused Details — side by side in one row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Occurrence Place & Time */}
+            <Card className="border-slate-200 shadow-xs bg-white">
+              <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-emerald-600" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  {t("आरोपी का विवरण", "Accused Details")}
+                  {t("घटना का विवरण", "Occurrence of Offence")}
                 </h3>
               </div>
-              <span className="text-xs font-bold text-slate-500">
-                {fir.accusedList?.length || 0} {t("सूचीबद्ध", "Listed")}
-              </span>
-            </div>
-            <CardContent className="p-4 space-y-2 text-xs">
-              {fir.accusedList && fir.accusedList.length > 0 ? (
-                fir.accusedList.map((acc, idx) => (
-                  <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                    <div className="font-bold text-slate-900">
-                      {idx + 1}. {acc.name} {acc.fatherName ? `(${t("पुत्र", "S/o")} ${acc.fatherName})` : ""}
+              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <span className="text-slate-500 font-semibold block">{t("दिनांक एवं समय", "Date & Time")}</span>
+                  <strong className="text-slate-900">
+                    {fir.incidentDateFrom} {fir.incidentTimeFrom || ""}
+                  </strong>
+                  {fir.incidentDateTo && (
+                    <span className="text-slate-500 block text-[11px]">{t("से", "to")} {fir.incidentDateTo} {fir.incidentTimeTo || ""}</span>
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <span className="text-slate-500 font-semibold block">{t("घटना स्थल", "Place of Occurrence")}</span>
+                  <strong className="text-slate-900">{fir.incidentPlace}</strong>
+                  {fir.incidentLandmark && (
+                    <span className="text-slate-500 block text-[11px]">{t("पहचान चिन्ह:", "Landmark:")} {fir.incidentLandmark}</span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Accused Persons */}
+            <Card className="border-slate-200 shadow-xs bg-white">
+              <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-amber-600" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                    {t("आरोपी का विवरण", "Accused Details")}
+                  </h3>
+                </div>
+                <span className="text-xs font-bold text-slate-500">
+                  {fir.accusedList?.length || 0} {t("सूचीबद्ध", "Listed")}
+                </span>
+              </div>
+              <CardContent className="p-4 space-y-2 text-xs">
+                {fir.accusedList && fir.accusedList.length > 0 ? (
+                  fir.accusedList.map((acc, idx) => (
+                    <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                      <div className="font-bold text-slate-900">
+                        {idx + 1}. {acc.name} {acc.fatherName ? `(${t("पुत्र", "S/o")} ${acc.fatherName})` : ""}
+                      </div>
+                      {acc.address && <p className="text-slate-600 mt-0.5">{t("पता:", "Address:")} {acc.address}</p>}
+                      {acc.physicalDescription && (
+                        <p className="text-slate-500 mt-0.5 text-[11px]">{t("विवरण:", "Description:")} {acc.physicalDescription}</p>
+                      )}
                     </div>
-                    {acc.address && <p className="text-slate-600 mt-0.5">{t("पता:", "Address:")} {acc.address}</p>}
-                    {acc.physicalDescription && (
-                      <p className="text-slate-500 mt-0.5 text-[11px]">{t("विवरण:", "Description:")} {acc.physicalDescription}</p>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="text-slate-500 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</p>
-              )}
-            </CardContent>
-          </Card>
+                  ))
+                ) : (
+                  <p className="text-slate-500 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
           {/* FIR Substance / Tehreer Content */}
           <Card className="border-slate-200 shadow-xs bg-white">
@@ -3886,12 +3889,12 @@ export default function FIRProfilePage() {
 
       {/* MODAL: DOCUMENT PREVIEW */}
       {docPreviewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-0">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setDocPreviewItem(null)}
           />
-          <div role="dialog" aria-modal="true" className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
+          <div role="dialog" aria-modal="true" className="relative bg-white rounded-none shadow-2xl border-0 w-full h-full max-w-none max-h-none flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="min-w-0 pr-4">
                 <div className="flex items-center gap-2">
@@ -3938,9 +3941,9 @@ export default function FIRProfilePage() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/50 flex items-center justify-center min-h-[350px]">
+            <div className="flex-1 overflow-auto p-0 bg-slate-100/50 flex items-center justify-center min-h-0">
               {docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:text/html") ? (
-                <div className="w-full h-full flex flex-col p-1 sm:p-2">
+                <div className="w-full h-full flex flex-col p-0">
                   <iframe
                     title={docPreviewItem.title}
                     srcDoc={(() => {
@@ -3951,15 +3954,15 @@ export default function FIRProfilePage() {
                         return docPreviewItem.dataUrl;
                       }
                     })()}
-                    className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
+                    className="w-full h-full bg-white border-0"
                   />
                 </div>
               ) : docPreviewItem.dataUrl && (docPreviewItem.dataUrl.startsWith("data:application/pdf") || docPreviewItem.dataUrl.toLowerCase().endsWith(".pdf") || docPreviewItem.fileType === "application/pdf") ? (
-                <div className="w-full h-full flex flex-col p-1 sm:p-2">
+                <div className="w-full h-full flex flex-col p-0">
                   <iframe
                     title={docPreviewItem.title}
                     src={docPreviewItem.dataUrl}
-                    className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
+                    className="w-full h-full bg-white border-0"
                   />
                 </div>
               ) : docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:text/plain") ? (
