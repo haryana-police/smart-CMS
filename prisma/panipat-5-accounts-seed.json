@@ -1,0 +1,87 @@
+[
+  {
+    "id": "usr_hrms_per_DFAYEM",
+    "pno": "DFAYEM",
+    "beltNumber": "DFAYEM",
+    "fullName": "ASHISH",
+    "rank": "INSPECTOR",
+    "role": "ENQUIRY_OFFICER",
+    "status": "ACTIVE",
+    "mobileNumber": "99929-97310",
+    "email": null,
+    "passwordHash": "efaaea33d49ed2e6c9e866fc96ebf051:2be1f3d5ee54e30d8ad285efccc6650462c9582da54149ea7fc46a256aab7404aa2c4750e3f526a0d14b43b02e71079d20e153b59888769b71335c7d366b780a",
+    "unitId": "HAR-PNP-CYBER",
+    "unit": {
+      "code": "PNP-CYB",
+      "name": "PS Cyber Crime Panipat"
+    }
+  },
+  {
+    "id": "usr_hrms_per_BH3GDL",
+    "pno": "109",
+    "beltNumber": "109",
+    "fullName": "DEEPAK KUMAR",
+    "rank": "INSPECTOR",
+    "role": "ENQUIRY_OFFICER",
+    "status": "ACTIVE",
+    "mobileNumber": "70152-06739",
+    "email": null,
+    "passwordHash": "0075071beaedb7c2ebb07936261a5bad:ed41616f4eaa33ce04ada3cc1e7e8f7c0b355438e23c498226a2cdf850be7c6a424621f3c4e69201fa78dac9a5eff9e4e5e573fce3bcae331b2dfe8c5c14698a",
+    "unitId": "HAR-PNP-PS-03",
+    "unit": {
+      "code": "PNP-CB",
+      "name": "PS Chandni Bagh Panipat"
+    }
+  },
+  {
+    "id": "usr_hrms_per_3C4L05",
+    "pno": "143",
+    "beltNumber": "143",
+    "fullName": "KIRAN DEEP",
+    "rank": "HEAD_CONSTABLE",
+    "role": "ENQUIRY_OFFICER",
+    "status": "ACTIVE",
+    "mobileNumber": "88138-55903",
+    "email": null,
+    "passwordHash": "c00741faf16587eefed189e4e322e426:5e7c564ed5acd91c17c9ed1117c4f7cf847991d1bcf35294d876a8f695b444114521089847905cc1e067fd083f7fac8119837553d9c6d5e0ae72af0a9b753413",
+    "unitId": "HAR-PNP-PS-03",
+    "unit": {
+      "code": "PNP-CB",
+      "name": "PS Chandni Bagh Panipat"
+    }
+  },
+  {
+    "id": "usr_hrms_per_5D1A4C",
+    "pno": "1105",
+    "beltNumber": "1105",
+    "fullName": "RAM PAL",
+    "rank": "HEAD_CONSTABLE",
+    "role": "MHC_GD_INCHARGE",
+    "status": "ACTIVE",
+    "mobileNumber": "98138-04194",
+    "email": "RAMPALRATHOR96@GMAIL.COM",
+    "passwordHash": "2d65561997a5277c526304623f59ee8c:a06ced247db930a39cdb87d68ac136de92f1be738d6e1eea644f3a4432860f6aed6db0352074b30151d98b1fb8fb458cb9b4aba9637c30a41c4783e858c0bce7",
+    "unitId": "HAR-PNP-SECTOR-29",
+    "unit": {
+      "code": "PNP-S29",
+      "name": "PS Industrial Sector 29 Panipat"
+    }
+  },
+  {
+    "id": "usr_hrms_per_ASI098",
+    "pno": "98/PPT",
+    "beltNumber": "98/PPT",
+    "fullName": "VIKASH",
+    "rank": "INSPECTOR",
+    "role": "ENQUIRY_OFFICER",
+    "status": "ACTIVE",
+    "mobileNumber": "86400-31400",
+    "email": null,
+    "passwordHash": "f85cebef41cc5a39928ee5816ecbec1c:a8a6fd62a1867222af63c68c7b3fb626511090d3f6b1a22a62eaba2ee5d8c84f5dc5daf92dfd7edfe6f4300b190aad5b5363b7be62ecb0ec93eef20b8a248ab2",
+    "unitId": "HAR-PNP-PS-03",
+    "unit": {
+      "code": "PNP-CB",
+      "name": "PS Chandni Bagh Panipat"
+    }
+  }
+]
