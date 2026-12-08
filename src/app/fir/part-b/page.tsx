@@ -469,7 +469,7 @@ function FIRPartBContent() {
                   return (
                     <tr key={fir.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
-                        <Link href={`/fir/${fir.id}`} className="hover:text-blue-600 hover:underline">
+                        <Link href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`} className="hover:text-blue-600 hover:underline">
                           {fir.firNumber}
                         </Link>
                         <span className="block text-[10px] text-slate-400 font-sans font-normal">
@@ -621,7 +621,7 @@ function FIRPartBContent() {
                 <div key={fir.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <Link href={`/fir/${fir.id}`} className="font-mono font-bold text-sm text-slate-900 hover:underline">
+                      <Link href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`} className="font-mono font-bold text-sm text-slate-900 hover:underline">
                         {fir.firNumber}
                       </Link>
                       <span className="text-[10px] text-slate-400 block">{formatDate(fir.firDate)}</span>

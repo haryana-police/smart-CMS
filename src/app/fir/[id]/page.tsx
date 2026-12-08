@@ -1678,17 +1678,41 @@ export default function FIRProfilePage() {
     );
   }
 
+  const backHref = (() => {
+    const fromParam = searchParams.get("from");
+    const tabParam = searchParams.get("partBTab");
+    const validTabs = new Set(["PARTIAL", "UNDER_CHECKING", "REOPEN"]);
+    if (fromParam === "part-b") {
+      return tabParam && validTabs.has(tabParam) ? `/fir/part-b?tab=${tabParam}` : "/fir/part-b";
+    }
+    if (fir?.trackingState === "PART_B_PARTIAL") return "/fir/part-b?tab=PARTIAL";
+    if (fir?.trackingState === "PART_B_UNDER_CHECKING") return "/fir/part-b?tab=UNDER_CHECKING";
+    if (fir?.trackingState === "PART_B_REOPEN") return "/fir/part-b?tab=REOPEN";
+    return "/fir";
+  })();
+
+  const complainantRelationLabel = (() => {
+    const rel = (fir?.complainantRelationType || "").trim().toLowerCase();
+    const gender = (fir?.complainantGender || "").trim().toUpperCase();
+    if (rel === "husband" || rel === "wife" || rel === "spouse") {
+      return gender === "MALE" ? t("पति", "H/o") : t("पत्नी", "W/o");
+    }
+    if (gender === "FEMALE") return t("पुत्री", "D/o");
+    if (gender === "MALE") return t("पुत्र", "S/o");
+    return t("संबंधी", "S/o / D/o");
+  })();
+
   return (
     <div className="space-y-6 pb-16 animate-in fade-in-50" data-agent-case={JSON.stringify({firNumber:fir.firNumber,complainant:fir.complainantName,accused:(fir.accusedList || []).map(person=>person.name)})}>
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-          <Link href="/fir" className="shrink-0">
+          <Link href={backHref} className="shrink-0">
             <Button
               variant="ghost"
               size="sm"
               className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
-              title="Back to FIR Register"
+              title={backHref.startsWith("/fir/part-b") ? "Back to FIR Part B" : "Back to FIR Register"}
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
@@ -2204,8 +2228,8 @@ export default function FIRProfilePage() {
                 <div>
                   <span className="text-slate-500 font-semibold">{t("नाम:", "Name:")}</span>{" "}
                   <strong data-no-translate="true" className="text-slate-900 user-data">{fir.complainantName}</strong>
-                  {fir.complainantFatherSpouse && (
-                    <span data-no-translate="true" className="text-slate-600 user-data"> ({t("पुत्र या पत्नी", "S/o, W/o")} {fir.complainantFatherSpouse})</span>
+                  {(fir.complainantFatherSpouse || fir.complainantRelativeName) && (
+                    <span data-no-translate="true" className="text-slate-600 user-data"> ({complainantRelationLabel} {fir.complainantFatherSpouse || fir.complainantRelativeName})</span>
                   )}
                 </div>
                 <div>
