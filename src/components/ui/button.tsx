@@ -10,15 +10,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", isLoading = false, children, disabled, ...props }, ref) => {
     const baseStyles =
-      "cms-button inline-flex items-center justify-center font-semibold rounded-none border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none active:scale-[0.99] select-none";
+      "cms-button inline-flex items-center justify-center font-semibold rounded-lg border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--module-accent,#203c88)] focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none select-none cursor-pointer";
+
+    const raisedEffect =
+      "shadow-[0_2px_0_0_rgba(15,23,42,0.18),0_2px_6px_-1px_rgba(15,23,42,0.12)] hover:-translate-y-[1px] hover:shadow-[0_3px_0_0_rgba(15,23,42,0.22),0_4px_10px_-2px_rgba(15,23,42,0.16)] active:translate-y-[1px] active:shadow-[0_1px_0_0_rgba(15,23,42,0.15)]";
 
     const variantStyles = {
-      primary: "bg-[#203c88] hover:bg-[#172e70] border-[#203c88] text-white",
-      secondary: "bg-[#eef1ff] hover:bg-[#e0e7ff] text-[#26334a] border-[#a8b5d1]",
-      danger: "bg-rose-600 hover:bg-rose-700 text-white shadow-xs",
-      outline: "border-[#26334a] bg-white hover:bg-[#eef1ff] text-[#26334a]",
-      ghost: "border-transparent hover:bg-[#eef1ff] text-[#203c88]",
-      gold: "bg-[#203c88] hover:bg-[#172e70] border-[#203c88] text-white",
+      primary: `bg-[var(--module-accent,#203c88)] hover:bg-[var(--module-accent-hover,#172e70)] border-[var(--module-accent-hover,#172e70)] text-white ${raisedEffect}`,
+      secondary: `bg-[var(--module-tint,#eef1ff)] hover:brightness-95 text-[var(--module-text,#26334a)] border-[var(--module-border,#a8b5d1)] ${raisedEffect}`,
+      danger: `bg-rose-600 hover:bg-rose-700 border-rose-700 text-white ${raisedEffect}`,
+      outline: `border-[var(--module-border,#26334a)] bg-white hover:bg-[var(--module-tint,#eef1ff)] text-[var(--module-text,#26334a)] ${raisedEffect}`,
+      ghost: "border-transparent hover:bg-[var(--module-tint,#eef1ff)] text-[var(--module-text,#203c88)] active:scale-[0.98]",
+      gold: `bg-[var(--module-accent,#203c88)] hover:bg-[var(--module-accent-hover,#172e70)] border-[var(--module-accent-hover,#172e70)] text-white ${raisedEffect}`,
     };
 
     const sizeStyles = {

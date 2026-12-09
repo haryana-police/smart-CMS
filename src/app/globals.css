@@ -33,6 +33,78 @@ html.cms-theme-switching *::after {
   --accent-muted: #71717a;
   --accent-subtle: #f4f4f5;
   --accent-border: #e4e4e7;
+
+  /* Default Module Theme (Navy) */
+  --module-accent: #203c88;
+  --module-accent-hover: #172e70;
+  --module-tint: #eef1ff;
+  --module-border: #a8b5d1;
+  --module-text: #1e3a8a;
+}
+
+/* Per-Module Color Schemes matching Operational Module Cards */
+:root[data-module="ROZNAMCHA"] {
+  --module-accent: #0284c7;
+  --module-accent-hover: #0369a1;
+  --module-tint: #f0f9ff;
+  --module-border: #bae6fd;
+  --module-text: #0c4a6e;
+}
+
+:root[data-module="COMPLAINTS"] {
+  --module-accent: #d97706;
+  --module-accent-hover: #b45309;
+  --module-tint: #fffbeb;
+  --module-border: #fde68a;
+  --module-text: #78350f;
+}
+
+:root[data-module="FIR"] {
+  --module-accent: #dc2626;
+  --module-accent-hover: #b91c1c;
+  --module-tint: #fef2f2;
+  --module-border: #fecaca;
+  --module-text: #7f1d1d;
+}
+
+:root[data-module="REGISTRATIONS"] {
+  --module-accent: #0d9488;
+  --module-accent-hover: #0f766e;
+  --module-tint: #f0fdfa;
+  --module-border: #99f6e4;
+  --module-text: #134e4a;
+}
+
+:root[data-module="REPORTS"] {
+  --module-accent: #9333ea;
+  --module-accent-hover: #7e22ce;
+  --module-tint: #faf5ff;
+  --module-border: #e9d5ff;
+  --module-text: #581c87;
+}
+
+:root[data-module="TELECOM"] {
+  --module-accent: #4f46e5;
+  --module-accent-hover: #4338ca;
+  --module-tint: #eef2ff;
+  --module-border: #c7d2fe;
+  --module-text: #312e81;
+}
+
+:root[data-module="PROSECUTION"] {
+  --module-accent: #059669;
+  --module-accent-hover: #047857;
+  --module-tint: #ecfdf5;
+  --module-border: #a7f3d0;
+  --module-text: #064e3b;
+}
+
+:root[data-module="AUDITS"] {
+  --module-accent: #334155;
+  --module-accent-hover: #1e293b;
+  --module-tint: #f1f5f9;
+  --module-border: #cbd5e1;
+  --module-text: #0f172a;
 }
 
 body {
