@@ -3,7 +3,7 @@
 import { CaseDraftButton } from "@/components/ui/CaseDraftButton";
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Edit2, Eye, X } from 'lucide-react';
+import { Edit2, Eye, Trash2, X } from 'lucide-react';
 import type { ComplaintReportItem, FIRItem } from '@/types';
 import { toStatutoryFinalReport, initialFinalReport, nextFinalReportNumber, validateFinalReport, type FinalReportData } from '@/lib/finalReport';
 import { finalReportClient } from '@/services/finalReportClient';
@@ -22,6 +22,20 @@ const tabs = ['Final Report Information', 'Other Information', 'Property Informa
 const inputClass = 'w-full border border-slate-300 rounded-md p-2 text-sm bg-white text-slate-900';
 const buttonClass = 'min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50';
 type Props = { fir: FIRItem; currentUser: { id: string; name: string }; existing?: ComplaintReportItem; onClose: () => void; onSaved: (report: ComplaintReportItem) => void | Promise<void>; initialFormType?: string; inline?: boolean };
+
+const hasArrestFormForAccused = (fir: FIRItem, accused: { accusedId?: string; name: string }): boolean => {
+  const norm = (v?: string) => (v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const targetName = norm(accused.name);
+  const docs = fir.documents || [];
+  const arrestDocs = docs.filter((d) => /arrest|iif[-\s]*(3|iii)/i.test(`${d.type || ''} ${d.category || ''} ${d.title || ''}`));
+  if (arrestDocs.length > 0) {
+    if (!targetName) return true;
+    const matchedDoc = arrestDocs.some((d) => norm(`${d.title || ''} ${d.description || ''}`).includes(targetName));
+    if (matchedDoc || arrestDocs.length === 1) return true;
+  }
+  const accusedMatch = (fir.accusedList || []).find((a) => (accused.accusedId && a.id === accused.accusedId) || (targetName && norm(a.name) === targetName));
+  return Boolean(accusedMatch && (accusedMatch.arrestDate || accusedMatch.isArrested));
+};
 
 export function CmsFinalReportModal({ fir, currentUser, existing, onClose, onSaved, initialFormType, inline = false }: Props) {
   const [data, setData] = useState<FinalReportData>(() => structuredClone(existing?.finalReportData || {...initialFinalReport(fir),...(initialFormType ? {formType:initialFormType} : {})}));
@@ -234,6 +248,11 @@ export function CmsFinalReportModal({ fir, currentUser, existing, onClose, onSav
       };
       return <label key={f.key} className="text-xs space-y-1 font-semibold"><span>{f.label}</span>{f.type === 'checkbox' ? <input className="ml-3" type="checkbox" checked={Boolean(value)} onChange={e => update(e.target.checked)} /> : f.options ? <select className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} value={String(value || '')} onChange={e => update(e.target.value)}><option value="">Select</option>{f.options.map(o => <option key={o}>{o}</option>)}</select> : f.type === 'date' ? <DatePickerDDMMYYYY value={String(value || '')} onValueChange={val => update(val)} size="sm" placeholder="DD/MM/YYYY" className={data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''} /> : <input className={`${inputClass} ${data.autoFilled?.[`${key}.${index}.${f.key}`] ? 'cms-autofilled' : ''}`} type={f.type || 'text'} value={String(value || '')} onChange={e => update(e.target.value)} />}</label>;
     })}</div>
+    {key === 'accused' && (row as FinalReportData['accused'][number]).status?.trim().toLowerCase() === 'arrested' && !hasArrestFormForAccused(fir, row as FinalReportData['accused'][number]) && (
+      <p className="mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded px-2.5 py-1.5">
+        Arrest Form (IIF-III) must be filled for this accused before marking status as Arrested.
+      </p>
+    )}
     {key === 'accused' || key === 'witnesses' ? (
       <div className="mt-3 flex items-center justify-end gap-2">
         {key === 'accused' ? (
@@ -263,12 +282,15 @@ export function CmsFinalReportModal({ fir, currentUser, existing, onClose, onSav
         )}
         <button
           type="button"
-          onClick={() => setViewingRow({ kind: key, index })}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-          title={`View row ${index + 1}`}
+          onClick={() => {
+            const next = data[key].filter((_, i) => i !== index) as FinalReportData[K];
+            change(key, next);
+          }}
+          className="inline-flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+          title={`Delete ${key === 'accused' ? 'accused' : 'witness'} ${index + 1}`}
         >
-          <Eye className="w-3.5 h-3.5" />
-          <span>View</span>
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>Delete</span>
         </button>
       </div>
     ) : key !== 'enclosures' ? (
@@ -276,7 +298,21 @@ export function CmsFinalReportModal({ fir, currentUser, existing, onClose, onSav
     ) : null}</fieldset>)}</div>
     );
   };
-  const showPreview = () => { if (uploading) return; const next = validateFinalReport(data); setErrors(next); if (!next.length) setPreview(true); };
+  const isFirCompleted = !existing && fir.trackingState === 'COMPLETED';
+  const showPreview = () => {
+    if (uploading) return;
+    const next = validateFinalReport(data);
+    if (isFirCompleted) {
+      next.push('Investigation is already marked Complete for this FIR. Reopen the FIR before submitting another Final Form.');
+    }
+    for (const acc of data.accused) {
+      if (acc.status?.trim().toLowerCase() === 'arrested' && !hasArrestFormForAccused(fir, acc)) {
+        next.push(`Arrest Form (IIF-III) must be filled for accused "${acc.name || 'Unnamed'}" before submitting with Arrested status.`);
+      }
+    }
+    setErrors(next);
+    if (!next.length) setPreview(true);
+  };
   const save = async () => {
     if (savingRef.current) return;
     savingRef.current = true; setSaving(true); setErrors([]);

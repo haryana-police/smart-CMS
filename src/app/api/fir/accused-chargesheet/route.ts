@@ -41,7 +41,9 @@ export async function POST(req: Request) {
     const [savedFir] = await saveFirRecords([{ record: updated, expectedVersion: fir.persistenceVersion || 0 }], user);
     return Response.json({ draft, fir: savedFir }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
+    console.error('[accused-chargesheet POST]', error);
     const status = error instanceof z.ZodError || error instanceof SyntaxError ? 400 : error instanceof FirRepositoryConflict ? 409 : 503;
-    return Response.json({ error: status === 400 ? 'Check all required accused details.' : status === 409 ? 'This FIR changed. Reload before saving again.' : 'Accused details were not saved. Please retry.' }, { status });
+    const detail = error instanceof Error ? error.message : 'Unknown error';
+    return Response.json({ error: status === 400 ? 'Check all required accused details.' : status === 409 ? 'This FIR changed. Reload before saving again.' : `Accused details were not saved: ${detail}` }, { status });
   }
 }

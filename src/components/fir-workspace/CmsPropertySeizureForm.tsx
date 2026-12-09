@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Search, Plus, Pencil, Trash2, X, Upload } from "lucide-react";
 import type { PropertySeizureFormData } from "@/app/fir-workspace/property-seizure/page";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 interface CmsPropertySeizureFormProps {
   formData: PropertySeizureFormData;
@@ -721,19 +722,21 @@ export function CmsPropertySeizureForm({
                 <label className="w-56 font-semibold text-slate-700">
                   Date of Preparation of Seizure Memo<span className="text-red-600">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={formData.seizureDate}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, seizureDate: e.target.value }))
-                  }
-                  placeholder="DD/MM/YYYY"
-                  className={`border rounded px-2 py-1 w-40 ${
-                    showValidationErrors && !formData.seizureDate?.trim()
-                      ? "border-red-500 bg-red-50"
-                      : "border-slate-300"
-                  }`}
-                />
+                <div className="w-40">
+                  <DatePickerDDMMYYYY
+                    value={formData.seizureDate}
+                    onValueChange={(val) =>
+                      setFormData((prev) => ({ ...prev, seizureDate: val }))
+                    }
+                    size="sm"
+                    placeholder="DD/MM/YYYY"
+                    className={
+                      showValidationErrors && !formData.seizureDate?.trim()
+                        ? "border-red-500 bg-red-50"
+                        : ""
+                    }
+                  />
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -799,17 +802,6 @@ export function CmsPropertySeizureForm({
                   ))}
                 </tbody>
               </table>
-              <div className="flex justify-end mt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, actsAndSections: "" }))
-                  }
-                  className="px-3 py-1 bg-slate-100 border border-slate-300 rounded hover:bg-slate-200 cursor-pointer"
-                >
-                  Clear
-                </button>
-              </div>
             </div>
           </div>
         )}
