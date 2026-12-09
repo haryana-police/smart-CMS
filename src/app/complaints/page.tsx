@@ -3,6 +3,7 @@
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
+import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -1442,6 +1443,7 @@ function ComplaintListContent() {
       {/* Top Header (hidden on mobile; Transfer / Link moved to MobileBottomNav) */}
       <div className="cms-page-heading hidden sm:flex flex-row items-center justify-between gap-4">
         <div className="hidden sm:flex items-center gap-3">
+          <TransferredIoBanner currentUserId={currentUser?.id} onReassigned={fetchComplaints} />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
           </h1>
