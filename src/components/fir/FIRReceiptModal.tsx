@@ -24,7 +24,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
 
   const originalFirPdfDoc = fir?.documents?.find((d) => {
     const isPdf =
-      Boolean(d.dataUrl) &&
+      typeof d.dataUrl === "string" &&
       (d.dataUrl.startsWith("data:application/pdf") ||
         d.dataUrl.toLowerCase().endsWith(".pdf") ||
         d.fileType === "application/pdf");

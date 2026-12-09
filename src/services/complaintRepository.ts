@@ -1,5 +1,5 @@
 import { isMhcOrMmRole } from "@/lib/officerRoles";
-import { readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
+import { caseStoreFreshVersion, readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
 import {readFirRecords} from "@/services/firRepository";
@@ -29,6 +29,16 @@ const request=z.object({operation:z.string().min(1),changes:z.array(z.object({co
 export async function readComplaints(db?: Prisma.TransactionClient):Promise<ComplaintItem[]>{
  try{const parsed=await readCaseRecords<ComplaintItem>('complaints',file,db);if(!Array.isArray(parsed))throw new Error('Invalid complaint store');const locations = await readMasterLocationReferences(db); return parsed.map(c=>stabilizeComplaint(locations.caseRecord(c, 'name')));}
  catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return [];throw e;}
+}
+
+// Read-only list APIs share one parsed copy per store version.
+let complaintReadCache:{version:number,records:ComplaintItem[]}|null=null;
+export async function readComplaintsCached():Promise<ComplaintItem[]>{
+ const version=await caseStoreFreshVersion('complaints');
+ if(complaintReadCache&&complaintReadCache.version===version)return complaintReadCache.records;
+ const records=await readComplaints();
+ complaintReadCache={version,records};
+ return records;
 }
 function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,registeredFir=false){
  if(!old){if(user.unitId && user.role==='DSP_SUBDIV' && !canViewComplaint(user,next).allowed)throw new ComplaintAccessError('Registration outside your subdivision.');if(!isShoOrSuperior(user.role)&&(next.assignedEoId||next.assignedEoName||next.assignedEoPno))throw new ComplaintAccessError('Only supervisory officers can assign an EO.');if(next.shoDecision||next.shoApprovedAt||next.isFirApprovedBySho||next.isSentToSho||next.isSentToSo||next.soDecision||next.isFirApprovedBySo)throw new ComplaintAccessError('New complaints must start at intake without approval.');if(!isShoOrSuperior(user.role)&&!isMhcOrMmRole(user.role))throw new ComplaintAccessError('Only intake officers can register complaints.');if(user.role!=='SUPER_ADMIN'&&(user.district!==next.district||(!isShoOrSuperior(user.role)||user.role==='SHO')&&user.stationName!==next.policeStation))throw new ComplaintAccessError('Registration outside your jurisdiction.');return;}

@@ -1,4 +1,4 @@
-import { readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
+import { caseStoreFreshVersion, readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
 import fs from 'node:fs/promises';
@@ -23,6 +23,17 @@ export async function readFirRecords(db?: Prisma.TransactionClient):Promise<FIRI
   // This mutable runtime store is provisioned/backed up separately, never bundled as source.
   try{const data=await readCaseRecords<FIRItem>('firs',file(),db);if(!Array.isArray(data))throw new Error('Invalid FIR store.');const locations = await readMasterLocationReferences(db); return data.map(record => locations.caseRecord(record, 'name'));}
   catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return [];throw error;}
+}
+
+// Read-only consumers (list APIs) share one copy of the full register per store
+// version instead of re-reading 4,000+ jsonb payloads on every request.
+let firReadCache: { version: number; records: FIRItem[] } | null = null;
+export async function readFirRecordsCached():Promise<FIRItem[]> {
+  const version = await caseStoreFreshVersion('firs');
+  if (firReadCache && firReadCache.version === version) return firReadCache.records;
+  const records = await readFirRecords();
+  firReadCache = { version, records };
+  return records;
 }
 async function withFirStore<T>(update: (records: FIRItem[]) => T, officerId?: string): Promise<T> {
   const target=file();

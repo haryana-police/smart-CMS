@@ -86,13 +86,13 @@ export interface StandardReportTemplate {
 export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
   {
     id: "std_general_enquiry",
-    name: "General Police Enquiry Report (???????? ???? ?????)",
+    name: "General Police Enquiry Report (प्राथमिक जांच आख्या)",
     description: "Comprehensive police enquiry report with facts, complainant statements, opposite party examination, and recommendations.",
     content: `<div style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 4px;">POLICE DEPARTMENT, HARYANA</div>
 <div style="text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 16px;">{{POLICE_STATION}}, DISTRICT {{DISTRICT}}</div>
 <div style="border-bottom: 2px solid #000; margin-bottom: 16px;"></div>
 <div style="text-align: center; font-weight: bold; font-size: 13pt; text-decoration: underline; margin-bottom: 16px;">
-  PRELIMINARY POLICE ENQUIRY REPORT (???????? ???? ?????)
+  PRELIMINARY POLICE ENQUIRY REPORT (प्राथमिक जांच आख्या)
 </div>
 <p><strong>Complaint / Case Reference:</strong> {{CASE_NUMBER}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Date:</strong> {{DATE}}</p>
 <p><strong>Subject / Allegation:</strong> Preliminary enquiry into complaint lodged regarding dispute between parties.</p>
@@ -132,13 +132,13 @@ export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
   },
   {
     id: "std_spot_inspection",
-    name: "Spot Inspection & Verification Memo (???? ?????? ????)",
+    name: "Spot Inspection & Verification Memo (मौका मुआयना फर्द)",
     description: "Inspection proforma for spot verification, local witness statements, and physical observations.",
     content: `<div style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 4px;">POLICE DEPARTMENT, HARYANA</div>
 <div style="text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 16px;">{{POLICE_STATION}}, DISTRICT {{DISTRICT}}</div>
 <div style="border-bottom: 2px solid #000; margin-bottom: 16px;"></div>
 <div style="text-align: center; font-weight: bold; font-size: 13pt; text-decoration: underline; margin-bottom: 16px;">
-  MEMO OF SPOT INSPECTION &amp; VERIFICATION (???? ?????? ? ?????? ????)
+  MEMO OF SPOT INSPECTION &amp; VERIFICATION (मौका मुआयना व तस्दीक फर्द)
 </div>
 <p><strong>Case Reference:</strong> {{CASE_NUMBER}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Date:</strong> {{DATE}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Time:</strong> {{TIME}}</p>
 <p><strong>Inspected Location:</strong> {{INCIDENT_PLACE}}</p>
@@ -163,13 +163,13 @@ export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
   },
   {
     id: "std_witness_statement",
-    name: "Statement of Witness / Citizen (???? ?????? u/s 180 BNSS)",
+    name: "Statement of Witness / Citizen (बयान साक्षी u/s 180 BNSS)",
     description: "Formal recorded examination of complainant, witness, or opposite party.",
     content: `<div style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 4px;">POLICE DEPARTMENT, HARYANA</div>
 <div style="text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 16px;">{{POLICE_STATION}}, DISTRICT {{DISTRICT}}</div>
 <div style="border-bottom: 2px solid #000; margin-bottom: 16px;"></div>
 <div style="text-align: center; font-weight: bold; font-size: 13pt; text-decoration: underline; margin-bottom: 16px;">
-  STATEMENT RECORDED UNDER SECTION 180 BNSS, 2023 (???? ?????? / ?????? ???)
+  STATEMENT RECORDED UNDER SECTION 180 BNSS, 2023 (बयान साक्षी / नागरिक कथन)
 </div>
 <p><strong>Complaint Docket:</strong> {{CASE_NUMBER}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Date:</strong> {{DATE}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Place:</strong> {{POLICE_STATION}}</p>
 <br/>
@@ -182,7 +182,7 @@ export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
 </div>
 <p>I, <strong>{{PERSON_NAME}}</strong>, state on solemn affirmation that regarding the complaint lodged by {{COMPLAINANT_NAME}} against {{ACCUSED_NAME}}, I state the true facts as known to me:</p>
 <p style="min-height: 80px; padding: 8px; border: 1px dashed #94a3b8; background: #fff; margin: 12px 0;">
-  [???? ??????? ?? ??????? ??? / ???? ???? ????... Record statement verbatim without alteration...]
+  [यहाँ व्यक्ति का विस्तृत कथन / बयान दर्ज करें... Record statement verbatim without alteration...]
 </p>
 <p>The above statement has been read over and explained to me in Hindi, which I admit as correct and true to my knowledge.</p>
 <br/><br/>
@@ -199,13 +199,13 @@ export const STANDARD_REPORT_TEMPLATES: StandardReportTemplate[] = [
   },
   {
     id: "std_closure_report",
-    name: "Final Enquiry & Disposal Report (????? ???????? ???????)",
+    name: "Final Enquiry & Disposal Report (अंतिम निस्तारण रिपोर्ट)",
     description: "Final enquiry findings for supervisory approval or filing in record.",
     content: `<div style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 4px;">POLICE DEPARTMENT, HARYANA</div>
 <div style="text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 16px;">{{POLICE_STATION}}, DISTRICT {{DISTRICT}}</div>
 <div style="border-bottom: 2px solid #000; margin-bottom: 16px;"></div>
 <div style="text-align: center; font-weight: bold; font-size: 13pt; text-decoration: underline; margin-bottom: 16px;">
-  FINAL ENQUIRY DISPOSAL REPORT (????? ???????? ???? ???????)
+  FINAL ENQUIRY DISPOSAL REPORT (अंतिम निस्तारण जांच रिपोर्ट)
 </div>
 <p><strong>Complaint Number:</strong> {{CASE_NUMBER}} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Date:</strong> {{DATE}}</p>
 <p><strong>Complainant:</strong> {{COMPLAINANT_NAME}} (Mob: {{COMPLAINANT_MOBILE}}, Address: {{COMPLAINANT_ADDRESS}})</p>
@@ -530,7 +530,7 @@ function TemplateDraftBuilderContent() {
   const witnessStatement = STANDARD_REPORT_TEMPLATES.find((template) => template.id === "std_witness_statement");
   const hindiAutocorrect = useHindiReportAutocorrect(
     editingDefinition || activeTemplateRawContent === witnessStatement?.content ||
-    /verbatim|witness statement|???? ??????/i.test(docName),
+    /verbatim|witness statement|बयान साक्षी/i.test(docName),
   );
 
   const handleContentChange = () => {
@@ -641,7 +641,7 @@ function TemplateDraftBuilderContent() {
   };
 
   const insertPageBreak = () => {
-    const pbHtml = `<div class="page-break my-6 py-2 border-b-2 border-dashed border-slate-300 text-center text-[11px] text-slate-400 font-mono select-none" contenteditable="false">--- [PAGE BREAK / ?????? ????? ??????] ---</div><p><br/></p>`;
+    const pbHtml = `<div class="page-break my-6 py-2 border-b-2 border-dashed border-slate-300 text-center text-[11px] text-slate-400 font-mono select-none" contenteditable="false">--- [PAGE BREAK / प्रिंट पृष्ठ विभाजन] ---</div><p><br/></p>`;
     execCmd("insertHTML", pbHtml);
   };
 
@@ -657,12 +657,12 @@ function TemplateDraftBuilderContent() {
           <tr>
             <td style="width: 50%; vertical-align: top; padding: 4px;"></td>
             <td style="width: 50%; vertical-align: top; text-align: left; padding: 4px; padding-left: 40px;">
-              <b>????????? ???????? ??????? / IO Signature</b><br/>
-              ??? / Name: ...........................................<br/>
-              ???? / Rank: ............................................<br/>
+              <b>हस्ताक्षर अनुसंधान अधिकारी / IO Signature</b><br/>
+              नाम / Name: ...........................................<br/>
+              रैंक / Rank: ............................................<br/>
               UPC / Belt No: ....................................<br/>
-              ???? / Police Station: ............................<br/>
-              ?????? / Date: .......................................
+              थाना / Police Station: ............................<br/>
+              दिनांक / Date: .......................................
             </td>
           </tr>
         </table>
@@ -696,13 +696,13 @@ function TemplateDraftBuilderContent() {
     let html = `<table style="width: 100%; border-collapse: collapse; margin: 12px 0; border: 1.5px solid #000; font-size: 10pt;">`;
     html += `<thead><tr style="background-color: #f8fafc; border-bottom: 1.5px solid #000;">`;
     for (let c = 1; c <= tableCols; c++) {
-      html += `<th style="border: 1px solid #000; padding: 6px 8px; text-align: center; font-weight: bold;">?????? ${c}</th>`;
+      html += `<th style="border: 1px solid #000; padding: 6px 8px; text-align: center; font-weight: bold;">शीर्षक ${c}</th>`;
     }
     html += `</tr></thead><tbody>`;
     for (let r = 1; r <= tableRows; r++) {
       html += `<tr>`;
       for (let c = 1; c <= tableCols; c++) {
-        html += `<td style="border: 1px solid #000; padding: 6px 8px; vertical-align: top;">????? ${r}.${c}</td>`;
+        html += `<td style="border: 1px solid #000; padding: 6px 8px; vertical-align: top;">विवरण ${r}.${c}</td>`;
       }
       html += `</tr>`;
     }
@@ -759,7 +759,7 @@ function TemplateDraftBuilderContent() {
         const newCell = document.createElement(isHeader ? "th" : "td");
         newCell.style.border = "1px solid #000";
         newCell.style.padding = "6px 8px";
-        newCell.innerHTML = isHeader ? "?????" : "&nbsp;";
+        newCell.innerHTML = isHeader ? "स्तंभ" : "&nbsp;";
         if (cellIndex >= 0 && cellIndex < r.cells.length) {
           r.cells[cellIndex].after(newCell);
         } else {
@@ -974,7 +974,7 @@ function TemplateDraftBuilderContent() {
   // ================= PRINT & EXPORT =================
   const validateCaseDocument = () => {
     const text = editorRef.current?.innerText || "";
-    if (editingDefinition || /\{\{[^}]+\}\}|\[(?:Enter|Record|Quantity|????)/i.test(text)) {
+    if (editingDefinition || /\{\{[^}]+\}\}|\[(?:Enter|Record|Quantity|यहाँ)/i.test(text)) {
       alert("Complete the case document and replace all template prompts before exporting or filing it.");
       return false;
     }
@@ -1078,8 +1078,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">?? Editor</span>
-            <span className="hidden md:inline">?? Document Editor</span>
+            <span className="md:hidden">📝 Editor</span>
+            <span className="hidden md:inline">📝 Document Editor</span>
           </button>
           <button
             type="button"
@@ -1093,8 +1093,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">?? Templates ({templatesList.length})</span>
-            <span className="hidden md:inline">?? My Templates ({templatesList.length})</span>
+            <span className="md:hidden">📁 Templates ({templatesList.length})</span>
+            <span className="hidden md:inline">📁 My Templates ({templatesList.length})</span>
           </button>
           <button
             type="button"
@@ -1108,8 +1108,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">?? Drafts ({draftsList.length})</span>
-            <span className="hidden md:inline">?? My Drafts ({draftsList.length})</span>
+            <span className="md:hidden">📄 Drafts ({draftsList.length})</span>
+            <span className="hidden md:inline">📄 My Drafts ({draftsList.length})</span>
           </button>
         </div>
       </div>
@@ -1146,7 +1146,7 @@ function TemplateDraftBuilderContent() {
                     handleContentChange();
                   }}
                   currentValue={docName}
-                  fieldLabel="????????? ??????"
+                  fieldLabel="दस्तावेज़ शीर्षक"
                   iconOnly
                 />
               </div>
@@ -1571,7 +1571,7 @@ function TemplateDraftBuilderContent() {
                     className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 flex items-center gap-1.5"
                   >
                     <TableIcon className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Table (??????)</span>
+                    <span>Table (तालिका)</span>
                   </button>
                   <button
                     type="button"
@@ -1610,7 +1610,7 @@ function TemplateDraftBuilderContent() {
                     onClick={insertPageBreak}
                     className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50"
                   >
-                    Page Break (????? ??????)
+                    Page Break (पृष्ठ विभाजन)
                   </button>
                 </div>
               </div>
@@ -1645,7 +1645,7 @@ function TemplateDraftBuilderContent() {
 
             <span className="w-px h-5 bg-slate-200 mx-0.5" />
 
-            {/* Voice Dictation (????? ?????) */}
+            {/* Voice Dictation (बोलकर लिखें) */}
             <div className="flex items-center">
               <VoiceInputButton
                 onTranscript={(text) => {
@@ -1655,7 +1655,7 @@ function TemplateDraftBuilderContent() {
                     handleContentChange();
                   }
                 }}
-                fieldLabel="????? ????? (Voice Typing)"
+                fieldLabel="बोलकर लिखें (Voice Typing)"
                 preferredLang="hi-IN"
               />
             </div>
@@ -1760,10 +1760,10 @@ function TemplateDraftBuilderContent() {
               }}
             >
               <h2 className="text-center font-bold text-base uppercase mb-4 tracking-wider">
-                ??????? ????? - ??? ????????? / ???????
+                हरियाणा पुलिस - केस दस्तावेज़ / प्रारूप
               </h2>
               <p>
-                ???? ?? ???? ??? ???????, ?????, ??????? ?? ???? ????? ???? ????...
+                यहाँ से अपना नया प्रारूप, नोटिस, रिपोर्ट या पत्र बनाना शुरू करें...
               </p>
             </div>
           </div>
@@ -1853,7 +1853,7 @@ function TemplateDraftBuilderContent() {
                           <div className="text-[11px] text-slate-500 font-mono">ID: {t.id}</div>
                         </td>
                         <td className="p-3 text-slate-600 max-w-xs truncate">
-                          {t.description || "�"}
+                          {t.description || "—"}
                         </td>
                         <td className="p-3 text-slate-700">
                           <div>{t.createdByName || t.createdBy}</div>
@@ -2012,7 +2012,7 @@ function TemplateDraftBuilderContent() {
                           )}
                         </td>
                         <td className="p-3 text-slate-600">
-                          {d.template?.name ? `?? ${d.template.name}` : "�"}
+                          {d.template?.name ? `📁 ${d.template.name}` : "—"}
                         </td>
                         <td className="p-3">
                           <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
@@ -2114,7 +2114,7 @@ function TemplateDraftBuilderContent() {
                   placeholder={
                     saveMode === "TEMPLATE"
                       ? "e.g. Field Enquiry Preliminary Report Template"
-                      : "e.g. Enquiry Report � Case 102"
+                      : "e.g. Enquiry Report – Case 102"
                   }
                   className="w-full text-xs font-semibold p-2 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
                   autoFocus
@@ -2246,7 +2246,7 @@ function TemplateDraftBuilderContent() {
             <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                 <TableIcon className="w-4 h-4 text-blue-600" />
-                <span>Insert Table (?????? ?????)</span>
+                <span>Insert Table (तालिका बनाएँ)</span>
               </h3>
               <button
                 type="button"
@@ -2259,7 +2259,7 @@ function TemplateDraftBuilderContent() {
             <div className="p-4 space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1">Rows (?????????)</label>
+                  <label className="font-bold text-slate-800 block mb-1">Rows (पंक्तियाँ)</label>
                   <input
                     type="number"
                     min={1}
@@ -2270,7 +2270,7 @@ function TemplateDraftBuilderContent() {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1">Columns (?????)</label>
+                  <label className="font-bold text-slate-800 block mb-1">Columns (स्तंभ)</label>
                   <input
                     type="number"
                     min={1}

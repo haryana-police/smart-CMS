@@ -89,8 +89,8 @@ import { getTodayIsoIST, toIsoDateString, parseTimeTo24Hour, parseGdActivityDate
 import { getFirTimePeriod } from "@/lib/firOccurrence";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
-import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 import { formatPoliceRank } from "@/lib/complaintFormatters";
+import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 import { MOCK_GD_ENTRIES } from "@/lib/mockData";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
 import {
@@ -124,7 +124,7 @@ import {
   getDynamicMajorHeads,
 } from "@/components/fir/firDropdownConstants";
 
-// Exactly 7 Main Tabs in strict order � Tag FIR is excluded
+// Exactly 7 Main Tabs in strict order — Tag FIR is excluded
 export type MainTabKey =
   | "act_section"
   | "occurrence"
@@ -863,7 +863,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           lastName: nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
           alias: acc.alias || "",
           aliases: acc.alias ? [{ id: `alias-${index}`, aliasName: acc.alias }] : [],
-          fatherName: acc.fatherName || acc.relativeName || (acc.alias && (acc.alias.includes("?????") || acc.alias.includes("?????") || acc.alias.includes("??????")) ? acc.alias : ""),
+          fatherName: acc.fatherName || acc.relativeName || (acc.alias && (acc.alias.includes("पुत्र") || acc.alias.includes("पत्नी") || acc.alias.includes("पुत्री")) ? acc.alias : ""),
           relativeName: acc.relativeName || acc.fatherName || "",
           relationType: acc.relationType || acc.relationWithComplainant || "Father",
           relationWithComplainant: acc.relationWithComplainant || "",
@@ -954,7 +954,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         if (part.includes(":")) {
           const colonIdx = part.indexOf(":");
           const act = part.slice(0, colonIdx).trim() || majorActFallback;
-          const secs = part.slice(colonIdx + 1).replace(/^(?:??? ????|????|Sections?|Sec\.?)\s*/i, "").trim();
+          const secs = part.slice(colonIdx + 1).replace(/^(?:जेर धारा|धारा|Sections?|Sec\.?)\s*/i, "").trim();
           if (secs) {
             list.push({
               id: `act-gd-${Date.now()}-${list.length + 1}`,
@@ -964,7 +964,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             });
           }
         } else {
-          const cleanSecs = part.replace(/^(?:??? ????|????|Sections?|Sec\.?)\s*/i, "").replace(/\s*(?:BNS|IPC|?????? ????? ??????)$/i, "").trim();
+          const cleanSecs = part.replace(/^(?:जेर धारा|धारा|Sections?|Sec\.?)\s*/i, "").replace(/\s*(?:BNS|IPC|भारतीय न्याय संहिता)$/i, "").trim();
           if (cleanSecs) {
             list.push({
               id: `act-gd-${Date.now()}-${list.length + 1}`,
@@ -1056,7 +1056,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       // Fallback: try extracting from narrative or subject if still empty
       if (resolvedActsList.length === 0) {
         const combinedText = `${found.subject || ""} ${found.narrative || ""}`;
-        const secMatch = combinedText.match(/(?:??? ????|????|under sections?|under sec\.?)\s*([0-9A-Za-z\(\),\s/+-]+?)(?:\s*(?:BNS|IPC|?????? ????? ??????|\.|\n|$))/i);
+        const secMatch = combinedText.match(/(?:जेर धारा|धारा|under sections?|under sec\.?)\s*([0-9A-Za-z\(\),\s/+-]+?)(?:\s*(?:BNS|IPC|भारतीय न्याय संहिता|\.|\n|$))/i);
         if (secMatch && secMatch[1].trim()) {
           resolvedActsList.push({
             id: `act-gd-${Date.now()}-1`,
@@ -2453,7 +2453,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
     if (tabKey === "occurrence") {
       if (occurrencesList.length === 0) {
-        tabErrors.occurrence = "At least one Occurrence entry must be recorded in the Occurrence list. (????? ???? ???? ????? ???? 'Save / Record Occurrence' ?? ????? ?????)";
+        tabErrors.occurrence = "At least one Occurrence entry must be recorded in the Occurrence list. (कृपया घटना स्थल फॉर्म भरकर 'Save / Record Occurrence' पर क्लिक करें।)";
       } else {
         const invalidOcc = occurrencesList.find(
           (occ) =>
@@ -2817,7 +2817,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 Registering FIR from Linked Complaint #{linkedComplaint.complaintNumber}
               </p>
               <p className="text-[11px] text-blue-700 mt-0.5">
-                Complainant: {linkedComplaint.complainantName} � Category: {linkedComplaint.categoryDisplay || linkedComplaint.category} � IO: {linkedComplaint.assignedEoName || "Unassigned"}
+                Complainant: {linkedComplaint.complainantName} • Category: {linkedComplaint.categoryDisplay || linkedComplaint.category} • IO: {linkedComplaint.assignedEoName || "Unassigned"}
               </p>
             </div>
           </div>
@@ -2946,7 +2946,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 onClick={() => handleTabClick(tab.key)}
                 title={
                   hasVisitedIncomplete
-                    ? `Missing required field(s): ${Object.values(tabErrors).slice(0, 2).join(" � ")}`
+                    ? `Missing required field(s): ${Object.values(tabErrors).slice(0, 2).join(" • ")}`
                     : undefined
                 }
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -3039,7 +3039,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Case Type (??? ??????) <span className="text-red-500">*</span>
+                    Case Type (केस प्रकार) <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={caseType}
@@ -3160,7 +3160,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse" />
                         <h4 className="text-xs font-bold text-amber-950 uppercase tracking-wide">
-                          Zero NCR Transfer-In (????????? ??????????? ???? ? ??? ?????? ????)
+                          Zero NCR Transfer-In (प्राथमिकी स्थानान्तरण रसीद व नया नियमित नंबर)
                         </h4>
                       </div>
                       <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded">
@@ -3168,7 +3168,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </span>
                     </div>
                     <p className="text-[11px] text-amber-900 leading-relaxed">
-                      ?? ????? ?????? ?? ?????? ??????? ??? ???????? ???? ?? Zero NCR ?? ???? ?? <strong>FIR ??????? ?? ???? ????????? ???? ({autoFirNumber.firNumber})</strong> ?? ??? ?????? FIR ?? ??? ??? ???? ???? ?? ??? ??? ??? Zero NCR ?? ????? ???? ???? ????:
+                      इस पुलिस स्टेशन के अधिकार क्षेत्र में ट्रांसफर होकर आई Zero NCR को थाने के <strong>FIR रजिस्टर के अगले अनुक्रमिक नंबर ({autoFirNumber.firNumber})</strong> के तहत नियमित FIR के रूप में दर्ज किया जा रहा है। मूल Zero NCR का विवरण नीचे दर्ज करें:
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                       <div>
@@ -3286,7 +3286,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         onChange={() => setTypeOfInfo("WRITTEN")}
                         className="text-blue-600"
                       />
-                      <span className="font-semibold text-slate-800">Written (?????)</span>
+                      <span className="font-semibold text-slate-800">Written (लिखित)</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -3296,7 +3296,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         onChange={() => setTypeOfInfo("ORAL")}
                         className="text-blue-600"
                       />
-                      <span className="font-semibold text-slate-800">Oral (?????)</span>
+                      <span className="font-semibold text-slate-800">Oral (मौखिक)</span>
                     </label>
                   </div>
                 </div>
@@ -3603,7 +3603,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                                 }}
                                 className="hover:text-red-300 ml-0.5"
                               >
-                                �
+                                ×
                               </button>
                             </span>
                           ))
@@ -3689,7 +3689,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                                               : "border-slate-300"
                                           }`}
                                         >
-                                          {isSelected ? "?" : ""}
+                                          {isSelected ? "✓" : ""}
                                         </div>
                                         <div className="min-w-0 leading-tight">
                                           <span className="font-mono font-bold text-blue-900 mr-1.5">
@@ -3697,7 +3697,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                                           </span>
                                           {sec.title && (
                                             <span className="text-[11px] text-slate-600 font-normal">
-                                              � {sec.title}
+                                              — {sec.title}
                                             </span>
                                           )}
                                         </div>
@@ -3930,7 +3930,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <User className="w-4 h-4 text-blue-600" />
-                  Complainant Details (??????????? ?? ?????)
+                  Complainant Details (शिकायतकर्ता का विवरण)
                 </CardTitle>
                 <span className="text-[11px] text-slate-500 font-medium">
                   Fields marked with <span className="text-red-600 font-bold">*</span> are mandatory
@@ -3941,7 +3941,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div>
                   <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <User className="w-3.5 h-3.5 text-blue-600" />
-                    Personal Information (????????? ?????)
+                    Personal Information (व्यक्तिगत विवरण)
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -4318,7 +4318,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <div className="sm:col-span-4">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-800 uppercase text-[11px]">
-                            Aliases / Nicknames (?????)
+                            Aliases / Nicknames (उपनाम)
                           </span>
                           <VoiceInputButton
                             onTranscript={(t) => setTempAlias(t)}
@@ -4389,7 +4389,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onChange={(e) => handleToggleComplainantSameAsVictim(e.target.checked)}
                       className="rounded text-blue-600 w-4 h-4"
                     />
-                    <span>Complainant is also the Victim in this offence (??????????? ?? ?? ????? ??? ?????? ??)</span>
+                    <span>Complainant is also the Victim in this offence (शिकायतकर्ता ही इस अपराध में पीड़ित है)</span>
                   </label>
                 </div>
 
@@ -4397,12 +4397,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div className="pt-4 border-t border-slate-200">
                   <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                    Address Details (??? ?? ?????)
+                    Address Details (पते का विवरण)
                   </h4>
                   <div>
                     <h5 className="font-bold text-slate-800 uppercase text-[11px] mb-2 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                      Permanent Address (????? ???)
+                      Permanent Address (स्थाई पता)
                     </h5>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
@@ -4813,7 +4813,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div className="pt-4 border-t border-slate-200">
                   <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     <FileText className="w-3.5 h-3.5 text-purple-600" />
-                    Other Information &amp; Identification (???? ????? ??? ????? ????)
+                    Other Information &amp; Identification (अन्य विवरण एवं पहचान पत्र)
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
@@ -5333,7 +5333,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             className="w-full p-2.5 rounded-lg border border-blue-300 bg-white font-semibold text-xs"
                           >
                             <option value="">-- Select Investigating Officer --</option>
-                            {ioRosterLoading && <option disabled>Loading officers�</option>}
+                            {ioRosterLoading && <option disabled>Loading officers…</option>}
                             {ioRosterError && <option disabled>{ioRosterError}</option>}
                             {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
                             {ioRoster.map((eo) => (
@@ -5503,7 +5503,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 </CardTitle>
                 <div className="flex items-center gap-3">
                   <div className="font-mono text-xs font-bold text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 rounded">
-                    Total Value: ?{propertiesList.reduce((acc, p) => acc + (Number(p.estimatedValue) || 0), 0).toLocaleString("en-IN")}/-
+                    Total Value: ₹{propertiesList.reduce((acc, p) => acc + (Number(p.estimatedValue) || 0), 0).toLocaleString("en-IN")}/-
                   </div>
                   {!showAddPropertyForm && (
                     <Button
@@ -5530,7 +5530,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           <th className="p-2.5">Type</th>
                           <th className="p-2.5">Nature of Property</th>
                           <th className="p-2.5">Description</th>
-                          <th className="p-2.5 text-right">Est. Value (?)</th>
+                          <th className="p-2.5 text-right">Est. Value (₹)</th>
                           <th className="p-2.5 w-16 text-center">Action</th>
                         </tr>
                       </thead>
@@ -5543,7 +5543,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             <td className="p-2.5 font-medium text-slate-700">{prop.natureOfProperty || ""}</td>
                             <td className="p-2.5 text-slate-700">{prop.description}</td>
                             <td className="p-2.5 text-right font-mono font-bold text-red-900">
-                              ?{Number(prop.estimatedValue || 0).toLocaleString("en-IN")}
+                              ₹{Number(prop.estimatedValue || 0).toLocaleString("en-IN")}
                             </td>
                             <td className="p-2.5 text-center">
                               <button
@@ -5662,7 +5662,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
 
                       <div>
-                        <span className="text-[10px] text-slate-500 block mb-0.5">Estimated Value (?)</span>
+                        <span className="text-[10px] text-slate-500 block mb-0.5">Estimated Value (₹)</span>
                         <input
                           type="number"
                           min="0"
@@ -5994,7 +5994,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             <div className="p-3 bg-red-50 border border-red-300 rounded-xl text-red-700 text-xs font-semibold flex items-center gap-2 shadow-xs animate-in fade-in-20">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               <span>
-                ??? ????? ?? ???? ????? ?? ???? ?? ??? ???????? ?????? (*) ???? (Please fill all mandatory fields marked with * in this panel before proceeding).
+                आगे बढ़ने से पहले कृपया इस पैनल के सभी अनिवार्य फ़ील्ड (*) भरें (Please fill all mandatory fields marked with * in this panel before proceeding).
               </span>
             </div>
           )}

@@ -8,6 +8,38 @@ import type { FIRCaseDiaryItem } from "@/types";
 type CaseRegister = "complaints" | "firs";
 const caseTables = { complaints: '"ComplaintRecord"', firs: '"FirRecord"' } as const;
 
+// In-process store version: bumped on every app write so cached reads (FIR list,
+// complaints) can invalidate instantly. External DB writes are caught by the
+// throttled freshness probe below.
+const caseStoreVersions: Record<CaseRegister, number> = { complaints: 0, firs: 0 };
+const caseStoreSignatures = new Map<CaseRegister, string>();
+let caseStoreProbedAt = 0;
+
+export function caseStoreVersion(register: CaseRegister): number {
+  return caseStoreVersions[register];
+}
+
+// Cheap whole-table signature (row count + max xmin). Called at most once per
+// maxAgeMs so cached reads stay fast while still noticing out-of-app writes.
+export async function caseStoreFreshVersion(register: CaseRegister, maxAgeMs = 30000): Promise<number> {
+  const now = Date.now();
+  if (now - caseStoreProbedAt < maxAgeMs) return caseStoreVersions[register];
+  caseStoreProbedAt = now;
+  try {
+    const rows = await prisma.$queryRawUnsafe<{ sig: string }[]>(
+      `SELECT count(*)::text || ':' || COALESCE(max(xmin),0)::text AS sig FROM ${caseTables[register]}`,
+    );
+    const sig = rows[0]?.sig ?? '';
+    if (caseStoreSignatures.has(register) && caseStoreSignatures.get(register) !== sig) {
+      caseStoreVersions[register] += 1;
+    }
+    caseStoreSignatures.set(register, sig);
+  } catch {
+    // Probe failure must never break reads; the in-memory version stays authoritative.
+  }
+  return caseStoreVersions[register];
+}
+
 /**
  * PostgreSQL jsonb cannot store the NUL escape (\u0000 → SQLSTATE 22P05,
  * DETAIL "\u0000 cannot be converted to text") nor unpaired surrogate escapes
@@ -72,7 +104,12 @@ export async function writeCaseRecords(
   db?: Prisma.TransactionClient,
   officerId?: string,
 ) {
-  if (!db) return writeRuntimeJson(file, records);
+  if (!db) {
+    const result = await writeRuntimeJson(file, records);
+    caseStoreVersions[register] += 1;
+    caseStoreSignatures.delete(register);
+    return result;
+  }
   const table = caseTables[register];
   const payloads = register === "firs"
     ? records.map(record => Array.isArray(record.caseDiaries) ? { ...record, caseDiaries: [] } : record)
@@ -85,7 +122,11 @@ export async function writeCaseRecords(
      WHERE (existing.position, existing.payload) IS DISTINCT FROM (EXCLUDED.position, EXCLUDED.payload)`,
     jsonSafeString(payloads),
   );
-  if (register !== "firs") return;
+  if (register !== "firs") {
+    caseStoreVersions[register] += 1;
+    caseStoreSignatures.delete(register);
+    return;
+  }
   const notes = jsonSafeString(records.flatMap(fir => (fir.caseDiaries || []).map(
     (note, index) => ({ firId: fir.id, id: note.id, position: index + 1, payload: note }),
   )));
@@ -109,6 +150,8 @@ export async function writeCaseRecords(
     FROM jsonb_to_recordset(${notes}::jsonb) AS data("firId" text, id text, position bigint, payload jsonb)
     ON CONFLICT ("firId", id) DO UPDATE SET position = EXCLUDED.position, payload = EXCLUDED.payload
     WHERE (old.position, old.payload) IS DISTINCT FROM (EXCLUDED.position, EXCLUDED.payload)`;
+  caseStoreVersions[register] += 1;
+  caseStoreSignatures.delete(register);
 }
 
 function databaseKey(file: string) {
