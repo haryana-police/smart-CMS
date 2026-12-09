@@ -138,22 +138,10 @@ const FIR_DOC_TEMPLATES = [
     icon: ScrollText,
   },
   {
-    key: "site_plan",
-    label: "3. Site Plan / Naksha Mauka (मौका नक्शा)",
-    desc: "Detailed inspection sketch with physical boundaries, north pointer and points of interest",
-    icon: MapPin,
-  },
-  {
     key: "seizure_memo",
-    label: "4. Seizure Memo / Fard Zabti (फ़र्द जब्ती)",
+    label: "3. Seizure Memo / Fard Zabti (फ़र्द जब्ती)",
     desc: "Recovery & seizure memo of weapons, contraband, or stolen property with punch witnesses",
     icon: Shield,
-  },
-  {
-    key: "zimni_extract",
-    label: "5. Case Diary Zimni Extract (Sec 175 BNSS)",
-    desc: "Official daily docket extract of investigation actions certified by IO",
-    icon: BookOpen,
   },
 ];
 
@@ -217,6 +205,7 @@ export default function FIRProfilePage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => normalizeFirTab(searchParams.get("tab")));
   const [caseDiaryViewMode, setCaseDiaryViewMode] = useState<"list" | "table">("list");
+  const [overviewViewMode, setOverviewViewMode] = useState<"card" | "table">("table");
 
   useEffect(() => {
     const paramTab = searchParams.get("tab");
@@ -1121,6 +1110,16 @@ export default function FIRProfilePage() {
   const handleGenerateDocumentTemplate = async (templateKey: string) => {
     if (!fir) return;
     setGenerateDocDropdownOpen(false);
+
+    if (templateKey === "notice_35_3") {
+      router.push(`/fir-workspace/templates?firId=${encodeURIComponent(fir.id)}`);
+      return;
+    }
+
+    if (templateKey === "seizure_memo") {
+      router.push(`/fir-workspace/property-seizure?firId=${encodeURIComponent(fir.id)}`);
+      return;
+    }
 
     let title = "Document";
     let category = "OTHER";
@@ -2229,7 +2228,290 @@ export default function FIRProfilePage() {
 
       {/* 1. OVERVIEW TAB */}
       {activeTab === "overview" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          <div className="flex items-center justify-end">
+            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setOverviewViewMode("card")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  overviewViewMode === "card"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                }`}
+              >
+                {t("कार्ड व्यू", "Card View")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOverviewViewMode("table")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  overviewViewMode === "table"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                }`}
+              >
+                {t("टेबल व्यू", "Table View")}
+              </button>
+            </div>
+          </div>
+
+          {overviewViewMode === "table" ? (
+            <div className="space-y-6">
+              <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
+                        <th className="py-3 px-4 font-bold">{t("चरण / अनुभाग", "Step / Stage")}</th>
+                        <th className="py-3 px-4 font-bold">{t("मुख्य विवरण", "Key Details")}</th>
+                        <th className="py-3 px-4 font-bold">{t("स्थान / संपर्क", "Location / Contact")}</th>
+                        <th className="py-3 px-4 font-bold text-right">{t("स्थिति / कार्रवाई", "Status / Action")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {/* 1. Complainant */}
+                      <tr className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4 align-top font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-purple-600 shrink-0" />
+                            <span>1. {t("शिकायतकर्ता / सूचनादाता", "Complainant / Informant")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          <div>
+                            <strong data-no-translate="true" className="text-slate-900 user-data">{fir.complainantName}</strong>
+                            {(fir.complainantFatherSpouse || fir.complainantRelativeName) && (
+                              <span data-no-translate="true" className="text-slate-600 user-data"> ({complainantRelationLabel} {fir.complainantFatherSpouse || fir.complainantRelativeName})</span>
+                            )}
+                          </div>
+                          <div className="text-slate-500">
+                            <span data-no-translate="true" className="user-data">{t(fir.complainantGender)} / {fir.complainantAge ? t(`${fir.complainantAge} वर्ष`, `${fir.complainantAge} yrs`) : t("वयस्क", "Adult")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          <div>
+                            <span className="text-slate-500">{t("संपर्क:", "Contact:")}</span>{" "}
+                            <span data-no-translate="true" className="font-mono text-slate-800 user-data">{fir.complainantMobile || "—"}</span>
+                          </div>
+                          <div className="text-slate-600">
+                            <span data-no-translate="true" className="user-data">{[fir.complainantAddress, fir.complainantCity, fir.complainantDistrict].filter(Boolean).join(", ") || "—"}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-right">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                            {t("दर्ज", "Recorded")}
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* 2. Acts & Sections */}
+                      <tr className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4 align-top font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Scale className="w-4 h-4 text-rose-600 shrink-0" />
+                            <span>2. {t("अधिनियम एवं धाराएं", "Acts & Sections")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top">
+                          <span data-no-translate="true" className="font-semibold text-slate-900 user-data">
+                            {fir.actsAndSections || "—"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-slate-500">
+                          {fir.policeStation ? `${t("थाना:", "PS:")} ${fir.policeStation}` : "—"}
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-right">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            {fir.actsAndSections ? t("लागू", "Applied") : t("उपलब्ध नहीं", "N/A")}
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* 3. Occurrence */}
+                      <tr className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4 align-top font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <span>3. {t("घटना का विवरण", "Occurrence of Offence")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          <div>
+                            <strong className="text-slate-900">{fir.incidentDateFrom} {fir.incidentTimeFrom || ""}</strong>
+                          </div>
+                          {fir.incidentDateTo && (
+                            <div className="text-slate-500 text-[11px]">
+                              {t("से", "to")} {fir.incidentDateTo} {fir.incidentTimeTo || ""}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          <div className="font-semibold text-slate-900">{fir.incidentPlace || "—"}</div>
+                          {fir.incidentLandmark && (
+                            <div className="text-slate-500 text-[11px]">{t("पहचान चिन्ह:", "Landmark:")} {fir.incidentLandmark}</div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-right">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {t("सत्यापित", "Logged")}
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* 4. Accused */}
+                      <tr className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4 align-top font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>4. {t("आरोपी का विवरण", "Accused Details")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-2">
+                          {fir.accusedList && fir.accusedList.length > 0 ? (
+                            fir.accusedList.map((acc, idx) => (
+                              <div key={idx} className="space-y-0.5">
+                                <div className="font-semibold text-slate-900">
+                                  {idx + 1}. {acc.name}
+                                  {acc.alias && <span className="text-slate-500 font-normal"> ({t("उर्फ़", "Alias")}: {acc.alias})</span>}
+                                  {(acc.fatherName || acc.relativeName) && (
+                                    <span className="text-slate-600 font-normal"> ({t("पुत्र/संबंधी", "S/o / R/o")} {acc.fatherName || acc.relativeName})</span>
+                                  )}
+                                </div>
+                                {(acc.age || acc.relationWithComplainant || acc.custodyStatus) && (
+                                  <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-2 gap-y-0.5">
+                                    {acc.age && <span>{t("आयु:", "Age:")} {acc.age}</span>}
+                                    {acc.relationWithComplainant && <span>• {t("संबंध:", "Relation:")} {acc.relationWithComplainant}</span>}
+                                    {acc.custodyStatus && <span>• {t("हिरासत:", "Status:")} {acc.custodyStatus}</span>}
+                                  </div>
+                                )}
+                              </div>
+                            ))
+                          ) : (
+                            <span className="text-slate-500 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-2">
+                          {fir.accusedList && fir.accusedList.length > 0 ? (
+                            fir.accusedList.map((acc, idx) => {
+                              const accusedAddress = acc.address || (acc as { presentAddress?: string; permanentAddress?: string }).presentAddress || (acc as { permanentAddress?: string }).permanentAddress;
+                              return (
+                              <div key={idx} className="text-slate-600 space-y-0.5">
+                                {acc.phone && (
+                                  <div>
+                                    <span className="text-slate-500">{t("संपर्क:", "Contact:")}</span>{" "}
+                                    <span className="font-mono text-slate-800">{acc.phone}</span>
+                                  </div>
+                                )}
+                                {accusedAddress && <div>{accusedAddress}</div>}
+                                {acc.physicalDescription && (
+                                  <div className="text-[11px] text-slate-500">
+                                    {t("हुलिया / विवरण:", "Description:")} {acc.physicalDescription}
+                                  </div>
+                                )}
+                                {!acc.phone && !accusedAddress && !acc.physicalDescription && (
+                                  <span className="text-slate-400 italic text-[11px]">
+                                    {t("IIF-I कॉलम 7 में पता/संपर्क दर्ज नहीं", "Address / particulars not recorded in IIF-I")}
+                                  </span>
+                                )}
+                              </div>
+                              );
+                            })
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-right">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            {fir.accusedList?.length || 0} {t("सूचीबद्ध", "Listed")}
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* 5. Investigating Officer */}
+                      <tr className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4 align-top font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                            <span>5. {t("जांच अधिकारी (IO)", "Investigating Officer")}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          {fir.assignedIoName ? (
+                            <>
+                              <div className="font-bold text-slate-900">{fir.assignedIoName}</div>
+                              <div className="text-slate-500">
+                                {formatPoliceRank(fir.assignedIoRank) || "IO"} ({fir.assignedIoBeltNumber || "—"})
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-500 italic">{t("कोई जांच अधिकारी नियुक्त नहीं।", "No Investigating Officer assigned yet.")}</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          {fir.assignedIoName ? (
+                            <>
+                              <div className="font-mono text-slate-800">{fir.assignedIoPhone || "—"}</div>
+                              {fir.assignedDirections && (
+                                <div className="text-[11px] text-blue-800 bg-blue-50 border border-blue-200 rounded px-2 py-1 mt-1">
+                                  <span className="font-bold">{t("निर्देश:", "Directions:")}</span> {fir.assignedDirections}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-right">
+                          {fir.assignedIoName ? (
+                            <div className="flex flex-col items-end gap-1.5">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                {t("नियुक्त", "Assigned")}
+                              </span>
+                              {isSho && (
+                                <button
+                                  onClick={() => setIsAssignModalOpen(true)}
+                                  className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer"
+                                >
+                                  {t("IO बदलें", "Change IO")}
+                                </button>
+                              )}
+                            </div>
+                          ) : isSho ? (
+                            <Button
+                              size="sm"
+                              onClick={() => setIsAssignModalOpen(true)}
+                              className="text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
+                            >
+                              Assign IO Now
+                            </Button>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              {t("लंबित", "Unassigned")}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+
+              {/* FIR Substance / Tehreer Content */}
+              <Card className="border-slate-200 shadow-xs bg-white">
+                <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-red-600" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                    {t("एफ.आई.आर. / तहरीर का सारांश (प्रथम सूचना विवरण)", "Contents of FIR / Tehreer (First Information Substance)")}
+                  </h3>
+                </div>
+                <CardContent className="p-5 text-xs font-serif leading-relaxed text-slate-900 whitespace-pre-wrap">
+                  {fir.incidentDetails}
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <div className="space-y-6">
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Complainant Particulars */}
@@ -2403,6 +2685,8 @@ export default function FIRProfilePage() {
               {fir.incidentDetails}
             </CardContent>
           </Card>
+        </div>
+          )}
         </div>
       )}
 

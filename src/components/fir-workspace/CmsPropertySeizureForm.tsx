@@ -342,18 +342,58 @@ export function CmsPropertySeizureForm({
     }));
   }, [witnesses, setFormData]);
 
-  const parsedActs = (formData.actsAndSections || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((item, idx) => {
-      const parts = item.split("-");
-      return {
-        srNo: idx + 1,
-        act: parts[0]?.trim() || item,
-        section: parts[1]?.trim() || "-",
-      };
+  const parseActsAndSections = (raw: string) => {
+    const text = (raw || "").trim();
+    if (!text) return [];
+
+    // Split by semicolon, newline, or pipe (each group represents an Act + its Sections)
+    const groups = text
+      .split(/[;\n|]+/)
+      .map((g) => g.trim())
+      .filter(Boolean);
+
+    return groups.map((group, idx) => {
+      // 1. Explicit separator: "Act - Sections" or "Act: Sections"
+      const sepMatch = group.match(/^(.+?)\s*(?:-|–|:)\s*(.+)$/);
+      if (sepMatch) {
+        const left = sepMatch[1].trim();
+        const right = sepMatch[2].trim();
+        // If left is purely section numbers (e.g. "318(4), 61(2) - BNS"), swap
+        if (/^(?:sections?|sec\.?|u\/s)?\s*\d/i.test(left) && !/^\d/.test(right)) {
+          return { srNo: idx + 1, act: right, section: left };
+        }
+        return { srNo: idx + 1, act: left, section: right };
+      }
+
+      // 2. Starts with section number(s) followed by Act name: e.g. "318(4), 61(2) BNS" or "Section 318(4), 61(2) BNS"
+      const secFirstMatch = group.match(
+        /^(?:sections?|sec\.?|u\/s)?\s*(\d[\dA-Za-z(),./\s-]*?)\s+([A-Za-z][A-Za-z0-9\s.&()/-]*)$/i
+      );
+      if (secFirstMatch) {
+        return {
+          srNo: idx + 1,
+          act: secFirstMatch[2].trim(),
+          section: secFirstMatch[1].trim(),
+        };
+      }
+
+      // 3. Starts with Act name (optionally with year) followed by section number(s): e.g. "IPC 420, 406" or "BNS 2023 115(2)"
+      const actFirstMatch = group.match(
+        /^([A-Za-z][A-Za-z\s.&()-]*?(?:\s+\d{4})?)\s+(\d[\dA-Za-z(),./\s-]*)$/
+      );
+      if (actFirstMatch) {
+        return {
+          srNo: idx + 1,
+          act: actFirstMatch[1].trim(),
+          section: actFirstMatch[2].trim(),
+        };
+      }
+
+      return { srNo: idx + 1, act: group, section: "-" };
     });
+  };
+
+  const parsedActs = parseActsAndSections(formData.actsAndSections || "");
 
   const handleAddToSeizure = () => {
     const selected = firProperties.filter((fp) => fp.selected);
