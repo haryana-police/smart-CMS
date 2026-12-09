@@ -87,22 +87,22 @@ export default function PostLoginPortalPage() {
         <Link
           href="/general-diary"
           onClick={() => switchToModule("ROZNAMCHA")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-sky-50/90 rounded-xl border border-sky-200 hover:border-sky-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <BookOpen className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-sky-600 text-white flex items-center justify-center shadow-xs">
+                <BookOpen className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-sky-950 leading-snug">
                 Roznamcha GD
               </h3>
             </div>
 
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
-                <Clock className="w-3 h-3 text-slate-400" />
+              <span className="bg-white/90 text-sky-900 px-2.5 py-1 rounded-md border border-sky-200 text-xs font-medium flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-sky-600" />
                 {gdCount ?? "—"} Entries Today
               </span>
               <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
@@ -126,22 +126,22 @@ export default function PostLoginPortalPage() {
         <Link
           href="/complaints"
           onClick={() => switchToModule("COMPLAINTS")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-amber-50/90 rounded-xl border border-amber-200 hover:border-amber-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <FileText className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-amber-600 text-white flex items-center justify-center shadow-xs">
+                <FileText className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-amber-950 leading-snug">
                 Complaint Management
               </h3>
             </div>
 
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
-                <FileText className="w-3 h-3 text-slate-400" />
+              <span className="bg-white/90 text-amber-900 px-2.5 py-1 rounded-md border border-amber-200 text-xs font-medium flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-amber-600" />
                 {complaintCount ?? "—"} Active Complaints
               </span>
               <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
@@ -165,21 +165,21 @@ export default function PostLoginPortalPage() {
         <Link
           href="/fir"
           onClick={() => switchToModule("FIR")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-red-50/95 rounded-xl border border-red-300 hover:border-red-500 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <Scale className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-red-600 text-white flex items-center justify-center shadow-xs">
+                <Scale className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-red-950 leading-snug">
                 FIR Register
               </h3>
             </div>
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
-                <Scale className="w-3 h-3 text-slate-400" />
+              <span className="bg-white/90 text-red-900 px-2.5 py-1 rounded-md border border-red-200 text-xs font-medium flex items-center gap-1.5">
+                <Scale className="w-3.5 h-3.5 text-red-600" />
                 {firCount ?? "—"} Registered FIRs
               </span>
               <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
@@ -203,21 +203,21 @@ export default function PostLoginPortalPage() {
         <Link
           href="/registrations"
           onClick={() => switchToModule("REGISTRATIONS")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-teal-50/90 rounded-xl border border-teal-200 hover:border-teal-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <ClipboardList className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-teal-600 text-white flex items-center justify-center shadow-xs">
+                <ClipboardList className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-teal-950 leading-snug">
                 Registrations
               </h3>
             </div>
             {/* Status Pills */}
             <div className="pt-0.5 flex flex-wrap gap-1.5 text-xs">
-              <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal flex items-center gap-1.5">
-                <ClipboardList className="w-3 h-3 text-slate-400" />
+              <span className="bg-white/90 text-teal-900 px-2.5 py-1 rounded-md border border-teal-200 text-xs font-medium flex items-center gap-1.5">
+                <ClipboardList className="w-3.5 h-3.5 text-teal-600" />
                 {regCount ?? "—"} Total Entries
               </span>
               <span className="hidden bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 text-[10px] font-normal items-center gap-1.5">
@@ -241,14 +241,14 @@ export default function PostLoginPortalPage() {
         <Link
           href="/reports"
           onClick={() => switchToModule("REPORTS")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-purple-50/90 rounded-xl border border-purple-200 hover:border-purple-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <FileBarChart className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-purple-600 text-white flex items-center justify-center shadow-xs">
+                <FileBarChart className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-purple-950 leading-snug">
                 Reports
               </h3>
             </div>
@@ -279,14 +279,14 @@ export default function PostLoginPortalPage() {
         <Link
           href="/telecom"
           onClick={() => switchToModule("TELECOM")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-indigo-50/90 rounded-xl border border-indigo-200 hover:border-indigo-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <Radio className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                <Radio className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-indigo-950 leading-snug">
                 Telecom Evidence Analysis
               </h3>
             </div>
@@ -309,14 +309,14 @@ export default function PostLoginPortalPage() {
         <Link
           href="/prosecution"
           onClick={() => switchToModule("PROSECUTION")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-emerald-50/90 rounded-xl border border-emerald-200 hover:border-emerald-400 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <Landmark className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                <Landmark className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-indigo-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-emerald-950 leading-snug">
                 Prosecution & Courts
               </h3>
             </div>
@@ -339,14 +339,14 @@ export default function PostLoginPortalPage() {
         <Link
           href="/audits"
           onClick={() => switchToModule("AUDITS")}
-          className="cursor-pointer bg-white rounded-xl border border-slate-200/80 hover:border-slate-400/80 p-3 sm:p-3.5 min-w-0 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cursor-pointer bg-slate-100/90 rounded-xl border border-slate-300 hover:border-slate-500 p-4 min-w-0 shadow-xs hover:shadow-md transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors border border-slate-200/60">
-                <Pencil className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg shrink-0 bg-slate-700 text-white flex items-center justify-center shadow-xs">
+                <Pencil className="w-5 h-5" />
               </div>
-              <h3 className="min-w-0 flex-1 whitespace-nowrap text-sm font-semibold text-slate-900 leading-snug group-hover:text-slate-900 transition-colors">
+              <h3 className="min-w-0 flex-1 text-base sm:text-lg font-bold text-slate-900 leading-snug">
                 Audits &amp; Inspection
               </h3>
             </div>
