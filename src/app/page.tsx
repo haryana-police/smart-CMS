@@ -210,7 +210,7 @@ export default function PostLoginPortalPage() {
           href="/prosecution"
           onClick={() => switchToModule("PROSECUTION")}
           style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-pink-50/90 rounded-3xl border border-pink-300 hover:border-pink-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-pink-50/90 dark:bg-pink-950/60 rounded-3xl border border-pink-300 dark:border-pink-800 hover:border-pink-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-xl shrink-0 bg-pink-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
@@ -220,7 +220,7 @@ export default function PostLoginPortalPage() {
               Prosecution &amp; Courts
             </h3>
           </div>
-          <p className="text-xs font-medium text-pink-800/80 mt-4">
+          <p className="text-xs font-medium text-pink-800/80 dark:text-pink-300 mt-4">
             Legal Branch · BNSS &amp; Court Monitoring
           </p>
         </Link>
@@ -230,17 +230,17 @@ export default function PostLoginPortalPage() {
           href="/audits"
           onClick={() => switchToModule("AUDITS")}
           style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-slate-100/90 rounded-3xl border border-slate-400 hover:border-slate-600 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-slate-100/90 dark:bg-slate-800/80 rounded-3xl border border-slate-400 dark:border-slate-600 hover:border-slate-600 dark:hover:border-slate-400 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-slate-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+            <div className="w-12 h-12 rounded-xl shrink-0 bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               <Pencil className="w-6 h-6" />
             </div>
             <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
               Audits &amp; Inspection
             </h3>
           </div>
-          <p className="text-xs font-medium text-slate-600 mt-4">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-4">
             Authorized Records &amp; Compliance
           </p>
         </Link>
