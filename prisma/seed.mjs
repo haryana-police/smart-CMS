@@ -149,7 +149,48 @@ async function main() {
 
   seedLocalRegisters();
 
+  await seedTestDistrictAccounts();
+
   console.log("[db:seed] Database seeding completed successfully.");
+}
+
+async function seedTestDistrictAccounts() {
+  const units = [
+    { id: "unit-test-district", code: "TEST-DIST", name: "District HQ (Test)", type: "DISTRICT", district: "Test District", range: "Karnal Range" },
+    { id: "unit-test-ps-1", code: "TEST-PS-1", name: "Test Police Station 1", type: "POLICE_STATION", district: "Test District", range: "Karnal Range" },
+    { id: "unit-test-ps-2", code: "TEST-PS-2", name: "Test Police Station 2", type: "POLICE_STATION", district: "Test District", range: "Karnal Range" },
+  ];
+  for (const u of units) {
+    await prisma.policeUnit.upsert({ where: { id: u.id }, update: u, create: u });
+  }
+
+  const testUsers = [
+    { pno: "TEST-SP-01", fullName: "Test SP", role: "SP", rank: "SP", unitId: "unit-test-district" },
+    { pno: "TEST-SHO-01", fullName: "Test SHO 1", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-1" },
+    { pno: "TEST-SHO-02", fullName: "Test SHO 2", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-2" },
+    { pno: "TEST-IO-101", fullName: "Test IO 1 (PS 1)", role: "ENQUIRY_OFFICER", rank: "SI", unitId: "unit-test-ps-1" },
+    { pno: "TEST-IO-102", fullName: "Test IO 2 (PS 1)", role: "ENQUIRY_OFFICER", rank: "ASI", unitId: "unit-test-ps-1" },
+    { pno: "TEST-IO-103", fullName: "Test IO 3 (PS 1)", role: "ENQUIRY_OFFICER", rank: "HC", unitId: "unit-test-ps-1" },
+    { pno: "TEST-IO-201", fullName: "Test IO 1 (PS 2)", role: "ENQUIRY_OFFICER", rank: "SI", unitId: "unit-test-ps-2" },
+    { pno: "TEST-IO-202", fullName: "Test IO 2 (PS 2)", role: "ENQUIRY_OFFICER", rank: "ASI", unitId: "unit-test-ps-2" },
+    { pno: "TEST-IO-203", fullName: "Test IO 3 (PS 2)", role: "ENQUIRY_OFFICER", rank: "HC", unitId: "unit-test-ps-2" },
+  ];
+  for (const u of testUsers) {
+    await prisma.user.upsert({
+      where: { pno: u.pno },
+      update: { fullName: u.fullName, role: u.role, rank: u.rank, unitId: u.unitId, status: "ACTIVE" },
+      create: {
+        pno: u.pno,
+        beltNumber: u.pno,
+        fullName: u.fullName,
+        role: u.role,
+        rank: u.rank,
+        unitId: u.unitId,
+        status: "ACTIVE",
+        passwordHash: "00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      },
+    });
+  }
 }
 
 main()
