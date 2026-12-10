@@ -18,6 +18,22 @@ function isDeveloperAdmin(user: any): boolean {
   return user.id === 'cms_developer_admin' || user.role === 'SUPER_ADMIN';
 }
 
+/**
+ * DSP and above are addressed by UPC; Inspectors and every rank below them are
+ * addressed by their belt number (that is what the station register prints).
+ * Falls back to the UPC when a belt number is missing.
+ */
+function isDspOrAbove(rank: string): boolean {
+  const r = String(rank || "").toUpperCase().replace(/[^A-Z]+/g, "_");
+  return /DEPUTY_SP|(^|_)DSP($|_)|ADDITIONAL_SP|(^|_)ASP($|_)|SUPERINTENDENT|(^|_)SP($|_)|(^|_)IG($|_)|IGP|ADGP|DGP/.test(r);
+}
+
+function officerIdLabel(rank: string, pno: string, beltNumber?: string | null): string {
+  if (isDspOrAbove(rank)) return pno;
+  const belt = String(beltNumber || "").trim();
+  return belt || pno;
+}
+
 export async function GET(req: Request) {
   const view = new URL(req.url).searchParams.get('view');
   if (view === 'officer-switcher') {
@@ -26,6 +42,7 @@ export async function GET(req: Request) {
     const officers = accounts.filter(account => account.status === 'ACTIVE').map(account => ({
       id: account.id,
       pno: account.pno,
+      idLabel: officerIdLabel(account.rank, account.pno, account.beltNumber),
       name: account.fullName,
       role: account.role,
       roleDisplay: (account.rank === "ASP" || account.rank === "ADDITIONAL_SP")

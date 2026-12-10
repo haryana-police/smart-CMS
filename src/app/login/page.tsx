@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 type OfficerCard = {
   id: string;
   pno?: string;
+  idLabel?: string;
   name: string;
   roleDisplay: string;
   district: string;
@@ -283,7 +284,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
                             <p className="text-xs font-semibold text-slate-800">{officer.name}</p>
                             <p className="mt-0.5 text-[10px] text-slate-500">
                               {officer.stationName ? `${officer.roleDisplay} · ${officer.stationName}` : officer.roleDisplay}
-                              {officer.pno ? ` · ${officer.pno}` : ""}
+                              {officer.idLabel || officer.pno ? ` · ${officer.idLabel || officer.pno}` : ""}
                             </p>
                           </div>
                           <ArrowRight className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
