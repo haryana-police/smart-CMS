@@ -1252,7 +1252,28 @@ export const firService = {
       assignedDirections: input.assignedDirections,
       daysPending: 0,
       caseDiaries: input.caseDiaries || [],
-      documents: input.documents || [],
+      documents: (() => {
+        const existingDocs = input.documents || [];
+        const hasIif1 = existingDocs.some(
+          (d) => d.type === "IIF-I" || d.category === "IIF-I"
+        );
+        if (hasIif1) return existingDocs;
+        const safeFirNo = firNumber.replace(/[^a-zA-Z0-9_-]/g, "_");
+        return [
+          {
+            id: `doc-iif1-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type: "IIF-I",
+            title: `IIF-I (First Information Report) - FIR No. ${firNumber}`,
+            fileName: `IIF-I_FIR_${safeFirNo}.pdf`,
+            category: "IIF-I",
+            description: `Auto-generated IIF-I form on registration of FIR No. ${firNumber}.`,
+            uploadedBy: input.registeredBy || "SHO Sector 29",
+            uploadedAt: `${dateStr} ${timeStr}`,
+            fileType: "application/pdf",
+          },
+          ...existingDocs,
+        ];
+      })(),
       timeline: [
         {
           id: `tl-${Date.now()}`,
@@ -1261,6 +1282,14 @@ export const firService = {
           description: `FIR No. ${firNumber} registered under ${input.actsAndSections || "applicable BNS sections"}.`,
           actor: input.registeredBy || "SHO Sector 29",
           stage: "REGISTERED",
+        },
+        {
+          id: `tl-iif1-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          date: `${dateStr} ${timeStr}`,
+          title: "IIF-I Form Generated & Saved",
+          description: `IIF-I form for FIR No. ${firNumber} automatically saved in Documents.`,
+          actor: input.registeredBy || "SHO Sector 29",
+          stage: "DOCUMENT",
         },
         ...(input.timeline || []),
       ],
