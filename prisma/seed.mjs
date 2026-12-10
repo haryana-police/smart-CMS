@@ -149,7 +149,15 @@ async function main() {
 
   seedLocalRegisters();
 
-  await seedTestDistrictAccounts();
+  // Dummy "Test District" accounts must never reach a real deployment, so they
+  // are opt-in: set CMS_SEED_TEST_ACCOUNTS=true when you actually want them.
+  if (process.env.CMS_SEED_TEST_ACCOUNTS === "true") {
+    await seedTestDistrictAccounts();
+  } else {
+    console.log(
+      "[db:seed] Test-district accounts skipped (set CMS_SEED_TEST_ACCOUNTS=true to seed them).",
+    );
+  }
 
   console.log("[db:seed] Database seeding completed successfully.");
 }
