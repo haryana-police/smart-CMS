@@ -993,8 +993,26 @@ function collectTextLineBands(
   return merged;
 }
 
-function findSafeCanvasBreakY(
-  canvas: HTMLCanvasElement,
+/**
+ * Moves a candidate break up to the nearest blank canvas row. DOM measurements and
+ * the html2canvas render can differ by a few pixels, so without this check a cut
+ * could still land on a descender even though the line box said otherwise.
+ */
+function ensureBlankBreakY(
+  ctx: CanvasRenderingContext2D | null,
+  width: number,
+  candidateY: number,
+  floorY: number
+): number {
+  if (!ctx) return candidateY;
+  const lowest = Math.max(floorY, candidateY - 60);
+  for (let y = candidateY; y > lowest; y -= 1) {
+    if (isWhiteCanvasRow(ctx, width, y)) return y;
+  }
+  return candidateY;
+}
+
+function findSafeCanvasBreakY(  canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D | null,
   currentY: number,
   maxPageCanvasHeight: number,
@@ -1004,16 +1022,32 @@ function findSafeCanvasBreakY(
   const idealBreakY = Math.min(currentY + maxPageCanvasHeight, canvas.height);
   if (idealBreakY >= canvas.height) return canvas.height;
 
-  // Preferred: cut just above the first line that would have crossed the page
-  // limit, so that only that line moves to the next page and no glyph is sliced.
+  // Preferred: cut in the middle of the leading between the last line that fits
+  // and the first line that would cross the limit, so the whole overflowing line
+  // moves to the next page and nothing is sliced.
   let bestLineBreakY = -1;
+  let previousBottom = currentY;
   for (const band of lineBands) {
-    const cut = Math.floor(band.top) - 3;
-    if (cut <= currentY + 4) continue;
-    if (cut > idealBreakY) break;
-    if (cut > bestLineBreakY) bestLineBreakY = cut;
+    if (band.bottom <= currentY) {
+      previousBottom = Math.max(previousBottom, band.bottom);
+      continue;
+    }
+    if (band.top > idealBreakY + 1) break;
+    const cut = Math.max(
+      previousBottom + 1,
+      Math.floor((previousBottom + band.top) / 2)
+    );
+    if (cut > currentY + 4 && cut <= idealBreakY && cut > bestLineBreakY) {
+      bestLineBreakY = cut;
+    }
+    previousBottom = Math.max(previousBottom, band.bottom);
   }
-  if (bestLineBreakY > 0) return bestLineBreakY;
+  if (bestLineBreakY > 0) {
+    // The canvas can be a few pixels off from the measured DOM (font metrics,
+    // 2x scale rounding), which used to slice the last line. Walk up to the
+    // nearest blank pixel row so the cut is always in clear space.
+    return ensureBlankBreakY(ctx, canvas.width, bestLineBreakY, currentY + 4);
+  }
 
   // No text line under the limit (an image or an empty table row): cut on the
   // nearest blank pixel row instead.
