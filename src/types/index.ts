@@ -1397,6 +1397,9 @@ export interface FIRDocumentItem {
   arrestFormData?: Record<string, unknown>;
   id: string;
   firId?: string;
+  // Free-form labels present in stored payloads (e.g. "IIF-I", "IIF-III").
+  type?: string;
+  description?: string;
   title: string;
   fileName: string;
   category: string;

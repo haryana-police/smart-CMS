@@ -122,8 +122,19 @@ export function Sidebar() {
   const [locationsOpen, setLocationsOpen] = useState(isLocationsPath);
   const [accountsOpen, setAccountsOpen] = useState(isAccountsPath);
 
+  const MODULE_HOVER_STYLES: Record<string, { item: string; icon: string }> = {
+    ROZNAMCHA: { item: "hover:bg-sky-50 hover:text-sky-900", icon: "group-hover:text-sky-600" },
+    COMPLAINTS: { item: "hover:bg-amber-50 hover:text-amber-900", icon: "group-hover:text-amber-600" },
+    FIR: { item: "hover:bg-red-50 hover:text-red-900", icon: "group-hover:text-red-600" },
+    REGISTRATIONS: { item: "hover:bg-teal-50 hover:text-teal-900", icon: "group-hover:text-teal-600" },
+    REPORTS: { item: "hover:bg-purple-50 hover:text-purple-900", icon: "group-hover:text-purple-600" },
+    TELECOM: { item: "hover:bg-indigo-50 hover:text-indigo-900", icon: "group-hover:text-indigo-600" },
+    PROSECUTION: { item: "hover:bg-emerald-50 hover:text-emerald-900", icon: "group-hover:text-emerald-600" },
+    AUDITS: { item: "hover:bg-slate-100 hover:text-slate-900", icon: "group-hover:text-slate-700" },
+  };
+
   // Helper to render nested sub-items
-  const renderSubItem = (item: NavItem) => {
+  const renderSubItem = (item: NavItem, moduleId?: string) => {
     const Icon = item.icon;
     let isActive = false;
     if (item.href.includes("?")) {
@@ -163,18 +174,18 @@ export function Sidebar() {
         aria-current={isActive ? "page" : undefined}
         title={!isExpanded ? t(item.name) : undefined}
         className={cn(
-          "flex items-center rounded-md text-xs font-medium transition-all group",
+          "flex items-center rounded-md text-sm font-medium transition-all group",
           isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-2",
           isActive
-            ? "bg-[#203c88] text-white font-semibold shadow-2xs"
-            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            ? "bg-[var(--module-accent,#203c88)] text-white font-semibold shadow-[0_2px_0_0_rgba(15,23,42,0.18),0_2px_4px_-1px_rgba(15,23,42,0.1)]"
+            : cn("text-slate-600", moduleId && MODULE_HOVER_STYLES[moduleId] ? MODULE_HOVER_STYLES[moduleId].item : "hover:bg-slate-100 hover:text-slate-900")
         )}
       >
         <div className="flex items-center gap-2 min-w-0">
           <Icon
             className={cn(
               "w-3.5 h-3.5 shrink-0 transition-colors",
-              isActive ? "text-white" : "text-slate-400 group-hover:text-slate-700"
+              isActive ? "text-white" : cn("text-slate-400", moduleId && MODULE_HOVER_STYLES[moduleId] ? MODULE_HOVER_STYLES[moduleId].icon : "group-hover:text-slate-700")
             )}
           />
           {isExpanded && <span className="truncate">{t(item.name)}</span>}
@@ -217,19 +228,19 @@ export function Sidebar() {
       "w-full flex items-center rounded-lg transition-colors text-left group",
       isExpanded ? "justify-between px-2 py-1.5" : "justify-center p-2",
       isPathActive
-        ? "bg-slate-100/90 font-semibold text-slate-900"
-        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+        ? "bg-[var(--module-tint,#f1f5f9)] font-semibold text-[var(--module-text,#0f172a)] border border-[var(--module-border,transparent)] shadow-2xs"
+        : cn("text-slate-700 border border-transparent", MODULE_HOVER_STYLES[id]?.item || "hover:bg-slate-50 hover:text-slate-900")
     );
     const label = (
       <>
         <Icon
           className={cn(
             "w-4 h-4 shrink-0 transition-colors",
-            isPathActive ? "text-[#203c88]" : "text-slate-500 group-hover:text-slate-800"
+            isPathActive ? "text-[var(--module-accent,#203c88)]" : cn("text-slate-500", MODULE_HOVER_STYLES[id]?.icon || "group-hover:text-slate-800")
           )}
         />
         {isExpanded && (
-          <span className="text-xs font-semibold truncate tracking-tight">
+          <span className="text-sm font-semibold truncate tracking-tight">
             {t(name)}
           </span>
         )}
@@ -273,7 +284,7 @@ export function Sidebar() {
 
         {isOpen && isExpanded && hasItems && (
           <div className="ml-3 pl-2.5 border-l-2 border-slate-200/90 space-y-0.5 pt-0.5 animate-in fade-in-50 duration-150">
-            {items.map(renderSubItem)}
+            {items.map((item) => renderSubItem(item, id))}
           </div>
         )}
       </div>
@@ -508,7 +519,7 @@ export function Sidebar() {
                       href={item.href}
                       title={!isExpanded ? t(item.name) : undefined}
                       className={cn(
-                        "flex items-center rounded-md text-xs font-medium transition-all group",
+                        "flex items-center rounded-md text-sm font-medium transition-all group",
                         isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-2",
                         isActive
                           ? "bg-blue-900 text-white font-semibold"
@@ -569,7 +580,7 @@ export function Sidebar() {
                       href={item.href}
                       title={!isExpanded ? t(item.name) : undefined}
                       className={cn(
-                        "flex items-center rounded-md text-xs font-medium transition-all group",
+                        "flex items-center rounded-md text-sm font-medium transition-all group",
                         isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-2",
                         isActive
                           ? "bg-emerald-800 text-white font-semibold"
@@ -638,7 +649,7 @@ export function Sidebar() {
                     href={item.href}
                     title={!isExpanded ? t(item.name) : undefined}
                     className={cn(
-                      "flex items-center rounded-md text-xs font-medium transition-all group",
+                      "flex items-center rounded-md text-sm font-medium transition-all group",
                       isExpanded
                         ? "justify-between px-2.5 py-1.5"
                         : "justify-center p-2",
@@ -713,7 +724,7 @@ export function Sidebar() {
                 href="/station-profile"
                 title={!isExpanded ? t("Station Profile") : undefined}
                 className={cn(
-                  "flex items-center rounded-md text-xs font-medium transition-all group",
+                  "flex items-center rounded-md text-sm font-medium transition-all group",
                   isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-2",
                   pathname === "/station-profile"
                     ? "bg-slate-100 text-slate-900 font-semibold"
@@ -729,7 +740,7 @@ export function Sidebar() {
                 href="/users"
                 title={!isExpanded ? t("Officer Roster") : undefined}
                 className={cn(
-                  "flex items-center rounded-md text-xs font-medium transition-all group",
+                  "flex items-center rounded-md text-sm font-medium transition-all group",
                   isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-2",
                   pathname === "/users"
                     ? "bg-slate-100 text-slate-900 font-semibold"
@@ -752,7 +763,7 @@ export function Sidebar() {
           onClick={() => setShowSignOutModal(true)}
           title={t("Sign Out")}
           className={cn(
-            "w-full flex items-center text-xs text-slate-500 rounded-lg transition-all cursor-pointer group hover:bg-slate-200/70 hover:text-rose-700 active:scale-[0.99]",
+            "w-full flex items-center text-sm text-slate-500 rounded-lg transition-all cursor-pointer group hover:bg-slate-200/70 hover:text-rose-700 active:scale-[0.99]",
             isExpanded ? "justify-between px-2.5 py-1.5" : "justify-center p-1.5"
           )}
         >

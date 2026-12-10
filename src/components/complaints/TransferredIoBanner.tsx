@@ -1,0 +1,232 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, ArrowRightLeft, Check, X } from "lucide-react";
+
+type TransferredItem = {
+  id: string;
+  label: string;
+  sublabel: string;
+  status: string;
+  transferredOfficer: { id: string; name: string; rank: string; pno: string } | null;
+};
+
+type ActiveOfficer = {
+  id: string;
+  name: string;
+  roleDisplay: string;
+};
+
+export function TransferredIoBanner({
+  mode = "complaints",
+  currentUserId,
+  onReassigned,
+}: {
+  mode?: "complaints" | "fir";
+  currentUserId?: string;
+  onReassigned?: () => void;
+}) {
+  const [pending, setPending] = useState<TransferredItem[]>([]);
+  const [activeOfficers, setActiveOfficers] = useState<ActiveOfficer[]>([]);
+  const [openModal, setOpenModal] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [newEoId, setNewEoId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const endpoint = mode === "fir" ? "/api/fir/transferred-io" : "/api/complaints/transferred-io";
+
+  const loadPending = async () => {
+    try {
+      const res = await fetch(endpoint, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const raw = mode === "fir" ? (data.pendingFirs || []) : (data.pendingComplaints || []);
+      const list: TransferredItem[] = raw.map((item: any) => ({
+        id: item.id,
+        label: mode === "fir" ? `FIR ${item.firNumber}` : item.complaintNumber,
+        sublabel: mode === "fir" ? item.policeStation : item.subject,
+        status: item.status,
+        transferredOfficer: item.transferredOfficer || null,
+      }));
+      setPending(list);
+      setSelectedIds(list.map((c) => c.id));
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    void loadPending();
+  }, []);
+
+  useEffect(() => {
+    if (!openModal || activeOfficers.length > 0) return;
+    fetch("/api/admin/accounts?view=officer-switcher")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.officers) {
+          setActiveOfficers(
+            data.officers.filter((o: ActiveOfficer) =>
+              o.roleDisplay.toUpperCase().includes("IO") ||
+              o.roleDisplay.toUpperCase().includes("SHO")
+            )
+          );
+        }
+      })
+      .catch(() => {});
+  }, [openModal, activeOfficers.length]);
+
+  if (pending.length === 0) return null;
+
+  const toggleId = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleReassign = async () => {
+    if (selectedIds.length === 0 || !newEoId) return;
+    setSubmitting(true);
+    setMessage(null);
+    try {
+      const payload =
+        mode === "fir"
+          ? { firIds: selectedIds, newEoId }
+          : { complaintIds: selectedIds, newEoId, reassignedById: currentUserId };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || "Reassignment failed.");
+      } else {
+        setMessage(`Reassigned ${data.reassignedCount} file(s) to ${data.newEoName}.`);
+        await loadPending();
+        onReassigned?.();
+        if (pending.length <= selectedIds.length) {
+          setOpenModal(false);
+        }
+      }
+    } catch {
+      setMessage("Network error while reassigning.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
+          <div className="text-sm">
+            <span className="font-semibold">IO Transferred / Retired — Reassignment Required:</span>{" "}
+            <span>{pending.length} pending file(s) need reassignment to an active IO.</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpenModal(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition"
+        >
+          <ArrowRightLeft className="h-3.5 w-3.5" />
+          Bulk Reassign
+        </button>
+      </div>
+
+      {openModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-2xl rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-50">
+              <h3 className="text-sm font-bold text-slate-900">
+                Bulk Reassign Transferred IO Files ({pending.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setOpenModal(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Assign Selected Files To (Active IO)
+                </label>
+                <select
+                  value={newEoId}
+                  onChange={(e) => setNewEoId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="">-- Select Active IO --</option>
+                  {activeOfficers.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name} ({o.roleDisplay})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="border border-slate-200 rounded-lg divide-y divide-slate-100">
+                {pending.map((c) => (
+                  <label
+                    key={c.id}
+                    className="flex items-start gap-3 p-3 hover:bg-slate-50 cursor-pointer text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(c.id)}
+                      onChange={() => toggleId(c.id)}
+                      className="mt-1"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-slate-900">
+                        {c.label} · <span className="text-xs font-normal text-slate-500">{c.status}</span>
+                      </div>
+                      <div className="text-xs text-slate-600 truncate">{c.sublabel}</div>
+                      {c.transferredOfficer && (
+                        <div className="text-xs text-amber-700 mt-0.5">
+                          Transferred IO: {c.transferredOfficer.rank} {c.transferredOfficer.name} ({c.transferredOfficer.pno})
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              {message && (
+                <div className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                  {message}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setOpenModal(false)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={submitting || selectedIds.length === 0 || !newEoId}
+                onClick={handleReassign}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#203c88] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#182e6a] disabled:opacity-50"
+              >
+                <Check className="h-3.5 w-3.5" />
+                {submitting ? "Reassigning..." : `Reassign Selected (${selectedIds.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

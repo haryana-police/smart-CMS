@@ -45,6 +45,15 @@ export function ModuleProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pathname]);
 
+  // Apply module color scheme to document root
+  useEffect(() => {
+    if (pathname === "/") {
+      delete document.documentElement.dataset.module;
+    } else {
+      document.documentElement.dataset.module = activeModule;
+    }
+  }, [activeModule, pathname]);
+
   const switchToModule = (mod: PoliceModule) => {
     setActiveModule(mod);
     if (mod === "AUDITS") {
