@@ -25,6 +25,7 @@ export async function GET(req: Request) {
     const accounts = await getAllAccounts();
     const officers = accounts.filter(account => account.status === 'ACTIVE').map(account => ({
       id: account.id,
+      pno: account.pno,
       name: account.fullName,
       role: account.role,
       roleDisplay: (account.rank === "ASP" || account.rank === "ADDITIONAL_SP")
