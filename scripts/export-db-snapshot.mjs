@@ -28,11 +28,13 @@ function normalize(value) {
 }
 
 async function main() {
-  const snapshot = { version: 1, createdAt: new Date().toISOString(), tables: {} };
+  const snapshot = { version: 2, createdAt: new Date().toISOString(), tables: {} };
   for (const spec of SNAPSHOT_TABLES) {
-    const columnList = spec.columns.map(c => `"${c.name}"`).join(', ');
+    // Cast every column to text in PostgreSQL: a JS Date keeps only
+    // milliseconds, which silently truncates timestamptz microseconds.
+    const columnList = spec.columns.map(c => `"${c.name}"::text AS "${c.name}"`).join(', ');
     const rows = await prisma.$queryRawUnsafe(`SELECT ${columnList} FROM "${spec.name}" ORDER BY 1`);
-    snapshot.tables[spec.name] = rows.map(row => spec.columns.map(c => normalize(row[c.name])));
+    snapshot.tables[spec.name] = rows.map(row => spec.columns.map(c => row[c.name] ?? null));
     console.log(`[db:snapshot] ${spec.name}: ${rows.length} rows`);
   }
   await prisma.$disconnect();

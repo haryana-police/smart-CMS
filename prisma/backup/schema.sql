@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict vseYNrRaFRciRkejt83DqJdIefZpk0WAQc4zF1wy2m0VNfq2XcFyuDenwkgRV7F
+\restrict zFDhRllWK3aCr1d5jShxt8Pcw4yJO8c0uKxKzw1K4fH5xON2MJYXbPPTPY8CWrH
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -538,6 +538,50 @@ CREATE TABLE public."GeneralDiaryEntry" (
 
 
 --
+-- Name: Grievance; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Grievance" (
+    id text NOT NULL,
+    "ticketNumber" text NOT NULL,
+    title text NOT NULL,
+    description text NOT NULL,
+    category text DEFAULT 'TECHNICAL'::text NOT NULL,
+    priority text DEFAULT 'MEDIUM'::text NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    "raisedById" text NOT NULL,
+    "raisedByUsername" text NOT NULL,
+    "raisedByName" text NOT NULL,
+    "raisedByRole" text NOT NULL,
+    "policeStation" text,
+    district text,
+    "attachmentName" text,
+    "attachmentType" text,
+    "attachmentData" text,
+    "resolutionRemarks" text,
+    "resolvedBy" text,
+    "resolvedAt" timestamp(3) without time zone,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: GrievanceComment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."GrievanceComment" (
+    id text NOT NULL,
+    "grievanceId" text NOT NULL,
+    "authorId" text NOT NULL,
+    "authorName" text NOT NULL,
+    "authorRole" text NOT NULL,
+    body text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
 -- Name: ImportedJsonDocument; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -918,6 +962,22 @@ ALTER TABLE ONLY public."GDRecord"
 
 ALTER TABLE ONLY public."GeneralDiaryEntry"
     ADD CONSTRAINT "GeneralDiaryEntry_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: GrievanceComment GrievanceComment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."GrievanceComment"
+    ADD CONSTRAINT "GrievanceComment_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Grievance Grievance_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Grievance"
+    ADD CONSTRAINT "Grievance_pkey" PRIMARY KEY (id);
 
 
 --
@@ -1354,6 +1414,34 @@ CREATE UNIQUE INDEX "GeneralDiaryEntry_policeStationId_gdDate_sequencePerDay_key
 
 
 --
+-- Name: GrievanceComment_grievanceId_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "GrievanceComment_grievanceId_idx" ON public."GrievanceComment" USING btree ("grievanceId");
+
+
+--
+-- Name: Grievance_raisedById_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "Grievance_raisedById_idx" ON public."Grievance" USING btree ("raisedById");
+
+
+--
+-- Name: Grievance_status_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "Grievance_status_idx" ON public."Grievance" USING btree (status);
+
+
+--
+-- Name: Grievance_ticketNumber_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "Grievance_ticketNumber_key" ON public."Grievance" USING btree ("ticketNumber");
+
+
+--
 -- Name: KalandraRecord_station_date_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1679,6 +1767,14 @@ ALTER TABLE ONLY public."GeneralDiaryEntry"
 
 
 --
+-- Name: GrievanceComment GrievanceComment_grievanceId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."GrievanceComment"
+    ADD CONSTRAINT "GrievanceComment_grievanceId_fkey" FOREIGN KEY ("grievanceId") REFERENCES public."Grievance"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
 -- Name: LocationPoliceStation LocationPoliceStation_districtId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1800,5 +1896,5 @@ END $$;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict vseYNrRaFRciRkejt83DqJdIefZpk0WAQc4zF1wy2m0VNfq2XcFyuDenwkgRV7F
+\unrestrict zFDhRllWK3aCr1d5jShxt8Pcw4yJO8c0uKxKzw1K4fH5xON2MJYXbPPTPY8CWrH
 

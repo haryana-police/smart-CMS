@@ -2,6 +2,19 @@
 // Order matters: referenced tables come before the tables that reference them.
 export const SNAPSHOT_TABLES = [
   {
+    name: '_prisma_migrations',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'checksum', type: 'text' },
+      { name: 'finished_at', type: 'timestamptz' },
+      { name: 'migration_name', type: 'text' },
+      { name: 'logs', type: 'text' },
+      { name: 'rolled_back_at', type: 'timestamptz' },
+      { name: 'started_at', type: 'timestamptz' },
+      { name: 'applied_steps_count', type: 'integer' },
+    ],
+  },
+  {
     name: 'LocationState',
     columns: [
       { name: 'id', type: 'text' },
@@ -76,6 +89,32 @@ export const SNAPSHOT_TABLES = [
       { name: 'passwordHash', type: 'text' },
       { name: 'unitId', type: 'text' },
       { name: 'lastLoginAt', type: 'timestamp' },
+      { name: 'createdAt', type: 'timestamp' },
+      { name: 'updatedAt', type: 'timestamp' },
+    ],
+  },
+  {
+    name: 'Grievance',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'ticketNumber', type: 'text' },
+      { name: 'title', type: 'text' },
+      { name: 'description', type: 'text' },
+      { name: 'category', type: 'text' },
+      { name: 'priority', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'raisedById', type: 'text' },
+      { name: 'raisedByUsername', type: 'text' },
+      { name: 'raisedByName', type: 'text' },
+      { name: 'raisedByRole', type: 'text' },
+      { name: 'policeStation', type: 'text' },
+      { name: 'district', type: 'text' },
+      { name: 'attachmentName', type: 'text' },
+      { name: 'attachmentType', type: 'text' },
+      { name: 'attachmentData', type: 'text' },
+      { name: 'resolutionRemarks', type: 'text' },
+      { name: 'resolvedBy', type: 'text' },
+      { name: 'resolvedAt', type: 'timestamp' },
       { name: 'createdAt', type: 'timestamp' },
       { name: 'updatedAt', type: 'timestamp' },
     ],
