@@ -50,7 +50,7 @@ export default function CrimeGptPage() {
     !isViewAs;
 
   const [configured, setConfigured] = useState<boolean | null>(null);
-  const [models, setModels] = useState<string[]>([]);
+  const [, setModels] = useState<string[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -197,10 +197,6 @@ export default function CrimeGptPage() {
                 Zero-Hallucination PostgreSQL
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Read-only Gemini AI connected directly to Smart-CMS PostgreSQL database
-              {models[0] ? ` (${models[0]})` : ""}
-            </p>
           </div>
         </div>
 
@@ -245,15 +241,6 @@ export default function CrimeGptPage() {
           <div className="h-full flex flex-col items-center justify-center text-center max-w-2xl mx-auto py-8 space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-100">
               <Sparkles className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-slate-900">
-                Ask anything about your CMS Database
-              </h2>
-              <p className="text-sm text-slate-500">
-                CrimeGPT generates a verified read-only PostgreSQL query, executes it on live data,
-                and answers strictly from the returned rows with zero hallucination.
-              </p>
             </div>
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
               {SAMPLE_QUESTIONS.map((q) => (
