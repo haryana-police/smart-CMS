@@ -17,3 +17,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **NEVER** use SQLite, `provider = "sqlite"`, `prisma/dev.db`, `file:` datasource URLs, or local JSON file fallbacks in `runtimeJsonStore.ts`.
 - Always require `POSTGRES_DATABASE_URL` (`postgresql://...`) in `.env` / `.env.local` for runtime, migrations, and Prisma Client generation.
 
+# HRMS Integration Policy (Read-Only / Pull Only — NEVER Push)
+- **Strictly Read-Only:** `HRMS_DATABASE_URL` is strictly for **pulling (`SELECT`)** officer/unit data from HRMS into `smart-CMS`.
+- **NEVER** execute `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `DROP`, or any write/push operation against `HRMS_DATABASE_URL`.
+- Every HRMS DB connection MUST enforce `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` at the session level immediately after connecting.
+
