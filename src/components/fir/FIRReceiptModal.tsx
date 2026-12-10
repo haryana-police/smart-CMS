@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Printer, X, FileDown } from "lucide-react";
 import { FIRItem } from "@/types";
 import { Button } from "@/components/ui/button";
-import { printA4Element, downloadA4ElementAsPdf } from "@/utils/printElement";
+import { printA4Element, downloadA4ElementAsPdf, generateA4ElementPdfUrl } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { getFirPrintAddress, getFirPrintTimePeriod } from "@/lib/firOccurrence";
 
@@ -19,6 +19,14 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   const [isDownloading, setIsDownloading] = useState(false);
   const [generatedPdfUrl, setGeneratedPdfUrl] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  // Most FIRs carry the originally uploaded CCTNS scan. That file keeps its own
+  // layout, so the preview defaults to the generated form (fixed pagination,
+  // letterhead, page numbers) and the original stays one click away.
+  const [viewMode, setViewMode] = useState<"generated" | "original">("generated");
+
+  useEffect(() => {
+    setViewMode("generated");
+  }, [fir?.id, isOpen]);
 
   useEscapeKey(isOpen && Boolean(fir), onClose);
 
@@ -38,7 +46,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   });
 
   useEffect(() => {
-    if (!isOpen || !fir || originalFirPdfDoc?.dataUrl) {
+    if (!isOpen || !fir) {
       setGeneratedPdfUrl(null);
       return;
     }
@@ -51,50 +59,18 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
       try {
         const el = document.getElementById("cms-printable-fir");
         if (!el || cancelled) return;
-        const html2canvasModule = (await import("html2canvas-pro")) as {
-          default?: (el: HTMLElement, opt?: Record<string, unknown>) => Promise<HTMLCanvasElement>;
-        };
-        const html2canvas = (html2canvasModule.default || html2canvasModule) as (
-          el: HTMLElement,
-          opt?: Record<string, unknown>
-        ) => Promise<HTMLCanvasElement>;
-        const { jsPDF } = await import("jspdf");
 
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: "#ffffff",
-          windowWidth: 1024,
-        });
-
-        if (cancelled) return;
-        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const imgWidth = pageWidth;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        const imgData = canvas.toDataURL("image/jpeg", 0.95);
-
-        let heightLeft = imgHeight;
-        let position = 0;
-        pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-
-        while (heightLeft > 0) {
-          position = heightLeft - imgHeight;
-          pdf.addPage();
-          pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-          heightLeft -= pageHeight;
+        // Use the same block-aware A4 pagination as the download button: slicing
+        // one tall canvas at fixed heights used to cut tables and address rows
+        // across pages, which is exactly what the print preview showed.
+        const url = await generateA4ElementPdfUrl(el);
+        if (!url) return;
+        if (cancelled) {
+          URL.revokeObjectURL(url);
+          return;
         }
-
-        const blob = pdf.output("blob");
-        objectUrl = URL.createObjectURL(blob);
-        if (!cancelled) {
-          setGeneratedPdfUrl(objectUrl);
-        } else {
-          URL.revokeObjectURL(objectUrl);
-        }
+        objectUrl = url;
+        setGeneratedPdfUrl(url);
       } catch (err) {
         console.error("Failed to generate I.I.F.-I PDF preview:", err);
       } finally {
@@ -182,7 +158,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
   };
 
   const handleDownload = async () => {
-    if (originalFirPdfDoc?.dataUrl) {
+    if (viewMode === "original" && originalFirPdfDoc?.dataUrl) {
       const link = document.createElement("a");
       link.href = originalFirPdfDoc.dataUrl;
       const safeName = (firNumberDisplay || "FIR").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -259,11 +235,35 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
               <span className="sm:hidden">Preview</span>
               <span className="hidden sm:inline">Official FIR Preview (I.I.F.-I) • Haryana Police</span>
             </h3>
-            <p className="hidden sm:block text-[11px] text-neutral-300">
+            <p className="hidden sm:block text-[13px] text-neutral-300">
               Statutory Form under Section 173 B.N.S.S.
             </p>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {originalFirPdfDoc?.dataUrl && (
+              <div className="flex items-center rounded-md overflow-hidden border border-white/25">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("generated")}
+                  title="Generated I.I.F.-I — fixed pagination, letterhead, page numbers"
+                  className={`px-2 py-1 text-[13px] font-semibold cursor-pointer ${
+                    viewMode === "generated" ? "bg-white text-neutral-900" : "text-white/80 hover:bg-white/10"
+                  }`}
+                >
+                  Generated
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("original")}
+                  title="Original uploaded PDF (keeps its own layout)"
+                  className={`px-2 py-1 text-[13px] font-semibold cursor-pointer ${
+                    viewMode === "original" ? "bg-white text-neutral-900" : "text-white/80 hover:bg-white/10"
+                  }`}
+                >
+                  Original
+                </button>
+              </div>
+            )}
             <Button
               onClick={handleDownload}
               disabled={isDownloading}
@@ -294,11 +294,11 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
         </div>
 
         {/* Printable Official Form Area - Show PDF in iframe */}
-        {originalFirPdfDoc?.dataUrl || generatedPdfUrl ? (
+        {(viewMode === "original" ? originalFirPdfDoc?.dataUrl : generatedPdfUrl || originalFirPdfDoc?.dataUrl) ? (
           <div className="flex-1 w-full h-full bg-white overflow-hidden">
             <iframe
-              title={originalFirPdfDoc?.title || "I.I.F.-I (First Information Report) PDF"}
-              src={originalFirPdfDoc?.dataUrl || generatedPdfUrl || ""}
+              title={viewMode === "original" ? originalFirPdfDoc?.title || "Uploaded I.I.F.-I PDF" : "I.I.F.-I (First Information Report) PDF"}
+              src={(viewMode === "original" ? originalFirPdfDoc?.dataUrl : generatedPdfUrl || originalFirPdfDoc?.dataUrl) || ""}
               className="w-full h-full bg-white border-0"
             />
           </div>
@@ -312,11 +312,12 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
           <div
             id="cms-printable-fir"
             ref={receiptRef}
-            className="cms-paper-sheet bg-white border border-neutral-300 p-6 sm:p-12 shadow-md w-full min-w-[760px] sm:min-w-0 max-w-[850px] print:min-w-0 mx-auto font-serif text-black leading-normal text-[13px] space-y-6 h-auto min-h-full"
+            className="cms-paper-sheet bg-white border border-neutral-300 p-6 sm:p-12 shadow-md w-full min-w-[760px] sm:min-w-0 max-w-[850px] print:min-w-0 mx-auto font-serif text-black leading-normal text-[15px] space-y-6 h-auto min-h-full"
           >
-            {/* Top Running Header */}
-            <div>
-              <div className="flex justify-end text-right text-[13px] font-bold">
+            {/* Top Running Header — hidden for the generated PDF: the paginator
+                stamps the same bilingual letterhead on every page already. */}
+            <div data-fir-letterhead="true">
+              <div className="flex justify-end text-right text-[15px] font-bold">
                 <div>
                   <div>Haryana Police (हरियाणा पुलिस)</div>
                   <div>I.I.F.-I (एकीकृत जाँच फार्म-I)</div>
@@ -327,22 +328,22 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
 
             {/* Document Main Heading */}
             <div className="text-center space-y-0.5 pb-2 !text-black">
-              <h1 className="font-bold text-[15px] uppercase tracking-wide !text-black" style={{ color: "#000000" }}>
+              <h1 className="font-bold text-[17px] uppercase tracking-wide !text-black" style={{ color: "#000000" }}>
                 FIRST INFORMATION REPORT
               </h1>
-              <div className="text-[13px] font-bold !text-black" style={{ color: "#000000" }}>
+              <div className="text-[15px] font-bold !text-black" style={{ color: "#000000" }}>
                 (Under Section 173 B.N.S.S)
               </div>
-              <h2 className="font-bold text-[15px] pt-1 !text-black" style={{ color: "#000000" }}>
+              <h2 className="font-bold text-[17px] pt-1 !text-black" style={{ color: "#000000" }}>
                 प्रथम सूचना रिपोर्ट
               </h2>
-              <div className="text-[13px] font-bold !text-black" style={{ color: "#000000" }}>
+              <div className="text-[15px] font-bold !text-black" style={{ color: "#000000" }}>
                 (धारा 173 बी एन एस एस के तहत)
               </div>
             </div>
 
             {/* 1. Basic Details */}
-            <div className="space-y-1.5 text-[13px]">
+            <div className="space-y-1.5 text-[15px]">
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-4">
                   <strong>1. District (जिला):</strong> {fir.district || ""}
@@ -373,7 +374,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
               <div className="flex items-start gap-4">
                 <strong className="w-5 shrink-0">2.</strong>
                 <div className="flex-1">
-                  <table className="w-full border-collapse border border-black text-[12px]">
+                  <table className="w-full border-collapse border border-black text-[14px]">
                     <thead>
                       <tr className="border-b border-black text-left">
                         <th className="border-r border-black p-1.5 w-20 font-bold">
@@ -467,7 +468,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 3. Occurrence of Offence & GD Reference */}
-            <div className="space-y-2 text-[13px]">
+            <div className="space-y-2 text-[15px]">
               <div className="flex items-start gap-4">
                 <strong className="w-5 shrink-0">3.</strong>
                 <div className="flex-1 space-y-2">
@@ -536,7 +537,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 4. Type of Information */}
-            <div className="flex items-start gap-4 text-[13px]">
+            <div className="flex items-start gap-4 text-[15px]">
               <strong className="w-5 shrink-0">4.</strong>
               <div>
                 <strong>Type of Information (सूचना का प्रकार):</strong>{" "}
@@ -545,7 +546,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 5. Place of Occurrence */}
-            <div className="flex items-start gap-4 text-[13px]">
+            <div className="flex items-start gap-4 text-[15px]">
               <strong className="w-5 shrink-0">5.</strong>
               <div className="flex-1 space-y-1.5">
                 <div>
@@ -580,7 +581,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 6. Complainant / Informant */}
-            <div className="flex items-start gap-4 text-[13px]">
+            <div className="flex items-start gap-4 text-[15px]">
               <strong className="w-5 shrink-0">6.</strong>
               <div className="flex-1 space-y-1.5">
                 <div>
@@ -625,7 +626,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
                   <div className="pt-1">
                     <strong>(g) ID Details (Ration Card, Voter ID Card, Passport, UID No., Driving License, PAN) (पहचान विवरण (राशन कार्ड ,मतदाता कार्ड ,पासपोर्ट, यूआईडी सं., ड्राइविंग लाइसेंस, पैन कार्ड))</strong>
                     <div className="mt-1">
-                      <table className="w-full border-collapse border border-black text-[12px]">
+                      <table className="w-full border-collapse border border-black text-[14px]">
                         <thead>
                           <tr className="border-b border-black text-left">
                             <th className="border-r border-black p-1 w-24 font-bold">
@@ -668,7 +669,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
                   <div className="pt-1">
                     <strong>(i) Address (पता):</strong>
                     <div className="mt-1">
-                      <table className="w-full border-collapse border border-black text-[12px]">
+                      <table className="w-full border-collapse border border-black text-[14px]">
                         <thead>
                           <tr className="border-b border-black text-left">
                             <th className="border-r border-black p-1 w-20 font-bold">
@@ -715,11 +716,11 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 7. Accused Table */}
-            <div className="space-y-1.5 text-[13px]">
+            <div className="space-y-1.5 text-[15px]">
               <div>
                 <strong>7. Details of known / suspected / unknown accused with full particulars (ज्ञात / संदिग्ध / अज्ञात अभियुक्त का पूरे विवरण सहित वर्णन):</strong>
               </div>
-              <table className="w-full border-collapse border border-black text-[12px]">
+              <table className="w-full border-collapse border border-black text-[14px]">
                 <thead>
                   <tr className="border-b border-black text-left">
                     <th className="border-r border-black p-1.5 w-16 font-bold">
@@ -774,7 +775,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 8. Reasons for delay */}
-            <div className="text-[13px] space-y-1">
+            <div className="text-[15px] space-y-1">
               <div>
                 <strong>8. Reasons for delay in reporting by the complainant / informant (शिकायतकर्ता / सूचनाकर्ता द्वारा रिपोर्ट देरी से दर्ज कराने के कारण):</strong>
               </div>
@@ -784,11 +785,11 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 9. Particulars of properties of interest Table */}
-            <div className="space-y-1.5 text-[13px]">
+            <div className="space-y-1.5 text-[15px]">
               <div>
                 <strong>9. Particulars of properties of interest (संबन्धित सम्पति का विवरण):</strong>
               </div>
-              <table className="w-full border-collapse border border-black text-[12px]">
+              <table className="w-full border-collapse border border-black text-[14px]">
                 <thead>
                   <tr className="border-b border-black text-left">
                     <th className="border-r border-black p-1.5 w-16 font-bold">
@@ -861,7 +862,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 10. Total value of property */}
-            <div className="text-[13px]">
+            <div className="text-[15px]">
               <strong>10. Total value of property (In Rs/-) (सम्पत्ति का कुल मूल्य(रु में)):</strong>{" "}
               <span className="font-mono">
                 {totalPropVal && Number(totalPropVal) > 0 ? `${Number(totalPropVal).toFixed(2)}` : ""}
@@ -869,13 +870,13 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 11. Inquest Report / U.D. case No. */}
-            <div className="space-y-1.5 text-[13px]">
+            <div className="space-y-1.5 text-[15px]">
               <div>
                 <strong>11. Inquest Report / U.D. case No., if any (मृत्यु समीक्षा रिपोर्ट / यू.डी.प्रकरण सं., यदि कोई हो):</strong>{" "}
                 {fir.inquestReportNo || fir.actionTakenData?.inquestCaseNo || ""}
               </div>
               <div className="pl-4">
-                <table className="w-80 border-collapse border border-black text-[12px]">
+                <table className="w-80 border-collapse border border-black text-[14px]">
                   <thead>
                     <tr className="border-b border-black text-left">
                       <th className="border-r border-black p-1 w-20 font-bold">
@@ -906,7 +907,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 12. First Information contents */}
-            <div className="space-y-2 text-[13px]">
+            <div className="space-y-2 text-[15px]">
               <div>
                 <strong>12. First Information contents (प्रथम सूचना तथ्य):</strong>
               </div>
@@ -916,7 +917,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 13. Action Taken */}
-            <div className="space-y-2 text-[13px] pt-2">
+            <div className="space-y-2 text-[15px] pt-2">
               <div>
                 <strong>Action taken: Since the above information reveals commission of offence(s) u/s as mentioned at Item No. 2.</strong>
                 <div>
@@ -963,7 +964,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 14. Signatures */}
-            <div className="pt-8 grid grid-cols-12 gap-4 text-[13px]">
+            <div className="pt-8 grid grid-cols-12 gap-4 text-[15px]">
               <div className="col-span-6 space-y-1">
                 <div><strong>14. Signature / Thumb impression</strong></div>
                 <div className="pl-6"><strong>of the complainant / informant</strong></div>
@@ -985,7 +986,7 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
             </div>
 
             {/* 15. Court Dispatch */}
-            <div className="pt-6 space-y-1 text-[13px]">
+            <div className="pt-6 space-y-1 text-[15px]">
               <div>
                 <strong>15. Date and time of dispatch to the court (अदालत में प्रेषण की दिनांक और समय):</strong>{" "}
                 <span>{fir.courtDispatchDateTime ? `${formatDateDMY(fir.courtDispatchDateTime.split("T")[0])}${fir.courtDispatchDateTime.split("T")[1] ? ` ${fir.courtDispatchDateTime.split("T")[1]} hrs` : ""}` : ""}</span>

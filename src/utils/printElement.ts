@@ -908,6 +908,10 @@ function collectUnbreakableCanvasRanges(
 
       if (!avoidBreak && !hasTable && hasBlockChildren) return;
       if (hasTable && heightPx > maxBlockHeightPx * 0.6) return;
+      // A tall wrapper must never become a page-break candidate: its children
+      // (rows, paragraphs) already protect themselves, and snapping to a tall
+      // wrapper is what left half a page blank.
+      if (heightPx > maxBlockHeightPx * 0.35) return;
     }
 
     const top = Math.max(0, (rect.top - rootRect.top) * canvasScale);
@@ -937,54 +941,165 @@ function isWhiteCanvasRow(
   return true;
 }
 
+/**
+ * Real text-line bands, measured from the DOM, in canvas pixels. Using the actual
+ * line boxes means a page break can always land in the leading between two lines,
+ * never through a glyph (pixel scanning used to slice descenders in half).
+ */
+function collectTextLineBands(
+  root: HTMLElement,
+  canvasScale: number
+): CanvasYRange[] {
+  if (typeof document === "undefined") return [];
+
+  const rootRect = root.getBoundingClientRect();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const bands: CanvasYRange[] = [];
+  const offset = (y: number) => (y - rootRect.top) * canvasScale;
+
+  let node = walker.nextNode();
+  while (node) {
+    const text = node.nodeValue || "";
+    if (text.trim()) {
+      try {
+        range.selectNodeContents(node);
+        const rects = range.getClientRects();
+        for (let i = 0; i < rects.length; i += 1) {
+          const rect = rects[i];
+          if (rect.height > 0 && rect.width > 0) {
+            bands.push({ top: offset(rect.top), bottom: offset(rect.bottom) });
+          }
+        }
+      } catch {
+        // A detached node can throw; its lines simply stay unmeasured.
+      }
+    }
+    node = walker.nextNode();
+  }
+
+  if (bands.length === 0) return [];
+  bands.sort((a, b) => a.top - b.top);
+
+  const merged: CanvasYRange[] = [];
+  for (const band of bands) {
+    const last = merged[merged.length - 1];
+    if (last && band.top <= last.bottom + 2) {
+      last.bottom = Math.max(last.bottom, band.bottom);
+    } else {
+      merged.push({ ...band });
+    }
+  }
+  return merged;
+}
+
 function findSafeCanvasBreakY(
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D | null,
   currentY: number,
   maxPageCanvasHeight: number,
-  unbreakableRanges: CanvasYRange[]
+  unbreakableRanges: CanvasYRange[],
+  lineBands: CanvasYRange[] = []
 ): number {
-  const idealBreakY = currentY + maxPageCanvasHeight;
+  const idealBreakY = Math.min(currentY + maxPageCanvasHeight, canvas.height);
   if (idealBreakY >= canvas.height) return canvas.height;
 
-  const minBreakY = currentY + Math.floor(maxPageCanvasHeight * 0.35);
-  let candidateY = idealBreakY;
-
-  for (let pass = 0; pass < 4; pass++) {
-    let adjusted = false;
-    for (const range of unbreakableRanges) {
-      if (range.top < candidateY && range.bottom > candidateY) {
-        const snapped = Math.floor(range.top) - 2;
-        if (snapped > minBreakY) {
-          candidateY = snapped;
-          adjusted = true;
-        }
-      }
-    }
-    if (!adjusted) break;
+  // Preferred: cut just above the first line that would have crossed the page
+  // limit, so that only that line moves to the next page and no glyph is sliced.
+  let bestLineBreakY = -1;
+  for (const band of lineBands) {
+    const cut = Math.floor(band.top) - 3;
+    if (cut <= currentY + 4) continue;
+    if (cut > idealBreakY) break;
+    if (cut > bestLineBreakY) bestLineBreakY = cut;
   }
+  if (bestLineBreakY > 0) return bestLineBreakY;
 
+  // No text line under the limit (an image or an empty table row): cut on the
+  // nearest blank pixel row instead.
   if (ctx) {
-    const scanLimit = Math.min(80, candidateY - minBreakY);
-    for (let offset = 0; offset <= scanLimit; offset++) {
-      const y = candidateY - offset;
-      if (y > minBreakY && isWhiteCanvasRow(ctx, canvas.width, y)) {
+    const searchWindow = Math.min(160, Math.floor(maxPageCanvasHeight * 0.2));
+    for (let offsetPx = 0; offsetPx <= searchWindow; offsetPx++) {
+      const y = idealBreakY - offsetPx;
+      if (y > currentY + 4 && isWhiteCanvasRow(ctx, canvas.width, y)) {
         return y;
       }
     }
   }
 
-  return Math.max(minBreakY, candidateY);
+  // Last resort: the nearest block top, so the cut at least respects a row.
+  let bestBreakY = -1;
+  for (const range of unbreakableRanges) {
+    const top = Math.floor(range.top) - 2;
+    if (top <= currentY + 4) continue;
+    if (top > idealBreakY) continue;
+    if (top > bestBreakY) bestBreakY = top;
+  }
+
+  return bestBreakY > 0 ? bestBreakY : idealBreakY;
 }
 
-export async function downloadA4ElementAsPdf(
-  elementOrId: HTMLElement | string,
-  filename: string
-): Promise<void> {
-  if (typeof window === "undefined") return;
+/**
+ * Renders the A4 letterhead once as an image. jsPDF cannot shape Devanagari text
+ * (matras and conjuncts break), so the browser renders the bilingual header and we
+ * stamp the resulting image on every page instead.
+ */
+async function renderA4LetterheadImage(
+  html2canvas: (el: HTMLElement, opt?: Record<string, unknown>) => Promise<HTMLCanvasElement>,
+  printWidthMm: number
+): Promise<{ dataUrl: string; heightMm: number } | null> {
+  if (typeof document === "undefined") return null;
+
+  const pxPerMm = 96 / 25.4;
+  const widthPx = Math.round(printWidthMm * pxPerMm);
+
+  const holder = document.createElement("div");
+  holder.setAttribute("data-a4-letterhead", "true");
+  holder.style.cssText = [
+    "position:fixed",
+    "left:-10000px",
+    "top:0",
+    `width:${widthPx}px`,
+    "background:#ffffff",
+    "color:#000000",
+    'font-family:"Times New Roman","Nirmala UI","Noto Sans Devanagari","Mangal",serif',
+    "text-align:right",
+    "box-sizing:border-box",
+    "padding:0 0 3px 0",
+    "border-bottom:1px solid #000000",
+    "line-height:1.25",
+  ].join(";");
+  holder.innerHTML =
+    '<div style="font-size:12px;font-weight:700">Haryana Police (हरियाणा पुलिस)</div>' +
+    '<div style="font-size:12px;font-weight:700">I.I.F.-I (एकीकृत जाँच फॉर्म-I)</div>';
+
+  document.body.appendChild(holder);
+  try {
+    const canvas = await html2canvas(holder, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      logging: false,
+    });
+    if (!canvas.width || !canvas.height) return null;
+    return {
+      dataUrl: canvas.toDataURL("image/png"),
+      heightMm: (canvas.height / canvas.width) * printWidthMm,
+    };
+  } catch (err) {
+    console.warn("A4 letterhead rendering failed:", err);
+    return null;
+  } finally {
+    holder.remove();
+  }
+}
+
+async function buildA4ElementPdfDoc(
+  elementOrId: HTMLElement | string
+): Promise<any | null> {
+  if (typeof window === "undefined") return null;
 
   if (typeof elementOrId === "string" && elementOrId.trim().startsWith("<")) {
-    return downloadHtmlAsPdf(elementOrId, filename);
+    return null;
   }
 
   const el =
@@ -993,8 +1108,8 @@ export async function downloadA4ElementAsPdf(
       : elementOrId;
 
   if (!el) {
-    console.warn("Target element not found for PDF download:", elementOrId);
-    return;
+    console.warn("Target element not found for PDF generation:", elementOrId);
+    return null;
   }
 
   // Remove any stale html2pdf overlay if one exists
@@ -1029,16 +1144,27 @@ export async function downloadA4ElementAsPdf(
     const pageHeight = 297;
     const margin = 10;
     const printWidth = pageWidth - margin * 2;
-    const maxContentHeightMm = pageHeight - margin * 2;
-    const maxPageCanvasHeight = Math.floor(
-      (maxContentHeightMm / printWidth) * canvas.width
-    );
+
+    // Letterhead + page number are stamped on every page. The letterhead is an
+    // image (bilingual, correctly shaped), so the content is pushed below it.
+    const letterhead = await renderA4LetterheadImage(html2canvas, printWidth);
+    const letterheadY = 7;
+    const letterheadHeight = letterhead?.heightMm ?? 0;
+    // Page one carries the form's own heading inside the content, so it must not
+    // also receive the stamped letterhead. Later pages are stamped instead.
+    const stampedTop = letterheadHeight > 0 ? letterheadY + letterheadHeight + 3 : margin;
+    const footerY = pageHeight - 6;
+    const pageContentHeightMm = (pageNumber: number) =>
+      pageHeight - (pageNumber === 0 ? margin : stampedTop) - 12;
+    const pageCanvasHeight = (pageNumber: number) =>
+      Math.floor((pageContentHeightMm(pageNumber) / printWidth) * canvas.width);
 
     const canvasScale = canvas.width / elWidth;
+    const lineBands = collectTextLineBands(el, canvasScale);
     const unbreakableRanges = collectUnbreakableCanvasRanges(
       el,
       canvasScale,
-      Math.floor(maxPageCanvasHeight * 0.85)
+      Math.floor(pageCanvasHeight(0) * 0.85)
     );
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -1054,8 +1180,9 @@ export async function downloadA4ElementAsPdf(
         canvas,
         ctx,
         currentY,
-        maxPageCanvasHeight,
-        unbreakableRanges
+        pageCanvasHeight(pageIndex),
+        unbreakableRanges,
+        lineBands
       );
       const sliceHeight = Math.max(1, breakY - currentY);
 
@@ -1082,19 +1209,93 @@ export async function downloadA4ElementAsPdf(
       if (pageIndex > 0) {
         pdf.addPage();
       }
-      pdf.addImage(sliceImgData, "JPEG", margin, margin, printWidth, sliceHeightMm);
+      const pageTop = pageIndex === 0 ? margin : stampedTop;
+      pdf.addImage(sliceImgData, "JPEG", margin, pageTop, printWidth, sliceHeightMm);
+      if (letterhead && pageIndex > 0) {
+        pdf.addImage(letterhead.dataUrl, "PNG", margin, letterheadY, printWidth, letterheadHeight);
+      }
 
       currentY = breakY;
       pageIndex++;
     }
 
-    const cleanFilename = filename.replace(/\.pdf$/i, "");
-    pdf.save(`${cleanFilename}.pdf`);
+    // Page numbers are ASCII digits, so jsPDF's built-in font is enough here.
+    const totalPages = pdf.getNumberOfPages();
+    pdf.setFont("times", "normal");
+    pdf.setFontSize(9);
+    for (let page = 1; page <= totalPages; page += 1) {
+      pdf.setPage(page);
+      pdf.text(`${page} / ${totalPages}`, pageWidth / 2, footerY, { align: "center" });
+    }
+    pdf.setPage(totalPages);
+
+    return pdf;
+  } finally {
+    document.querySelectorAll(".html2pdf__overlay").forEach((n) => n.remove());
+  }
+}
+
+export async function downloadA4ElementAsPdf(
+  elementOrId: HTMLElement | string,
+  filename: string
+): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  if (typeof elementOrId === "string" && elementOrId.trim().startsWith("<")) {
+    return downloadHtmlAsPdf(elementOrId, filename);
+  }
+
+  const el =
+    typeof elementOrId === "string"
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+  if (!el) {
+    console.warn("Target element not found for PDF download:", elementOrId);
+    return;
+  }
+
+  try {
+    const pdf = await buildA4ElementPdfDoc(el);
+    if (!pdf) {
+      printA4Element(el, filename);
+      return;
+    }
+    pdf.save(`${filename.replace(/\.pdf$/i, "")}.pdf`);
   } catch (err) {
     console.error("Direct canvas/jsPDF download failed, falling back to print utility:", err);
     printA4Element(el, filename);
-  } finally {
-    document.querySelectorAll(".html2pdf__overlay").forEach((n) => n.remove());
+  }
+}
+
+/**
+ * Same block-aware A4 pagination as the download button, but returns an object URL
+ * so a modal can preview the exact PDF that will be downloaded. The old preview cut
+ * one tall canvas at fixed heights, which sliced tables and address rows mid-way.
+ */
+export async function generateA4ElementPdfUrl(
+  elementOrId: HTMLElement | string
+): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+
+  const el =
+    typeof elementOrId === "string"
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+  if (!el) {
+    console.warn("Target element not found for PDF preview:", elementOrId);
+    return null;
+  }
+
+  try {
+    const pdf = await buildA4ElementPdfDoc(el);
+    if (!pdf) return null;
+    const blob = pdf.output("blob") as Blob;
+    return URL.createObjectURL(blob);
+  } catch (err) {
+    console.error("PDF preview generation failed:", err);
+    return null;
   }
 }
 
