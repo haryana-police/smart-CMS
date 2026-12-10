@@ -27,7 +27,10 @@ export async function caseStoreFreshVersion(register: CaseRegister, maxAgeMs = 3
   caseStoreProbedAt = now;
   try {
     const rows = await prisma.$queryRawUnsafe<{ sig: string }[]>(
-      `SELECT count(*)::text || ':' || COALESCE(max(xmin),0)::text AS sig FROM ${caseTables[register]}`,
+      // PostgreSQL has no max(xid): cast the system column to bigint so the
+      // probe actually runs. Otherwise the query throws, the catch below hides
+      // it, and cached reads never notice out-of-app writes.
+      `SELECT count(*)::text || ':' || COALESCE(max(xmin::text::bigint),0)::text AS sig FROM ${caseTables[register]}`,
     );
     const sig = rows[0]?.sig ?? '';
     if (caseStoreSignatures.has(register) && caseStoreSignatures.get(register) !== sig) {
