@@ -2315,7 +2315,18 @@ export default function FIRProfilePage() {
                         </td>
                         <td className="py-3.5 px-4 align-top">
                           <span data-no-translate="true" className="font-semibold text-slate-900 user-data">
-                            {fir.actsAndSections || "—"}
+                            {(() => {
+                              const raw = fir.actsAndSections || "";
+                              if (!raw) return "—";
+                              // Strip leaked Section 3 form labels from PDF extraction
+                              let cleaned = raw.split(/\b(?:Time Period|Occurrence of offence|Information received at P\.?S\.?|General Diary Reference)\b/i)[0];
+                              // Remove private-use / replacement glyphs and garbled trailing fragments
+                              cleaned = cleaned
+                                .replace(/[\uFFFD\uE000-\uF8FF]|[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")
+                                .replace(/[,;\s]*घटन[^\s,;]*/g, "")
+                                .replace(/^[\s,;]+|[\s,;]+$/g, "");
+                              return cleaned || raw;
+                            })()}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 align-top text-slate-500">
@@ -4185,7 +4196,7 @@ export default function FIRProfilePage() {
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono">
                     {docPreviewItem.category}
                   </span>
-                  <span className="text-xs font-mono text-slate-400">
+                  <span className="text-xs font-mono text-white/80">
                     Uploaded by {docPreviewItem.uploadedBy}
                   </span>
                 </div>
