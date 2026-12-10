@@ -2327,17 +2327,6 @@ function ComplaintListContent() {
             </Button>
           </CardContent>
         </Card>
-      ) : complaints.length === 0 ? (
-        <EmptyState
-          title={isEo ? `No complaints assigned to ${currentUser.name}` : "No complaints found"}
-          description={
-            isEo
-              ? "You currently have no complaints marked to your UPC/Name matching the filters. Any complaint assigned to you by SHO will appear here automatically."
-              : "Try clearing your search query or selecting different statuses from the status dropdown."
-          }
-          actionLabel="Clear Filters"
-          onAction={clearComplaintFilters}
-        />
       ) : (
         <div className="space-y-4">
           {/* Desktop Table View with Horizontal Scrolling & Column Customization */}
