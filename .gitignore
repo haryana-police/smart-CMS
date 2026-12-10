@@ -73,3 +73,7 @@ deploy/bootstrap/
 /installers/
 /pgsql/
 /audit-output/
+
+# Raw input PDF folders (duplicates of public/documents/*/originals)
+/PS CYBER PART B/
+/PS SEC. 29 part b/

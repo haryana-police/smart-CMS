@@ -2676,9 +2676,8 @@ export default function FIRProfilePage() {
           {/* FIR Substance / Tehreer Content */}
           <Card className="border-slate-200 shadow-xs bg-white">
             <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-red-600" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                {t("एफ.आई.आर. / तहरीर का सारांश (प्रथम सूचना विवरण)", "Contents of FIR / Tehreer (First Information Substance)")}
+                {t("एफ.आई.आर. का सारांश", "Contents of FIR")}
               </h3>
             </div>
             <CardContent className="p-5 text-xs font-serif leading-relaxed text-slate-900 whitespace-pre-wrap">
@@ -4276,7 +4275,12 @@ export default function FIRProfilePage() {
                 <div className="w-full h-full flex flex-col p-1 sm:p-2">
                   <iframe
                     title={docPreviewItem.title}
-                    src={docPreviewItem.dataUrl || docPreviewItem.fileUrl}
+                    src={
+                      docPreviewItem.dataUrl ||
+                      (docPreviewItem.fileUrl && !docPreviewItem.fileUrl.includes("#")
+                        ? `${docPreviewItem.fileUrl}#navpanes=0&zoom=page-width`
+                        : docPreviewItem.fileUrl)
+                    }
                     className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
                   />
                 </div>
@@ -4387,7 +4391,11 @@ export default function FIRProfilePage() {
                 <div className="flex-1 w-full bg-slate-100 overflow-hidden flex flex-col">
                   <iframe
                     title={reportPreviewItem.title}
-                    src={(reportPreviewItem as { fileUrl?: string }).fileUrl}
+                    src={
+                      !(reportPreviewItem as { fileUrl?: string }).fileUrl!.includes("#")
+                        ? `${(reportPreviewItem as { fileUrl?: string }).fileUrl}#navpanes=0&zoom=page-width`
+                        : (reportPreviewItem as { fileUrl?: string }).fileUrl
+                    }
                     onLoad={() => setReviewPreviewLoaded(true)}
                     className="w-full h-full border-0 bg-white"
                   />

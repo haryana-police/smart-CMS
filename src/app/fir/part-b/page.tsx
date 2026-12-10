@@ -42,6 +42,7 @@ import { formatDate } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { canManageLegacyChallan, isFirVisibleToUser } from "@/lib/firIntegrity";
+import { ActsSectionsHoverTooltip } from "@/components/fir/ActsSectionsHoverTooltip";
 import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 
 // 3 Authoritative Tabs as per Specification
@@ -124,6 +125,7 @@ function FIRPartBContent() {
   const [submissionResult, setSubmissionResult] = useState<{ message: string; complete: boolean }>();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStation, setSelectedStation] = useState<string>("ALL");
+  const [firDateSort, setFirDateSort] = useState<"asc" | "desc">("desc");
 
   // Court Submission Modal State (For Under checking tab)
   const [submittingFir, setSubmittingFir] = useState<FIRItem | null>(null);
@@ -142,6 +144,63 @@ function FIRPartBContent() {
   const [challanCourtName, setChallanCourtName] = useState("");
   const [challanBriefFacts, setChallanBriefFacts] = useState("");
   const [isIssuingChallan, setIsIssuingChallan] = useState(false);
+
+  // Assign IO Modal State
+  const [assignIoFir, setAssignIoFir] = useState<FIRItem | null>(null);
+  const [ioRoster, setIoRoster] = useState<Array<{ id: string; fullName?: string; name?: string; rank?: string; pno?: string; beltNumber?: string; upc?: string }>>([]);
+  const [selectedIoId, setSelectedIoId] = useState("");
+  const [ioDirections, setIoDirections] = useState("");
+  const [isAssigningIo, setIsAssigningIo] = useState(false);
+
+  const openAssignIoModal = async (fir: FIRItem) => {
+    setAssignIoFir(fir);
+    setSelectedIoId("");
+    setIoDirections("");
+    try {
+      const res = await fetch(
+        `/api/fir/io-roster?station=${encodeURIComponent(fir.policeStation)}&district=${encodeURIComponent(fir.district || "Panipat")}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setIoRoster(Array.isArray(data.officers) ? data.officers : Array.isArray(data) ? data : []);
+      }
+    } catch {
+      setIoRoster([]);
+    }
+  };
+
+  const handleAssignIo = async () => {
+    if (!assignIoFir || !selectedIoId) return;
+    const officer = ioRoster.find((o) => o.id === selectedIoId);
+    if (!officer) return;
+    const ioName = officer.fullName || officer.name || "IO";
+    const ioRank = officer.rank || "IO";
+    setIsAssigningIo(true);
+    try {
+      const res = await fetch(`/api/fir/records/${assignIoFir.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assignedIoId: officer.id,
+          assignedIoName: ioName,
+          assignedIoRank: ioRank,
+          supervisoryDirections: ioDirections.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        setFirs((prev) =>
+          prev.map((f) =>
+            f.id === assignIoFir.id
+              ? { ...f, assignedIoId: officer.id, assignedIoName: ioName, assignedIoRank: ioRank }
+              : f
+          )
+        );
+        setAssignIoFir(null);
+      }
+    } finally {
+      setIsAssigningIo(false);
+    }
+  };
 
   const fetchFirs = () => {
     setLoading(true);
@@ -196,7 +255,7 @@ function FIRPartBContent() {
         ? "PART_B_UNDER_CHECKING"
         : "PART_B_REOPEN";
 
-    return visibleFirs.filter((fir) => {
+    const filtered = visibleFirs.filter((fir) => {
       // 1. Authoritative Tracking State match
       if (fir.trackingState !== targetTrackingState) {
         return false;
@@ -221,7 +280,21 @@ function FIRPartBContent() {
 
       return true;
     });
-  }, [visibleFirs, activeTab, selectedStation, searchQuery]);
+
+    if (!firDateSort) return filtered;
+
+    return [...filtered].sort((a, b) => {
+      const parseFir = (num: string) => {
+        const m = String(num || "").match(/(\d+)\s*\/\s*(\d+)/);
+        if (!m) return { year: 0, seq: 0 };
+        return { seq: parseInt(m[1], 10) || 0, year: parseInt(m[2], 10) || 0 };
+      };
+      const pa = parseFir(a.firNumber);
+      const pb = parseFir(b.firNumber);
+      const cmp = pa.year !== pb.year ? pa.year - pb.year : pa.seq - pb.seq;
+      return firDateSort === "asc" ? cmp : -cmp;
+    });
+  }, [visibleFirs, activeTab, selectedStation, searchQuery, firDateSort]);
 
   // Police Station list for filter
   const policeStations = useMemo(() => {
@@ -454,7 +527,19 @@ function FIRPartBContent() {
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-4">FIR Number</th>
+                  <th className="py-3 px-4 w-16">Sr. No.</th>
+                  <th
+                    className="py-3 px-4 cursor-pointer select-none hover:text-slate-900 transition-colors"
+                    onClick={() => setFirDateSort((prev) => (prev === "asc" ? "desc" : "asc"))}
+                    title="Click to sort by FIR Date (Ascending / Descending)"
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      FIR Number
+                      <span className="text-[10px] text-slate-400">
+                        {firDateSort === "asc" ? "↑" : firDateSort === "desc" ? "↓" : "⇅"}
+                      </span>
+                    </span>
+                  </th>
                   <th className="py-3 px-4">Station</th>
                   <th className="py-3 px-4">Complainant / Accused</th>
                   <th className="py-3 px-4">Acts &amp; Sections</th>
@@ -464,13 +549,23 @@ function FIRPartBContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {currentTabFirs.map((fir) => {
+                {currentTabFirs.map((fir, index) => {
                   const latestChallan = fir.challanRecords?.[0];
                   const reviewReport = approvedReport(fir);
                   const latestReopen = fir.reopenHistory?.[0];
 
                   return (
-                    <tr key={fir.id} className="hover:bg-slate-50/60 transition-colors">
+                    <tr
+                      key={fir.id}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("button, a")) return;
+                        router.push(`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`);
+                      }}
+                      className="hover:bg-slate-50/60 transition-colors cursor-pointer"
+                    >
+                      <td className="py-3 px-4 font-mono text-slate-500 font-semibold">
+                        {index + 1}
+                      </td>
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
                         <Link href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`} className="hover:text-blue-600 hover:underline">
                           {fir.firNumber}
@@ -499,7 +594,12 @@ function FIRPartBContent() {
                       </td>
 
                       <td className="py-3 px-4 text-slate-600 max-w-[200px]">
-                        <span className="line-clamp-2">{fir.actsAndSections}</span>
+                        <ActsSectionsHoverTooltip
+                          actsAndSections={fir.actsAndSections}
+                          actsAndSectionsList={fir.actsAndSectionsList}
+                          firNumber={fir.firNumber}
+                          className="line-clamp-2"
+                        />
                       </td>
 
                       <td className="py-3 px-4">
@@ -549,12 +649,24 @@ function FIRPartBContent() {
                       </td>
 
                       <td className="py-3 px-4">
-                        <span className="font-medium text-slate-900 block truncate max-w-[140px]">
-                          {fir.assignedIoName || "Not Assigned"}
-                        </span>
-                        <span className="text-[10px] text-slate-400 block font-mono">
-                          {formatPoliceRank(fir.assignedIoRank) || "IO"}
-                        </span>
+                        {fir.assignedIoName ? (
+                          <>
+                            <span className="font-medium text-slate-900 block truncate max-w-[140px]">
+                              {fir.assignedIoName}
+                            </span>
+                            <span className="text-[10px] text-slate-400 block font-mono">
+                              {formatPoliceRank(fir.assignedIoRank) || "IO"}
+                            </span>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openAssignIoModal(fir)}
+                            className="px-3 py-1.5 text-[11px] font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-2xs"
+                          >
+                            Assign IO Now
+                          </button>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 text-right">
@@ -585,8 +697,7 @@ function FIRPartBContent() {
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer transition-colors"
                           >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Prepare Supplementary Challan</span>
+                            <span>Supplementary Challan</span>
                           </button>
                         )}
 
@@ -636,7 +747,15 @@ function FIRPartBContent() {
 
                   <div className="text-xs space-y-1 text-slate-700">
                     <div><strong>Complainant:</strong> {fir.complainantName}</div>
-                    <div className="truncate"><strong>Offence:</strong> {fir.actsAndSections}</div>
+                    <div className="truncate">
+                      <strong>Offence:</strong>{" "}
+                      <ActsSectionsHoverTooltip
+                        actsAndSections={fir.actsAndSections}
+                        actsAndSectionsList={fir.actsAndSectionsList}
+                        firNumber={fir.firNumber}
+                        className="inline"
+                      />
+                    </div>
                     <div><strong>IO:</strong> {fir.assignedIoName || "—"}</div>
 
                     {activeTab === "UNDER_CHECKING" && reviewReport && <p className="text-xs font-semibold">SHO approved · CHI pending · {reviewReport.dispatchNo}</p>}
@@ -691,7 +810,7 @@ function FIRPartBContent() {
                         className="w-full py-2 rounded-lg text-xs font-bold bg-blue-600 text-white flex items-center justify-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Prepare Supplementary Challan</span>
+                        <span>Supplementary Challan</span>
                       </button>
                     )}
 
@@ -924,6 +1043,76 @@ function FIRPartBContent() {
                 {isIssuingChallan ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 <span>Issue Challan &rarr; Under checking</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Assign IO Modal */}
+      {assignIoFir && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+          <div className="bg-white rounded-md shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div className="bg-[#1e3a8a] text-white px-5 py-3.5 flex items-center justify-between">
+              <h3 className="text-sm font-bold">
+                Assign Investigating Officer (IO)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAssignIoFir(null)}
+                className="text-white/80 hover:text-white text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Select Investigating Officer (IO) *
+                </label>
+                <select
+                  value={selectedIoId}
+                  onChange={(e) => setSelectedIoId(e.target.value)}
+                  className="w-full rounded border border-slate-400 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:border-blue-600"
+                >
+                  <option value="">-- Choose Officer --</option>
+                  {ioRoster.map((o) => {
+                    const upc = o.upc || o.pno || o.beltNumber;
+                    return (
+                      <option key={o.id} value={o.id}>
+                        {o.fullName || o.name} ({o.rank || "IO"}{upc ? ` · UPC: ${upc}` : ""})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Supervisory Directions (SHO Order)
+                </label>
+                <textarea
+                  rows={3}
+                  value={ioDirections}
+                  onChange={(e) => setIoDirections(e.target.value)}
+                  placeholder="Directions for IO..."
+                  className="w-full rounded border border-slate-400 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:border-blue-600 resize-y"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAssignIoFir(null)}
+                  className="px-4 py-2 text-xs font-semibold rounded border border-slate-400 text-slate-700 bg-white hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedIoId || isAssigningIo}
+                  onClick={handleAssignIo}
+                  className="px-4 py-2 text-xs font-semibold rounded bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed"
+                >
+                  {isAssigningIo ? "Assigning..." : "Confirm IO Assignment"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

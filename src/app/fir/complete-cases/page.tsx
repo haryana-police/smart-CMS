@@ -37,6 +37,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isFirVisibleToUser, getAuthoritativeTrackingState } from "@/lib/firIntegrity";
 import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
+import { ActsSectionsHoverTooltip } from "@/components/fir/ActsSectionsHoverTooltip";
 
 function CompleteCasesContent() {
   const router = useRouter();
@@ -358,7 +359,15 @@ function CompleteCasesContent() {
                     </div>
 
                     <div className="text-[11px] text-slate-500 font-mono">
-                      Acts &amp; Sections: <span className="font-sans font-bold text-slate-700">{fir.actsAndSections || "—"}</span>
+                      Acts &amp; Sections:{" "}
+                      <span className="font-sans font-bold text-slate-700">
+                        <ActsSectionsHoverTooltip
+                          actsAndSections={fir.actsAndSections}
+                          actsAndSectionsList={fir.actsAndSectionsList}
+                          firNumber={fir.firNumber}
+                          className="inline"
+                        />
+                      </span>
                     </div>
 
                     {/* Completion Details Banner */}

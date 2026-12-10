@@ -59,7 +59,7 @@ import { TableManagerService, ManagedColumn } from "@/services/tableManagerServi
 import { canRegisterFir, isUserAssignedIo, isFirVisibleToUser, getAuthoritativeTrackingState } from "@/lib/firIntegrity";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { BnssChallanCountdown } from "@/components/fir/BnssChallanCountdown";
-import { LawSectionTooltip } from "@/components/common/LawSectionTooltip";
+import { ActsSectionsHoverTooltip } from "@/components/fir/ActsSectionsHoverTooltip";
 
 // FIR numbers are written as FIR/<serial>/<year> (e.g. FIR/00027/2025). Sorting
 // the raw string interleaves years ("FIR/00001/2024" vs "FIR/00001/2025") and
@@ -275,7 +275,7 @@ function FIRRegisterPageContent() {
   };
 
   const FIR_COL_LABELS: Record<string, string> = {
-    firNumber: "FIR No. & Reference",
+    firNumber: "FIR No.",
     policeStation: "Police Station",
     dateTime: "Date & Time",
     complainant: "Complainant / Informant",
@@ -1146,7 +1146,12 @@ function FIRRegisterPageContent() {
         return (
           <td key="actsPlace" className="py-2.5 px-2.5 align-top max-w-[210px]">
             <div className="font-bold text-slate-800 text-xs">
-              <LawSectionTooltip sectionText={fir.actsAndSections} />
+              <ActsSectionsHoverTooltip
+                actsAndSections={fir.actsAndSections}
+                actsAndSectionsList={fir.actsAndSectionsList}
+                firNumber={fir.firNumber}
+                className="line-clamp-2"
+              />
             </div>
             <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-1 truncate">
               <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
@@ -1751,7 +1756,12 @@ function FIRRegisterPageContent() {
                   {fir.actsAndSections && (
                     <div className="text-[11px] text-slate-700 truncate">
                       <span className="font-bold text-slate-900">Sections: </span>
-                      {fir.actsAndSections}
+                      <ActsSectionsHoverTooltip
+                        actsAndSections={fir.actsAndSections}
+                        actsAndSectionsList={fir.actsAndSectionsList}
+                        firNumber={fir.firNumber}
+                        className="inline"
+                      />
                     </div>
                   )}
 
@@ -2022,17 +2032,83 @@ function FIRRegisterPageContent() {
       </Card>
       )}
 
-      {/* Statutory Receipt Print Modal */}
-      {isReceiptOpen && receiptFir && (
-        <FIRReceiptModal
-          fir={receiptFir}
-          isOpen={isReceiptOpen}
-          onClose={() => {
-            setIsReceiptOpen(false);
-            setReceiptFir(null);
-          }}
-        />
-      )}
+      {/* Statutory Receipt / Uploaded FIR Print Modal */}
+      {isReceiptOpen && receiptFir && (() => {
+        const uploadedFirDoc = (receiptFir.documents || []).find(
+          (d) =>
+            Boolean(d.fileUrl) &&
+            (d.category?.toUpperCase().includes("FIR (IIF-I)") ||
+              d.category?.toUpperCase().includes("FIR & COMPLAINT") ||
+              d.id?.includes("iif1"))
+        );
+        if (uploadedFirDoc?.fileUrl) {
+          const pdfSrc = uploadedFirDoc.fileUrl.includes("#")
+            ? uploadedFirDoc.fileUrl
+            : `${uploadedFirDoc.fileUrl}#navpanes=0&zoom=page-width`;
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+              <div
+                className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+                onClick={() => {
+                  setIsReceiptOpen(false);
+                  setReceiptFir(null);
+                }}
+              />
+              <div role="dialog" aria-modal="true" className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[92vh] flex flex-col z-10 overflow-hidden">
+                <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+                  <div className="min-w-0 pr-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono">
+                      {uploadedFirDoc.category || "UPLOADED FIR (IIF-I)"}
+                    </span>
+                    <h3 className="font-bold text-sm sm:text-base text-white truncate mt-1">
+                      {uploadedFirDoc.title || receiptFir.firNumber}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={uploadedFirDoc.fileUrl}
+                      download={uploadedFirDoc.fileName || `${receiptFir.firNumber}.pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                    >
+                      <span>Download</span>
+                    </a>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIsReceiptOpen(false);
+                        setReceiptFir(null);
+                      }}
+                      className="text-xs bg-slate-800 border-slate-700 text-white hover:bg-slate-700"
+                    >
+                      Close
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex-1 bg-slate-100 p-2 sm:p-3 overflow-hidden">
+                  <iframe
+                    title={uploadedFirDoc.title || receiptFir.firNumber}
+                    src={pdfSrc}
+                    className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <FIRReceiptModal
+            fir={receiptFir}
+            isOpen={isReceiptOpen}
+            onClose={() => {
+              setIsReceiptOpen(false);
+              setReceiptFir(null);
+            }}
+          />
+        );
+      })()}
 
       {/* Assign IO Modal */}
       {isAssignModalOpen && selectedFirForAssign && (
