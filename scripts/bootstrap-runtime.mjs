@@ -79,7 +79,20 @@ async function tableExists(client, table) {
   return r.rows[0].reg !== null;
 }
 
-function ensureSchema() {
+async function ensureSchema(client) {
+  // Prefer the committed dump: it reproduces the exact schema, including the
+  // GENERATED ALWAYS columns and indexes that `prisma db push` cannot express.
+  const schemaFile = path.join(rootDir, 'prisma', 'backup', 'schema.sql');
+  if (fs.existsSync(schemaFile)) {
+    const sql = fs
+      .readFileSync(schemaFile, 'utf8')
+      .split(/\r?\n/)
+      .filter(line => !line.trimStart().startsWith('\\')) // psql meta-commands
+      .join('\n');
+    await client.query(sql);
+    log('created schema from prisma/backup/schema.sql');
+    return;
+  }
   log('database schema is missing — creating it with prisma db push');
   const result = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate', '--accept-data-loss'], {
     stdio: 'inherit',
@@ -142,7 +155,7 @@ async function main() {
     const exists = await tableExists(client, 'FirRecord');
     if (!exists) {
       if (checkOnly) return log('schema missing (run without --check to create and load data)');
-      ensureSchema();
+      await ensureSchema(client);
     }
 
     const count = async () => {

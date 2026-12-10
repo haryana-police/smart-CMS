@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   FileText,
   Plus,
@@ -57,6 +58,7 @@ import { Card, CardContent } from "@/components/ui/card";
 type ActiveTab = "FORM1" | "FORM2" | "FORM3" | "HISTORY";
 
 export default function TADAPage() {
+  const { t } = useLanguage();
   const { currentUser } = useAuth();
   const userId = currentUser?.id || "guest_user";
   const userName = currentUser?.name || "Officer";
@@ -85,7 +87,21 @@ export default function TADAPage() {
 
   useEffect(() => {
     setSavedBills([]);
-    setBill(createBlankTADABill(userId, userName));
+    const blank = createBlankTADABill(userId, userName);
+    if (currentUser && blank.form1TourProgramme) {
+      const now = new Date();
+      blank.form1TourProgramme = {
+        ...blank.form1TourProgramme,
+        department: blank.form1TourProgramme.department || "Haryana Police",
+        district: blank.form1TourProgramme.district || currentUser.district || "",
+        employeeName: blank.form1TourProgramme.employeeName || currentUser.name || "",
+        designation: blank.form1TourProgramme.designation || (currentUser as any).rank || (currentUser as any).designation || currentUser.role || "",
+        beltNo: blank.form1TourProgramme.beltNo || (currentUser as any).beltNo || (currentUser as any).employeeNo || (currentUser as any).upc || "",
+        month: blank.form1TourProgramme.month || now.toLocaleString("en-US", { month: "long" }),
+        year: blank.form1TourProgramme.year || String(now.getFullYear()),
+      };
+    }
+    setBill(blank);
     setAutoSyncBanner(null);
     if (!currentUser) return;
     let cancelled = false;
@@ -678,9 +694,7 @@ export default function TADAPage() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    1. Department / विभाग
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('विभाग', '1. Department')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.department}
@@ -696,9 +710,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    2. District / जिला
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('जिला', '2. District')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.district}
@@ -714,9 +726,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    3. Employee Name / कर्मचारी का नाम
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('कर्मचारी का नाम', '3. Employee Name')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.employeeName}
@@ -727,9 +737,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    4. Designation / पद
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('पद', '4. Designation')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.designation}
@@ -758,9 +766,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    6. Month / माह
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('माह', '6. Month')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.month}
@@ -771,9 +777,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    7. Year / वर्ष
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('वर्ष', '7. Year')}</label>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.year}
@@ -799,7 +803,7 @@ export default function TADAPage() {
                   className="text-xs font-bold gap-1 border-amber-300 text-amber-900 bg-amber-50/70 hover:bg-amber-100 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>नई पंक्ति जोड़ें (Add Row)</span>
+                  <span>{t('नई पंक्ति जोड़ें', 'Add Row')}</span>
                 </Button>
               </div>
 
@@ -816,10 +820,10 @@ export default function TADAPage() {
                       <th className="p-2 border-r border-slate-200 w-24">आगमन DD No.</th>
                       <th className="p-2 border-r border-slate-200 w-28">आगमन दिनांक</th>
                       <th className="p-2 border-r border-slate-200 w-24">आगमन समय</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-center">दिन (Days)</th>
+                      <th className="p-2 border-r border-slate-200 w-20 text-center">{t('दिन', 'Days')}</th>
                       <th className="p-2 border-r border-slate-200 min-w-[130px]">यात्रा का उद्देश्य</th>
                       <th className="p-2 border-r border-slate-200 w-28">यात्रा साधन</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-right">दूरी (KM)</th>
+                      <th className="p-2 border-r border-slate-200 w-20 text-right">{t('दूरी', 'KM')}</th>
                       <th className="p-2 text-center w-10">हटाएं</th>
                     </tr>
                   </thead>
@@ -962,9 +966,7 @@ export default function TADAPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 {/* 1. Approving Officer */}
                 <div className="p-3 bg-white border border-slate-200 rounded-lg space-y-2">
-                  <span className="font-bold text-slate-700 block">
-                    1. Approving Officer / अनुमोदन अधिकारी
-                  </span>
+                  <span className="font-bold text-slate-700 block">{t('अनुमोदन अधिकारी', '1. Approving Officer')}</span>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.approvalRemarks}
@@ -1015,9 +1017,7 @@ export default function TADAPage() {
 
                 {/* 2. Forwarding / Line Officer */}
                 <div className="p-3 bg-white border border-slate-200 rounded-lg space-y-2">
-                  <span className="font-bold text-slate-700 block">
-                    2. Forwarding Officer / अग्रेषित अधिकारी
-                  </span>
+                  <span className="font-bold text-slate-700 block">{t('अग्रेषित अधिकारी', '2. Forwarding Officer')}</span>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.forwardingRemarks}
@@ -1068,9 +1068,7 @@ export default function TADAPage() {
 
                 {/* 3. Claimant Signature */}
                 <div className="p-3 bg-white border border-slate-200 rounded-lg space-y-2">
-                  <span className="font-bold text-slate-700 block">
-                    3. Claimant Signature / दावेदार के हस्ताक्षर
-                  </span>
+                  <span className="font-bold text-slate-700 block">{t('दावेदार के हस्ताक्षर', '3. Claimant Signature')}</span>
                   <input
                     type="text"
                     value={bill.form1TourProgramme.claimantName}
@@ -1168,9 +1166,7 @@ export default function TADAPage() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    1. Claim Month / दावे का माह
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('दावे का माह', '1. Claim Month')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.claimMonth}
@@ -1181,9 +1177,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    2. Claim Year / दावे का वर्ष
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('दावे का वर्ष', '2. Claim Year')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.claimYear}
@@ -1194,9 +1188,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    3. Employee Name / नाम
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('नाम', '3. Employee Name')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.employeeName}
@@ -1207,9 +1199,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    4. Designation / पद
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('पद', '4. Designation')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.designation}
@@ -1220,9 +1210,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    5. Basic Pay / मूल वेतन
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('मूल वेतन', '5. Basic Pay')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.basicPay}
@@ -1238,9 +1226,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    6. Headquarters / मुख्यालय
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('मुख्यालय', '6. Headquarters')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.headquarters}
@@ -1256,9 +1242,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    7. Grade of Govt. Servant / कर्मचारी ग्रेड
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('कर्मचारी ग्रेड', '7. Grade of Govt. Servant')}</label>
                   <input
                     type="text"
                     value={bill.form2JourneyDetails.gradeOfGovtServant}
@@ -1289,7 +1273,7 @@ export default function TADAPage() {
                   className="text-xs font-bold gap-1 border-emerald-300 text-emerald-900 bg-emerald-50/70 hover:bg-emerald-100 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>नई पंक्ति जोड़ें (Add Row)</span>
+                  <span>{t('नई पंक्ति जोड़ें', 'Add Row')}</span>
                 </Button>
               </div>
 
@@ -1299,15 +1283,9 @@ export default function TADAPage() {
                     {/* Top Group Headers */}
                     <tr className="bg-slate-200 text-slate-800 font-bold border-b border-slate-300 text-center uppercase tracking-tight text-[11px]">
                       <th rowSpan={2} className="p-2 border-r border-slate-300 w-10">क्र.</th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-amber-50/90 text-amber-950">
-                        Departure / प्रस्थान
-                      </th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-teal-50/90 text-teal-950">
-                        Arrival / आगमन
-                      </th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-blue-50/90 text-blue-950">
-                        Journey / यात्रा विवरण
-                      </th>
+                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-amber-50/90 text-amber-950">{t('प्रस्थान', 'Departure')}</th>
+                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-teal-50/90 text-teal-950">{t('आगमन', 'Arrival')}</th>
+                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-blue-50/90 text-blue-950">{t('यात्रा विवरण', 'Journey')}</th>
                       <th colSpan={8} className="p-1.5 border-r border-slate-300 bg-emerald-50/90 text-emerald-950">
                         Fare &amp; Allowance / किराया, सड़क मील भत्ता एवं दैनिक भत्ता (DA)
                       </th>
@@ -1327,7 +1305,7 @@ export default function TADAPage() {
                       {/* Journey */}
                       <th className="p-1.5 border-r border-slate-200 min-w-[130px]">उद्देश्य</th>
                       <th className="p-1.5 border-r border-slate-200 w-24">साधन</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">श्रेणी (Class)</th>
+                      <th className="p-1.5 border-r border-slate-200 w-24">{t('श्रेणी', 'Class')}</th>
                       {/* Fare & Allowance */}
                       <th className="p-1.5 border-r border-slate-200 w-20">रेल/स्टीमर वर्ग</th>
                       <th className="p-1.5 border-r border-slate-200 w-20">रेल किराया (₹)</th>
@@ -1581,9 +1559,7 @@ export default function TADAPage() {
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                        6. Passed for Payment / पारित राशि
-                      </label>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">{t('पारित राशि', '6. Passed for Payment')}</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1843,12 +1819,10 @@ export default function TADAPage() {
 
             {/* A. Bill Details & Establishment */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                A. Bill Details / बिल विवरण
-              </h3>
+              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t('बिल विवरण', 'A. Bill Details')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">1. Bill Number / बिल नम्बर</label>
+                  <label className="font-semibold text-slate-600 block mb-1">1. {t('बिल नम्बर', 'Bill Number')}</label>
                   <input
                     type="text"
                     value={bill.form3MainPage.billNumber}
@@ -1864,7 +1838,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">2. Bill Date / बिल दिनांक</label>
+                  <label className="font-semibold text-slate-600 block mb-1">2. {t('बिल दिनांक', 'Bill Date')}</label>
                   <input
                     type="date"
                     max={new Date().toISOString().split("T")[0]}
@@ -1880,9 +1854,7 @@ export default function TADAPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    3. Establishment of / कार्यालय या स्थापना का नाम
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('कार्यालय या स्थापना का नाम', '3. Establishment of')}</label>
                   <input
                     type="text"
                     value={bill.form3MainPage.establishmentOf}
@@ -1898,7 +1870,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">4. Voucher No. / वाउचर नम्बर</label>
+                  <label className="font-semibold text-slate-600 block mb-1">4. {t('वाउचर नम्बर', 'Voucher No.')}</label>
                   <input
                     type="text"
                     value={bill.form3MainPage.voucherNumber}
@@ -1914,7 +1886,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">5. Voucher Date / दिनांक</label>
+                  <label className="font-semibold text-slate-600 block mb-1">5. {t('दिनांक', 'Voucher Date')}</label>
                   <input
                     type="date"
                     max={new Date().toISOString().split("T")[0]}
@@ -2208,8 +2180,7 @@ export default function TADAPage() {
                     className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
                   />
                   <span>
-                    1. <strong>Verified the contents of this bill.</strong> / इस बिल के समस्त विवरण सत्यापित किए गए हैं।
-                  </span>
+                    1. <strong>Verified the contents of this bill.</strong>{t('इस बिल के समस्त विवरण सत्यापित किए गए हैं।', '')}</span>
                 </label>
 
                 <label className="flex items-start gap-2 cursor-pointer select-none">
@@ -2350,9 +2321,7 @@ export default function TADAPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    Balance Available / शेष बजट
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('शेष बजट', 'Balance Available')}</label>
                   <div className="w-full px-2.5 py-1.5 bg-slate-200 border border-slate-300 rounded text-xs font-mono font-bold text-slate-900">
                     ₹{bill.form3MainPage.balanceAvailable.toFixed(2)}
                   </div>
@@ -2375,9 +2344,7 @@ export default function TADAPage() {
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    Passed Amount in Words / पारित राशि शब्दों में
-                  </label>
+                  <label className="font-semibold text-slate-600 block mb-1">{t('पारित राशि शब्दों में', 'Passed Amount in Words')}</label>
                   <input
                     type="text"
                     value={bill.form3MainPage.passedAmountWordsEn || amountToWordsEnglish(bill.form3MainPage.passedForAmount)}
@@ -2397,9 +2364,7 @@ export default function TADAPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               {/* E. Treasury Office */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  E. For Use in Treasury Office / ट्रेजरी कार्यालय हेतु
-                </h3>
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t('ट्रेजरी कार्यालय हेतु', 'E. For Use in Treasury Office')}</h3>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">Pay Amount / भुगतान राशि (₹)</label>
                   <input
@@ -2500,9 +2465,7 @@ export default function TADAPage() {
 
               {/* F. AG Office */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  F. For Use in AG Office / महालेखाकार कार्यालय हेतु
-                </h3>
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t('महालेखाकार कार्यालय हेतु', 'F. For Use in AG Office')}</h3>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">Admitted Amount (₹)</label>
@@ -2544,7 +2507,7 @@ export default function TADAPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">Reasons of Objections / आपत्ति के कारण</label>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">{t('आपत्ति के कारण', 'Reasons of Objections')}</label>
                   <input
                     type="text"
                     value={bill.form3MainPage.agReasonsOfObjections}

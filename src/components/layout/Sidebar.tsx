@@ -89,7 +89,7 @@ export function Sidebar() {
   const isProsecutionPath = pathname.startsWith("/prosecution") || pathname.startsWith("/acts-sections");
   const isTelecomPath = pathname.startsWith("/telecom");
   const isAuditsPath = pathname.startsWith("/audits");
-  const isManagementPath = pathname.startsWith("/settings") || pathname.startsWith("/tada");
+  const isManagementPath = pathname.startsWith("/settings");
   const isLocationsPath = pathname.startsWith("/admin/locations");
   const isAccountsPath = pathname.startsWith("/admin/accounts");
 
@@ -320,7 +320,6 @@ export function Sidebar() {
 
   // MANAGEMENT NAVIGATION ITEMS (Settings & Dropdown Manager in Slide Bar)
   const managementNavItems: NavItem[] = [
-    { name: "TA DA Form", href: "/tada", icon: ReceiptText },
     { name: "Storage Optimization", href: "/settings?tab=storage-optimization", icon: HardDrive },
     { name: "Dropdown Manager", href: "/settings?tab=dropdowns", icon: ListFilter },
     { name: "Settings", href: "/settings", icon: Settings },
@@ -402,8 +401,11 @@ export function Sidebar() {
             name: "Roznamcha GD",
             href: "/general-diary",
             icon: BookOpen,
-            isPathActive: isRoznamchaPath,
-            items: [],
+            isPathActive: isRoznamchaPath || pathname.startsWith("/tada"),
+            items: [
+              { name: "GD", href: "/general-diary", icon: BookOpen },
+              { name: "TA DA Form", href: "/tada", icon: ReceiptText },
+            ],
           })}
 
           {/* 2. Complaints */}
@@ -604,7 +606,8 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* 3. MANAGEMENT TOGGLE SLIDE BAR */}
+        {/* 3. MANAGEMENT TOGGLE SLIDE BAR (DEVELOPER ONLY) */}
+        {isDeveloperAdmin && (
         <div className="space-y-1">
           <button
             type="button"
@@ -683,6 +686,7 @@ export function Sidebar() {
             </nav>
           )}
         </div>
+        )}
 
         {/* 4. Station Info Links (Station Profile & Officer Roster) */}
         <div className="pt-2 border-t border-slate-200/70 space-y-1">

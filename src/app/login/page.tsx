@@ -280,7 +280,9 @@ const getRoleSeniority = (roleDisplay: string): number => {
                           className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-left hover:border-blue-300 hover:bg-blue-50 disabled:opacity-60">
                           <div>
                             <p className="text-xs font-semibold text-slate-800">{officer.name}</p>
-                            <p className="mt-0.5 text-[10px] text-slate-500">{officer.roleDisplay}</p>
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              {officer.stationName ? `${officer.roleDisplay} · ${officer.stationName}` : officer.roleDisplay}
+                            </p>
                           </div>
                           <ArrowRight className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
                         </button>
