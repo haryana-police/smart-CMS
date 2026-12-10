@@ -14,14 +14,13 @@ export function CmsVoiceBadge({ className = "", compact = false }: CmsVoiceBadge
   const [enabled, setEnabled] = useState(true);
 
   useEffect(() => {
-    setEnabled(CmsVoiceEngine.isEnabled());
+    // Never wake the microphone by itself: a session always starts in standby and
+    // the officer starts hands-free mode with an explicit click on this badge.
+    CmsVoiceEngine.setEnabled(false);
+    setEnabled(false);
     const unsubscribe = CmsVoiceEngine.subscribeStatus((newStatus) => {
       setStatus(newStatus);
     });
-
-    if (CmsVoiceEngine.isEnabled()) {
-      CmsVoiceEngine.startContinuousListening();
-    }
 
     return () => {
       unsubscribe();

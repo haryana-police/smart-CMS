@@ -238,9 +238,10 @@ export function TopBarPersonaSwitcher({
                   type="button"
                   onClick={() => {
                     onRestoreParth();
+                    window.dispatchEvent(new Event("parth:open"));
                     setIsOpen(false);
                   }}
-                  title={isHindi ? "पार्थ AI आइकन वापस लाएं" : "Restore floating PARTH AI icon"}
+                  title={isHindi ? "पार्थ AI खोलें" : "Open PARTH AI agent"}
                   className="flex items-center justify-center w-9 h-9 rounded-full bg-[#081225] border border-indigo-400/80 !text-white shadow-xs hover:scale-105 transition-transform cursor-pointer"
                 >
                   <span className="text-[9px] font-black tracking-tighter !text-white uppercase font-mono">

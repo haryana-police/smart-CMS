@@ -50,9 +50,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (!isAuthenticated) return;
-    let hidden = false;
+    // PARTH stays hidden until the officer turns it on from Quick Controls: a
+    // fresh session must never show (or wake) the agent by itself.
+    let hidden = true;
     try {
-      hidden = localStorage.getItem(parthPreferenceKey) === "true";
+      const stored = localStorage.getItem(parthPreferenceKey);
+      if (stored !== null) hidden = stored === "true";
     } catch {
       // The setting still works for the current session.
     }
