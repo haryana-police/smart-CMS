@@ -37,6 +37,7 @@ import {
   Clock,
   Layers,
   Landmark,
+  Bot,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -94,6 +95,7 @@ export function Sidebar() {
   const isManagementPath = pathname.startsWith("/settings");
   const isLocationsPath = pathname.startsWith("/admin/locations");
   const isAccountsPath = pathname.startsWith("/admin/accounts");
+  const isCrimeGptPath = pathname.startsWith("/admin/crimegpt");
 
   // User manual toggle overrides for module accordions
   const [toggledModules, setToggledModules] = useState<Record<string, boolean>>({});
@@ -615,6 +617,44 @@ export function Sidebar() {
                 })}
               </nav>
             )}
+          </div>
+        )}
+
+        {/* DEVELOPER ONLY: CRIMEGPT AI DATABASE ASSISTANT */}
+        {isDeveloperAdmin && (
+          <div className="space-y-1">
+            <Link
+              href="/admin/crimegpt"
+              title={!isExpanded ? "CrimeGPT" : undefined}
+              className={cn(
+                "w-full flex items-center rounded-lg px-2 py-1.5 transition-colors text-left cursor-pointer",
+                isExpanded ? "justify-between" : "justify-center",
+                isCrimeGptPath
+                  ? "bg-indigo-700 text-white font-semibold"
+                  : "hover:bg-indigo-50/70 text-indigo-900"
+              )}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Bot className={cn("w-3.5 h-3.5 shrink-0", isCrimeGptPath ? "text-white" : "text-indigo-700")} />
+                {isExpanded && (
+                  <span className="text-[11px] font-bold uppercase tracking-wider truncate">
+                    CrimeGPT
+                  </span>
+                )}
+              </div>
+              {isExpanded && (
+                <span
+                  className={cn(
+                    "text-[9px] px-1.5 py-0.5 rounded font-mono shrink-0 border",
+                    isCrimeGptPath
+                      ? "bg-indigo-800 text-indigo-100 border-indigo-500"
+                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                  )}
+                >
+                  AI
+                </span>
+              )}
+            </Link>
           </div>
         )}
 

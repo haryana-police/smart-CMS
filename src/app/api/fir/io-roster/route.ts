@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   if (user instanceof Response) return user;
   const params = new URL(request.url).searchParams;
   const diary = params.get('purpose') === 'diary';
-  if (!['SHO', 'SUPER_ADMIN', 'SP_DISTRICT', 'DSP_SUBDIV', 'ASP_HQ'].includes(user.role) &&
+  if (!['SHO', 'SUPER_ADMIN', 'SP_DISTRICT', 'DSP_SUBDIV', 'ASP_HQ', 'ASP'].includes(user.role) &&
       !(diary && isMhcOrMmRole(user.role))) return forbidden();
   const station = params.get('station');
   const district = params.get('district');
