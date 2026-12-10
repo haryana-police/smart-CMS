@@ -237,7 +237,9 @@ export function TopBarPersonaSwitcher({
                 <button
                   type="button"
                   onClick={() => {
-                    onRestoreParth();
+                    // Open the agent straight from Quick Controls and leave the
+                    // floating launcher hidden — the icon is not meant to appear
+                    // on its own after the first visit.
                     window.dispatchEvent(new Event("parth:open"));
                     setIsOpen(false);
                   }}
