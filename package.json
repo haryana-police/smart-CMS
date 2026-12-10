@@ -15,6 +15,7 @@
     "prisma:generate": "node scripts/generate-runtime-prisma.mjs",
     "db:export-seed": "node scripts/export-seed.mjs",
     "db:seed": "node prisma/seed.mjs",
+    "db:seed-test": "node scripts/seed-test-district.mjs",
     "db:snapshot": "node scripts/export-db-snapshot.mjs",
     "db:bootstrap": "node scripts/bootstrap-runtime.mjs",
     "db:doctor": "node scripts/db-doctor.mjs",
