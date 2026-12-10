@@ -499,19 +499,23 @@ export async function updateAccount(
   store.accounts[idx] = publicProfile(updated, !usesUserTable());
   await writeAccountsStore(store);
 
-  // Posting change / deactivation through the edit form releases the officer's
-  // assigned complaints and FIRs back to the SHO allocation queue.
+  // A posting change deliberately does NOT release the officer's cases: the file
+  // stays marked with the officer who actually investigated it and surfaces in
+  // the transferred-IO panel, where the SHO reassigns it. Only leaving active
+  // duty (deactivation/suspension) releases assignments automatically.
   const postingChanged = previous.assignedUnitId !== updated.assignedUnitId ||
     previous.policeStation !== updated.policeStation ||
     previous.district !== updated.district;
   const leftActiveDuty = previous.status === 'ACTIVE' && updated.status !== 'ACTIVE';
-  const releaseNote = (postingChanged || leftActiveDuty)
+  const releaseNote = leftActiveDuty
     ? await releaseOfficerAssignments(
       { id: previous.id, pno: previous.pno, fullName: previous.fullName },
-      leftActiveDuty ? 'DEACTIVATED' : 'TRANSFERRED',
+      'DEACTIVATED',
       updated.policeStation,
     )
-    : '';
+    : postingChanged
+      ? ' Posting changed; assigned complaints and FIRs stay with this officer and appear in the transferred-IO panel for the SHO to reassign.'
+      : '';
 
   // Audit Log
   await recordAccountAudit({
