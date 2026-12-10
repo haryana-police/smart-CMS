@@ -423,9 +423,9 @@ export default function FIRProfilePage() {
     (typeof window !== "undefined" && Boolean(window.localStorage?.getItem(`haryana_police_cms_fir_crimedetails_${firId}`))) ||
     fir?.documents?.some(
       (d) =>
-        d.title.toLowerCase().includes("crime detail") ||
-        d.title.includes("IIF-II") ||
-        d.title.includes("अपराध विवरण") ||
+        (d.title || "").toLowerCase().includes("crime detail") ||
+        (d.title || "").includes("IIF-II") ||
+        (d.title || "").includes("अपराध विवरण") ||
         d.category === "CMS_IIF2"
     )
   );

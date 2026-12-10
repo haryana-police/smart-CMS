@@ -173,7 +173,8 @@ export function LawSectionTooltip({ sectionText, className = "", showBadge = fal
   const [isHovered, setIsHovered] = useState(false);
 
   // Extract section numbers like 303(2), 173, etc.
-  const cleanMatch = sectionText.match(/(\d+(\(\d+\))?)/);
+  const safeSectionText = sectionText || "";
+  const cleanMatch = safeSectionText.match(/(\d+(\(\d+\))?)/);
   const key = cleanMatch ? cleanMatch[1] : "";
   const mapping = LAW_DICTIONARY[key];
 
