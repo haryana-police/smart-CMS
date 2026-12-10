@@ -2291,7 +2291,7 @@ export default function FIRProfilePage() {
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-1">
                           <div>
-                            <span className="text-slate-500">{t("संपर्क:", "Contact:")}</span>{" "}
+                            <span className="text-slate-700 font-medium">{t("संपर्क:", "Contact:")}</span>{" "}
                             <span data-no-translate="true" className="font-mono text-slate-800 user-data">{fir.complainantMobile || "—"}</span>
                           </div>
                           <div className="text-slate-600">
@@ -2329,7 +2329,7 @@ export default function FIRProfilePage() {
                             })()}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 align-top text-slate-500">
+                        <td className="py-3.5 px-4 align-top text-slate-700">
                           {fir.policeStation ? `${t("थाना:", "PS:")} ${fir.policeStation}` : "—"}
                         </td>
                         <td className="py-3.5 px-4 align-top text-right">
@@ -2399,7 +2399,7 @@ export default function FIRProfilePage() {
                               </div>
                             ))
                           ) : (
-                            <span className="text-slate-500 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</span>
+                            <span className="text-slate-600 italic">{t("कोई आरोपी निर्दिष्ट नहीं है।", "No accused persons specified.")}</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-2">
@@ -2410,7 +2410,7 @@ export default function FIRProfilePage() {
                               <div key={idx} className="text-slate-600 space-y-0.5">
                                 {acc.phone && (
                                   <div>
-                                    <span className="text-slate-500">{t("संपर्क:", "Contact:")}</span>{" "}
+                                    <span className="text-slate-700 font-medium">{t("संपर्क:", "Contact:")}</span>{" "}
                                     <span className="font-mono text-slate-800">{acc.phone}</span>
                                   </div>
                                 )}
@@ -2421,7 +2421,7 @@ export default function FIRProfilePage() {
                                   </div>
                                 )}
                                 {!acc.phone && !accusedAddress && !acc.physicalDescription && (
-                                  <span className="text-slate-400 italic text-[11px]">
+                                  <span className="text-slate-600 italic text-[11px]">
                                     {t("IIF-I कॉलम 7 में पता/संपर्क दर्ज नहीं", "Address / particulars not recorded in IIF-I")}
                                   </span>
                                 )}
@@ -2456,7 +2456,7 @@ export default function FIRProfilePage() {
                               </div>
                             </>
                           ) : (
-                            <span className="text-slate-500 italic">{t("कोई जांच अधिकारी नियुक्त नहीं।", "No Investigating Officer assigned yet.")}</span>
+                            <span className="text-slate-600 italic">{t("कोई जांच अधिकारी नियुक्त नहीं।", "No Investigating Officer assigned yet.")}</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-1">

@@ -1156,7 +1156,7 @@ async function buildA4ElementPdfDoc(
 
     const elWidth = el.getBoundingClientRect().width || 850;
     const canvas = await html2canvas(el, {
-      scale: 2,
+      scale: 2.5,
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
@@ -1237,14 +1237,14 @@ async function buildA4ElementPdfDoc(
         );
       }
 
-      const sliceImgData = sliceCanvas.toDataURL("image/jpeg", 0.98);
+      const sliceImgData = sliceCanvas.toDataURL("image/png");
       const sliceHeightMm = (sliceHeight * printWidth) / canvas.width;
 
       if (pageIndex > 0) {
         pdf.addPage();
       }
       const pageTop = pageIndex === 0 ? margin : stampedTop;
-      pdf.addImage(sliceImgData, "JPEG", margin, pageTop, printWidth, sliceHeightMm);
+      pdf.addImage(sliceImgData, "PNG", margin, pageTop, printWidth, sliceHeightMm);
       if (letterhead && pageIndex > 0) {
         pdf.addImage(letterhead.dataUrl, "PNG", margin, letterheadY, printWidth, letterheadHeight);
       }
