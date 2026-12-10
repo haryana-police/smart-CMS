@@ -493,3 +493,13 @@ html.dark [role="dialog"] footer {
     text-underline-offset: 0.2em;
   }
 }
+
+.cms-court-theme a.cms-module-card,
+a.cms-module-card {
+  border-radius: 22px !important;
+}
+
+.cms-court-theme a.cms-module-card .rounded-xl,
+a.cms-module-card .rounded-xl {
+  border-radius: 14px !important;
+}
