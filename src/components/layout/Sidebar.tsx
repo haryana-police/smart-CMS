@@ -350,7 +350,7 @@ export function Sidebar() {
       onMouseLeave={() => setIsHovered(false)}
       className={cn(
         "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 h-screen sticky top-0 transition-all duration-200 ease-in-out z-40",
-        isExpanded ? "w-64 shadow-lg" : "w-18"
+        isExpanded ? "w-64 shadow-lg" : "w-[71px]"
       )}
     >
       {/* Insignia / Brand Header - Clean Minimalist */}
