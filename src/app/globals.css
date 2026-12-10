@@ -503,3 +503,32 @@ a.cms-module-card {
 a.cms-module-card .rounded-xl {
   border-radius: 14px !important;
 }
+
+/* ---------------------------------------------------------------------------
+   App-wide type scale
+   The base rem size steps up so every Tailwind text size (text-xs/sm/base …)
+   grows with it, and the three dominant micro-label sizes get one extra pixel
+   because they were the hardest to read on station monitors (10px was used
+   ~1170 times, 11px ~1570 times).
+   Printable documents keep their calibrated scale: the IIF-I sheet is captured
+   from the DOM for the PDF, and @media print restores the original sizes so the
+   server-side/iframe prints do not reflow.
+--------------------------------------------------------------------------- */
+html {
+  font-size: 17px;
+}
+
+.text-\[9px\] { font-size: 10px; }
+.text-\[10px\] { font-size: 11px; }
+.text-\[11px\] { font-size: 12px; }
+
+#cms-printable-fir .text-\[9px\] { font-size: 9px; }
+#cms-printable-fir .text-\[10px\] { font-size: 10px; }
+#cms-printable-fir .text-\[11px\] { font-size: 11px; }
+
+@media print {
+  html { font-size: 16px; }
+  .text-\[9px\] { font-size: 9px; }
+  .text-\[10px\] { font-size: 10px; }
+  .text-\[11px\] { font-size: 11px; }
+}
