@@ -24,6 +24,7 @@ import {
   ListFilter,
   SlidersHorizontal,
   Scale,
+  AlertCircle,
   HardDrive,
   ReceiptText,
   ClipboardList,
@@ -86,6 +87,7 @@ export function Sidebar() {
   const isComplaintsPath = !isFirPath && (pathname.startsWith("/complaints") || pathname.startsWith("/enquiry-workspace"));
   const isRegistrationsPath = pathname.startsWith("/registrations");
   const isReportsPath = pathname.startsWith("/reports");
+  const isGrievancesPath = pathname.startsWith("/grievances");
   const isProsecutionPath = pathname.startsWith("/prosecution") || pathname.startsWith("/acts-sections");
   const isTelecomPath = pathname.startsWith("/telecom");
   const isAuditsPath = pathname.startsWith("/audits");
@@ -475,6 +477,16 @@ export function Sidebar() {
             href: "/telecom",
             icon: Radio,
             isPathActive: isTelecomPath,
+            items: [],
+          })}
+
+          {/* 9. Grievances */}
+          {renderModuleSection({
+            id: "grievances",
+            name: "Grievances",
+            href: "/grievances",
+            icon: AlertCircle,
+            isPathActive: isGrievancesPath,
             items: [],
           })}
         </div>

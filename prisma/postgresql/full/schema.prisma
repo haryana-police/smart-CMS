@@ -613,3 +613,44 @@ model FirBailDetail {
 
   @@index([firId, accusedId])
 }
+
+model Grievance {
+  id                String             @id @default(cuid())
+  ticketNumber      String             @unique
+  title             String
+  description       String
+  category          String             @default("TECHNICAL")
+  priority          String             @default("MEDIUM")
+  status            String             @default("open")
+  raisedById        String
+  raisedByUsername  String
+  raisedByName      String
+  raisedByRole      String
+  policeStation     String?
+  district          String?
+  attachmentName    String?
+  attachmentType    String?
+  attachmentData    String?
+  resolutionRemarks String?
+  resolvedBy        String?
+  resolvedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  comments          GrievanceComment[]
+
+  @@index([raisedById])
+  @@index([status])
+}
+
+model GrievanceComment {
+  id          String    @id @default(cuid())
+  grievanceId String
+  authorId    String
+  authorName  String
+  authorRole  String
+  body        String
+  createdAt   DateTime  @default(now())
+  grievance   Grievance @relation(fields: [grievanceId], references: [id], onDelete: Cascade)
+
+  @@index([grievanceId])
+}
