@@ -96,7 +96,7 @@ export default function TADAPage() {
         district: blank.form1TourProgramme.district || currentUser.district || "",
         employeeName: blank.form1TourProgramme.employeeName || currentUser.name || "",
         designation: blank.form1TourProgramme.designation || (currentUser as any).rank || (currentUser as any).designation || currentUser.role || "",
-        beltNo: blank.form1TourProgramme.beltNo || (currentUser as any).beltNo || (currentUser as any).employeeNo || (currentUser as any).upc || "",
+        beltEmployeeNumber: blank.form1TourProgramme.beltEmployeeNumber || (currentUser as any).beltNo || (currentUser as any).employeeNo || (currentUser as any).upc || "",
         month: blank.form1TourProgramme.month || now.toLocaleString("en-US", { month: "long" }),
         year: blank.form1TourProgramme.year || String(now.getFullYear()),
       };
