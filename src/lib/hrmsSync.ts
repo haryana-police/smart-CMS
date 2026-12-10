@@ -140,6 +140,46 @@ function normalizePno(value: string): string {
   return value.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+/**
+ * Finds an existing ACTIVE account for the same person when the HRMS number does
+ * not match the stored pno. Only a matching full name counts, so two officers who
+ * happen to share a belt number are never merged.
+ */
+async function findLegacyCounterpart(
+  pno: string,
+  beltNumber: string,
+  fullName: string,
+): Promise<{ id: string } | null> {
+  const keys = [...new Set([normalizePno(pno), normalizePno(beltNumber)])].filter(Boolean);
+  if (keys.length === 0) return null;
+
+  const candidates = await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      OR: [
+        { pno: { in: keys, mode: "insensitive" } },
+        { beltNumber: { in: keys, mode: "insensitive" } },
+        { pno: { startsWith: "HRMS-", mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, pno: true, fullName: true, beltNumber: true },
+  });
+
+  const target = fullName.trim().toLowerCase();
+  return (
+    candidates.find((candidate) => {
+      if (candidate.fullName.trim().toLowerCase() !== target) return false;
+      const candidateBelt = normalizePno(candidate.beltNumber || "");
+      const candidatePno = normalizePno(candidate.pno || "");
+      return (
+        keys.includes(candidateBelt) ||
+        keys.includes(candidatePno) ||
+        candidatePno.startsWith("HRMS-")
+      );
+    }) ?? null
+  );
+}
+
 let activeSyncPromise: Promise<HrmsSyncResult> | null = null;
 
 export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
@@ -250,6 +290,29 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       if (existing) {
         await prisma.user.update({
           where: { pno },
+          data: {
+            fullName,
+            rank: cmsRank,
+            role: cmsRole,
+            beltNumber,
+            unitId: cmsUnitId,
+            mobileNumber: person.mobile?.trim() || null,
+            email: person.email?.trim() || null,
+            status: "ACTIVE",
+          },
+        });
+        updated += 1;
+        return;
+      }
+
+      // Same officer already present under a legacy id/pno scheme (for example a
+      // "HRMS-…" pno or the belt number stored as pno)? Reuse that row instead of
+      // creating a second account, otherwise the login picker lists the officer
+      // twice and case references end up split across two ids.
+      const legacyMatch = await findLegacyCounterpart(pno, beltNumber, fullName);
+      if (legacyMatch) {
+        await prisma.user.update({
+          where: { id: legacyMatch.id },
           data: {
             fullName,
             rank: cmsRank,
