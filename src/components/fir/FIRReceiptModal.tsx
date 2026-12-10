@@ -214,6 +214,42 @@ export function FIRReceiptModal({ fir, isOpen, onClose }: FIRReceiptModalProps) 
         #cms-printable-fir .font-bold {
           font-weight: 600;
         }
+        #cms-printable-fir tr,
+        #cms-printable-fir p,
+        #cms-printable-fir .space-y-1 > div,
+        #cms-printable-fir .space-y-2 > div,
+        #cms-printable-fir .grid {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 18mm 14mm 16mm 14mm;
+            @top-right {
+              content: "Haryana Police (हरियाणा पुलिस)\\A I.I.F.-I (एकीकृत जाँच फॉर्म-I)";
+              white-space: pre-line;
+              text-align: right;
+              font-family: "Times New Roman", "Nirmala UI", serif;
+              font-size: 9pt;
+              font-weight: 700;
+              border-bottom: 1px solid #000;
+              padding-bottom: 3px;
+            }
+            @bottom-center {
+              content: counter(page);
+              font-family: "Times New Roman", serif;
+              font-size: 9pt;
+            }
+          }
+          #cms-printable-fir {
+            width: 100% !important;
+            max-width: none !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
+        }
       `}</style>
       <div className="relative w-full h-full max-w-none max-h-none bg-white rounded-none shadow-2xl border-0 overflow-hidden flex flex-col">
         {/* Top Floating Control Bar - Pure Dark Neutral (No Blue Tint) */}
