@@ -1,0 +1,127 @@
+// Single source of truth for the tables carried by prisma/backup/db-snapshot.json.gz.
+// Order matters: referenced tables come before the tables that reference them.
+export const SNAPSHOT_TABLES = [
+  {
+    name: 'LocationState',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'code', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'details', type: 'jsonb' },
+    ],
+  },
+  {
+    name: 'LocationRange',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'code', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'stateId', type: 'text' },
+      { name: 'details', type: 'jsonb' },
+    ],
+  },
+  {
+    name: 'District',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'code', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'rangeId', type: 'text' },
+      { name: 'details', type: 'jsonb' },
+    ],
+  },
+  {
+    name: 'LocationPoliceStation',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'code', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'districtId', type: 'text' },
+      { name: 'details', type: 'jsonb' },
+    ],
+  },
+  {
+    name: 'PoliceUnit',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'code', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'type', type: 'text' },
+      { name: 'district', type: 'text' },
+      { name: 'range', type: 'text' },
+      { name: 'contactPhone', type: 'text' },
+      { name: 'email', type: 'text' },
+      { name: 'address', type: 'text' },
+      { name: 'parentId', type: 'text' },
+      { name: 'createdAt', type: 'timestamp' },
+      { name: 'updatedAt', type: 'timestamp' },
+    ],
+  },
+  {
+    name: 'User',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'pno', type: 'text' },
+      { name: 'beltNumber', type: 'text' },
+      { name: 'fullName', type: 'text' },
+      { name: 'rank', type: 'text' },
+      { name: 'role', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'mobileNumber', type: 'text' },
+      { name: 'email', type: 'text' },
+      { name: 'passwordHash', type: 'text' },
+      { name: 'unitId', type: 'text' },
+      { name: 'lastLoginAt', type: 'timestamp' },
+      { name: 'createdAt', type: 'timestamp' },
+      { name: 'updatedAt', type: 'timestamp' },
+    ],
+  },
+  {
+    name: 'BuilderDraft',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'name', type: 'text' },
+      { name: 'description', type: 'text' },
+      { name: 'content', type: 'text' },
+      { name: 'documentStructure', type: 'text' },
+      { name: 'customFields', type: 'text' },
+      { name: 'caseId', type: 'text' },
+      { name: 'complaintNumber', type: 'text' },
+      { name: 'templateId', type: 'text' },
+      { name: 'createdBy', type: 'text' },
+      { name: 'createdByName', type: 'text' },
+      { name: 'createdByRank', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'version', type: 'integer' },
+      { name: 'createdAt', type: 'timestamp' },
+      { name: 'updatedAt', type: 'timestamp' },
+    ],
+  },
+  {
+    name: 'FirRecord',
+    // district/policeStation/registration* and status are GENERATED ALWAYS from
+    // payload in PostgreSQL and must not be written explicitly.
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'position', type: 'bigint' },
+      { name: 'payload', type: 'jsonb' },
+      { name: 'district', type: 'text', generated: true },
+      { name: 'policeStation', type: 'text', generated: true },
+      { name: 'registrationNumber', type: 'text', generated: true },
+      { name: 'registrationDate', type: 'text', generated: true },
+      { name: 'registrationYear', type: 'text', generated: true },
+      { name: 'status', type: 'text', generated: true },
+    ],
+  },
+  {
+    name: 'ImportedJsonDocument',
+    columns: [
+      { name: 'path', type: 'text' },
+      { name: 'payload', type: 'jsonb' },
+    ],
+  },
+];
