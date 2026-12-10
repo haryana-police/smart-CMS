@@ -16,7 +16,7 @@ node scripts/sync-fir-76-2024.mjs
 # HRMS_DATABASE_URL (setu_dev restored on the VM). The script itself exits 0
 # when the variable is missing; the guard keeps a failing HRMS connection from
 # blocking the app from starting.
-if ! node scripts/sync-hrms-panipat.mjs; then
+if ! node scripts/sync-hrms-panipat-district.mjs; then
   echo "[start-cms] WARNING: HRMS roster sync failed; continuing with existing users." >&2
 fi
 

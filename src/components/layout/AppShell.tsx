@@ -153,9 +153,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="font-semibold text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 tracking-tight focus:outline-none focus:ring-1 focus:ring-[#203c88]"
                 >
                   <option value="All Stations (Panipat)">All Stations (Panipat)</option>
-                  <option value="PS Chandni Bagh Panipat">PS Chandni Bagh Panipat</option>
-                  <option value="PS Industrial Sector 29 Panipat">PS Industrial Sector 29 Panipat</option>
-                  <option value="PS Cyber Crime Panipat">PS Cyber Crime Panipat</option>
+                  {(currentUser.jurisdictionUnits?.length
+                    ? currentUser.jurisdictionUnits
+                    : ["PS Chandni Bagh Panipat", "PS Industrial Sector 29 Panipat", "PS Cyber Crime Panipat"]
+                  ).map((station) => (
+                    <option key={station} value={station}>{station}</option>
+                  ))}
                 </select>
               ) : (
                 <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
