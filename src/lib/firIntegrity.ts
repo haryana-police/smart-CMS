@@ -51,6 +51,40 @@ export function firPendingDays(fir:Pick<FIRItem,'firDate'|'status'|'finalFormDat
   return Number.isFinite(days)?Math.max(0,Math.floor(days)):0;
 }
 
+// Station names arrive from two different sources: HRMS/PoliceUnit records
+// ("CHANDNIBAGH", "Cyber Crime Police Station Panipat") and FIR payloads
+// ("PS Chandni Bagh Panipat"). Comparing the raw strings hides a station's
+// whole register from its own SHO, so reduce both to a stable key first.
+const stationStopWords = new Set(['ps', 'p', 'police', 'station', 'stn', 'thana', 'the', 'of', 'distt', 'district', 'haryana']);
+function stationTokens(value?: string, district?: string): string[] {
+  const districtTokens = new Set(
+    (district || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .filter(Boolean),
+  );
+  return (value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter(token => token && !stationStopWords.has(token) && !districtTokens.has(token));
+}
+
+export function stationMatchKey(value?: string, district?: string): string {
+  return stationTokens(value, district).sort().join('');
+}
+
+// "CHANDNIBAGH" and "PS Chandni Bagh Panipat" name the same station; so do
+// "Cyber Crime Police Station" and "PS Cyber Crime". Compare the joined tokens
+// in both the written and sorted order so either spelling matches.
+export function stationMatches(aName?: string, aDistrict?: string, bName?: string, bDistrict?: string): boolean {
+  const a = stationTokens(aName, aDistrict);
+  const b = stationTokens(bName, bDistrict);
+  if (!a.length || !b.length) return false;
+  return a.join('') === b.join('') || [...a].sort().join('') === [...b].sort().join('');
+}
+
 export function isFirVisibleToUser(
   user?: { id?: string; pno?: string; name?: string; role?: string; rank?: string; stationName?: string; district?: string; unitId?: string; jurisdictionUnits?: string[] } | null,
   fir?: Pick<FIRItem, 'assignedIoId' | 'assignedIoName' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>> & TransferableRecord | null
@@ -71,7 +105,7 @@ export function isFirVisibleToUser(
   const norm = (value?: string) => (value || '').trim().toLowerCase();
   if (user.unitId && (!norm(user.district) || norm(user.district) !== norm(jurisdiction.district))) return false;
   if (role === 'DSP_SUBDIV' && user.unitId && user.rank !== 'ASP' && user.jurisdictionUnits?.length) {
-    return Boolean(user.jurisdictionUnits?.some(name => norm(name) === norm(jurisdiction.policeStation)));
+    return Boolean(user.jurisdictionUnits?.some(name => stationMatches(name, user.district, jurisdiction.policeStation, jurisdiction.district)));
   }
   if (isSuperior) {
     return Boolean(norm(user.district) && norm(jurisdiction.district) && norm(user.district) === norm(jurisdiction.district));
@@ -89,8 +123,8 @@ export function isFirVisibleToUser(
   if (isStationStaff) {
     // If user has a police station assigned, only show FIRs of their station
     if (user.stationName && jurisdiction.policeStation) {
-      const norm = (s: string) => s.trim().toLowerCase();
-      return fir.custodyUnit && user.unitId ? user.unitId === fir.custodyUnit.id : norm(user.stationName) === norm(jurisdiction.policeStation);
+      if (fir.custodyUnit && user.unitId) return user.unitId === fir.custodyUnit.id;
+      return stationMatches(user.stationName, user.district, jurisdiction.policeStation, jurisdiction.district);
     }
     return false;
   }
