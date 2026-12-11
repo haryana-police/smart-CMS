@@ -210,6 +210,7 @@ export async function applyRenumbering(tx, changes, options = {}) {
   const { randomUUID } = await import("node:crypto");
   const stamp = () => new Date().toISOString();
   const results = [];
+  let numberColumnGenerated = null;
 
   for (const change of changes) {
     const stored = await tx.$queryRaw`SELECT payload FROM "FirRecord" WHERE id = ${change.id} FOR UPDATE`;
@@ -237,11 +238,24 @@ export async function applyRenumbering(tx, changes, options = {}) {
     ];
     if (payload.cmsFirNumber === change.oldNumber) payload.cmsFirNumber = change.newNumber;
 
-    await tx.$executeRaw`
-      UPDATE "FirRecord"
-         SET payload = ${JSON.stringify(payload)}::jsonb,
-             "registrationNumber" = CASE WHEN "registrationNumber" = ${change.oldNumber} THEN ${change.newNumber} ELSE "registrationNumber" END
-       WHERE id = ${change.id}`;
+    // registrationNumber is GENERATED ALWAYS from payload->>'firNumber' on the
+    // schema the restore dump creates, so assigning it aborts the whole repair
+    // with PostgresError 428C9. A `prisma db push` database keeps it a plain
+    // column instead, where it does have to be written.
+    if (numberColumnGenerated === null) {
+      const info = await tx.$queryRaw`SELECT is_generated AS "generated" FROM information_schema.columns WHERE table_name = 'FirRecord' AND column_name = 'registrationNumber'`;
+      numberColumnGenerated = info[0]?.generated === "ALWAYS";
+    }
+    const setNumber = numberColumnGenerated
+      ? ""
+      : `, "registrationNumber" = CASE WHEN "registrationNumber" = $2 THEN $3 ELSE "registrationNumber" END`;
+    await tx.$executeRawUnsafe(
+      `UPDATE "FirRecord" SET payload = $1::jsonb${setNumber} WHERE id = $4`,
+      JSON.stringify(payload),
+      change.oldNumber,
+      change.newNumber,
+      change.id,
+    );
 
     const params = [change.oldNumber, change.newNumber, change.id, change.station];
     const exec = (sql, ...values) => tx.$executeRawUnsafe(sql, ...values);
