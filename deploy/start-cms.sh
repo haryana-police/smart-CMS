@@ -35,4 +35,10 @@ if [ -f prisma/cyber-2026-0149-seed.json ]; then
   fi
 fi
 
+if [ -f prisma/chandni-2026-0562-0566-seed.json ]; then
+  if ! node scripts/load-chandni-seed.mjs --apply; then
+    echo "[start-cms] WARNING: PS Chandni Bagh FIR 0562-0566 import failed; continuing." >&2
+  fi
+fi
+
 exec ./node_modules/.bin/next start -p 8091

@@ -5,7 +5,14 @@
 // idempotent: a FIR that already exists (same id, or same number at the same
 // station) is merged into its row, keeping the officer assignment, timeline,
 // audit trail and uploaded documents that the app added after the import.
+//
+// Number collisions: an app-created case (one converted from a complaint) that
+// already sits on a number of this seed is moved to the next free number of the
+// same station/year - with its complaint chip, documents and Roznamcha entry -
+// before the official case takes that number. A collision with any other record
+// aborts the load instead of overwriting it.
 import fs from "node:fs";
+import { applyRenumbering } from "./fir-number-repair-lib.mjs";
 
 const stationKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -41,73 +48,145 @@ const ASSIGNMENT_KEYS = [
   "assignedIoPhone", "assignedAt", "assignedDirections", "ioAssignmentPending", "trackingState",
 ];
 
+const yearOf = (record) => {
+  const direct = Number(record?.payload?.firYear ?? record?.registrationYear);
+  if (Number.isInteger(direct) && direct >= 1900) return direct;
+  const fromNumber = /\/(\d{4})\s*$/.exec(String(record?.payload?.firNumber || record?.registrationNumber || ""));
+  return fromNumber ? Number(fromNumber[1]) : NaN;
+};
+const sequenceOf = (firNumber) => {
+  const match = /\/(\d+)\//.exec(String(firNumber || ""));
+  return match ? Number(match[1]) : NaN;
+};
+const pad = (value) => String(value).padStart(4, "0");
+
+async function loadWithin(db, seed, { apply, log, label }) {
+  const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, numbers: [], moves: [] };
+  const maxRow = await db.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
+  let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
+
+  // Group the seed by station + year, because numbers are allocated per register.
+  const groups = new Map();
+  for (const record of seed) {
+    const payload = record.payload || {};
+    const station = String(payload.policeStation || record.policeStation || "").trim();
+    const year = yearOf(record);
+    const key = `${stationKey(station)}|${year}`;
+    if (!groups.has(key)) groups.set(key, { station, year, records: [] });
+    groups.get(key).records.push(record);
+  }
+
+  for (const group of groups.values()) {
+    const rows = await db.$queryRaw`
+      SELECT id, payload->>'firNumber' AS "firNumber", payload->>'policeStation' AS "policeStation",
+             payload->>'sourceComplaintId' AS "sourceComplaintId", payload->>'firDate' AS "firDate",
+             payload->>'firTime' AS "firTime"
+        FROM "FirRecord"
+       WHERE payload->>'firYear' = ${String(group.year)}`;
+    const register = rows.filter((row) => stationKey(row.policeStation) === stationKey(group.station));
+
+    const seedSequences = group.records.map((record) => sequenceOf(record.payload?.firNumber)).filter(Number.isFinite);
+    const registerSequences = register.map((row) => sequenceOf(row.firNumber)).filter(Number.isFinite);
+    let nextFree = Math.max(0, ...seedSequences, ...registerSequences) + 1;
+
+    // 1. Find seed rows whose number is currently held by another case.
+    const byNumber = new Map(register.map((row) => [row.firNumber, row]));
+    const moves = [];
+    for (const record of group.records) {
+      const payload = record.payload || {};
+      const number = String(payload.firNumber || "").trim();
+      const existing = byNumber.get(number);
+      if (!existing || existing.id === record.id) continue;
+      if (!existing.sourceComplaintId) {
+        throw new Error(
+          `${number} at ${group.station} is already used by case ${existing.id} (${existing.firDate || "no date"}). ` +
+          `Refusing to overwrite it; renumber that case first.`,
+        );
+      }
+      moves.push({ existing, number });
+    }
+    // Move the complaint-derived cases in date/time order, above every seed number.
+    moves.sort((left, right) => `${left.existing.firDate} ${left.existing.firTime}`.localeCompare(`${right.existing.firDate} ${right.existing.firTime}`));
+    const changes = moves.map(({ existing, number }) => ({
+      id: existing.id,
+      station: group.station,
+      year: group.year,
+      oldNumber: number,
+      newNumber: `FIR/${pad(nextFree++)}/${group.year}`,
+      reason: `number reserved by the official register entry ${number}`,
+    }));
+    for (const change of changes) {
+      summary.moved += 1;
+      summary.moves.push(`${change.oldNumber} -> ${change.newNumber} (${change.id})`);
+      log(`  move   ${change.oldNumber} -> ${change.newNumber} (complaint-derived case ${change.id} makes room)`);
+    }
+    if (apply && changes.length) await applyRenumbering(db, changes);
+
+    // 2. Merge or insert the seed rows.
+    for (const record of group.records) {
+      const payload = record.payload || {};
+      const firNumber = String(payload.firNumber || record.registrationNumber || "").trim();
+      const policeStation = String(payload.policeStation || record.policeStation || "").trim();
+      if (!record.id || !firNumber) {
+        summary.skipped += 1;
+        log(`  skip   ${record.id || "(no id)"} — missing id/firNumber`);
+        continue;
+      }
+      const byId = await db.firRecord.findUnique({ where: { id: record.id }, select: { id: true, position: true, payload: true } });
+      const byNumber = byId ? null : (await db.$queryRaw`
+        SELECT id, "position", payload FROM "FirRecord"
+         WHERE payload->>'firNumber' = ${firNumber}
+           AND lower(regexp_replace(COALESCE(payload->>'policeStation',''), '[^a-zA-Z0-9]+', ' ', 'g')) = ${stationKey(policeStation)}
+         LIMIT 1`)[0];
+      const existing = byId || byNumber;
+
+      if (existing) {
+        const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
+        merged.documents = mergeById(existing.payload?.documents, payload.documents);
+        merged.timeline = mergeById(existing.payload?.timeline, payload.timeline);
+        merged.auditTrail = mergeById(existing.payload?.auditTrail, payload.auditTrail);
+        const alreadyAssigned = Boolean(existing.payload?.assignedIoId || existing.payload?.assignedIoName);
+        if (alreadyAssigned) {
+          for (const key of ASSIGNMENT_KEYS) {
+            if (existing.payload && key in existing.payload) merged[key] = existing.payload[key];
+          }
+        }
+        if (apply) {
+          await db.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnsFromPayload(merged) } });
+        }
+        summary.merged += 1;
+        summary.numbers.push(`${firNumber} merged`);
+        log(`  update ${existing.id} (${firNumber}) — kept existing assignment/documents`);
+        continue;
+      }
+
+      if (apply) {
+        await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload, ...columnsFromPayload(payload) } });
+      }
+      nextPosition += 1n;
+      summary.inserted += 1;
+      summary.numbers.push(firNumber);
+      log(`  insert ${record.id} (${firNumber}, ${payload.firDate} ${payload.firTime}, ${payload.complainantName || ""})`);
+    }
+  }
+
+  log(`[${label}] ${apply ? "done" : "would apply"}: inserted=${summary.inserted} merged=${summary.merged} moved=${summary.moved} skipped=${summary.skipped}`);
+  if (summary.moved) log(`[${label}] moved: ${summary.moves.join("; ")}`);
+  return summary;
+}
+
 export async function loadFirSeed(prisma, options = {}) {
-  const apply = options.apply === true;
-  const log = options.log || (() => {});
-  const label = options.label || "seed";
   const seedPath = options.seedPath;
   if (!seedPath || !fs.existsSync(seedPath)) throw new Error(`${seedPath || "(no seed path)"} not found`);
   const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+  const apply = options.apply === true;
+  const log = options.log || (() => {});
+  const label = options.label || "seed";
   log(`[${label}] seed records: ${seed.length}${apply ? "" : " (dry run)"}`);
 
-  const summary = { inserted: 0, merged: 0, skipped: 0, numbers: [] };
-  const maxRow = await prisma.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
-  let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
-
-  for (const record of seed) {
-    const payload = record.payload || {};
-    const firNumber = String(payload.firNumber || record.registrationNumber || "").trim();
-    const policeStation = String(payload.policeStation || record.policeStation || "").trim();
-    if (!record.id || !firNumber) {
-      summary.skipped += 1;
-      log(`  skip   ${record.id || "(no id)"} — missing id/firNumber`);
-      continue;
-    }
-
-    const byId = await prisma.firRecord.findUnique({ where: { id: record.id }, select: { id: true, position: true, payload: true } });
-    const byNumber = byId ? [] : await prisma.$queryRaw`
-      SELECT id, "position", payload FROM "FirRecord"
-       WHERE payload->>'firNumber' = ${firNumber}
-         AND lower(regexp_replace(COALESCE(payload->>'policeStation',''), '[^a-zA-Z0-9]+', ' ', 'g')) = ${stationKey(policeStation)}
-       LIMIT 1`;
-    const existing = byId || byNumber[0];
-
-    if (existing) {
-      const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
-      merged.documents = mergeById(existing.payload?.documents, payload.documents);
-      merged.timeline = mergeById(existing.payload?.timeline, payload.timeline);
-      merged.auditTrail = mergeById(existing.payload?.auditTrail, payload.auditTrail);
-      const alreadyAssigned = Boolean(existing.payload?.assignedIoId || existing.payload?.assignedIoName);
-      if (alreadyAssigned) {
-        for (const key of ASSIGNMENT_KEYS) {
-          if (existing.payload && key in existing.payload) merged[key] = existing.payload[key];
-        }
-      }
-      if (apply) {
-        await prisma.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnsFromPayload(merged) } });
-      }
-      summary.merged += 1;
-      summary.numbers.push(`${firNumber} merged`);
-      log(`  update ${existing.id} (${firNumber}) — kept existing assignment/documents`);
-      continue;
-    }
-
-    if (apply) {
-      await prisma.firRecord.create({
-        data: {
-          id: record.id,
-          position: nextPosition,
-          payload,
-          ...columnsFromPayload(payload),
-        },
-      });
-    }
-    nextPosition += 1n;
-    summary.inserted += 1;
-    summary.numbers.push(firNumber);
-    log(`  insert ${record.id} (${firNumber}, ${payload.firDate} ${payload.firTime}, ${payload.complainantName || ""})`);
+  if (apply && typeof prisma.$transaction === "function") {
+    // One transaction: a move without its official row would lose track of a case.
+    return prisma.$transaction((tx) => loadWithin(tx, seed, { apply, log, label }), { timeout: 120000 });
   }
-
-  log(`[${label}] ${apply ? "done" : "would apply"}: inserted=${summary.inserted} merged=${summary.merged} skipped=${summary.skipped}`);
-  return summary;
+  return loadWithin(prisma, seed, { apply, log, label });
 }
