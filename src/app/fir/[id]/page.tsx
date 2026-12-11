@@ -1867,22 +1867,12 @@ export default function FIRProfilePage() {
                     setHeaderActionsDropdownOpen(false);
                     setIsReceiptOpen(true);
                   }}
-                  className="hidden sm:flex w-full items-start gap-2.5 p-2 rounded-lg text-left hover:bg-red-50 text-slate-700 hover:text-red-900 transition-colors cursor-pointer group"
+                  className="hidden sm:flex w-full items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-red-50 hover:text-red-900 transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-red-100 group-hover:bg-red-200 flex items-center justify-center shrink-0 mt-0.5">
-                    <Printer className="w-3.5 h-3.5 text-red-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs text-slate-900 group-hover:text-red-900 flex items-center justify-between">
-                      <span>{t("वैधानिक FIR प्रति प्रिंट करें", "Print Statutory FIR Copy")}</span>
-                      <span className="text-[9px] font-semibold bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-mono">
-                        IIF-I
-                      </span>
-                    </div>
-                    <p className="hidden sm:block text-[11px] text-slate-500 group-hover:text-red-700/80 mt-0.5">
-                      {t("वैधानिक FIR प्रति एवं CMS पावती रसीद", "Statutory FIR copy & CMS acknowledgment receipt")}
-                    </p>
-                  </div>
+                  <span>{t("वैधानिक FIR प्रति प्रिंट करें", "Print Statutory FIR Copy")}</span>
+                  <span className="text-[9px] font-semibold bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-mono">
+                    IIF-I
+                  </span>
                 </button>
 
                 {/* 2. Crime Details (IIF-II) */}
@@ -1896,36 +1886,18 @@ export default function FIRProfilePage() {
                     }
                     setIsCrimeDetailsOpen(true);
                   }}
-                  className={`w-full flex items-start gap-2.5 p-2 rounded-lg text-left transition-colors cursor-pointer group ${
-                    !isCrimeDetailsFilled ? "bg-amber-50/70 hover:bg-amber-100/80" : "hover:bg-emerald-50"
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs transition-colors cursor-pointer ${
+                    !isCrimeDetailsFilled
+                      ? "bg-amber-50 text-amber-900 hover:bg-amber-100"
+                      : "text-slate-800 hover:bg-emerald-50"
                   }`}
                 >
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                    !isCrimeDetailsFilled ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
+                  <span>{t("अपराध विवरण", "Crime Details")}</span>
+                  <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded font-mono ${
+                    !isCrimeDetailsFilled ? "bg-amber-200 text-amber-900" : "bg-emerald-100 text-emerald-700"
                   }`}>
-                    {isCrimeDetailsFilled ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-spin" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>{t("अपराध विवरण (IIF-II)", "Crime Details (IIF-II)")}</span>
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                        !isCrimeDetailsFilled
-                          ? "bg-amber-200 text-amber-900 animate-pulse"
-                          : "bg-emerald-100 text-emerald-700"
-                      }`}>
-                        {!isCrimeDetailsFilled ? t("अनिवार्य", "Mandatory") : t("✓ पूर्ण", "✓ Filled")}
-                      </span>
-                    </div>
-                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
-                      {!isCrimeDetailsFilled
-                        ? t("अपराध विवरण प्रपत्र दर्ज करें (अनिवार्य चरण)", "Fill Crime Details Form (Mandatory step)")
-                        : t("CMS एकीकृत जांच प्रपत्र II", "CMS Integrated Investigation Form II")}
-                    </p>
-                  </div>
+                    IIF-II
+                  </span>
                 </button>
 
                 {/* 3. Arrest Docs and IIF-III */}
@@ -1945,32 +1917,16 @@ export default function FIRProfilePage() {
                     }
                     router.push(`/fir-workspace/arrest-docs?firId=${fir.id}`);
                   }}
-                  className={`w-full flex items-start gap-2.5 p-2 rounded-lg text-left transition-colors cursor-pointer group ${
-                    !isCrimeDetailsFilled ? "opacity-75 hover:bg-slate-50" : "hover:bg-rose-50"
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs transition-colors cursor-pointer ${
+                    !isCrimeDetailsFilled ? "opacity-75 text-slate-700 hover:bg-slate-50" : "text-slate-800 hover:bg-rose-50"
                   }`}
                 >
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                    !isCrimeDetailsFilled ? "bg-slate-100 text-slate-400" : "bg-rose-100 text-rose-700 group-hover:bg-rose-200"
+                  <span>{t("गिरफ़्तारी प्रपत्र", "Arrest Docs")}</span>
+                  <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded font-mono ${
+                    !isCrimeDetailsFilled ? "bg-slate-200 text-slate-600" : "bg-rose-100 text-rose-700"
                   }`}>
-                    <ShieldAlert className={`w-3.5 h-3.5 ${!isCrimeDetailsFilled ? "text-slate-400" : "text-rose-600"}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>{t("गिरफ़्तारी प्रपत्र और IIF-III", "Arrest Docs and IIF-III")}</span>
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono ${
-                        !isCrimeDetailsFilled
-                          ? "bg-slate-200 text-slate-600"
-                          : "bg-rose-100 text-rose-700"
-                      }`}>
-                        {!isCrimeDetailsFilled ? t("लॉक", "Locked") : "IIF-III"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      {!isCrimeDetailsFilled
-                        ? t("Crime Details (IIF-II) पूर्ण होने तक लॉक", "Locked until Crime Details (IIF-II) is completed")
-                        : t("गिरफ़्तारी मेमो, जमातलाशी, आधार और रिमांड", "Arrest Memo, Jamatalashi, Grounds & Remand")}
-                    </p>
-                  </div>
+                    IIF-III
+                  </span>
                 </button>
 
                 {/* 4. Property Seizure (IIF-IV) */}
@@ -1980,22 +1936,12 @@ export default function FIRProfilePage() {
                     setHeaderActionsDropdownOpen(false);
                     router.push(`/fir-workspace/property-seizure?firId=${fir.id}`);
                   }}
-                  className="w-full flex items-start gap-2.5 p-2 rounded-lg text-left hover:bg-amber-50 transition-colors cursor-pointer group"
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-amber-50 transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 group-hover:bg-amber-200 flex items-center justify-center shrink-0 mt-0.5">
-                    <Archive className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>{t("बरामदगी / जब्ती माल (IIF-IV)", "Property Seizure (IIF-IV)")}</span>
-                      <span className="text-[9px] font-semibold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">
-                        IIF-IV
-                      </span>
-                    </div>
-                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
-                      {t("बरामद / जब्त माल की सूची एवं मालखाना विवरण", "Recovered / seized property list and malkhana details")}
-                    </p>
-                  </div>
+                  <span>{t("बरामदगी / जब्ती माल", "Property Seizure")}</span>
+                  <span className="text-[9px] font-semibold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">
+                    IIF-IV
+                  </span>
                 </button>
 
                 {/* 5. Final Report (IIF-V) */}
@@ -2005,22 +1951,12 @@ export default function FIRProfilePage() {
                     setHeaderActionsDropdownOpen(false);
                     setIsFinalFormModalOpen(true);
                   }}
-                  className="w-full flex items-start gap-2.5 p-2 rounded-lg text-left hover:bg-emerald-50 transition-colors cursor-pointer group"
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-emerald-50 transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 group-hover:bg-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
-                    <FileCheck2 className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                      <span>{t("अंतिम रिपोर्ट (IIF-V)", "Final Report (IIF-V)")}</span>
-                      <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">
-                        IIF-V
-                      </span>
-                    </div>
-                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
-                      {t("धारा 193 BNSS के तहत अंतिम रिपोर्ट / चालान", "Final report / charge sheet u/s 193 BNSS")}
-                    </p>
-                  </div>
+                  <span>{t("अंतिम रिपोर्ट", "Final Report")}</span>
+                  <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">
+                    IIF-V
+                  </span>
                 </button>
               </div>
             )}
@@ -2243,8 +2179,10 @@ export default function FIRProfilePage() {
       <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
         {[
           { key: "overview", label: t("अवलोकन एवं तथ्य", "Overview & Facts"), icon: FileText },
-          { key: "case_diaries", label: `${t("केस डायरी / ज़िमनी", "Case Diaries / Zimni")} (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
+          { key: "case_diaries", label: `${t("केस डायरी", "Case Diaries")} (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
           { key: "documents", label: `${t("दस्तावेज़", "Documents")} (${combinedFirDocuments.length})`, icon: Paperclip },
+          { key: "reports", label: t("अंतिम रिपोर्ट", "Final Report"), icon: FileCheck2 },
+          { key: "history", label: t("टाइमलाइन", "Timeline"), icon: HistoryIcon },
           {
             key: "legal_assistant",
             label: fir.legalAnalysis?.suggestedSections?.length
@@ -2253,8 +2191,6 @@ export default function FIRProfilePage() {
             icon: Scale,
           },
           { key: "summary", label: t("जांच सारांश", "Investigation Summary"), icon: Sparkles },
-          { key: "reports", label: t("अंतिम प्रपत्र / रिपोर्ट", "Final Form / Reports"), icon: FileCheck2 },
-          { key: "history", label: t("समयरेखा एवं ऑडिट", "Timeline & Audit"), icon: HistoryIcon },
           { key: "confidential_dossier", label: t("गोपनीय डोजियर", "Confidential Dossier"), icon: Lock },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -2282,33 +2218,6 @@ export default function FIRProfilePage() {
       {/* 1. OVERVIEW TAB */}
       {activeTab === "overview" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-end">
-            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setOverviewViewMode("card")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  overviewViewMode === "card"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                {t("कार्ड व्यू", "Card View")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOverviewViewMode("table")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  overviewViewMode === "table"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                {t("टेबल व्यू", "Table View")}
-              </button>
-            </div>
-          </div>
-
           {overviewViewMode === "table" ? (
             <div className="space-y-6">
               <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
