@@ -18,6 +18,7 @@
     "db:seed-test": "node scripts/seed-test-district.mjs",
     "db:reconcile-users": "node scripts/reconcile-duplicate-users.mjs",
     "db:load-partb": "node scripts/load-partb-seed.mjs",
+    "db:repair-fir-numbers": "node scripts/repair-fir-numbers.mjs",
     "db:snapshot": "node scripts/export-db-snapshot.mjs",
     "db:bootstrap": "node scripts/bootstrap-runtime.mjs",
     "db:doctor": "node scripts/db-doctor.mjs",
