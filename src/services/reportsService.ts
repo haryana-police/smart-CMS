@@ -453,7 +453,10 @@ export const ReportsService = {
 
     const allFirs = firService.getAllFirs().filter(f=>f.district?.toLowerCase()===activeDistrict.toLowerCase());
     const allComplaints = (await ComplaintService.getComplaints()).filter(c=>c.district?.toLowerCase()===activeDistrict.toLowerCase());
-    const stationUsers = stationStaffService.getStaffForStation(activeStation);
+    const stationUsers = await stationStaffService
+      .loadStationRoster(activeStation)
+      .then((roster) => roster.members)
+      .catch(() => stationStaffService.getStaffForStation(activeStation));
 
     const shoUser = stationUsers.find(u=>u.category === "SHO");
     const mhcUser = stationUsers.find(u=>u.category === "MHC");

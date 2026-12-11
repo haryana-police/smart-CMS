@@ -78,3 +78,6 @@ deploy/bootstrap/
 # Raw input PDF folders (duplicates of public/documents/*/originals)
 /PS CYBER PART B/
 /PS SEC. 29 part b/
+
+# HRMS sync runtime exports (generated on the server, never committed)
+/.runtime/

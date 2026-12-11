@@ -97,6 +97,8 @@ async function main() {
 
   try {
     await hrms.connect();
+    // HRMS is a pull-only source: this session must never be able to write.
+    await hrms.query("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY");
     console.log("[hrms-sync] Connected read-only to HRMS PostgreSQL.");
 
     // Check if persons.status column exists (present in latest vacancy-and-duty-management schema)
@@ -251,7 +253,7 @@ async function main() {
       data: { status: "INACTIVE" },
     });
 
-    // Export all active staff for the 3 Panipat PS to public/hrms-panipat-staff.json for Station Staff Management
+    // Export all active staff for the 3 Panipat PS to .runtime/ for inspection
     const STATION_DISPLAY_MAP = {
       "ps-chandnibagh": "PS Chandni Bagh Panipat",
       "ps-industrial-sector-29-panipat": "PS Industrial Sector 29 Panipat",
@@ -304,8 +306,12 @@ async function main() {
       stationName: "PS Chandni Bagh Panipat",
     }));
     const allStaffExport = [...staffExport, ...aspExport];
+    // Runtime export only: the app reads staff from PostgreSQL, so this file is
+    // a debugging artefact and must never be tracked by git.
+    const staffExportPath = path.resolve(process.cwd(), ".runtime/hrms-panipat-staff.json");
+    fs.mkdirSync(path.dirname(staffExportPath), { recursive: true });
     fs.writeFileSync(
-      path.resolve(process.cwd(), "public/hrms-panipat-staff.json"),
+      staffExportPath,
       JSON.stringify(allStaffExport, null, 2),
       "utf8"
     );

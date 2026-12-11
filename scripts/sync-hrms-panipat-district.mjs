@@ -9,7 +9,8 @@
  *   - PoliceUnit rows for each district unit that actually holds an officer
  *     (type mapped from the HRMS unit_type, district = Panipat, range = Karnal Range)
  *   - User accounts for the officer-grade staff (SHO / IO / MHC / MM / ASP)
- *   - public/hrms-panipat-staff.json — the station-staff roster the app imports
+ *   - .runtime/hrms-panipat-staff.json — debugging export (never committed; the
+ *     app itself reads the per-station roster documents from PostgreSQL)
  *   - station-roster/<station>.json documents served by /api/station-profile/roster
  *   - officer accounts that left the district are marked INACTIVE (never deleted)
  *
@@ -237,6 +238,8 @@ async function main() {
 
   try {
     await hrms.connect();
+    // HRMS is a pull-only source: this session must never be able to write.
+    await hrms.query("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY");
     console.log("[hrms-panipat] Connected read-only to HRMS PostgreSQL.");
 
     const { rows: units } = await hrms.query(`${SUBTREE_SQL} SELECT * FROM ch ORDER BY unit_type_id, name`, [
@@ -429,8 +432,12 @@ async function main() {
     });
 
     if (!DRY_RUN) {
+      // Runtime export only: the app reads staff from PostgreSQL, so this file is
+      // a debugging artefact and must never be tracked by git.
+      const staffExportPath = path.resolve(process.cwd(), ".runtime/hrms-panipat-staff.json");
+      fs.mkdirSync(path.dirname(staffExportPath), { recursive: true });
       fs.writeFileSync(
-        path.resolve(process.cwd(), "public/hrms-panipat-staff.json"),
+        staffExportPath,
         JSON.stringify(staffExport, null, 2),
         "utf8",
       );
