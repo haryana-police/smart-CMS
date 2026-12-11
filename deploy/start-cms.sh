@@ -20,4 +20,13 @@ if ! node scripts/sync-hrms-panipat-district.mjs; then
   echo "[start-cms] WARNING: HRMS roster sync failed; continuing with existing users." >&2
 fi
 
+# Station FIR imports (signed IIF-I PDFs). Idempotent: a FIR that already exists
+# is merged, and an assignment/timeline/documents added in the app are kept, so
+# running this on every start is safe.
+if [ -f prisma/ind29-2026-0478-0486-seed.json ]; then
+  if ! node scripts/load-ind29-seed.mjs --apply; then
+    echo "[start-cms] WARNING: PS Industrial Sector 29 FIR import failed; continuing." >&2
+  fi
+fi
+
 exec ./node_modules/.bin/next start -p 8091

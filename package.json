@@ -8,7 +8,7 @@
     "build": "node scripts/generate-runtime-prisma.mjs && next build",
     "start": "next start",
     "start:safe": "node scripts/bootstrap-runtime.mjs && next start",
-    "prestart": "node scripts/bootstrap-runtime.mjs && node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat-district.mjs && node scripts/sync-fir-76-2024.mjs",
+    "prestart": "node scripts/bootstrap-runtime.mjs && node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat-district.mjs && node scripts/sync-fir-76-2024.mjs && (node scripts/load-ind29-seed.mjs --apply || true)",
     "whisper:setup": "node scripts/setup-whisper.mjs",
     "lint": "eslint",
     "test:credentials": "node --test tests/credential-hygiene.test.cjs",
