@@ -41,4 +41,11 @@ if [ -f prisma/chandni-2026-0562-0566-seed.json ]; then
   fi
 fi
 
+# One-shot number corrections for cases registered before the numbering fix.
+# Idempotent: a case already carrying its register number is skipped, so this is
+# safe to run on every start.
+if ! node scripts/fix-known-fir-numbers.mjs; then
+  echo "[start-cms] WARNING: known FIR number fix failed; continuing." >&2
+fi
+
 exec ./node_modules/.bin/next start -p 8091
