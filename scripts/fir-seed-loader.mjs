@@ -31,6 +31,24 @@ export function columnsFromPayload(payload) {
   };
 }
 
+// The reporting columns are GENERATED ALWAYS from payload on the schema the
+// restore dump creates (payload ->> 'district', 'policeStation', 'firNumber',
+// 'firDate', 'status'), so writing them explicitly fails the whole load with
+// PostgresError 428C9 "cannot insert a non-DEFAULT value into column". A
+// `prisma db push` database keeps them as plain columns instead, where they do
+// have to be written. Ask the database which shape it is and only send the
+// columns it accepts.
+async function writableReportingColumns(db) {
+  const rows = await db.$queryRaw`
+    SELECT column_name AS "name", is_generated AS "generated"
+      FROM information_schema.columns
+     WHERE table_name = 'FirRecord'
+       AND column_name IN ('district','policeStation','registrationNumber','registrationDate','registrationYear','status')`;
+  const generated = new Set(rows.filter((row) => row.generated === "ALWAYS").map((row) => row.name));
+  const keys = Object.keys(columnsFromPayload({}));
+  return new Set(keys.filter((key) => !generated.has(key)));
+}
+
 // Existing entries are never dropped by a re-run: the seed document (the signed
 // IIF-I PDF) is added or refreshed, everything else stays.
 function mergeById(existing, incoming) {
@@ -64,6 +82,11 @@ async function loadWithin(db, seed, { apply, log, label }) {
   const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, numbers: [], moves: [] };
   const maxRow = await db.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
   let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
+  const writable = await writableReportingColumns(db);
+  const columnData = (payload) =>
+    Object.fromEntries(
+      Object.entries(columnsFromPayload(payload)).filter(([key]) => writable.has(key)),
+    );
 
   // Group the seed by station + year, because numbers are allocated per register.
   const groups = new Map();
@@ -152,7 +175,7 @@ async function loadWithin(db, seed, { apply, log, label }) {
           }
         }
         if (apply) {
-          await db.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnsFromPayload(merged) } });
+          await db.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnData(merged) } });
         }
         summary.merged += 1;
         summary.numbers.push(`${firNumber} merged`);
@@ -161,7 +184,7 @@ async function loadWithin(db, seed, { apply, log, label }) {
       }
 
       if (apply) {
-        await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload, ...columnsFromPayload(payload) } });
+        await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload, ...columnData(payload) } });
       }
       nextPosition += 1n;
       summary.inserted += 1;
