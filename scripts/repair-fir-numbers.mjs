@@ -51,9 +51,13 @@ async function main() {
   const records = rows.map((row) => ({ ...row.payload, id: row.id }));
   const plan = planRenumbering(records, { station: stationFilter, year: yearFilter });
 
-  console.log(`[fir-repair] ${apply ? "APPLY" : "DRY RUN"} — ${records.length} FIR records scanned.`);
-  for (const group of plan.groups.filter((entry) => entry.candidates > 0)) {
-    console.log(`  register ${group.station} · ${group.year}: ${group.total} records, highest ${group.maxNumber}`);
+  // Every station register is covered, not only the one named on the command
+  // line, so the operator can see the whole district in one dry run.
+  console.log(`[fir-repair] ${apply ? "APPLY" : "DRY RUN"} — ${records.length} FIR records scanned across ${plan.groups.length} station register(s).`);
+  const groups = [...plan.groups].sort((left, right) => left.station.localeCompare(right.station) || left.year - right.year);
+  for (const group of groups) {
+    const state = group.candidates ? `  → ${group.candidates} to repair` : "  ok";
+    console.log(`  ${pad(group.station, 34)} ${group.year}  ${String(group.total).padStart(4)} records  highest ${pad(group.maxNumber, 16)}${state}`);
   }
   for (const warning of plan.warnings) console.log(`  ! ${warning}`);
 
