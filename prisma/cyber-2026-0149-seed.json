@@ -1,0 +1,128 @@
+[
+ {
+  "id": "FIR-HAR-PNP-CYBER-2026-0149",
+  "position": 20260149,
+  "district": "PANIPAT",
+  "policeStation": "PS Cyber Crime Panipat",
+  "registrationNumber": "FIR/0149/2026",
+  "registrationDate": "2026-12-07",
+  "registrationYear": 2026,
+  "status": "UNDER_INVESTIGATION",
+  "payload": {
+   "id": "FIR-HAR-PNP-CYBER-2026-0149",
+   "year": "2026",
+   "state": "HARYANA",
+   "status": "UNDER_INVESTIGATION",
+   "unitId": "HAR-PNP-CYBER",
+   "firDate": "2026-12-07",
+   "firTime": "22:18",
+   "firYear": 2026,
+   "category": "Cyber Crime",
+   "district": "PANIPAT",
+   "gdNumber": "015",
+   "majorAct": "BNS 2023",
+   "priority": "Normal",
+   "documents": [
+    {
+     "id": "doc-iif1-2026-0149",
+     "url": "/uploads/fir/FIR-HAR-PNP-CYBER-2026-0149.pdf",
+     "size": 227522,
+     "type": "IIF-I",
+     "title": "I.I.F.-I (First Information Report) - FIR/0149/2026",
+     "status": "VERIFIED",
+     "dataUrl": "/uploads/fir/FIR-HAR-PNP-CYBER-2026-0149.pdf",
+     "fileUrl": "/uploads/fir/FIR-HAR-PNP-CYBER-2026-0149.pdf",
+     "category": "CMS_IIF1",
+     "fileName": "FIR-HAR-PNP-CYBER-2026-0149.pdf",
+     "fileType": "application/pdf",
+     "mimeType": "application/pdf",
+     "uploadedAt": "2026-12-07T22:18:00+05:30",
+     "uploadedBy": "SHO PS Cyber Crime Panipat"
+    }
+   ],
+   "firNumber": "FIR/0149/2026",
+   "gdDateTime": "2026-12-07 22:13",
+   "accusedList": [
+    {
+     "id": "acc-1",
+     "name": "अज्ञात",
+     "status": "UNKNOWN"
+    }
+   ],
+   "bnsSections": "THE BHARATIYA NYAYA SANHITA (BNS), 2023 318(4)",
+   "caseDiaries": [],
+   "firContents": "श्रीमान जी एक जीरो FIR थाना हजा के CCTNS में प्राप्त हुई थी इस संबध में मुद्दई द्वारा हाजिर थाना आकर दरखास्त पेश की गई । नकल दरखास्त जैल है-सेवा में, प्रबंधक अफसर थाना साईबर अपराध पानीपत विषय: 1,09,000/- रुपये का फ्राड होने बारे । श्रीमान जी , निवेदन यह है कि मैं सोनु पुत्र नरेश निवासी दिनानाथ कलोनी दिव्य धाम आश्रम वार्ड न. 5 नूरवाला पानीपत का रहने वाला हूँ मैं वैलडिंग का काम करता हूँ जो दिनांक 05.12.2026 को मैंने किसी के पास पैसे भेजने थे तो मैंने अपने बैंक बैल्स चैक किया तो मुझे 614/- रुपये मिले जो फिर मैंने अपना फोन चैक किया तो पता चला की मेरे खाता से 3 transaction मैं कुल 109000 की transaction मेरी जानकारी के बिना किसी अनजान व्यक्ति ने की है जो transaction इस प्रकार से है 1 50,000 की जिसका UPI Ref. No. 100911807335, 222,000 UPI Ref. No.100911800610, 337,000/- UPI Ref. No. 100911819019 है मैंने इस संबंध में एक शिकायत ONLINE 1930 (WWW.CYBERCRIME.GOV.IN) जो अनजान व्यक्ति ने मेरे साथ धोखाधड़ी की है मेरी आपसे प्रार्थना है कि उस व्यक्ति का पता लगाकर उसके खिलाफ कार्यवाही की जावे व मेरे रुपये मुझे वापिस दिलवाये जावे । नाम – सोनु SD/-SONU मो0न0 9034684814 दिनांक: 07.12.2026 अज थाना - हस्ब आमद दरखास्त थाना मे प्राप्त होने पर मुकदमा नम्बर 149 दिनांक 07.12.2026 धारा 318(4) BNS थाना साईबर अपराध पानीपत दर्ज रजि. किया जाकर कम्प्यूटर प्रतिया चाक की जाकर नकल मिशल पुलिस मय असल दरखास्त आगामी कार्यवाही हेतु PSI SOMBIR के हवाले की जायेगी। बकाया नकुलात एफ आई आर बजरिया ईमेल द्वारा ईलाका मैजिस्ट्रेट साहब व अफसरान बाला की सेवा मे भेजी जायेगी । श्रीमान जी मुकदमा SHO साहब के CCTNS कोड मे PSI DEEPAK DAHIYA की हाजरी मे दर्ज रजि. किया गया ।",
+   "firDateTime": "2026-12-07 22:18",
+   "accusedNames": [
+    "अज्ञात"
+   ],
+   "cmsFirNumber": "FIR/0149/2026",
+   "registeredBy": "SHO PS Cyber Crime Panipat",
+   "contentsOfFir": "श्रीमान जी एक जीरो FIR थाना हजा के CCTNS में प्राप्त हुई थी इस संबध में मुद्दई द्वारा हाजिर थाना आकर दरखास्त पेश की गई । नकल दरखास्त जैल है-सेवा में, प्रबंधक अफसर थाना साईबर अपराध पानीपत विषय: 1,09,000/- रुपये का फ्राड होने बारे । श्रीमान जी , निवेदन यह है कि मैं सोनु पुत्र नरेश निवासी दिनानाथ कलोनी दिव्य धाम आश्रम वार्ड न. 5 नूरवाला पानीपत का रहने वाला हूँ मैं वैलडिंग का काम करता हूँ जो दिनांक 05.12.2026 को मैंने किसी के पास पैसे भेजने थे तो मैंने अपने बैंक बैल्स चैक किया तो मुझे 614/- रुपये मिले जो फिर मैंने अपना फोन चैक किया तो पता चला की मेरे खाता से 3 transaction मैं कुल 109000 की transaction मेरी जानकारी के बिना किसी अनजान व्यक्ति ने की है जो transaction इस प्रकार से है 1 50,000 की जिसका UPI Ref. No. 100911807335, 222,000 UPI Ref. No.100911800610, 337,000/- UPI Ref. No. 100911819019 है मैंने इस संबंध में एक शिकायत ONLINE 1930 (WWW.CYBERCRIME.GOV.IN) जो अनजान व्यक्ति ने मेरे साथ धोखाधड़ी की है मेरी आपसे प्रार्थना है कि उस व्यक्ति का पता लगाकर उसके खिलाफ कार्यवाही की जावे व मेरे रुपये मुझे वापिस दिलवाये जावे । नाम – सोनु SD/-SONU मो0न0 9034684814 दिनांक: 07.12.2026 अज थाना - हस्ब आमद दरखास्त थाना मे प्राप्त होने पर मुकदमा नम्बर 149 दिनांक 07.12.2026 धारा 318(4) BNS थाना साईबर अपराध पानीपत दर्ज रजि. किया जाकर कम्प्यूटर प्रतिया चाक की जाकर नकल मिशल पुलिस मय असल दरखास्त आगामी कार्यवाही हेतु PSI SOMBIR के हवाले की जायेगी। बकाया नकुलात एफ आई आर बजरिया ईमेल द्वारा ईलाका मैजिस्ट्रेट साहब व अफसरान बाला की सेवा मे भेजी जायेगी । श्रीमान जी मुकदमा SHO साहब के CCTNS कोड मे PSI DEEPAK DAHIYA की हाजरी मे दर्ज रजि. किया गया ।",
+   "incidentPlace": "3225, NEAR DIVYA DHAM AASHRAM,DINA NATH COLONY PPT-132103",
+   "policeStation": "PS Cyber Crime Panipat",
+   "trackingState": "PART_A_FRESH",
+   "firContentText": "श्रीमान जी एक जीरो FIR थाना हजा के CCTNS में प्राप्त हुई थी इस संबध में मुद्दई द्वारा हाजिर थाना आकर दरखास्त पेश की गई । नकल दरखास्त जैल है-सेवा में, प्रबंधक अफसर थाना साईबर अपराध पानीपत विषय: 1,09,000/- रुपये का फ्राड होने बारे । श्रीमान जी , निवेदन यह है कि मैं सोनु पुत्र नरेश निवासी दिनानाथ कलोनी दिव्य धाम आश्रम वार्ड न. 5 नूरवाला पानीपत का रहने वाला हूँ मैं वैलडिंग का काम करता हूँ जो दिनांक 05.12.2026 को मैंने किसी के पास पैसे भेजने थे तो मैंने अपने बैंक बैल्स चैक किया तो मुझे 614/- रुपये मिले जो फिर मैंने अपना फोन चैक किया तो पता चला की मेरे खाता से 3 transaction मैं कुल 109000 की transaction मेरी जानकारी के बिना किसी अनजान व्यक्ति ने की है जो transaction इस प्रकार से है 1 50,000 की जिसका UPI Ref. No. 100911807335, 222,000 UPI Ref. No.100911800610, 337,000/- UPI Ref. No. 100911819019 है मैंने इस संबंध में एक शिकायत ONLINE 1930 (WWW.CYBERCRIME.GOV.IN) जो अनजान व्यक्ति ने मेरे साथ धोखाधड़ी की है मेरी आपसे प्रार्थना है कि उस व्यक्ति का पता लगाकर उसके खिलाफ कार्यवाही की जावे व मेरे रुपये मुझे वापिस दिलवाये जावे । नाम – सोनु SD/-SONU मो0न0 9034684814 दिनांक: 07.12.2026 अज थाना - हस्ब आमद दरखास्त थाना मे प्राप्त होने पर मुकदमा नम्बर 149 दिनांक 07.12.2026 धारा 318(4) BNS थाना साईबर अपराध पानीपत दर्ज रजि. किया जाकर कम्प्यूटर प्रतिया चाक की जाकर नकल मिशल पुलिस मय असल दरखास्त आगामी कार्यवाही हेतु PSI SOMBIR के हवाले की जायेगी। बकाया नकुलात एफ आई आर बजरिया ईमेल द्वारा ईलाका मैजिस्ट्रेट साहब व अफसरान बाला की सेवा मे भेजी जायेगी । श्रीमान जी मुकदमा SHO साहब के CCTNS कोड मे PSI DEEPAK DAHIYA की हाजरी मे दर्ज रजि. किया गया ।",
+   "isHeinousCrime": false,
+   "isSensitiveFIR": false,
+   "actsAndSections": "318(4) BNS 2023",
+   "categoryDisplay": "Cyber Crime",
+   "complainantName": "SONU",
+   "incidentDetails": "श्रीमान जी एक जीरो FIR थाना हजा के CCTNS में प्राप्त हुई थी इस संबध में मुद्दई द्वारा हाजिर थाना आकर दरखास्त पेश की गई । नकल दरखास्त जैल है-सेवा में, प्रबंधक अफसर थाना साईबर अपराध पानीपत विषय: 1,09,000/- रुपये का फ्राड होने बारे । श्रीमान जी , निवेदन यह है कि मैं सोनु पुत्र नरेश निवासी दिनानाथ कलोनी दिव्य धाम आश्रम वार्ड न. 5 नूरवाला पानीपत का रहने वाला हूँ मैं वैलडिंग का काम करता हूँ जो दिनांक 05.12.2026 को मैंने किसी के पास पैसे भेजने थे तो मैंने अपने बैंक बैल्स चैक किया तो मुझे 614/- रुपये मिले जो फिर मैंने अपना फोन चैक किया तो पता चला की मेरे खाता से 3 transaction मैं कुल 109000 की transaction मेरी जानकारी के बिना किसी अनजान व्यक्ति ने की है जो transaction इस प्रकार से है 1 50,000 की जिसका UPI Ref. No. 100911807335, 222,000 UPI Ref. No.100911800610, 337,000/- UPI Ref. No. 100911819019 है मैंने इस संबंध में एक शिकायत ONLINE 1930 (WWW.CYBERCRIME.GOV.IN) जो अनजान व्यक्ति ने मेरे साथ धोखाधड़ी की है मेरी आपसे प्रार्थना है कि उस व्यक्ति का पता लगाकर उसके खिलाफ कार्यवाही की जावे व मेरे रुपये मुझे वापिस दिलवाये जावे । नाम – सोनु SD/-SONU मो0न0 9034684814 दिनांक: 07.12.2026 अज थाना - हस्ब आमद दरखास्त थाना मे प्राप्त होने पर मुकदमा नम्बर 149 दिनांक 07.12.2026 धारा 318(4) BNS थाना साईबर अपराध पानीपत दर्ज रजि. किया जाकर कम्प्यूटर प्रतिया चाक की जाकर नकल मिशल पुलिस मय असल दरखास्त आगामी कार्यवाही हेतु PSI SOMBIR के हवाले की जायेगी। बकाया नकुलात एफ आई आर बजरिया ईमेल द्वारा ईलाका मैजिस्ट्रेट साहब व अफसरान बाला की सेवा मे भेजी जायेगी । श्रीमान जी मुकदमा SHO साहब के CCTNS कोड मे PSI DEEPAK DAHIYA की हाजरी मे दर्ज रजि. किया गया ।",
+   "occurrencesList": [],
+   "complainantPhone": "91-9034684814",
+   "incidentDateFrom": "2026-12-05",
+   "registrationDate": "2026-12-07",
+   "registrationYear": 2026,
+   "complainantMobile": "91-9034684814",
+   "placeOfOccurrence": "3225, NEAR DIVYA DHAM AASHRAM,DINA NATH COLONY PPT-132103",
+   "policeStationCode": "HAR-PNP-CYBER",
+   "policeStationName": "PS Cyber Crime Panipat",
+   "typeOfInformation": "Written",
+   "complainantAddress": "3225, NEAR DIVYA DHAM AASHRAM, DINA NATH COLONY PPT, PANIPAT CITY, PANIPAT, HARYANA-132103, INDIA",
+   "dateOfRegistration": "2026-12-07",
+   "occurrenceDateFrom": "2026-12-05",
+   "registrationNumber": "FIR/0149/2026",
+   "actsAndSectionsList": [
+    "318(4) BNS 2023"
+   ],
+   "ioAssignmentPending": false,
+   "majorMinorHeadsList": [],
+   "complainantFatherName": "NARESH",
+   "assignedIoId": "hrms-staff-per_HFBH7E",
+   "assignedIoName": "SOMVIR",
+   "assignedIoRank": "Sub Inspector",
+   "assignedIoBeltNumber": "PSI",
+   "assignedIoPno": "HFBH7E",
+   "assignedIoPhone": "80593-18113",
+   "assignedAt": "2026-12-07 22:18",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "printedIoName": "SOMBIR",
+   "printedIoRank": "Sub Inspector",
+   "printedIoBeltNo": "PSI",
+   "timeline": [
+    {
+     "id": "tl-assign-20260149",
+     "firId": "FIR-HAR-PNP-CYBER-2026-0149",
+     "date": "2026-12-07 22:18",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to SOMVIR (Sub Inspector). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Cyber Crime Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-20260149",
+     "timestamp": "2026-12-07 22:18",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Cyber Crime Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: SOMVIR (Sub Inspector) as printed on IIF-I."
+    }
+   ],
+   "createdAt": "2026-12-11T07:44:13.314Z",
+   "updatedAt": "2026-12-11T07:44:13.317Z"
+  }
+ }
+]

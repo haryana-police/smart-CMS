@@ -29,4 +29,10 @@ if [ -f prisma/ind29-2026-0478-0486-seed.json ]; then
   fi
 fi
 
+if [ -f prisma/cyber-2026-0149-seed.json ]; then
+  if ! node scripts/load-cyber-seed.mjs --apply; then
+    echo "[start-cms] WARNING: PS Cyber Crime FIR 0149 import failed; continuing." >&2
+  fi
+fi
+
 exec ./node_modules/.bin/next start -p 8091
