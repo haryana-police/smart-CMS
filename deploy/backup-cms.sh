@@ -33,15 +33,21 @@ if [ -f "$ENV_FILE" ]; then
 fi
 : "${POSTGRES_DATABASE_URL:?POSTGRES_DATABASE_URL not set (check CMS_ENV_FILE)}"
 
+# The app's URL is Prisma-shaped (postgresql://...?schema=public). pg_dump is a
+# libpq client and rejects the unknown query parameter with
+# "pg_dump: error: invalid URI query parameter: \"schema\"", which left a 0-byte
+# dump. Connect with the same URL minus its query string.
+PG_URL="$(printf '%s' "$POSTGRES_DATABASE_URL" | sed 's/?.*$//')"
+
 STAMP="$(date +%F_%H%M)"
 mkdir -p "$BACKUP_DIR"
 
 # --- 1) Database dump --------------------------------------------------------
 if [ -n "$PG_CONTAINER" ]; then
-  docker exec "$PG_CONTAINER" pg_dump "$POSTGRES_DATABASE_URL" -Fc \
+  docker exec "$PG_CONTAINER" pg_dump "$PG_URL" -Fc \
     > "$BACKUP_DIR/cms-db-$STAMP.dump"
 else
-  pg_dump "$POSTGRES_DATABASE_URL" -Fc -f "$BACKUP_DIR/cms-db-$STAMP.dump"
+  pg_dump "$PG_URL" -Fc -f "$BACKUP_DIR/cms-db-$STAMP.dump"
 fi
 [ -s "$BACKUP_DIR/cms-db-$STAMP.dump" ] || { echo "[backup] DB dump is empty - FAILED"; exit 1; }
 
