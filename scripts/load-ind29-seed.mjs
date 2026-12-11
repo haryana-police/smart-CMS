@@ -34,14 +34,22 @@ function columnsFromPayload(payload) {
   };
 }
 
-// Existing documents are never dropped by a re-run: the seed document (the
+// Existing entries are never dropped by a re-run: the seed document (the
 // signed IIF-I PDF) is added or refreshed, everything else stays.
-function mergeDocuments(existing, incoming) {
+function mergeById(existing, incoming) {
   const previous = Array.isArray(existing) ? existing : [];
   const seeded = Array.isArray(incoming) ? incoming : [];
-  const ids = new Set(seeded.map((doc) => doc.id));
-  return [...seeded, ...previous.filter((doc) => !ids.has(doc.id))];
+  const ids = new Set(seeded.map((entry) => entry?.id));
+  return [...seeded, ...previous.filter((entry) => !ids.has(entry?.id))];
 }
+
+// A re-run must not undo work done in the app after the import: a case already
+// assigned to an officer keeps that officer, and the timeline/audit entries
+// added since the load survive.
+const ASSIGNMENT_KEYS = [
+  "assignedIoId", "assignedIoName", "assignedIoRank", "assignedIoBeltNumber", "assignedIoPno",
+  "assignedIoPhone", "assignedAt", "assignedDirections", "ioAssignmentPending", "trackingState",
+];
 
 export async function loadInd29Seed(prisma, options = {}) {
   const apply = options.apply === true;
@@ -75,7 +83,15 @@ export async function loadInd29Seed(prisma, options = {}) {
 
     if (existing) {
       const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
-      merged.documents = mergeDocuments(existing.payload?.documents, payload.documents);
+      merged.documents = mergeById(existing.payload?.documents, payload.documents);
+      merged.timeline = mergeById(existing.payload?.timeline, payload.timeline);
+      merged.auditTrail = mergeById(existing.payload?.auditTrail, payload.auditTrail);
+      const alreadyAssigned = Boolean(existing.payload?.assignedIoId || existing.payload?.assignedIoName);
+      if (alreadyAssigned) {
+        for (const key of ASSIGNMENT_KEYS) {
+          if (existing.payload && key in existing.payload) merged[key] = existing.payload[key];
+        }
+      }
       if (apply) {
         await prisma.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnsFromPayload(merged) } });
       }

@@ -61,7 +61,7 @@
    ],
    "incidentPlace": "MANJU COLONY, SECTOR 29 PART-2 PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "127(6) BNS 2023",
@@ -88,19 +88,48 @@
    "actsAndSectionsList": [
     "127(6) BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "HARISING",
    "printedIoName": "SONU KUMAR",
-   "printedIoRank": "HC (Head Constable)",
-   "printedIoBeltNo": "141PPT",
+   "printedIoRank": "Head Constable",
+   "printedIoBeltNo": "141/PPT",
    "printedShoName": "ROBIN NAIN",
    "printedShoRank": "SI (Sub-Inspector)",
    "gdEntryNumber": "015",
    "gdEntryDateTime": "2026-12-06 17:15",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.802Z",
-   "updatedAt": "2026-12-11T07:18:40.805Z"
+   "updatedAt": "2026-12-11T07:18:40.805Z",
+   "assignedIoId": "hrms-staff-per_DI21UH",
+   "assignedIoName": "SONU DESWAL",
+   "assignedIoRank": "Head Constable",
+   "assignedIoBeltNumber": "141/PPT",
+   "assignedIoPno": "DI21UH",
+   "assignedIoPhone": "98136-22932",
+   "assignedAt": "2026-12-06 17:47",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04782026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0478",
+     "date": "2026-12-06 17:47",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to SONU DESWAL (Head Constable, Belt 141/PPT). Directions: Conduct investigation as per procedure.",
+     "actor": "ROBIN NAIN (SHO)",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04782026",
+     "timestamp": "2026-12-06 17:47",
+     "action": "IO_ASSIGNED",
+     "officerName": "ROBIN NAIN (SHO)",
+     "role": "SHO",
+     "details": "Assigned IO: SONU DESWAL (Head Constable, Belt 141/PPT) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -166,7 +195,7 @@
    ],
    "incidentPlace": "DELHI NEHAR, GOHANA ROHTAK ROAD PANIPAT,-132106",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "125(a), 281 BNS 2023",
@@ -194,17 +223,43 @@
     "125(a) BNS 2023",
     "281 BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "DINANATH",
-   "printedIoName": "Bijender Singh",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoName": "BIJENDER SINGH",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1522",
    "gdEntryNumber": "028",
    "gdEntryDateTime": "2026-12-06 20:29",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.810Z",
-   "updatedAt": "2026-12-11T07:18:40.810Z"
+   "updatedAt": "2026-12-11T07:18:40.810Z",
+   "assignedIoName": "BIJENDER SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1522",
+   "assignedAt": "2026-12-06 20:33",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04792026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0479",
+     "date": "2026-12-06 20:33",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to BIJENDER SINGH (Assistant Sub Inspector, Belt 1522). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04792026",
+     "timestamp": "2026-12-06 20:33",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: BIJENDER SINGH (Assistant Sub Inspector, Belt 1522) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -270,7 +325,7 @@
    ],
    "incidentPlace": "NEAR POWER HOUSE, CHOUTALA ROAD,PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "25 (1-B)(a) ARMS ACT 1959",
@@ -297,19 +352,45 @@
    "actsAndSectionsList": [
     "25 (1-B)(a) ARMS ACT 1959"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "",
    "printedIoName": "पवन कुमार",
-   "printedIoRank": "ASI",
-   "printedIoBeltNo": "939/पानीपत",
+   "printedIoRank": "Assistant Sub Inspector",
+   "printedIoBeltNo": "939",
    "printedShoName": "बिजेन्द्र",
    "printedShoRank": "ASI",
    "gdEntryNumber": "036",
    "gdEntryDateTime": "2026-12-07 19:59",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.812Z",
-   "updatedAt": "2026-12-11T07:18:40.812Z"
+   "updatedAt": "2026-12-11T07:18:40.812Z",
+   "assignedIoName": "PAWAN KUMAR",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "939",
+   "assignedAt": "2026-12-07 20:11",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04802026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0480",
+     "date": "2026-12-07 20:11",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to PAWAN KUMAR (Assistant Sub Inspector, Belt 939). Directions: Conduct investigation as per procedure.",
+     "actor": "बिजेन्द्र (SHO)",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04802026",
+     "timestamp": "2026-12-07 20:11",
+     "action": "IO_ASSIGNED",
+     "officerName": "बिजेन्द्र (SHO)",
+     "role": "SHO",
+     "details": "Assigned IO: PAWAN KUMAR (Assistant Sub Inspector, Belt 939) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -374,7 +455,7 @@
    ],
    "incidentPlace": "NEW BUS STAND, VILLAGE SEWAH PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "305 BNS 2023",
@@ -401,11 +482,11 @@
    "actsAndSectionsList": [
     "305 BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "SHRI PREET SINGH",
-   "printedIoName": "Ved",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoName": "VED",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1534",
    "printedShoName": "ROBIN NAIN",
    "printedShoRank": "SI (Sub-Inspector)",
@@ -413,7 +494,33 @@
    "gdEntryDateTime": "2026-12-07 20:46",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.814Z",
-   "updatedAt": "2026-12-11T07:18:40.814Z"
+   "updatedAt": "2026-12-11T07:18:40.814Z",
+   "assignedIoName": "VED SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1534",
+   "assignedAt": "2026-12-07 20:57",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04812026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0481",
+     "date": "2026-12-07 20:57",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to VED SINGH (Assistant Sub Inspector, Belt 1534). Directions: Conduct investigation as per procedure.",
+     "actor": "ROBIN NAIN (SHO)",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04812026",
+     "timestamp": "2026-12-07 20:57",
+     "action": "IO_ASSIGNED",
+     "officerName": "ROBIN NAIN (SHO)",
+     "role": "SHO",
+     "details": "Assigned IO: VED SINGH (Assistant Sub Inspector, Belt 1534) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -478,7 +585,7 @@
    ],
    "incidentPlace": "UNDER BRIDGE, NEAR BY ANAJ MANDI, PANIPAT,-132103",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "106, 281 BNS 2023",
@@ -506,17 +613,43 @@
     "106 BNS 2023",
     "281 BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "ASHOK KUMAR",
-   "printedIoName": "Bijender Singh",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoName": "BIJENDER SINGH",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1522",
    "gdEntryNumber": "022",
    "gdEntryDateTime": "2026-12-08 13:56",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.817Z",
-   "updatedAt": "2026-12-11T07:18:40.817Z"
+   "updatedAt": "2026-12-11T07:18:40.817Z",
+   "assignedIoName": "BIJENDER SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1522",
+   "assignedAt": "2026-12-08 14:00",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04822026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0482",
+     "date": "2026-12-08 14:00",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to BIJENDER SINGH (Assistant Sub Inspector, Belt 1522). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04822026",
+     "timestamp": "2026-12-08 14:00",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: BIJENDER SINGH (Assistant Sub Inspector, Belt 1522) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -582,7 +715,7 @@
    ],
    "incidentPlace": "NEAR PIR BABA GT ROAD, SIWAH PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "25 (1-B)(a) ARMS ACT 1959",
@@ -609,14 +742,43 @@
    "actsAndSectionsList": [
     "25 (1-B)(a) ARMS ACT 1959"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "",
    "gdEntryNumber": "029",
    "gdEntryDateTime": "2026-12-08 21:10",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.820Z",
-   "updatedAt": "2026-12-11T07:18:40.820Z"
+   "updatedAt": "2026-12-11T07:18:40.820Z",
+   "assignedIoName": "VED SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1534",
+   "assignedAt": "2026-12-08 21:18",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "printedIoName": "VED SINGH",
+   "printedIoRank": "Assistant Sub Inspector",
+   "printedIoBeltNo": "1534",
+   "timeline": [
+    {
+     "id": "tl-assign-04832026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0483",
+     "date": "2026-12-08 21:18",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to VED SINGH (Assistant Sub Inspector, Belt 1534). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04832026",
+     "timestamp": "2026-12-08 21:18",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: VED SINGH (Assistant Sub Inspector, Belt 1534) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -681,7 +843,7 @@
    ],
    "incidentPlace": "JAGJIWAN RAM COLONY PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "127(6) BNS 2023",
@@ -707,17 +869,43 @@
    "actsAndSectionsList": [
     "127(6) BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "ABBAL HASAN",
    "printedIoName": "SUKRAMPAL SINGH",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1501",
    "gdEntryNumber": "030",
    "gdEntryDateTime": "2026-12-08 22:59",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.822Z",
-   "updatedAt": "2026-12-11T07:18:40.822Z"
+   "updatedAt": "2026-12-11T07:18:40.822Z",
+   "assignedIoName": "SUKRAMPAL SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1501",
+   "assignedAt": "2026-12-08 23:05",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04842026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0484",
+     "date": "2026-12-08 23:05",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04842026",
+     "timestamp": "2026-12-08 23:05",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -782,7 +970,7 @@
    ],
    "incidentPlace": "SHIV NAGAR GALI NO 1 PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "140(3) BNS 2023",
@@ -808,17 +996,43 @@
    "actsAndSectionsList": [
     "140(3) BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "BADHUR",
    "printedIoName": "SUKRAMPAL SINGH",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1501",
    "gdEntryNumber": "034",
    "gdEntryDateTime": "2026-12-08 23:16",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.825Z",
-   "updatedAt": "2026-12-11T07:18:40.825Z"
+   "updatedAt": "2026-12-11T07:18:40.825Z",
+   "assignedIoName": "SUKRAMPAL SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1501",
+   "assignedAt": "2026-12-08 23:20",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04852026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0485",
+     "date": "2026-12-08 23:20",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04852026",
+     "timestamp": "2026-12-08 23:20",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501) as printed on IIF-I."
+    }
+   ]
   }
  },
  {
@@ -883,7 +1097,7 @@
    ],
    "incidentPlace": "SONU KA MAKAN, NEAR BY NEHRU SCHOOL, KISHAN PURA , PANIPAT",
    "policeStation": "PS Industrial Sector 29 Panipat",
-   "trackingState": "PENDING_ASSIGNMENT",
+   "trackingState": "PART_A_FRESH",
    "isHeinousCrime": false,
    "isSensitiveFIR": false,
    "actsAndSections": "140(3) BNS 2023",
@@ -909,17 +1123,43 @@
    "actsAndSectionsList": [
     "140(3) BNS 2023"
    ],
-   "ioAssignmentPending": true,
+   "ioAssignmentPending": false,
    "majorMinorHeadsList": [],
    "complainantFatherName": "RAM BHROSE",
    "printedIoName": "SUKRAMPAL SINGH",
-   "printedIoRank": "Asst. SI (Assistant Sub-Inspector)",
+   "printedIoRank": "Assistant Sub Inspector",
    "printedIoBeltNo": "1501",
    "gdEntryNumber": "002",
    "gdEntryDateTime": "2026-12-09 00:50",
    "registeredBy": "SHO PS Industrial Sector 29 Panipat",
    "createdAt": "2026-12-11T07:18:40.827Z",
-   "updatedAt": "2026-12-11T07:18:40.827Z"
+   "updatedAt": "2026-12-11T07:18:40.827Z",
+   "assignedIoName": "SUKRAMPAL SINGH",
+   "assignedIoRank": "Assistant Sub Inspector",
+   "assignedIoBeltNumber": "1501",
+   "assignedAt": "2026-12-09 01:04",
+   "assignedDirections": "Conduct investigation as per procedure.",
+   "timeline": [
+    {
+     "id": "tl-assign-04862026",
+     "firId": "FIR-HAR-PNP-IND29-2026-0486",
+     "date": "2026-12-09 01:04",
+     "title": "IO Assigned",
+     "description": "Investigation assigned to SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501). Directions: Conduct investigation as per procedure.",
+     "actor": "SHO PS Industrial Sector 29 Panipat",
+     "stage": "ASSIGNED"
+    }
+   ],
+   "auditTrail": [
+    {
+     "id": "aud-assign-04862026",
+     "timestamp": "2026-12-09 01:04",
+     "action": "IO_ASSIGNED",
+     "officerName": "SHO PS Industrial Sector 29 Panipat",
+     "role": "SHO",
+     "details": "Assigned IO: SUKRAMPAL SINGH (Assistant Sub Inspector, Belt 1501) as printed on IIF-I."
+    }
+   ]
   }
  }
 ]
