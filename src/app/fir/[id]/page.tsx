@@ -1976,8 +1976,8 @@ export default function FIRProfilePage() {
             )}
           </div>
 
-          {/* Mobile-only Case Actions Dropdown (Modify Acts, CDR Analysis, Bail Details, Re-open) */}
-          <div className="relative sm:hidden" ref={mobileCaseActionsDropdownRef}>
+          {/* Case Actions Dropdown (Modify Acts, CDR Analysis, Bail Details, Re-open) */}
+          <div className="relative" ref={mobileCaseActionsDropdownRef}>
             <Button
               size="sm"
               onClick={() => {
@@ -1986,7 +1986,7 @@ export default function FIRProfilePage() {
               }}
               className="h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
             >
-              <span>{t("कार्रवाई", "Actions")}</span>
+              <span>{t("केस कार्रवाई", "Case Actions")}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
             </Button>
 
@@ -2050,63 +2050,13 @@ export default function FIRProfilePage() {
             )}
           </div>
 
-          {/* Modify Acts Button */}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsModifyActsModalOpen(true)}
-            className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-red-300 text-red-900 bg-red-50 hover:bg-red-100 font-bold text-xs gap-1.5 cursor-pointer shadow-2xs"
-            title="Modify Acts & Sections (धाराएं जोड़ें / हटाएं / संशोधित करें)"
-          >
-            <Scale className="w-3.5 h-3.5 text-red-700" />
-            <span>{t("धाराएं संशोधित करें", "Modify Acts")}</span>
-          </Button>
+          {/* Modify Acts / CDR / Bail live in the Case Actions dropdown above */}
 
-          {/* Re-open Button strictly for COMPLETED tracking state cases */}
-          {(fir.trackingState === "COMPLETED" || getAuthoritativeTrackingState(fir) === "COMPLETED") && (
-            <Button
-              size="sm"
-              onClick={() => {
-                setReopenReasonText("");
-                setReopenCourt(`Chief Judicial Magistrate (CJM), ${fir.district || currentUser?.district || "Panipat"}`);
-                setReopenOrderNo("");
-                setReopenOrderDt(getTodayIsoIST());
-                setReopenConfirmedDetail(false);
-                setIsReopenModalOpen(true);
-              }}
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
-              title="Reopen completed case (Section 193(9) BNSS)"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t("केस पुनः खोलें", "Re-open Case")}</span>
-            </Button>
-          )}
+          {/* Re-open lives in the Case Actions dropdown as well */}
 
-          {/* CDR / Telecom Evidence Analysis Module */}
-          <Button
-            size="sm"
-            onClick={() => router.push(`/telecom?firId=${fir.id}&firNumber=${encodeURIComponent(fir.firNumber)}`)}
-            className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap bg-[#0b192c] hover:bg-[#132845] text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs border border-slate-800"
-            title="Open Dedicated Telecom Forensic and CDR Analysis Workspace for this FIR"
-          >
-            <Phone className="w-3.5 h-3.5 text-amber-400" />
-            <span>{t("CDR विश्लेषण", "CDR Analysis")}</span>
-          </Button>
+          {/* CDR Analysis and Bail Details live in the Case Actions dropdown */}
 
-          <Button size="sm" variant="outline" onClick={() => setIsBailOpen(true)} className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-blue-300 text-blue-900 font-bold text-xs gap-1.5"><Scale className="w-3.5 h-3.5" />{t("ज़मानत विवरण", "Bail Details")}</Button>
-
-          {/* Assign / Reassign IO */}
-          {isSho && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setIsAssignModalOpen(true)}
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-0 whitespace-nowrap border-slate-300 text-slate-700 font-bold text-xs gap-1.5 cursor-pointer"
-            >
-              <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-              {fir.assignedIoId ? t("IO बदलें", "Change IO") : t("IO नियुक्त करें", "Assign IO")}
-            </Button>
-          )}
+          {/* Assign / Reassign IO: officers are routed through the IO Roster tab */}
 
           {/* Submit Final Form (Hidden as requested) */}
           {/* {fir.status === "UNDER_INVESTIGATION" && (
