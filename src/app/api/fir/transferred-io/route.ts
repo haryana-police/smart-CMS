@@ -22,8 +22,16 @@ function assignedIoId(payload: FirPayload): string {
   ).trim();
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const access = await apiAccess(request);
+    if (access instanceof Response) return access;
+    const viewer = access;
+
+    const requestedStation = (
+      new URL(request.url).searchParams.get("policeStation") || ""
+    ).trim().toLowerCase();
+
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -35,6 +43,85 @@ export async function GET() {
       },
     });
     const userMap = new Map(users.map((u) => [u.id, u]));
+
+    // Some records store the station as a legacy slug (ps_pnp_chandni_bagh) while
+    // the officer unit and the register store the display name. Both spellings are
+    // resolved to the same station so a fresh assignment is never reported as a
+    // transfer.
+    const units = await prisma.policeUnit.findMany({
+      select: { id: true, name: true },
+    });
+    const unitNameById = new Map(
+      units.map((u) => [String(u.id).trim().toLowerCase(), String(u.name || "").trim().toLowerCase()]),
+    );
+    const unitDisplayById = new Map(
+      units.map((u) => [String(u.id).trim().toLowerCase(), String(u.name || "").trim()]),
+    );
+
+    const STATION_STOPWORDS = new Set(["ps", "police", "station", "pnp", "panipat", "district", "haryana"]);
+    const stationSignature = (value: string): Set<string> =>
+      new Set(
+        value
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((token) => token && !STATION_STOPWORDS.has(token)),
+      );
+
+    const sameStation = (a: string, b: string): boolean => {
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const left = stationSignature(a);
+      const right = stationSignature(b);
+      if (!left.size || !right.size) return false;
+      const [small, big] = left.size <= right.size ? [left, right] : [right, left];
+      for (const token of small) {
+        if (!big.has(token)) return false;
+      }
+      return true;
+    };
+
+    const canonicalStation = (value: unknown): string => {
+      const key = String(value || "").trim().toLowerCase();
+      return unitNameById.get(key) || key;
+    };
+    const displayStation = (value: unknown): string => {
+      const raw = String(value || "");
+      const key = raw.trim().toLowerCase();
+      const byId = unitDisplayById.get(key);
+      if (byId) return byId;
+      // Legacy slugs (ps_pnp_chandni_bagh) are shown as the station's real name.
+      const match = units.find((unit) => sameStation(String(unit.name || ""), raw));
+      return match?.name ? String(match.name) : raw;
+    };
+    // A transfer is only proven when the officer's unit is a *different police
+    // station*. District/HQ/blank units do not mean the officer left the station —
+    // treating them as transfers produced false alerts for freshly assigned IOs.
+    const isPoliceStation = (name: string) => /(?:^|\s)ps(?:\s|$)|police station/i.test(name);
+
+    // A station-level officer may only see the transfers of their own station: the
+    // alert belongs to the SHO whose IO moved, not to every SHO in the district.
+    const districtWideRoles = new Set(["SUPER_ADMIN", "SP_DISTRICT", "ASP", "ASP_HQ"]);
+    let allowedStations: string[] | null = null;
+    if (districtWideRoles.has(viewer.role)) {
+      allowedStations =
+        requestedStation && !requestedStation.startsWith("all stations")
+          ? [canonicalStation(requestedStation)]
+          : null;
+    } else if (viewer.role === "DSP_SUBDIV") {
+      const jurisdiction = (
+        viewer.jurisdictionUnits?.length ? viewer.jurisdictionUnits : [viewer.stationName]
+      )
+        .filter(Boolean)
+        .map((name) => canonicalStation(name));
+      const requested = canonicalStation(requestedStation);
+      allowedStations =
+        requested && jurisdiction.some((station) => sameStation(station, requested))
+          ? [requested]
+          : jurisdiction;
+    } else {
+      const own = canonicalStation(viewer.stationName);
+      allowedStations = own ? [own] : [];
+    }
 
     const firs = await prisma.firRecord.findMany({
       select: {
@@ -57,14 +144,18 @@ export async function GET() {
         // databases restored without those columns.
         const st = String(f.status || p.status || "").toUpperCase();
         if (CLOSED_FIR_STATUSES.has(st)) return false;
+        const firStation = canonicalStation(f.policeStation || p.policeStation);
+        if (allowedStations && !allowedStations.some((station) => sameStation(station, firStation))) {
+          return false;
+        }
         const ioId = assignedIoId(p);
         if (!ioId) return false;
         const officer = userMap.get(ioId);
         if (!officer) return false;
         if (officer.status === "INACTIVE") return true;
-        const firStation = String(f.policeStation || p.policeStation || "").trim().toLowerCase();
-        const officerStation = String(officer.unit?.name || "").trim().toLowerCase();
-        return Boolean(firStation && officerStation && firStation !== officerStation);
+        const officerStation = canonicalStation(officer.unit?.name);
+        if (!firStation || !officerStation || sameStation(firStation, officerStation)) return false;
+        return isPoliceStation(firStation) && isPoliceStation(officerStation);
       })
       .map((f) => {
         const p = (f.payload as FirPayload) || {};
@@ -74,7 +165,7 @@ export async function GET() {
           firNumber: f.registrationNumber
             ? `${f.registrationNumber}/${f.registrationYear || ""}`
             : String(p.firNumber || f.id),
-          policeStation: String(f.policeStation || p.policeStation || ""),
+          policeStation: displayStation(f.policeStation || p.policeStation),
           status: String(f.status || p.status || "PENDING"),
           reason:
             officer?.status === "INACTIVE"

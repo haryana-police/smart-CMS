@@ -86,9 +86,10 @@ import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 import { formatDate, getTodayIsoIST } from "@/lib/utils";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { printHtmlContent, downloadA4DocumentAsHtml } from "@/utils/printElement";
+import { printHtmlContent, downloadA4DocumentAsHtml, downloadA4ElementAsPdf, printA4Element } from "@/utils/printElement";
 import { generateIIFVChargesheetHtmlFromFir } from "@/utils/iifvChargesheetGenerator";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
+import { IIF1FormSheet } from "@/components/fir/IIF1FormSheet";
 import { FIRSummaryTab } from "@/components/fir/FIRSummaryTab";
 import { FIRLegalAssistant } from "@/components/fir/FIRLegalAssistant";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
@@ -122,6 +123,43 @@ function normalizeFirTab(raw: string | null): ActiveTab {
   if (!raw) return "overview";
   const cleaned = raw.trim().toLowerCase() as ActiveTab;
   return VALID_FIR_TABS.includes(cleaned) ? cleaned : "overview";
+}
+
+/**
+ * The IIF-I entry auto-added on FIR registration carries metadata only — no
+ * stored PDF. Its real content is the statutory proforma, so the preview must
+ * render that form live instead of a download-only placeholder card.
+ */
+function isGeneratedIif1Document(doc: FIRDocumentItem | null): boolean {
+  if (!doc || doc.dataUrl || doc.fileUrl) return false;
+  const label = `${doc.category || ""} ${doc.type || ""} ${doc.title || ""}`.toUpperCase();
+  return (
+    label.includes("IIF-I") ||
+    label.includes("I.I.F.-I") ||
+    label.includes("IIF I") ||
+    label.includes("FIRST INFORMATION REPORT")
+  );
+}
+
+/** The Crime Detail Form (IIF-II) is the only document backed by the
+ *  `crime_details_<firId>` blob cache. */
+function isCrimeDetailsDocument(doc: FIRDocumentItem | null): boolean {
+  if (!doc) return false;
+  return (
+    doc.category === "CMS_IIF2" ||
+    /IIF-II|CRIME DETAIL/i.test(`${doc.title || ""} ${doc.fileName || ""}`)
+  );
+}
+
+/** Poll for a freshly mounted preview node before rasterising it to PDF. */
+async function waitForElement(id: string, timeoutMs = 3000): Promise<HTMLElement | null> {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const el = document.getElementById(id);
+    if (el) return el;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return null;
 }
 
 const FIR_DOC_TEMPLATES = [
@@ -1209,23 +1247,38 @@ export default function FIRProfilePage() {
 
   const handleOpenDocPreview = async (doc: FIRDocumentItem) => {
     let item = { ...doc };
-    if (!item.dataUrl && typeof window !== "undefined") {
+    // The IIF-I entry is rendered live from the FIR; never let an unrelated
+    // cached blob (e.g. the IIF-II HTML) masquerade as its file.
+    if (!item.dataUrl && typeof window !== "undefined" && !isGeneratedIif1Document(doc)) {
       const idb =
         (await evidenceBlobStore.get(doc.id)) ||
         (doc.fileName ? await evidenceBlobStore.get(doc.fileName) : null) ||
-        (await evidenceBlobStore.get(`crime_details_${firId}`));
+        (isCrimeDetailsDocument(doc) ? await evidenceBlobStore.get(`crime_details_${firId}`) : null);
       if (idb) item.dataUrl = idb;
     }
     setDocPreviewItem(item);
   };
 
   const handleDownloadDocument = async (doc: FIRDocumentItem) => {
+    // The generated IIF-I entry has no stored file: render its proforma and
+    // download that exact A4 PDF instead of a placeholder text file.
+    if (isGeneratedIif1Document(doc) && typeof window !== "undefined") {
+      let el = document.getElementById("cms-doc-preview-iif1");
+      if (!el) {
+        setDocPreviewItem({ ...doc });
+        el = await waitForElement("cms-doc-preview-iif1", 3000);
+      }
+      if (el) {
+        await downloadA4ElementAsPdf(el, (doc.fileName || "IIF-I").replace(/\.pdf$/i, ""));
+        return;
+      }
+    }
     let dataUrl = doc.dataUrl;
-    if (!dataUrl && typeof window !== "undefined") {
+    if (!dataUrl && typeof window !== "undefined" && !isGeneratedIif1Document(doc)) {
       const idb =
         (await evidenceBlobStore.get(doc.id)) ||
         (doc.fileName ? await evidenceBlobStore.get(doc.fileName) : null) ||
-        (await evidenceBlobStore.get(`crime_details_${firId}`));
+        (isCrimeDetailsDocument(doc) ? await evidenceBlobStore.get(`crime_details_${firId}`) : null);
       if (idb) dataUrl = idb;
     }
     if (dataUrl) {
@@ -4207,7 +4260,16 @@ export default function FIRProfilePage() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    if (isGeneratedIif1Document(docPreviewItem)) {
+                      printA4Element(
+                        "cms-doc-preview-iif1",
+                        (docPreviewItem.fileName || "IIF-I").replace(/\.pdf$/i, "")
+                      );
+                      return;
+                    }
+                    window.print();
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded-lg text-xs font-semibold cursor-pointer shadow-2xs transition-colors"
                   title="Print document"
                 >
@@ -4294,6 +4356,16 @@ export default function FIRProfilePage() {
                     }
                     className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
                   />
+                </div>
+              ) : isGeneratedIif1Document(docPreviewItem) && fir ? (
+                <div className="w-full h-full overflow-auto bg-neutral-200/90 p-2 sm:p-6">
+                  <div className="mx-auto w-full max-w-[850px]">
+                    <IIF1FormSheet
+                      fir={fir}
+                      id="cms-doc-preview-iif1"
+                      className="a4-sheet cms-paper-sheet bg-white border border-neutral-300 p-6 sm:p-10 shadow-md w-full font-serif text-black leading-normal text-[15px] space-y-6"
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="text-center p-8 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md space-y-3">

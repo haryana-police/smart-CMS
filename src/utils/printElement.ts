@@ -1210,7 +1210,7 @@ async function buildA4ElementPdfDoc(
     let pageIndex = 0;
 
     while (currentY < canvas.height) {
-      const breakY = findSafeCanvasBreakY(
+      let breakY = findSafeCanvasBreakY(
         canvas,
         ctx,
         currentY,
@@ -1218,6 +1218,22 @@ async function buildA4ElementPdfDoc(
         unbreakableRanges,
         lineBands
       );
+
+      // Hard guarantee: the last row of every slice must be blank. If the cut
+      // landed on ink (a line, a table border or a descender), walk it up until
+      // the page ends in clear space — that is what moves the whole line to the
+      // next page instead of slicing it in half.
+      if (ctx) {
+        const pageLimit = pageCanvasHeight(pageIndex);
+        const floorY = currentY + Math.max(8, Math.floor(pageLimit * 0.4));
+        let guard = 0;
+        while (breakY > floorY && guard < 600) {
+          if (isWhiteCanvasRow(ctx, canvas.width, breakY - 1)) break;
+          breakY -= 1;
+          guard += 1;
+        }
+      }
+
       const sliceHeight = Math.max(1, breakY - currentY);
 
       sliceCanvas.height = sliceHeight;

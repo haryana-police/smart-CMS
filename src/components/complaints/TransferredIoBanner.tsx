@@ -21,10 +21,13 @@ export function TransferredIoBanner({
   mode = "complaints",
   currentUserId,
   onReassigned,
+  policeStation,
 }: {
   mode?: "complaints" | "fir";
   currentUserId?: string;
   onReassigned?: () => void;
+  /** Scope the sweep to one police station ("All Stations …" means no filter). */
+  policeStation?: string;
 }) {
   const [pending, setPending] = useState<TransferredItem[]>([]);
   const [activeOfficers, setActiveOfficers] = useState<ActiveOfficer[]>([]);
@@ -35,10 +38,14 @@ export function TransferredIoBanner({
   const [message, setMessage] = useState<string | null>(null);
 
   const endpoint = mode === "fir" ? "/api/fir/transferred-io" : "/api/complaints/transferred-io";
+  const stationFilter =
+    policeStation && policeStation !== "All Stations (Panipat)"
+      ? `?policeStation=${encodeURIComponent(policeStation)}`
+      : "";
 
   const loadPending = async () => {
     try {
-      const res = await fetch(endpoint, { cache: "no-store" });
+      const res = await fetch(`${endpoint}${stationFilter}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       const raw = mode === "fir" ? (data.pendingFirs || []) : (data.pendingComplaints || []);
@@ -58,7 +65,7 @@ export function TransferredIoBanner({
 
   useEffect(() => {
     void loadPending();
-  }, []);
+  }, [stationFilter]);
 
   useEffect(() => {
     if (!openModal || activeOfficers.length > 0) return;

@@ -1269,7 +1269,7 @@ function FIRRegisterPageContent() {
     <div className="space-y-6 animate-in fade-in-50">
       {/* Top Actions: FIR Register title (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
       <div className="cms-fir-toolbar flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible no-scrollbar">
-        <TransferredIoBanner mode="fir" />
+        <TransferredIoBanner mode="fir" policeStation={supervisoryStation} />
         <h1 className="hidden sm:block text-xl font-bold text-[#102348] dark:text-white mr-auto whitespace-nowrap">
           {t("एफ.आई.आर. रजिस्टर", "FIR Register")}
         </h1>
