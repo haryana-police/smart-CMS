@@ -17,7 +17,7 @@ const gzip=promisify(zlib.gzip);
 // Clients revalidate with If-None-Match: an unchanged register answers 304 with
 // zero body instead of another full download.
 type FirTransport={ version:number; etag:string; gz:Buffer; records:FIRItem[]; plain?:string };
-const transportCache=new Map<string,FirTransport>();
+const transportCache=new Map<string,FirTransport>(); // cache per scope (v7)
 const TRANSPORT_CACHE_LIMIT=8;
 
 function userScope(user:UserSession):string {

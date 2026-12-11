@@ -18,28 +18,116 @@ export function canManageLegacyChallan(
   return action === 'submit' && isMhcOrMmRole(user.role);
 }
 
+// Imported registers (chandinibagh/part-b seeds, legacy browser backups) carry
+// firYear as a string ("2026"), firDate as DD/MM/YYYY and station names in the
+// HRMS spelling ("CHANDNIBAGH"). A strict === against the numeric year (or
+// against the typed station name) silently dropped every imported record, which
+// made the register restart at FIR/0001 for a station whose register actually
+// sat at FIR/0561/2026. Read each part leniently, in the order the data itself
+// provides it: explicit year, then registration date, then the FIR number.
+export function firYearOf(fir: Pick<FIRItem, 'firNumber' | 'firYear'> & Partial<Pick<FIRItem, 'firDate'>>): number {
+  const direct = Number(fir.firYear);
+  if (Number.isInteger(direct) && direct >= 1900 && direct <= 2200) return direct;
+  const fromDate = firYearFromDate(fir.firDate);
+  if (Number.isInteger(fromDate)) return fromDate;
+  const fromNumber = /[-/](\d{4})\s*$/.exec(String(fir.firNumber || ''));
+  return fromNumber ? Number(fromNumber[1]) : NaN;
+}
+
+/**
+ * The registration year of a date as the register stores it: ISO (2026-12-10)
+ * or the legacy Indian DD/MM/YYYY (10/12/2026) produced by the importers.
+ * Parsing the string directly keeps the year independent of the host clock and
+ * timezone — a test VM behind UTC must not register a 1 January FIR in the
+ * previous year's series.
+ */
+export function firYearFromDate(value?: string): number {
+  const text = String(value || '').trim();
+  const iso = /^(\d{4})[-/.]\d{1,2}[-/.]\d{1,2}/.exec(text);
+  if (iso) {
+    const year = Number(iso[1]);
+    return year >= 1900 && year <= 2200 ? year : NaN;
+  }
+  const indian = /^\d{1,2}[-/.]\d{1,2}[-/.](\d{4})/.exec(text);
+  if (indian) {
+    const year = Number(indian[1]);
+    return year >= 1900 && year <= 2200 ? year : NaN;
+  }
+  return NaN;
+}
+
+/**
+ * Sequence number of an FIR number in any spelling the register contains:
+ * "FIR/0561/2026", "FIR-561-2026", "FIR No. 561/2026", "ZERO FIR/0001/2025".
+ * Returns NaN for a number that carries no usable sequence (e.g. "FIR//2026")
+ * so one corrupt row cannot drag the whole series back to 0001.
+ */
+export function firSequenceNumber(firNumber?: string, year?: number): number {
+  const text = String(firNumber || '').trim();
+  if (!text) return NaN;
+  const wanted = Number.isInteger(Number(year)) && Number(year) >= 1900 ? Number(year) : NaN;
+  let fallback = NaN;
+  for (const match of text.matchAll(/(\d+)\s*[-/]\s*(\d{4})(?!\d)/g)) {
+    const sequence = Number(match[1]);
+    const matchYear = Number(match[2]);
+    if (!Number.isInteger(matchYear) || matchYear < 1900 || matchYear > 2200) continue;
+    if (Number.isFinite(wanted) && matchYear === wanted) return sequence;
+    if (!Number.isFinite(fallback)) fallback = sequence;
+  }
+  return fallback;
+}
+
+type RegisterFir = Pick<FIRItem, 'firNumber' | 'firYear' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>>;
+
 export function nextFirNumber(
-  firs: Pick<FIRItem, 'firNumber' | 'firYear' | 'policeStation'>[],
+  firs: RegisterFir[],
   year: number,
-  policeStation?: string
+  policeStation?: string,
+  district?: string
 ): string {
-  const normPs = (ps?: string) => (ps || '').trim().toLowerCase();
-  const targetPs = normPs(policeStation);
+  const hasStation = Boolean((policeStation || '').trim());
 
   const filtered = firs.filter((f) => {
-    if (f.firYear !== year) return false;
-    if (targetPs) {
-      return normPs(f.policeStation) === targetPs;
-    }
-    return true;
+    if (firYearOf(f) !== year) return false;
+    if (!hasStation) return true;
+    // The form speaks "PS Chandni Bagh Panipat"; HRMS/imports say
+    // "CHANDNIBAGH". Both name one register, so compare by station tokens.
+    return stationMatches(policeStation, district, f.policeStation, f.district);
   });
 
   const maximum = filtered.reduce((max, f) => {
-    const match = /^FIR\/(\d+)\/(\d{4})$/.exec(f.firNumber);
-    return match && Number(match[2]) === year ? Math.max(max, Number(match[1])) : max;
+    const sequence = firSequenceNumber(f.firNumber, year);
+    return Number.isFinite(sequence) ? Math.max(max, sequence) : max;
   }, 0);
 
   return `FIR/${String(maximum + 1).padStart(4, '0')}/${year}`;
+}
+
+/**
+ * Which number a new FIR of this station/year may carry. The register is the
+ * authority: a number that is missing, unreadable, already used, or behind the
+ * station's last number — a stale tab, or an upload the browser has not
+ * hydrated yet — is replaced by the next free one. A number the officer took
+ * from the physical register ahead of the series is kept.
+ */
+export function resolveNewFirNumber(
+  firs: RegisterFir[],
+  proposed: string | undefined,
+  year: number,
+  policeStation?: string,
+  district?: string
+): string {
+  const allocated = nextFirNumber(firs, year, policeStation, district);
+  const proposedSequence = firSequenceNumber(proposed, year);
+  const nextSequence = firSequenceNumber(allocated, year);
+  if (!Number.isFinite(proposedSequence) || proposedSequence < nextSequence) return allocated;
+  const collision = firs.some(
+    (f) =>
+      firYearOf(f) === year &&
+      (!policeStation || stationMatches(policeStation, district, f.policeStation, f.district)) &&
+      firSequenceNumber(f.firNumber, year) === proposedSequence
+  );
+  return collision ? allocated : String(proposed);
 }
 
 export function firPendingDays(fir:Pick<FIRItem,'firDate'|'status'|'finalFormDate'>,now=new Date()):number {
@@ -75,14 +163,32 @@ export function stationMatchKey(value?: string, district?: string): string {
   return stationTokens(value, district).sort().join('');
 }
 
+// One side often carries the district ("PS City Panipat") and the other does not
+// ("CHANDNIBAGH"), so a district token stripper applied to only one of them
+// hides the station from itself. Compare every key a name can produce — with
+// and without its district tokens — joined in both the written and sorted order.
+function stationKeys(value?: string, district?: string): Set<string> {
+  const keys = new Set<string>();
+  for (const tokens of [stationTokens(value), stationTokens(value, district)]) {
+    if (!tokens.length) continue;
+    keys.add(tokens.join(''));
+    keys.add([...tokens].sort().join(''));
+  }
+  return keys;
+}
+
 // "CHANDNIBAGH" and "PS Chandni Bagh Panipat" name the same station; so do
 // "Cyber Crime Police Station" and "PS Cyber Crime". Compare the joined tokens
 // in both the written and sorted order so either spelling matches.
 export function stationMatches(aName?: string, aDistrict?: string, bName?: string, bDistrict?: string): boolean {
-  const a = stationTokens(aName, aDistrict);
-  const b = stationTokens(bName, bDistrict);
-  if (!a.length || !b.length) return false;
-  return a.join('') === b.join('') || [...a].sort().join('') === [...b].sort().join('');
+  if (!(aName || '').trim() || !(bName || '').trim()) return false;
+  if ((aName || '').trim().toLowerCase() === (bName || '').trim().toLowerCase()) return true;
+  const a = stationKeys(aName, aDistrict);
+  if (!a.size) return false;
+  for (const key of stationKeys(bName, bDistrict)) {
+    if (a.has(key)) return true;
+  }
+  return false;
 }
 
 export function isFirVisibleToUser(

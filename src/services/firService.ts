@@ -25,7 +25,7 @@ import {
 } from "@/types";
 import { ComplaintService } from "./complaintService";
 import { evidenceBlobStore } from "./evidenceBlobStore";
-import { nextFirNumber, firPendingDays, getAuthoritativeTrackingState } from '@/lib/firIntegrity';
+import { nextFirNumber, firYearFromDate, resolveNewFirNumber, firPendingDays, getAuthoritativeTrackingState } from '@/lib/firIntegrity';
 
 const FIRS_STORAGE_KEY = "haryana_police_cms_firs_v2";
 
@@ -1109,17 +1109,15 @@ export const firService = {
     return list.find((f) => f.sourceComplaintId === complaintId);
   },
 
-  generateNextFirNumber(policeStation?: string, firDate?: string): { firNumber: string; firYear: number } {
-    let year = new Date().getFullYear();
-    if (firDate) {
-      const parsedYear = new Date(firDate).getFullYear();
-      if (!isNaN(parsedYear) && parsedYear > 1900) {
-        year = parsedYear;
-      }
-    }
+  generateNextFirNumber(policeStation?: string, firDate?: string, district?: string): { firNumber: string; firYear: number } {
+    // The series is keyed by the FIR's own registration date, never by the host
+    // clock: the form opens with today's date, and a test VM set to another
+    // timezone/year must still allocate from the year the officer registered in.
+    const dateYear = firYearFromDate(firDate);
+    const year = Number.isInteger(dateYear) ? dateYear : Number(getTodayIsoIST().slice(0, 4));
     const list = this.getAllFirs();
     return {
-      firNumber: nextFirNumber(list, year, policeStation),
+      firNumber: nextFirNumber(list, year, policeStation, district),
       firYear: year,
     };
   },
@@ -1128,18 +1126,14 @@ export const firService = {
     const retry=this.getAllFirs().find(f=>input.id && f.id===input.id || input.sourceComplaintId && f.sourceComplaintId===input.sourceComplaintId);
     if (retry) return retry;
     let { firNumber, firYear } = input.firNumber
-      ? { firNumber: input.firNumber, firYear: input.firYear || new Date().getFullYear() }
-      : this.generateNextFirNumber(input.policeStation, input.firDate);
+      ? { firNumber: input.firNumber, firYear: firYearFromDate(input.firDate) || input.firYear || Number(getTodayIsoIST().slice(0, 4)) }
+      : this.generateNextFirNumber(input.policeStation, input.firDate, input.district);
+    if (!Number.isInteger(firYear)) firYear = Number(getTodayIsoIST().slice(0, 4));
 
-    // Prevent duplicate FIR Number: if number already exists in this police station & year, generate a fresh sequential one
-    const existingList = this.getAllFirs();
-    const norm = (s?: string) => (s || '').trim().toLowerCase();
-    const targetPs = norm(input.policeStation);
-    if (existingList.some((f) => f.firNumber === firNumber && f.firYear === firYear && (!targetPs || norm(f.policeStation) === targetPs))) {
-      const fresh = this.generateNextFirNumber(input.policeStation, input.firDate);
-      firNumber = fresh.firNumber;
-      firYear = fresh.firYear;
-    }
+    // The register is the authority. A number that is missing, unreadable,
+    // already used, or behind the station's last number (a stale tab, an upload
+    // the browser has not hydrated yet) is replaced by the next free one.
+    firNumber = resolveNewFirNumber(this.getAllFirs(), firNumber, firYear, input.policeStation, input.district);
 
     const now = new Date();
     const dateStr = getTodayIsoIST(now);

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { normalizeFirPayload } from "./fir-record-payload.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -40,7 +41,8 @@ try {
   let created = 0;
   let updated = 0;
 
-  for (const payload of records) {
+  for (const raw of records) {
+    const payload = normalizeFirPayload(raw);
     const existing = await prisma.firRecord.findUnique({ where: { id: payload.id } });
     if (existing) {
       await prisma.firRecord.update({

@@ -1,4 +1,6 @@
 import { RegistrationEntry, RegistrationType, RegistrationStatus } from "@/types/registrations";
+import { firYearFromDate } from "@/lib/firIntegrity";
+import { getTodayIsoIST } from "@/lib/utils";
 
 const STORAGE_KEY = "cms_registrations_data";
 
@@ -473,7 +475,9 @@ export const RegistrationService = {
   },
 
   generateNextNcrNumber: (stationName: string, dateStr?: string): { firNumber: string; firYear: number } => {
-    const year = dateStr ? new Date(dateStr).getFullYear() || new Date().getFullYear() : new Date().getFullYear();
+    // Year comes from the NCR's own date, not the host clock/timezone.
+    const dateYear = firYearFromDate(dateStr);
+    const year = Number.isInteger(dateYear) ? dateYear : Number(getTodayIsoIST().slice(0, 4));
     const normalizedStation = (stationName || "").trim().toLowerCase();
     const all = RegistrationService.getEntriesByType("NCR").filter(
       (item) => (item.stationName || "").trim().toLowerCase() === normalizedStation

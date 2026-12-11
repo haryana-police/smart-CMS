@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { normalizeFirPayload } from "./fir-record-payload.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -31,7 +32,7 @@ if (!process.env.POSTGRES_DATABASE_URL) {
   process.exit(0);
 }
 
-const payload = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+const payload = normalizeFirPayload(JSON.parse(fs.readFileSync(seedPath, "utf8")));
 const firId = payload.id;
 const prisma = new PrismaClient();
 

@@ -53,7 +53,7 @@ import {
   Database,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { persistentFirService as firService } from "@/services/persistentFirService";
+import { persistentFirService as firService, firPersistence } from "@/services/persistentFirService";
 import { ComplaintService } from "@/services/complaintService";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { ActsService } from "@/services/actsService";
@@ -258,22 +258,46 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     const date = getNowLocal().date;
     return isNcrMode
       ? RegistrationService.generateNextNcrNumber(station, date)
-      : firService.generateNextFirNumber(station, date);
+      : firService.generateNextFirNumber(station, date, currentUser?.district || "Panipat");
   });
 
   // Keep FIR/NCR number reactive to policeStation or firDate changes
   useEffect(() => {
     const next = isNcrMode
       ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
-      : firService.generateNextFirNumber(policeStation, firDate);
+      : firService.generateNextFirNumber(policeStation, firDate, district);
     setAutoFirNumber(next);
-  }, [policeStation, firDate, isNcrMode]);
+  }, [policeStation, firDate, district, isNcrMode]);
+
+  // The number is allocated from this station's register, which is hydrated from
+  // the server after the first paint and changes whenever another FIR is saved.
+  // Recompute on every store publish so the form never shows a stale FIR/0001
+  // (once this form itself has been submitted, the receipt owns the number).
+  useEffect(() => {
+    if (submitting || registeredFir) return;
+    const syncNumber = () => {
+      const next = isNcrMode
+        ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
+        : firService.generateNextFirNumber(policeStation, firDate, district);
+      setAutoFirNumber((prev) =>
+        prev.firNumber === next.firNumber && prev.firYear === next.firYear ? prev : next
+      );
+    };
+    return firService.subscribe(syncNumber);
+  }, [policeStation, firDate, district, isNcrMode, submitting, registeredFir]);
 
   // Auto-populate latest date and time on initial mount
   useEffect(() => {
     const latest = getNowLocal();
     setFirDate(latest.date);
     setFirTime(latest.time);
+  }, []);
+
+  // The auto number can only be as fresh as this browser's copy of the station
+  // register. Pull it again when the form opens, so FIRs uploaded after sign-in
+  // are counted and the officer is not handed a number the station already used.
+  useEffect(() => {
+    firPersistence.refresh().catch(() => {});
   }, []);
 
   const maxAllowedFirDate = currentNow.date;

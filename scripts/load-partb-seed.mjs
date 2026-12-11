@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "./load-env.mjs";
+import { normalizeFirPayload } from "./fir-record-payload.mjs";
 
 loadEnv(process.cwd());
 
@@ -52,7 +53,7 @@ function columnsFromPayload(payload) {
 }
 
 for (const record of seed) {
-  const payload = record.payload || {};
+  const payload = normalizeFirPayload(record.payload || {});
   const firNumber = payload.firNumber || record.registrationNumber || "";
   const policeStation = payload.policeStation || record.policeStation || "";
 
