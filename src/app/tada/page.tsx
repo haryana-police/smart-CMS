@@ -496,55 +496,53 @@ export default function TADAPage() {
               <ReceiptText className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Travelling Allowance / TA Bill (यात्रा भत्ता प्रपत्र)
-                </h1>
-                <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-300">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Travelling Allowance / TA Bill (यात्रा भत्ता प्रपत्र)
+                <span className="inline-block align-middle ml-2 text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-300">
                   Haryana Civil Services Rules
                 </span>
-              </div>
+              </h1>
 
             </div>
           </div>
         </div>
 
         {/* Global Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto justify-end">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full md:w-auto sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleNewBlankBill}
-            className="text-xs font-bold gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             title="Start completely empty form"
           >
-            <Plus className="w-3.5 h-3.5 text-blue-600" />
-            <span>New Form (नया खाली प्रपत्र)</span>
+            <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="truncate">New Form (नया खाली प्रपत्र)</span>
           </Button>
 
           <Button
             type="button"
             size="sm"
             onClick={() => handleSaveBill("DRAFT")}
-            className="text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
+            className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Draft (सहेजें)</span>
+            <Save className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Save Draft (सहेजें)</span>
           </Button>
 
           {/* Print Dropdown */}
-          <div className="relative" ref={printDropdownRef}>
+          <div className="relative w-full sm:w-auto" ref={printDropdownRef}>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setPrintDropdownOpen(!printDropdownOpen)}
-              className="text-xs font-bold gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer"
+              className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
-              <Printer className="w-3.5 h-3.5 text-slate-600" />
-              <span>Print / PDF (प्रिंट करें)</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+              <span className="truncate">Print / PDF (प्रिंट करें)</span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </Button>
 
             {printDropdownOpen && (
@@ -601,58 +599,58 @@ export default function TADAPage() {
 
       {/* ===================== TAB NAVIGATION (Screen View) ===================== */}
       <div className="no-print bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("FORM1")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
               activeTab === "FORM1"
                 ? "bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center text-[10px]">1</span>
-            <span>Tour Programme (टूर प्रोग्राम)</span>
+            <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center text-[10px] shrink-0">1</span>
+            <span className="truncate">Tour Programme (टूर प्रोग्राम)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("FORM2")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
               activeTab === "FORM2"
                 ? "bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">2</span>
-            <span>Journey Details Claim (यात्रा विवरण)</span>
+            <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] shrink-0">2</span>
+            <span className="truncate">Journey Details Claim (यात्रा विवरण)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("FORM3")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
               activeTab === "FORM3"
                 ? "bg-blue-100 text-blue-900 border border-blue-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">3</span>
-            <span>TA Bill Main Page (बिल मुख्य पृष्ठ)</span>
+            <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] shrink-0">3</span>
+            <span className="truncate">TA Bill Main Page (बिल मुख्य पृष्ठ)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("HISTORY")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
               activeTab === "HISTORY"
                 ? "bg-purple-100 text-purple-900 border border-purple-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
-            <History className="w-3.5 h-3.5 text-purple-600" />
-            <span>My TA History (मेरी प्रविष्टियाँ)</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-200 text-purple-800 font-bold">
+            <History className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+            <span className="truncate">My TA History (मेरी प्रविष्टियाँ)</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-200 text-purple-800 font-bold shrink-0">
               {savedBills.length}
             </span>
           </button>
