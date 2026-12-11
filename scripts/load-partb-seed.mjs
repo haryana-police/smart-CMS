@@ -33,6 +33,24 @@ let updated = 0;
 let inserted = 0;
 let skipped = 0;
 
+// The FirRecord columns are plain (the snapshot restore fills them from the
+// payload), so a seed row must carry them too — otherwise the FIR shows up with
+// a blank station and never appears in any station register.
+function columnsFromPayload(payload) {
+  const firNumber = String(payload.firNumber || "").trim();
+  const yearMatch = firNumber.match(/\/(\d{4})$/);
+  const year = String(payload.firYear || (yearMatch ? yearMatch[1] : "")).trim();
+  const date = String(payload.firDate || payload.registrationDate || "").trim().slice(0, 10);
+  return {
+    district: String(payload.district || "").trim().toUpperCase() || null,
+    policeStation: String(payload.policeStation || "").trim() || null,
+    registrationNumber: firNumber || null,
+    registrationDate: date || null,
+    registrationYear: year || null,
+    status: String(payload.status || "").trim() || null,
+  };
+}
+
 for (const record of seed) {
   const payload = record.payload || {};
   const firNumber = payload.firNumber || record.registrationNumber || "";
@@ -58,7 +76,7 @@ for (const record of seed) {
     if (apply) {
       await prisma.firRecord.update({
         where: { id: existing.id },
-        data: { payload: merged },
+        data: { payload: merged, ...columnsFromPayload(merged) },
       });
     }
     updated += 1;
@@ -78,6 +96,7 @@ for (const record of seed) {
         id: record.id,
         position: BigInt(record.position ?? Date.now()),
         payload: JSON.parse(JSON.stringify(payload)),
+        ...columnsFromPayload(payload),
       },
     });
   }
