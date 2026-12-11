@@ -335,13 +335,22 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
                     {t("Registrations")}
                   </div>
-                  <Link
-                    href="/registrations"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Registrations Register")}
-                  </Link>
+                  {[
+                    { label: "UIDB / UD", href: "/registrations?tab=UIDB" },
+                    { label: "Missing Person", href: "/registrations?tab=MISSING_PERSON" },
+                    { label: "Missing Cattle", href: "/registrations?tab=MISSING_CATTLE" },
+                    { label: "Lost Property", href: "/registrations?tab=LOST_PROPERTY" },
+                    { label: "NCR", href: "/registrations?tab=NCR" },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      {t(item.label)}
+                    </Link>
+                  ))}
                 </>
               ) : isReports ? (
                 <>

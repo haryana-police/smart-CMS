@@ -556,8 +556,8 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-2xs animate-in fade-in duration-150">
-        <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[96vh] flex flex-col overflow-hidden text-xs">
+      <div className="fixed inset-0 z-50 bg-white w-screen h-screen flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+        <div className="w-full h-full flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-blue-950 text-white px-5 py-3.5 flex items-center justify-between border-b border-blue-900 shadow">
             <div className="flex items-center gap-3">

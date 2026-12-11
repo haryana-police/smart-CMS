@@ -317,9 +317,13 @@ export function Sidebar() {
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
   ];
 
-  // REGISTRATIONS NAVIGATION ITEMS (Clean slide bar: category tabs managed inside the module)
+  // REGISTRATIONS NAVIGATION ITEMS
   const registrationsNavItems: NavItem[] = [
-    { name: "Registrations Register", href: "/registrations", icon: ClipboardList },
+    { name: "UIDB / UD", href: "/registrations?tab=UIDB", icon: ClipboardList },
+    { name: "Missing Person", href: "/registrations?tab=MISSING_PERSON", icon: Users },
+    { name: "Missing Cattle", href: "/registrations?tab=MISSING_CATTLE", icon: ClipboardList },
+    { name: "Lost Property", href: "/registrations?tab=LOST_PROPERTY", icon: ClipboardList },
+    { name: "NCR", href: "/registrations?tab=NCR", icon: FileText },
   ];
 
   // MANAGEMENT NAVIGATION ITEMS (Settings & Dropdown Manager in Slide Bar)
@@ -652,6 +656,44 @@ export function Sidebar() {
                   )}
                 >
                   AI
+                </span>
+              )}
+            </Link>
+          </div>
+        )}
+
+        {/* DEVELOPER ONLY: DATABASE BACKUP & RESTORE */}
+        {isDeveloperAdmin && (
+          <div className="space-y-1">
+            <Link
+              href="/admin/backups"
+              title={!isExpanded ? "DB Backups" : undefined}
+              className={cn(
+                "w-full flex items-center rounded-lg px-2 py-1.5 transition-colors text-left cursor-pointer",
+                isExpanded ? "justify-between" : "justify-center",
+                pathname.startsWith("/admin/backups")
+                  ? "bg-emerald-700 text-white font-semibold"
+                  : "hover:bg-emerald-50/70 text-emerald-900"
+              )}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <HardDrive className={cn("w-3.5 h-3.5 shrink-0", pathname.startsWith("/admin/backups") ? "text-white" : "text-emerald-700")} />
+                {isExpanded && (
+                  <span className="text-[11px] font-bold uppercase tracking-wider truncate">
+                    DB Backups
+                  </span>
+                )}
+              </div>
+              {isExpanded && (
+                <span
+                  className={cn(
+                    "text-[9px] px-1.5 py-0.5 rounded font-mono shrink-0 border",
+                    pathname.startsWith("/admin/backups")
+                      ? "bg-emerald-800 text-emerald-100 border-emerald-500"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  )}
+                >
+                  SQL
                 </span>
               )}
             </Link>

@@ -1416,8 +1416,8 @@ function RegistrationsContent() {
       {/* 5C. DEDICATED MISSING CATTLE FORM MODAL                                   */}
       {/* ========================================================================= */}
       {activeModalType === "MISSING_CATTLE" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-2xs">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in-50">
+        <div className="fixed inset-0 z-50 bg-white w-screen h-screen flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+          <div className="w-full h-full flex flex-col overflow-hidden">
             <div className="p-3.5 border-b border-slate-200 flex items-center justify-between bg-emerald-900 text-white">
               <div className="flex items-center gap-2">
                 <Tag className="w-4 h-4 text-emerald-300" />
