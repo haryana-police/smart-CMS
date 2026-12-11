@@ -683,78 +683,6 @@ function RegistrationsContent() {
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             Registrations
           </h1>
-
-          {/* Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              {
-                key: "UIDB",
-                label: "UIDB / UD",
-                count: counts.UIDB,
-                activeClass: "bg-slate-900 text-white font-semibold shadow-xs",
-                inactiveClass: "bg-slate-100 text-slate-700 hover:bg-slate-200/80 border border-slate-200/70",
-                badgeActive: "bg-slate-800 text-slate-200",
-                badgeInactive: "bg-white text-slate-700 border border-slate-200/60",
-              },
-              {
-                key: "MISSING_PERSON",
-                label: "Missing Person",
-                count: counts.MISSING_PERSON,
-                activeClass: "bg-indigo-700 text-white font-semibold shadow-xs",
-                inactiveClass: "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70",
-                badgeActive: "bg-indigo-800 text-indigo-100",
-                badgeInactive: "bg-white text-indigo-700 border border-indigo-200/60",
-              },
-              {
-                key: "MISSING_CATTLE",
-                label: "Missing Cattle",
-                count: counts.MISSING_CATTLE,
-                activeClass: "bg-emerald-700 text-white font-semibold shadow-xs",
-                inactiveClass: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70",
-                badgeActive: "bg-emerald-800 text-emerald-100",
-                badgeInactive: "bg-white text-emerald-700 border border-emerald-200/60",
-              },
-              {
-                key: "LOST_PROPERTY",
-                label: "Lost Property",
-                count: counts.LOST_PROPERTY,
-                activeClass: "bg-amber-700 text-white font-semibold shadow-xs",
-                inactiveClass: "bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70",
-                badgeActive: "bg-amber-800 text-amber-100",
-                badgeInactive: "bg-white text-amber-800 border border-amber-200/60",
-              },
-              {
-                key: "NCR",
-                label: "NCR",
-                count: counts.NCR,
-                activeClass: "bg-blue-700 text-white font-semibold shadow-xs",
-                inactiveClass: "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/70",
-                badgeActive: "bg-blue-800 text-blue-100",
-                badgeInactive: "bg-white text-blue-700 border border-blue-200/60",
-              },
-            ].map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => handleTabChange(tab.key as RegistrationType)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                    isActive ? tab.activeClass : tab.inactiveClass
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                      isActive ? tab.badgeActive : tab.badgeInactive
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {/* Right: Search, Status Filter & Register Button */}
@@ -994,6 +922,14 @@ function RegistrationsContent() {
               if (activeTab === "UIDB") {
                 setUidbEditData(null);
                 setIsUidbModalOpen(true);
+              } else if (activeTab === "MISSING_PERSON") {
+                setMissingPersonEditRecord(null);
+                setIsMissingPersonModalOpen(true);
+              } else if (activeTab === "LOST_PROPERTY") {
+                setLostPropertyEditRecord(null);
+                setIsLostPropertyModalOpen(true);
+              } else if (activeTab === "NCR") {
+                router.push("/registrations/ncr/new");
               } else {
                 handleOpenAddModal(activeTab);
               }
@@ -1003,12 +939,14 @@ function RegistrationsContent() {
             <Plus className="w-3.5 h-3.5" />
             <span>
               {activeTab === "UIDB"
-                ? "+ Register UIDB / UD"
+                ? "Register UIDB / UD"
                 : activeTab === "MISSING_PERSON"
-                ? "+ Register Missing Person"
+                ? "Register Missing Person"
                 : activeTab === "MISSING_CATTLE"
-                ? "+ Register Missing Cattle"
-                : "+ Register Lost Property"}
+                ? "Register Missing Cattle"
+                : activeTab === "NCR"
+                ? "Register NCR"
+                : "Register Lost Property"}
             </span>
           </button>
         </div>

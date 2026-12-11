@@ -452,9 +452,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                           <Search className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        Search or enter GD Entry
-                      </span>
+
                     </div>
 
                     {/* GD Date & Time */}
@@ -469,9 +467,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                         placeholder="22/04/2019, 11:33"
                         className="w-full px-3 py-1.5 border border-slate-200 rounded-md font-mono text-xs bg-slate-100 text-slate-700"
                       />
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        GD चुनने पर दिखाई देते हैं
-                      </span>
+
                     </div>
 
                     {/* Date and Time of Property Missing */}
@@ -516,9 +512,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                           </option>
                         ))}
                       </select>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        पहले से भरा PANCHKULA
-                      </span>
+
                     </div>
 
                     <div>
@@ -531,9 +525,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                         onChange={(e) => setYear(e.target.value)}
                         className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white font-mono"
                       />
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        पहले से भरा 2019
-                      </span>
+
                     </div>
 
                     <div className="sm:col-span-2">
@@ -546,9 +538,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                         onChange={(e) => setPoliceStation(e.target.value)}
                         className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white font-medium"
                       />
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        पहले से भरा PANCHKULA SECTOR-5
-                      </span>
+
                     </div>
                   </div>
 
@@ -1490,9 +1480,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                         </option>
                       ))}
                     </select>
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      चयन: Lalit Kumar (I (Inspector))-53175
-                    </span>
+
                   </div>
 
                   {/* Rank */}
@@ -1507,9 +1495,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                       placeholder="I (Inspector)"
                       className="w-full px-3 py-2 border border-slate-200 rounded-md text-xs bg-slate-100 font-semibold text-slate-800"
                     />
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      चयन के बाद I (Inspector) दिखाई देता है
-                    </span>
+
                   </div>
                 </div>
 
@@ -1524,9 +1510,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                     onChange={(e) => setExpectedDateToComplete(e.target.value)}
                     className="w-full sm:w-64 px-3 py-1.5 border border-slate-300 rounded-md text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 font-mono"
                   />
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">
-                    e.g. 24/04/2019
-                  </span>
+
                 </div>
 
                 {/* Remarks textarea */}

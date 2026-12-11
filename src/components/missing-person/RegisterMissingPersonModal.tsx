@@ -677,9 +677,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                         value={registrationDateTime}
                         className="w-full px-3 py-1.5 border border-slate-200 rounded-md font-mono text-xs bg-slate-100 font-bold"
                       />
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        पंजीकरण का वास्तविक समय दर्ज करें
-                      </span>
+
                     </div>
 
                     <div>
@@ -704,9 +702,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                           <Search className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        GD खोजने का आइकन; चयन 002
-                      </span>
+
                     </div>
 
                     <div>
@@ -719,9 +715,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                         value={gdDateTime}
                         className="w-full px-3 py-1.5 border border-slate-200 rounded-md font-mono text-xs bg-slate-100 text-slate-700 font-semibold"
                       />
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        GD चुनने के बाद अलग बॉक्स में
-                      </span>
+
                     </div>
                   </div>
 
@@ -747,9 +741,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                           className="px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 font-mono"
                         />
                       </div>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        19/04/2019, 11:00
-                      </span>
+
                     </div>
 
                     <div>
@@ -1017,9 +1009,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                             ))}
                           </div>
                         )}
-                        <span className="text-[10px] text-slate-500 mt-0.5 block">
-                          नाम दर्ज करें
-                        </span>
+
                       </div>
 
                       <div>
@@ -1066,9 +1056,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                           <option value="Husband">Husband</option>
                           <option value="Wife">Wife</option>
                         </select>
-                        <span className="text-[10px] text-slate-500 mt-0.5 block">
-                          Father चुना गया
-                        </span>
+
                       </div>
 
                       <div>
@@ -1360,11 +1348,6 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                     <div>
                       <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-800 bg-slate-100 p-2 rounded mb-3 flex items-center justify-between">
                         <span>Permanent Address (स्थायी पता)</span>
-                        {complainantSameAsPresent && (
-                          <span className="text-[10px] text-blue-700 font-semibold normal-case">
-                            (वर्तमान पते से स्वचालित रूप से कॉपी किया गया)
-                          </span>
-                        )}
                       </h4>
                       <div
                         className={`grid grid-cols-1 sm:grid-cols-3 gap-3 ${
@@ -1649,9 +1632,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                               placeholder="e.g. Monu"
                               className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-bold text-blue-950 focus:outline-none focus:ring-1 focus:ring-blue-600"
                             />
-                            <span className="text-[10px] text-slate-500 mt-0.5 block">
-                              Monu भरा गया
-                            </span>
+
                           </div>
 
                           <div>
@@ -1890,9 +1871,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                             }}
                             className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white font-mono"
                           />
-                          <span className="text-[10px] text-slate-500 mt-0.5 block">
-                            02/12/1990
-                          </span>
+
                         </div>
 
                         <div>
@@ -1906,9 +1885,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                             placeholder="1990"
                             className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white font-mono"
                           />
-                          <span className="text-[10px] text-slate-500 mt-0.5 block">
-                            1990 दिखाई देता है
-                          </span>
+
                         </div>
 
                         <div>

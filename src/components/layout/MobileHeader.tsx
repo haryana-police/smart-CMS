@@ -336,10 +336,10 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("Registrations")}
                   </div>
                   {[
-                    { label: "UIDB / UD", href: "/registrations?tab=UIDB" },
-                    { label: "Missing Person", href: "/registrations?tab=MISSING_PERSON" },
-                    { label: "Missing Cattle", href: "/registrations?tab=MISSING_CATTLE" },
-                    { label: "Lost Property", href: "/registrations?tab=LOST_PROPERTY" },
+                    { label: "UIDB / UD Report", href: "/registrations?tab=UIDB" },
+                    { label: "Missing Person Report", href: "/registrations?tab=MISSING_PERSON" },
+                    { label: "Missing Cattle Report", href: "/registrations?tab=MISSING_CATTLE" },
+                    { label: "Lost Property Report", href: "/registrations?tab=LOST_PROPERTY" },
                     { label: "NCR", href: "/registrations?tab=NCR" },
                   ].map((item) => (
                     <Link

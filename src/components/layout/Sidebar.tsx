@@ -319,10 +319,10 @@ export function Sidebar() {
 
   // REGISTRATIONS NAVIGATION ITEMS
   const registrationsNavItems: NavItem[] = [
-    { name: "UIDB / UD", href: "/registrations?tab=UIDB", icon: ClipboardList },
-    { name: "Missing Person", href: "/registrations?tab=MISSING_PERSON", icon: Users },
-    { name: "Missing Cattle", href: "/registrations?tab=MISSING_CATTLE", icon: ClipboardList },
-    { name: "Lost Property", href: "/registrations?tab=LOST_PROPERTY", icon: ClipboardList },
+    { name: "UIDB / UD Report", href: "/registrations?tab=UIDB", icon: ClipboardList },
+    { name: "Missing Person Report", href: "/registrations?tab=MISSING_PERSON", icon: Users },
+    { name: "Missing Cattle Report", href: "/registrations?tab=MISSING_CATTLE", icon: ClipboardList },
+    { name: "Lost Property Report", href: "/registrations?tab=LOST_PROPERTY", icon: ClipboardList },
     { name: "NCR", href: "/registrations?tab=NCR", icon: FileText },
   ];
 
