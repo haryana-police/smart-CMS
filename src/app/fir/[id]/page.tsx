@@ -1843,8 +1843,8 @@ export default function FIRProfilePage() {
               title={t("FIR त्वरित कार्रवाई एवं वैधानिक प्रपत्र", "FIR Quick Actions & Statutory Forms")}
             >
               <FileText className="w-3.5 h-3.5 text-white" />
-              <span className="sm:hidden">{t("प्रपत्र", "Forms")}</span>
-              <span className="hidden sm:inline">{t("कार्रवाई एवं प्रपत्र", "Actions & Forms")}</span>
+              <span className="sm:hidden">{t("IIF", "IIF")}</span>
+              <span className="hidden sm:inline">{t("IIF प्रपत्र", "IIF Forms")}</span>
               {!isCrimeDetailsFilled && (
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
@@ -1857,7 +1857,7 @@ export default function FIRProfilePage() {
             {headerActionsDropdownOpen && (
               <div className="absolute right-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
                 <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
-                  <span>{t("FIR कार्रवाई एवं प्रपत्र", "FIR Actions & Forms")}</span>
+                  <span>{t("IIF प्रपत्र", "IIF Forms")}</span>
                 </div>
 
                 {/* 1. Print Statutory FIR Copy */}
@@ -1969,6 +1969,56 @@ export default function FIRProfilePage() {
                       {!isCrimeDetailsFilled
                         ? t("Crime Details (IIF-II) पूर्ण होने तक लॉक", "Locked until Crime Details (IIF-II) is completed")
                         : t("गिरफ़्तारी मेमो, जमातलाशी, आधार और रिमांड", "Arrest Memo, Jamatalashi, Grounds & Remand")}
+                    </p>
+                  </div>
+                </button>
+
+                {/* 4. Property Seizure (IIF-IV) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderActionsDropdownOpen(false);
+                    router.push(`/fir-workspace/property-seizure?firId=${fir.id}`);
+                  }}
+                  className="w-full flex items-start gap-2.5 p-2 rounded-lg text-left hover:bg-amber-50 transition-colors cursor-pointer group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 group-hover:bg-amber-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <Archive className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
+                      <span>{t("बरामदगी / जब्ती माल (IIF-IV)", "Property Seizure (IIF-IV)")}</span>
+                      <span className="text-[9px] font-semibold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">
+                        IIF-IV
+                      </span>
+                    </div>
+                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
+                      {t("बरामद / जब्त माल की सूची एवं मालखाना विवरण", "Recovered / seized property list and malkhana details")}
+                    </p>
+                  </div>
+                </button>
+
+                {/* 5. Final Report (IIF-V) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderActionsDropdownOpen(false);
+                    setIsFinalFormModalOpen(true);
+                  }}
+                  className="w-full flex items-start gap-2.5 p-2 rounded-lg text-left hover:bg-emerald-50 transition-colors cursor-pointer group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 group-hover:bg-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
+                      <span>{t("अंतिम रिपोर्ट (IIF-V)", "Final Report (IIF-V)")}</span>
+                      <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">
+                        IIF-V
+                      </span>
+                    </div>
+                    <p className="hidden sm:block text-[11px] text-slate-500 mt-0.5">
+                      {t("धारा 193 BNSS के तहत अंतिम रिपोर्ट / चालान", "Final report / charge sheet u/s 193 BNSS")}
                     </p>
                   </div>
                 </button>
