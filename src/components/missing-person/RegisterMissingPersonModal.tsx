@@ -38,6 +38,7 @@ import {
 } from "@/types/lostProperty";
 import { MissingPersonGDSearchModal } from "./MissingPersonGDSearchModal";
 import { MissingPersonPreviewModal } from "./MissingPersonPreviewModal";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface RegisterMissingPersonModalProps {
   isOpen: boolean;
@@ -52,6 +53,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
   onSuccess,
   initialRecord,
 }) => {
+  const { isHindi } = useLanguage();
   // Main Tab State (5 statutory tabs)
   const [activeTab, setActiveTab] = useState<
     "GENERAL" | "COMPLAINANT" | "MISSING_PERSON" | "PHYSICAL" | "IO_EO"
@@ -707,7 +709,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        GD की तारीख और समय (GD Date &amp; Time)
+                        {isHindi ? "GD की तारीख और समय" : "GD Date & Time"}
                       </label>
                       <input
                         type="text"

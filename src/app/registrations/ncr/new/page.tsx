@@ -1746,7 +1746,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const handleClearAll = () => {
     setConfirmConfig({
       isOpen: true,
-      title: "Clear All FIR Data?",
+      title: "Clear All NCR Data?",
       description: `This will reset all ${TAB_CONFIG.length} tabs and erase all entered acts, occurrences, complainant details, and facts. This action cannot be reversed.`,
       variant: "danger",
       confirmLabel: "Yes, Clear All Fields",
@@ -1762,8 +1762,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (hasData) {
       setConfirmConfig({
         isOpen: true,
-        title: "Discard Unsaved FIR Changes?",
-        description: "You have unsaved information entered in this FIR registration form. Are you sure you want to close and return to the FIR list?",
+        title: "Discard Unsaved NCR Changes?",
+        description: "You have unsaved information entered in this NCR registration form. Are you sure you want to close and return to the NCR list?",
         variant: "warning",
         confirmLabel: "Discard & Exit",
         onConfirm: () => {
@@ -1773,7 +1773,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       });
     } else {
       discardDraft();
-      router.push("/fir");
+      // Close must return to the NCR register tab, not the FIR register this
+      // full-page form was originally cloned from.
+      router.push("/registrations?tab=NCR");
     }
   };
 
@@ -6158,5 +6160,3 @@ export default function RegisterFIRPage() {
     </Suspense>
   );
 }
-
-

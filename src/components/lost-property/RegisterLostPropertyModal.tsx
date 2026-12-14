@@ -31,6 +31,7 @@ import {
 import { GDSearchModal } from "./GDSearchModal";
 import { AddPropertyItemModal } from "./AddPropertyItemModal";
 import { LostPropertyPreviewModal } from "./LostPropertyPreviewModal";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface RegisterLostPropertyModalProps {
   isOpen: boolean;
@@ -45,6 +46,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
   onSuccess,
   initialRecord,
 }) => {
+  const { isHindi } = useLanguage();
   // Main Tab State
   const [activeTab, setActiveTab] = useState<
     "PROPERTY_DETAILS" | "COMPLAINANT_DETAILS" | "EO_DETAILS"
@@ -458,7 +460,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                     {/* GD Date & Time */}
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        GD की तारीख और समय (GD Date &amp; Time)
+                        {isHindi ? "GD की तारीख और समय" : "GD Date & Time"}
                       </label>
                       <input
                         type="text"
@@ -1462,9 +1464,9 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-4 items-end">
                   {/* Name of EO Dropdown */}
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-3 xl:col-span-6">
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                       Name of EO <span className="text-red-500">*</span>
                     </label>
@@ -1484,7 +1486,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                   </div>
 
                   {/* Rank */}
-                  <div>
+                  <div className="sm:col-span-3 xl:col-span-3">
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                       Rank (पद)
                     </label>
@@ -1497,20 +1499,20 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                     />
 
                   </div>
-                </div>
 
-                {/* Expected Date to Complete the Enquiry */}
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Expected Date to Complete the Enquiry (जांच पूर्ण करने की संभावित तिथि)
-                  </label>
-                  <input
-                    type="date"
-                    value={expectedDateToComplete}
-                    onChange={(e) => setExpectedDateToComplete(e.target.value)}
-                    className="w-full sm:w-64 px-3 py-1.5 border border-slate-300 rounded-md text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 font-mono"
-                  />
+                  {/* Expected Date to Complete the Enquiry — same row as EO name and rank */}
+                  <div className="sm:col-span-6 xl:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Expected Date to Complete the Enquiry (जांच पूर्ण करने की संभावित तिथि)
+                    </label>
+                    <input
+                      type="date"
+                      value={expectedDateToComplete}
+                      onChange={(e) => setExpectedDateToComplete(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 font-mono"
+                    />
 
+                  </div>
                 </div>
 
                 {/* Remarks textarea */}
