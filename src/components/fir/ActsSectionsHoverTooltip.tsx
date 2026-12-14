@@ -119,32 +119,30 @@ export function ActsSectionsHoverTooltip({
                 coords.placement === "top" ? "translateY(-100%)" : "none",
               zIndex: 9999,
             }}
-            className="pointer-events-none rounded-xl border border-slate-700 bg-slate-900 p-3 text-left text-white shadow-2xl"
+            className="pointer-events-none overflow-hidden rounded-xl border border-slate-200 bg-white text-left text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-1.5 mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            <div className="flex items-center justify-between gap-2 bg-slate-800 px-3 py-2 text-white">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-100">
                 {firNumber ? `${firNumber} — Acts & Sections` : "Acts & Sections"}
-              </span>
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                {entries.length} {entries.length === 1 ? "Act" : "Acts"}
               </span>
             </div>
 
-            <ul className="space-y-1.5 max-h-60 overflow-y-auto">
-              {entries.map((entry, idx) => (
-                <li
-                  key={`${entry.act}-${idx}`}
-                  className="rounded-lg bg-slate-800/70 px-2.5 py-1.5 text-xs leading-snug"
-                >
-                  <div className="font-semibold text-white">{entry.act}</div>
-                  {entry.sections && (
-                    <div className="mt-0.5 font-mono text-[11px] text-emerald-300">
-                      Sec: {entry.sections}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="max-h-60 overflow-y-auto">
+              <table className="w-full border-collapse text-xs">
+                <tbody className="divide-y divide-slate-100">
+                  {entries.map((entry, idx) => (
+                    <tr key={`${entry.act}-${idx}`} className="bg-white">
+                      <td className="px-3 py-2 font-semibold text-slate-900 align-top">
+                        {entry.act}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[11px] font-semibold text-teal-700 align-top">
+                        {entry.sections || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>,
           document.body
         )}

@@ -1288,9 +1288,10 @@ export default function FIRProfilePage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } else if (doc.fileUrl) {
+    } else if (doc.fileUrl || (doc as { file?: string }).file) {
+      const targetUrl = doc.fileUrl || (doc as { file?: string }).file || "";
       const link = document.createElement("a");
-      link.href = doc.fileUrl;
+      link.href = targetUrl;
       link.download = doc.fileName || `${doc.title.replace(/\s+/g, "_")}.pdf`;
       link.target = "_blank";
       document.body.appendChild(link);
@@ -2475,7 +2476,7 @@ export default function FIRProfilePage() {
                 <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-red-600" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    {t("एफ.आई.आर. / तहरीर का सारांश (प्रथम सूचना विवरण)", "Contents of FIR / Tehreer (First Information Substance)")}
+                    {t("एफ.आई.आर. का सारांश", "Contents of FIR")}
                   </h3>
                 </div>
                 <CardContent className="p-5 text-xs font-serif leading-relaxed text-slate-900 whitespace-pre-wrap">
@@ -3038,7 +3039,7 @@ export default function FIRProfilePage() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenDocPreview(doc)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                                className="inline-flex w-[96px] items-center justify-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
                                 title="Instant Preview without downloading"
                               >
                                 <Eye className="w-3.5 h-3.5 text-blue-600" />
@@ -3059,7 +3060,7 @@ export default function FIRProfilePage() {
                                     handleDownloadDocument(doc);
                                   }
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                                className="inline-flex w-[96px] items-center justify-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
                                 title="Download document"
                               >
                                 <Download className="w-3.5 h-3.5 text-slate-600" />
@@ -4151,17 +4152,9 @@ export default function FIRProfilePage() {
             onClick={() => setDocPreviewItem(null)}
           />
           <div role="dialog" aria-modal="true" className="relative bg-white rounded-none shadow-2xl border-0 w-full h-full max-w-none max-h-none flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+            <div className="px-4 py-1.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="min-w-0 pr-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono">
-                    {docPreviewItem.category}
-                  </span>
-                  <span className="text-xs font-mono text-white/80">
-                    Uploaded by {docPreviewItem.uploadedBy}
-                  </span>
-                </div>
-                <h3 className="font-bold text-sm sm:text-base text-white truncate mt-0.5">
+                <h3 className="font-bold text-xs sm:text-sm text-white truncate">
                   {docPreviewItem.title}
                 </h3>
               </div>
@@ -4253,16 +4246,15 @@ export default function FIRProfilePage() {
                     className="max-h-[78vh] w-auto rounded-xl border border-slate-300 shadow-md bg-white"
                   />
                 </div>
-              ) : (docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:application/pdf")) || docPreviewItem.fileUrl ? (
+              ) : (docPreviewItem.dataUrl && docPreviewItem.dataUrl.startsWith("data:application/pdf")) || docPreviewItem.fileUrl || (docPreviewItem as { file?: string }).file ? (
                 <div className="w-full h-full flex flex-col p-1 sm:p-2">
                   <iframe
                     title={docPreviewItem.title}
-                    src={
-                      docPreviewItem.dataUrl ||
-                      (docPreviewItem.fileUrl && !docPreviewItem.fileUrl.includes("#")
-                        ? `${docPreviewItem.fileUrl}#navpanes=0&zoom=page-width`
-                        : docPreviewItem.fileUrl)
-                    }
+                    src={(() => {
+                      if (docPreviewItem.dataUrl) return docPreviewItem.dataUrl;
+                      const url = docPreviewItem.fileUrl || (docPreviewItem as { file?: string }).file || "";
+                      return url && !url.includes("#") ? `${url}#navpanes=0&zoom=page-width` : url;
+                    })()}
                     className="w-full min-h-[680px] h-[78vh] bg-white rounded-xl border border-slate-300 shadow-md"
                   />
                 </div>
@@ -4297,13 +4289,6 @@ export default function FIRProfilePage() {
                 </div>
               )}
             </div>
-
-            <div className="p-3 bg-white border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0">
-              <span>Date: {docPreviewItem.uploadedAt} • Category: {docPreviewItem.category}</span>
-              <Button variant="outline" size="sm" onClick={() => setDocPreviewItem(null)}>
-                Close Preview
-              </Button>
-            </div>
           </div>
         </div>
       )}
@@ -4331,7 +4316,7 @@ export default function FIRProfilePage() {
               onClick={() => setReportPreviewItem(null)}
             />
             <div role="dialog" aria-modal="true" className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full h-[92vh] flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
-              <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+              <div className="px-4 py-1.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
                 <div className="min-w-0 pr-4">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
@@ -4341,7 +4326,7 @@ export default function FIRProfilePage() {
                       {reportPreviewItem.dispatchNo || "DISP/2026/FIR"}
                     </span>
                   </div>
-                  <h3 className="font-bold text-sm sm:text-base text-white truncate mt-0.5">
+                  <h3 className="font-bold text-xs sm:text-sm text-white truncate mt-0.5">
                     {reportPreviewItem.title}
                   </h3>
                 </div>
@@ -4734,7 +4719,7 @@ export default function FIRProfilePage() {
             }}
           />
           <div role="dialog" aria-modal="true" className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[92vh] flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+            <div className="px-4 py-1.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="min-w-0 pr-4">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">

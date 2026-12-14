@@ -469,37 +469,6 @@ function FIRPartBContent() {
                 className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
               />
             </div>
-
-            <select
-              value={selectedStation}
-              onChange={(e) => setSelectedStation(e.target.value)}
-              aria-label="Filter by Police Station"
-              className="h-10 lg:h-auto text-xs bg-white border border-slate-300 rounded-lg px-2 sm:px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none w-[116px] sm:w-[155px] lg:max-w-[170px] shrink-0 truncate"
-            >
-              <option value="ALL">All Stations</option>
-              {policeStations.map((ps) => (
-                <option key={ps} value={ps}>
-                  {ps}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={fetchFirs}
-              className="w-10 h-10 lg:w-auto lg:h-auto lg:p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-              title="Refresh list"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
-
-            <Link
-              href="/fir/complete-cases"
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>View Complete cases &rarr;</span>
-            </Link>
           </div>
         </div>
 
@@ -687,34 +656,22 @@ function FIRPartBContent() {
                         )}
 
                         {activeTab === "PARTIAL" && canManageLegacyChallan(currentUser, fir, "prepare") && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setChallanModalFir(fir);
-                              setChallanMode("COMPLETE");
-                              setChallanCourtName(fir.courtName || "");
-                              setChallanBriefFacts("");
-                            }}
+                          <Link
+                            href={`/fir-workspace/drafts?firId=${encodeURIComponent(fir.id)}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer transition-colors"
                           >
                             <span>Supplementary Challan</span>
-                          </button>
+                          </Link>
                         )}
 
                         {activeTab === "REOPEN" && canManageLegacyChallan(currentUser, fir, "prepare") && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setChallanModalFir(fir);
-                              setChallanMode("COMPLETE");
-                              setChallanCourtName(fir.courtName || "");
-                              setChallanBriefFacts("");
-                            }}
+                          <Link
+                            href={`/fir-workspace/drafts?firId=${encodeURIComponent(fir.id)}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-xs cursor-pointer transition-colors"
                           >
                             <Scale className="w-3.5 h-3.5" />
                             <span>Prepare Challan</span>
-                          </button>
+                          </Link>
                         )}
                       </td>
                     </tr>
@@ -962,15 +919,17 @@ function FIRPartBContent() {
                         : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="challanMode"
-                      value="COMPLETE"
-                      checked={challanMode === "COMPLETE"}
-                      onChange={() => setChallanMode("COMPLETE")}
-                      className="sr-only"
-                    />
-                    <span>Complete Mode</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="challanMode"
+                        value="COMPLETE"
+                        checked={challanMode === "COMPLETE"}
+                        onChange={() => setChallanMode("COMPLETE")}
+                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      />
+                      <span>Complete Mode</span>
+                    </div>
                     <span className="text-[10px] font-normal text-slate-500 text-center">पूर्ण चालान (Final Disposal)</span>
                   </label>
 
@@ -981,15 +940,17 @@ function FIRPartBContent() {
                         : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="challanMode"
-                      value="PARTIAL"
-                      checked={challanMode === "PARTIAL"}
-                      onChange={() => setChallanMode("PARTIAL")}
-                      className="sr-only"
-                    />
-                    <span>Partial Mode</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="challanMode"
+                        value="PARTIAL"
+                        checked={challanMode === "PARTIAL"}
+                        onChange={() => setChallanMode("PARTIAL")}
+                        className="w-4 h-4 accent-blue-600 cursor-pointer"
+                      />
+                      <span>Partial Mode</span>
+                    </div>
                     <span className="text-[10px] font-normal text-slate-500 text-center">आंशिक चालान (Investigation Continues)</span>
                   </label>
                 </div>
