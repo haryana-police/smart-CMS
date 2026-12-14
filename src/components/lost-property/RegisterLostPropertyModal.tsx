@@ -346,7 +346,7 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-white w-screen h-screen flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+    <div className="fixed z-50 bg-white inset-0 cms-form-overlay lg:top-14 flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
         <div className="w-full h-full flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-blue-950 text-white px-5 py-3.5 flex items-center justify-between border-b border-blue-900 shadow">

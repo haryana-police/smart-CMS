@@ -156,6 +156,27 @@ function RegistrationsContent() {
     loadData();
   }, []);
 
+  // The sidebar registration links only change the ?tab= query, so this page
+  // stays mounted. Close any open full-screen form when the tab switches instead
+  // of leaving the form on top of the newly selected tab.
+  const urlTab = searchParams.get("tab") || "";
+  useEffect(() => {
+    setIsUidbModalOpen(false);
+    setIsLostPropertyModalOpen(false);
+    setIsMissingPersonModalOpen(false);
+    setActiveModalType(null);
+    setEditingEntry(null);
+    setFormData({});
+    setIsUidbPdfOpen(false);
+    setUidbPdfData(null);
+    setIsPendingFinalSubmit(false);
+    setIsLostPropertyPdfOpen(false);
+    setLostPropertyPdfData(null);
+    setIsMissingPersonPdfOpen(false);
+    setMissingPersonPdfData(null);
+    setViewSlipEntry(null);
+  }, [urlTab]);
+
   // Use the same permitted records for the table, tab badges and total.
   const accessibleEntries = useMemo(() => entries.filter(e =>
     (currentUser.role === "SUPER_ADMIN" ||
@@ -1354,7 +1375,7 @@ function RegistrationsContent() {
       {/* 5C. DEDICATED MISSING CATTLE FORM MODAL                                   */}
       {/* ========================================================================= */}
       {activeModalType === "MISSING_CATTLE" && (
-        <div className="fixed inset-0 z-50 bg-white w-screen h-screen flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+        <div className="fixed z-50 bg-white inset-0 cms-form-overlay lg:top-14 flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
           <div className="w-full h-full flex flex-col overflow-hidden">
             <div className="p-3.5 border-b border-slate-200 flex items-center justify-between bg-emerald-900 text-white">
               <div className="flex items-center gap-2">

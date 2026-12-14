@@ -552,7 +552,7 @@ export function UidbRegistrationModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-white w-screen h-screen flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+    <div className="fixed z-50 bg-white inset-0 cms-form-overlay lg:top-14 flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
       <div className="w-full h-full flex flex-col overflow-hidden bg-white">
         {/* Top Header */}
         <div className="px-4 sm:px-6 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -81,6 +81,16 @@ export function Sidebar() {
   const [isPinned, setIsPinned] = useState(false);
   const isExpanded = isHovered || isPinned;
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+
+  // Publish the live rail width so full-screen forms can sit beside the sidebar
+  // and follow it when it expands on hover instead of sliding underneath it.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.style.setProperty(
+      "--cms-sidebar-width",
+      isExpanded ? "256px" : "71px",
+    );
+  }, [isExpanded]);
 
   // Detect active module
   const isRoznamchaPath = pathname.startsWith("/general-diary");

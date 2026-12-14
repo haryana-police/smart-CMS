@@ -532,3 +532,15 @@ html {
   .text-\[10px\] { font-size: 10px; }
   .text-\[11px\] { font-size: 11px; }
 }
+
+/* Registration forms (UIDB, Lost Property, Missing Cattle, Missing Person) are
+   full-screen overlays inset below the desktop top bar and beside the sidebar.
+   The sidebar publishes its live width in --cms-sidebar-width, so the form
+   follows the collapsed (71px) and hover-expanded (256px) rail instead of
+   sliding underneath it. */
+@media (min-width: 1024px) {
+  .cms-form-overlay {
+    left: var(--cms-sidebar-width, 71px);
+    transition: left 200ms ease;
+  }
+}
