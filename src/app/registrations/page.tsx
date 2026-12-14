@@ -495,6 +495,14 @@ function RegistrationsContent() {
     setIsUidbPdfOpen(true);
   };
 
+  // Print-only preview: opens the I.I.F.-X sheet without saving the record, so
+  // the officer can check or print a blank/partly filled form from tab 6.
+  const handlePrintUidb = (data: UidbFormData) => {
+    setUidbPdfData({ ...data });
+    setIsPendingFinalSubmit(true);
+    setIsUidbPdfOpen(true);
+  };
+
   // Final Submit handler: Called from I.I.F.-X Preview Modal to confirm and display success banner
   const handleFinalSubmitUidb = (finalData: UidbFormData) => {
     const newOrUpdatedEntry = mapUidbFormToEntry(finalData);
@@ -1294,6 +1302,7 @@ function RegistrationsContent() {
         onClose={() => setIsUidbModalOpen(false)}
         initialData={uidbEditData}
         onSave={handleSaveUidb}
+        onPrint={handlePrintUidb}
       />
 
       {/* ========================================================================= */}
@@ -1393,7 +1402,7 @@ function RegistrationsContent() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveForm} className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+            <form onSubmit={handleSaveForm} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-slate-600 mb-1">

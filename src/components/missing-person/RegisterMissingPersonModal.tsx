@@ -9,6 +9,7 @@ import {
   Calendar,
   Clock,
   Printer,
+  Save,
   CheckCircle2,
   AlertTriangle,
   User,
@@ -46,6 +47,8 @@ interface RegisterMissingPersonModalProps {
   onSuccess?: (newRecord: MissingPersonRecord) => void;
   initialRecord?: MissingPersonRecord | null;
 }
+
+const MP_DRAFT_KEY = "cms_missing_person_registration_draft_v1";
 
 export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProps> = ({
   isOpen,
@@ -313,7 +316,117 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
     }
   }, [sameAsPresentAddress, presentAddress]);
 
+  // Local draft so a half-filled statutory form survives a reload or a trip to
+  // another module. The field list is shared by "Save Draft" and the restore.
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const draftFields: Array<[string, unknown, (value: any) => void]> = [
+    ["registrationDateTime", registrationDateTime, setRegistrationDateTime],
+    ["gdNumber", gdNumber, setGdNumber],
+    ["gdDateTime", gdDateTime, setGdDateTime],
+    ["briefOfIncident", briefOfIncident, setBriefOfIncident],
+    ["dateSinceMissing", dateSinceMissing, setDateSinceMissing],
+    ["timeSinceMissing", timeSinceMissing, setTimeSinceMissing],
+    ["firNumber", firNumber, setFirNumber],
+    ["firYear", firYear, setFirYear],
+    ["placeOfMissing", placeOfMissing, setPlaceOfMissing],
+    ["actsSections", actsSections, setActsSections],
+    ["complainantUid", complainantUid, setComplainantUid],
+    ["complainantFirstName", complainantFirstName, setComplainantFirstName],
+    ["complainantMiddleName", complainantMiddleName, setComplainantMiddleName],
+    ["complainantLastName", complainantLastName, setComplainantLastName],
+    ["complainantRelationType", complainantRelationType, setComplainantRelationType],
+    ["complainantRelativeName", complainantRelativeName, setComplainantRelativeName],
+    ["complainantMobile", complainantMobile, setComplainantMobile],
+    ["complainantLandline", complainantLandline, setComplainantLandline],
+    ["complainantEmail", complainantEmail, setComplainantEmail],
+    ["complainantGender", complainantGender, setComplainantGender],
+    ["complainantPresentAddress", complainantPresentAddress, setComplainantPresentAddress],
+    ["complainantSameAsPresent", complainantSameAsPresent, setComplainantSameAsPresent],
+    ["complainantPermanentAddress", complainantPermanentAddress, setComplainantPermanentAddress],
+    ["complainantNationality", complainantNationality, setComplainantNationality],
+    ["complainantIdList", complainantIdList, setComplainantIdList],
+    ["uid", uid, setUid],
+    ["firstName", firstName, setFirstName],
+    ["middleName", middleName, setMiddleName],
+    ["lastName", lastName, setLastName],
+    ["alias", alias, setAlias],
+    ["relationType", relationType, setRelationType],
+    ["relativeName", relativeName, setRelativeName],
+    ["photoUrl", photoUrl, setPhotoUrl],
+    ["gender", gender, setGender],
+    ["majorMinor", majorMinor, setMajorMinor],
+    ["mobileNo", mobileNo, setMobileNo],
+    ["landlineNo", landlineNo, setLandlineNo],
+    ["emailId", emailId, setEmailId],
+    ["dob", dob, setDob],
+    ["yearOfBirth", yearOfBirth, setYearOfBirth],
+    ["ageYears", ageYears, setAgeYears],
+    ["ageMonths", ageMonths, setAgeMonths],
+    ["ageRangeFrom", ageRangeFrom, setAgeRangeFrom],
+    ["ageRangeTo", ageRangeTo, setAgeRangeTo],
+    ["sameAsComplainantAddress", sameAsComplainantAddress, setSameAsComplainantAddress],
+    ["presentAddress", presentAddress, setPresentAddress],
+    ["sameAsPresentAddress", sameAsPresentAddress, setSameAsPresentAddress],
+    ["permanentAddress", permanentAddress, setPermanentAddress],
+    ["nationality", nationality, setNationality],
+    ["occupation", occupation, setOccupation],
+    ["mpIdList", mpIdList, setMpIdList],
+    ["heightFeet", heightFeet, setHeightFeet],
+    ["heightInches", heightInches, setHeightInches],
+    ["complexion", complexion, setComplexion],
+    ["build", build, setBuild],
+    ["faceType", faceType, setFaceType],
+    ["hairColor", hairColor, setHairColor],
+    ["eyeColor", eyeColor, setEyeColor],
+    ["languagesKnown", languagesKnown, setLanguagesKnown],
+    ["identifyingMarks", identifyingMarks, setIdentifyingMarks],
+    ["clothingDetails", clothingDetails, setClothingDetails],
+    ["habitsEccentricities", habitsEccentricities, setHabitsEccentricities],
+    ["nameOfEo", nameOfEo, setNameOfEo],
+    ["eoRank", eoRank, setEoRank],
+    ["eoNumber", eoNumber, setEoNumber],
+    ["policeStation", policeStation, setPoliceStation],
+    ["district", district, setDistrict],
+    ["expectedDateToComplete", expectedDateToComplete, setExpectedDateToComplete],
+    ["remarks", remarks, setRemarks],
+  ];
+
+  useEffect(() => {
+    if (initialRecord) return;
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem(MP_DRAFT_KEY) : null;
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { savedAt?: string; values?: Record<string, unknown> };
+      if (!saved?.values) return;
+      for (const [key, , setValue] of draftFields) {
+        if (saved.values[key] !== undefined) setValue(saved.values[key]);
+      }
+      setDraftNotice(
+        `Draft restored${saved.savedAt ? ` (${new Date(saved.savedAt).toLocaleString("en-IN")})` : ""}`,
+      );
+    } catch {
+      // Unreadable draft: start clean instead of blocking the form.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!isOpen) return null;
+
+  const handleSaveDraft = () => {
+    const values: Record<string, unknown> = {};
+    for (const [key, value] of draftFields) values[key] = value;
+    try {
+      localStorage.setItem(
+        MP_DRAFT_KEY,
+        JSON.stringify({ savedAt: new Date().toISOString(), values }),
+      );
+      setDraftNotice(
+        `Draft saved (${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })})`,
+      );
+    } catch {
+      setDraftNotice("Draft could not be saved — browser storage is full.");
+    }
+  };
 
   // Autocomplete for Complainant Name
   const handleComplainantNameChange = (val: string) => {
@@ -599,7 +712,6 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-blue-700" />
               <span>1. General Details</span>
             </button>
 
@@ -612,7 +724,6 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <User className="w-3.5 h-3.5 text-blue-700" />
               <span>2. Complainant Information</span>
             </button>
 
@@ -625,7 +736,6 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
               <span>3. Missing Person Details</span>
             </button>
 
@@ -638,7 +748,6 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-700" />
               <span>4. Physical Description</span>
             </button>
 
@@ -651,13 +760,12 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <Shield className="w-3.5 h-3.5 text-blue-700" />
               <span>5. IO/EO Details</span>
             </button>
           </div>
 
           {/* Body Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50 space-y-6">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-50 space-y-6">
             {/* ============================================================== */}
             {/* TAB 1: GENERAL DETAILS                                         */}
             {/* ============================================================== */}
@@ -2391,6 +2499,11 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
               <span className="text-[11px] text-slate-500 font-mono">
                 Tab: {activeTab}
               </span>
+              {draftNotice && (
+                <span className="ml-3 text-[11px] font-semibold text-emerald-700">
+                  {draftNotice}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -2402,23 +2515,36 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                 Close
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsPreviewOpen(true)}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-blue-300" />
-                <span>Print</span>
-              </button>
+              {activeTab === "IO_EO" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewOpen(true)}
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-blue-300" />
+                    <span>Print</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => handleSubmit()}
-                className="px-6 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Submit (जमा करें)</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSubmit()}
+                    className="px-6 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>Submit (जमा करें)</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  className="px-4 py-2 border border-blue-200 bg-blue-50 text-blue-800 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors hover:bg-blue-100 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Draft</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -2440,6 +2566,11 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
         isPendingFinalSubmit={true}
         onBackToEdit={() => setIsPreviewOpen(false)}
         onFinalSubmit={(saved) => {
+          try {
+            localStorage.removeItem(MP_DRAFT_KEY);
+          } catch {
+            // Draft cleanup is best-effort; the submitted record is authoritative.
+          }
           if (onSuccess) {
             onSuccess(saved);
           }

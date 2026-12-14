@@ -18,6 +18,8 @@ import {
   Camera,
   Plus,
   RefreshCw,
+  Printer,
+  Save,
 } from "lucide-react";
 import { UidbFormData, DEFAULT_UIDB_FORM, UidbUploadedPhoto, InformantIdEntry } from "@/types/uidb";
 import { RegistrationService } from "@/services/registrationService";
@@ -28,6 +30,19 @@ interface UidbRegistrationModalProps {
   onClose: () => void;
   initialData?: Partial<UidbFormData> | null;
   onSave: (data: UidbFormData) => void;
+  /** Open the printable I.I.F.-X preview without saving the record. */
+  onPrint?: (data: UidbFormData) => void;
+}
+
+const UIDB_DRAFT_KEY = "cms_uidb_registration_draft_v1";
+
+function readUidbDraft(): { savedAt?: string; values?: Partial<UidbFormData> } | null {
+  try {
+    const raw = typeof window !== "undefined" ? localStorage.getItem(UIDB_DRAFT_KEY) : null;
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }
 
 const FIRST_NAME_SUGGESTIONS = [
@@ -140,6 +155,7 @@ export function UidbRegistrationModal({
   onClose,
   initialData,
   onSave,
+  onPrint,
 }: UidbRegistrationModalProps) {
   const [formData, setFormData] = useState<UidbFormData>(() => {
     return {
@@ -198,6 +214,7 @@ export function UidbRegistrationModal({
 
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -206,20 +223,30 @@ export function UidbRegistrationModal({
           ...DEFAULT_UIDB_FORM,
           ...initialData,
         });
+        setDraftNotice(null);
       } else {
-        const today = new Date().toISOString().split("T")[0];
-        const nowTime = new Date().toTimeString().slice(0, 5);
-        const nextReg = RegistrationService.generateNextRegNumber("UIDB");
-        setFormData({
-          ...DEFAULT_UIDB_FORM,
-          id: `uidb_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          regNumber: nextReg,
-          date: today,
-          time: nowTime,
-          year: today.split("-")[0],
-          gdDateTime: `${today} ${nowTime}`,
-          createdAt: new Date().toISOString(),
-        });
+        const draft = readUidbDraft();
+        if (draft?.values) {
+          setFormData({ ...DEFAULT_UIDB_FORM, ...draft.values });
+          setDraftNotice(
+            `Draft restored${draft.savedAt ? ` (${new Date(draft.savedAt).toLocaleString("en-IN")})` : ""}`,
+          );
+        } else {
+          const today = new Date().toISOString().split("T")[0];
+          const nowTime = new Date().toTimeString().slice(0, 5);
+          const nextReg = RegistrationService.generateNextRegNumber("UIDB");
+          setFormData({
+            ...DEFAULT_UIDB_FORM,
+            id: `uidb_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+            regNumber: nextReg,
+            date: today,
+            time: nowTime,
+            year: today.split("-")[0],
+            gdDateTime: `${today} ${nowTime}`,
+            createdAt: new Date().toISOString(),
+          });
+          setDraftNotice(null);
+        }
       }
       setActiveTab("general");
       setErrors([]);
@@ -228,6 +255,20 @@ export function UidbRegistrationModal({
   }, [isOpen, initialData]);
 
   if (!isOpen) return null;
+
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(
+        UIDB_DRAFT_KEY,
+        JSON.stringify({ savedAt: new Date().toISOString(), values: formData }),
+      );
+      setDraftNotice(
+        `Draft saved (${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })})`,
+      );
+    } catch {
+      setDraftNotice("Draft could not be saved — browser storage is full.");
+    }
+  };
 
   // Handlers
   const updateField = <K extends keyof UidbFormData>(key: K, value: UidbFormData[K]) => {
@@ -548,6 +589,13 @@ export function UidbRegistrationModal({
       return;
     }
 
+    // The record is going to be saved, so the local draft is no longer needed.
+    try {
+      localStorage.removeItem(UIDB_DRAFT_KEY);
+    } catch {
+      // Draft cleanup is best-effort; the submitted record is authoritative.
+    }
+    setDraftNotice(null);
     onSave(formData);
   };
 
@@ -621,7 +669,10 @@ export function UidbRegistrationModal({
         </div>
 
         {/* Tab Content Area */}
-        <form noValidate onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 w-full">
+        <form noValidate onSubmit={handleFormSubmit} className="flex-1 flex flex-col min-h-0 w-full">
+          {/* Only this panel scrolls: the action bar below stays fully visible
+              instead of letting the last rows run under a sticky footer. */}
+          <div className="flex-1 overflow-y-auto min-h-0 px-4 sm:px-6 lg:px-8 py-5 space-y-5">
           {/* Error Summary Banner if mandatory fields are missing */}
           {errors.length > 0 && (
             <div className="bg-rose-50 border-2 border-rose-300 rounded-xl p-3.5 space-y-2 animate-in fade-in slide-in-from-top-2">
@@ -2655,11 +2706,18 @@ export function UidbRegistrationModal({
             </div>
           )}
 
+          </div>
+
           {/* Form Actions Footer */}
-          <div className="pt-3 pb-2 border-t border-slate-200 flex items-center justify-between shrink-0 bg-white sticky bottom-0 z-10 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200 flex items-center justify-between shrink-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
             <span className="text-[11px] text-slate-400">
               * Click Submit to review confirmation and generate official I.I.F.-X Slip.
             </span>
+            {draftNotice && (
+              <span className="ml-auto mr-3 text-[11px] font-semibold text-emerald-700">
+                {draftNotice}
+              </span>
+            )}
 
             <div className="flex items-center gap-2">
               <button
@@ -2669,12 +2727,36 @@ export function UidbRegistrationModal({
               >
                 Close
               </button>
-              <button
-                type="submit"
-                className="px-5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-xs cursor-pointer"
-              >
-                Submit
-              </button>
+
+              {activeTab === "unnatural" ? (
+                <>
+                  {onPrint && (
+                    <button
+                      type="button"
+                      onClick={() => onPrint(formData)}
+                      className="px-4 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Print
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="px-5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-xs cursor-pointer"
+                  >
+                    Submit
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  className="px-4 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Save Draft
+                </button>
+              )}
             </div>
           </div>
         </form>

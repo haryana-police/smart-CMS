@@ -19,6 +19,7 @@ import {
   Sparkles,
   Phone,
   RotateCcw,
+  Save,
 } from "lucide-react";
 import {
   LostPropertyRecord,
@@ -39,6 +40,8 @@ interface RegisterLostPropertyModalProps {
   onSuccess?: (newRecord: LostPropertyRecord) => void;
   initialRecord?: LostPropertyRecord | null;
 }
+
+const LP_DRAFT_KEY = "cms_lost_property_registration_draft_v1";
 
 export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps> = ({
   isOpen,
@@ -168,7 +171,82 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
     }
   }, [sameAsPresent, presentAddress]);
 
+  // Local draft so a half-filled IIF-Lost form survives a reload. The field
+  // list below is shared by "Save Draft" and the restore.
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const draftFields: Array<[string, unknown, (value: any) => void]> = [
+    ["gdNumber", gdNumber, setGdNumber],
+    ["gdDateTime", gdDateTime, setGdDateTime],
+    ["dateOfPropertyMissing", dateOfPropertyMissing, setDateOfPropertyMissing],
+    ["timeOfPropertyMissing", timeOfPropertyMissing, setTimeOfPropertyMissing],
+    ["district", district, setDistrict],
+    ["year", year, setYear],
+    ["placeFromWhereMissing", placeFromWhereMissing, setPlaceFromWhereMissing],
+    ["policeStation", policeStation, setPoliceStation],
+    ["properties", properties, setProperties],
+    ["uid", uid, setUid],
+    ["firstName", firstName, setFirstName],
+    ["middleName", middleName, setMiddleName],
+    ["lastName", lastName, setLastName],
+    ["gender", gender, setGender],
+    ["occupation", occupation, setOccupation],
+    ["relationType", relationType, setRelationType],
+    ["relativeName", relativeName, setRelativeName],
+    ["mobileInput", mobileInput, setMobileInput],
+    ["countryCode", countryCode, setCountryCode],
+    ["mobileNumbers", mobileNumbers, setMobileNumbers],
+    ["dob", dob, setDob],
+    ["yearOfBirth", yearOfBirth, setYearOfBirth],
+    ["ageYears", ageYears, setAgeYears],
+    ["ageMonths", ageMonths, setAgeMonths],
+    ["ageRangeFrom", ageRangeFrom, setAgeRangeFrom],
+    ["ageRangeTo", ageRangeTo, setAgeRangeTo],
+    ["presentAddress", presentAddress, setPresentAddress],
+    ["sameAsPresent", sameAsPresent, setSameAsPresent],
+    ["permanentAddress", permanentAddress, setPermanentAddress],
+    ["nameOfEo", nameOfEo, setNameOfEo],
+    ["eoRank", eoRank, setEoRank],
+    ["eoNumber", eoNumber, setEoNumber],
+    ["remarks", remarks, setRemarks],
+    ["expectedDateToComplete", expectedDateToComplete, setExpectedDateToComplete],
+  ];
+
+  useEffect(() => {
+    if (initialRecord) return;
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem(LP_DRAFT_KEY) : null;
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { savedAt?: string; values?: Record<string, unknown> };
+      if (!saved?.values) return;
+      for (const [key, , setValue] of draftFields) {
+        if (saved.values[key] !== undefined) setValue(saved.values[key]);
+      }
+      setDraftNotice(
+        `Draft restored${saved.savedAt ? ` (${new Date(saved.savedAt).toLocaleString("en-IN")})` : ""}`,
+      );
+    } catch {
+      // Unreadable draft: start clean instead of blocking the form.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!isOpen) return null;
+
+  const handleSaveDraft = () => {
+    const values: Record<string, unknown> = {};
+    for (const [key, value] of draftFields) values[key] = value;
+    try {
+      localStorage.setItem(
+        LP_DRAFT_KEY,
+        JSON.stringify({ savedAt: new Date().toISOString(), values }),
+      );
+      setDraftNotice(
+        `Draft saved (${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })})`,
+      );
+    } catch {
+      setDraftNotice("Draft could not be saved — browser storage is full.");
+    }
+  };
 
   // Handle Enquiry Officer change
   const handleEoChange = (selectedEoString: string) => {
@@ -387,7 +465,6 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-blue-700" />
               <span>1. Property Details (संपत्ति विवरण)</span>
             </button>
 
@@ -400,7 +477,6 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <User className="w-3.5 h-3.5 text-blue-700" />
               <span>2. Complainant Details (शिकायतकर्ता विवरण)</span>
             </button>
 
@@ -413,13 +489,12 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                   : "bg-slate-200/80 text-slate-600 border-transparent hover:bg-slate-200"
               }`}
             >
-              <Shield className="w-3.5 h-3.5 text-blue-700" />
               <span>3. Details of Enquiry Officer (जांच अधिकारी विवरण)</span>
             </button>
           </div>
 
           {/* Form Content Area */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50 space-y-6">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-50 space-y-6">
             {/* ============================================================== */}
             {/* TAB 1: PROPERTY DETAILS                                        */}
             {/* ============================================================== */}
@@ -1542,6 +1617,9 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
               >
                 Clear All
               </button>
+              {draftNotice && (
+                <span className="text-[11px] font-semibold text-emerald-700">{draftNotice}</span>
+              )}
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -1553,23 +1631,36 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
                 Close
               </button>
 
-              <button
-                type="button"
-                onClick={handlePrintClick}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-blue-300" />
-                <span>Print</span>
-              </button>
+              {activeTab === "EO_DETAILS" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrintClick}
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-blue-300" />
+                    <span>Print</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => handleSubmitClick()}
-                className="px-6 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Submit (जमा करें)</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSubmitClick()}
+                    className="px-6 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>Submit (जमा करें)</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  className="px-4 py-2 border border-blue-200 bg-blue-50 text-blue-800 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors hover:bg-blue-100 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Draft</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -1612,6 +1703,11 @@ export const RegisterLostPropertyModal: React.FC<RegisterLostPropertyModalProps>
         isPendingFinalSubmit={true}
         onBackToEdit={() => setIsPreviewOpen(false)}
         onFinalSubmit={(saved) => {
+          try {
+            localStorage.removeItem(LP_DRAFT_KEY);
+          } catch {
+            // Draft cleanup is best-effort; the submitted record is authoritative.
+          }
           if (onSuccess) {
             onSuccess(saved);
           }
