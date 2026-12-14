@@ -41,18 +41,28 @@ export function issueSession(userId: string, _legacyStation?: string, demo = fal
 async function officerSession(user: { id: string; pno: string; beltNumber?: string | null; fullName: string; rank: string; role: string; status: string; unit: {id: string; name: string; code: string; district: string} }): Promise<UserSession | null> {
   if (user.status !== 'ACTIVE') return null;
   const { prisma } = await import('@/lib/prisma');
-  const units = user.role === 'DSP_SUBDIV' ? await prisma.policeUnit.findMany({
+  // ASP and DSP both work a sub-division supervisor scope, but an ASP commands the
+  // whole district (the HRMS sync posts them against a station unit, so the usual
+  // parent-chain walk would leave their jurisdiction empty and hide every case).
+  const supervisory = user.role === 'DSP_SUBDIV' || user.role === 'ASP';
+  const units = supervisory ? await prisma.policeUnit.findMany({
     where: { district: user.unit.district }, select: { id: true, parentId: true, name: true },
   }) : [];
   const scope = new Set([user.unit.id]);
+  if (user.role === 'ASP') for (const unit of units) scope.add(unit.id);
   for (let pass = 0; pass < units.length; pass++) {
     for (const unit of units) if (unit.parentId && scope.has(unit.parentId)) scope.add(unit.id);
   }
   const role = normalizeOfficerRole(user.role);
+  // The session keeps the DSP sub-division scope for an ASP, but the ID must
+  // still read "ASP" in the header, banners and audit trail.
+  const roleDisplay = role === 'ENQUIRY_OFFICER'
+    ? INVESTIGATING_OFFICER_LABEL
+    : user.role === 'ASP' ? 'ASP' : role;
   return {
     id: user.id, pno: user.pno, beltNumber: user.beltNumber || undefined, name: user.fullName,
     rank: user.rank as UserSession['rank'], rankDisplay: user.rank,
-    role: role as UserSession['role'], roleDisplay: role === 'ENQUIRY_OFFICER' ? INVESTIGATING_OFFICER_LABEL : role,
+    role: role as UserSession['role'], roleDisplay,
     stationName: user.unit.name, stationCode: user.unit.code, district: user.unit.district,
     unitId: user.unit.id, jurisdictionUnits: units.filter(unit => scope.has(unit.id)).map(unit => unit.name),
   };

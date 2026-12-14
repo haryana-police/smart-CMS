@@ -1779,13 +1779,19 @@ export default function AccountManagementPage() {
 
   // Filtered accounts for directory
   const filteredAccounts = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase();
     return accounts.filter((a) => {
       const matchesSearch =
-        !searchQuery ||
-        a.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.pno.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.policeStation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.district.toLowerCase().includes(searchQuery.toLowerCase());
+        !term ||
+        a.fullName.toLowerCase().includes(term) ||
+        a.pno.toLowerCase().includes(term) ||
+        a.policeStation.toLowerCase().includes(term) ||
+        a.district.toLowerCase().includes(term) ||
+        // Role/rank search: typing "ASP" must find the ASP account even when
+        // the search box is used instead of the role filter.
+        a.role.toLowerCase().includes(term) ||
+        (a.roleDisplay || "").toLowerCase().includes(term) ||
+        (a.rank || "").toLowerCase().includes(term);
 
       const matchesRole = roleFilter === "ALL" || a.role === roleFilter;
       const matchesDistrict = districtFilter === "ALL" || a.district === districtFilter;

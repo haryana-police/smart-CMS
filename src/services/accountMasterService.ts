@@ -209,6 +209,15 @@ async function withStoreLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 function normalizeAccountRole(account: MasterAccount): MasterAccount {
+  // Account Master stores the officer's own identity: an ASP account stays ASP.
+  // officerRoles.ts maps ASP onto the DSP sub-division scope for session
+  // authorization only; running that mapping here demoted every ASP account to
+  // ENQUIRY_OFFICER, so ASP accounts vanished from the ASP role filter and were
+  // silently re-saved as IO.
+  if (account.role === 'ASP') {
+    const display = String(account.roleDisplay || '').trim();
+    return { ...account, role: 'ASP', roleDisplay: display && display !== 'DSP_SUBDIV' ? display : 'ASP' };
+  }
   const role = normalizeOfficerRole(account.role);
   if (role === account.role) return account;
   if (role === 'MHC_GD_INCHARGE') return { ...account, role, roleDisplay: 'MHC' };

@@ -100,7 +100,17 @@ export function canViewComplaint(user: AuthUserContext, complaint: ComplaintItem
   if(complaint.custodyUnit && !user.unitId)return {allowed:false,reason:'A verified posting is required.'};
   const jurisdiction=complaint.custodyUnit ? {district:complaint.custodyUnit.district,policeStation:complaint.custodyUnit.name} : complaint;
   if(user.unitId && (!norm(user.district) || norm(user.district)!==norm(jurisdiction.district))) return {allowed:false,reason:'Complaint is outside your district.'};
-  if(user.role==='DSP_SUBDIV' && user.unitId) return {allowed:Boolean(user.jurisdictionUnits?.some((name:string)=>norm(name)===norm(jurisdiction.policeStation))),reason:'Complaint is outside your subdivision.'};
+  if(user.role==='DSP_SUBDIV' && user.unitId){
+    // An ASP is the district-wide supervisory officer (FIR visibility already
+    // treats the ASP rank that way). Matching the ASP account against a
+    // sub-division station list would hide the whole district register, so the
+    // district itself is the boundary here.
+    const rank = String(user.rank || '').toUpperCase().replace(/[^A-Z]+/g, '_');
+    if(rank.startsWith('ASP') || rank.includes('ADDITIONAL_SP') || rank.includes('ADDL_SP')){
+      return {allowed:Boolean(norm(user.district)&&norm(jurisdiction.district)&&norm(user.district)===norm(jurisdiction.district)),reason:'Complaint is outside your district.'};
+    }
+    return {allowed:Boolean(user.jurisdictionUnits?.some((name:string)=>norm(name)===norm(jurisdiction.policeStation))),reason:'Complaint is outside your subdivision.'};
+  }
   if(isSuperiorToSho(user.role))return {allowed:Boolean(norm(user.district)&&norm(user.district)===norm(jurisdiction.district)),reason:'Complaint is outside your district.'};
   if(complaint.custodyUnit && user.unitId !== complaint.custodyUnit.id)return {allowed:false,reason:'Complaint is outside your unit.'};
   if(['SHO','MHC_GD_INCHARGE', 'MM'].includes(user.role||'')){
