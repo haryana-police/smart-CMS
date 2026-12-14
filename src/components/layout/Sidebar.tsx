@@ -486,10 +486,10 @@ export function Sidebar() {
             items: [],
           })}
 
-          {/* 9. Grievances */}
+          {/* 9. Helpdesk */}
           {renderModuleSection({
             id: "grievances",
-            name: "Grievances",
+            name: "Helpdesk",
             href: "/grievances",
             icon: AlertCircle,
             isPathActive: isGrievancesPath,

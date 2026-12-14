@@ -57,22 +57,30 @@ export async function GET(req: Request) {
   const user = await apiAccess(req);
   if (user instanceof Response) return user;
 
-  const isDev = isDeveloperUser(user);
+  try {
+    const isDev = isDeveloperUser(user);
 
-  const grievances = await prisma.grievance.findMany({
-    where: isDev ? {} : { raisedById: user.id },
-    include: {
-      comments: {
-        orderBy: { createdAt: "asc" },
+    const grievances = await prisma.grievance.findMany({
+      where: isDev ? {} : { raisedById: user.id },
+      include: {
+        comments: {
+          orderBy: { createdAt: "asc" },
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    });
 
-  return NextResponse.json(
-    { grievances, isDeveloper: isDev },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+    return NextResponse.json(
+      { grievances, isDeveloper: isDev },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("Failed to fetch grievances:", error);
+    return NextResponse.json(
+      { error: "Failed to load grievances from database." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {

@@ -58,6 +58,16 @@ const PRIORITY_BADGE: Record<string, string> = {
   URGENT: "bg-red-50 text-red-700",
 };
 
+async function readJsonSafe(res: Response) {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text.slice(0, 200) };
+  }
+}
+
 export default function GrievancesPage() {
   const [grievances, setGrievances] = useState<GrievanceItem[]>([]);
   const [isDeveloper, setIsDeveloper] = useState(false);
@@ -86,7 +96,7 @@ export default function GrievancesPage() {
     setError(null);
     try {
       const res = await fetch("/api/grievances", { cache: "no-store" });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Failed to load grievances");
       setGrievances(data.grievances || []);
       setIsDeveloper(Boolean(data.isDeveloper));
@@ -155,7 +165,7 @@ export default function GrievancesPage() {
           attachments,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Failed to submit grievance");
       setTitle("");
       setDescription("");
@@ -181,7 +191,7 @@ export default function GrievancesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body: commentText }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Failed to add comment");
       setCommentText("");
       await loadGrievances();
@@ -207,7 +217,7 @@ export default function GrievancesPage() {
             status === "resolved" ? resolutionRemarks.trim() || "Resolved by developer" : undefined,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "Failed to update status");
       if (status === "resolved") setResolutionRemarks("");
       await loadGrievances();
@@ -226,7 +236,7 @@ export default function GrievancesPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-blue-600" />
-              Grievances &amp; Developer Support
+              Helpdesk &amp; Developer Support
             </h1>
           </div>
           <div className="flex items-center gap-2">
