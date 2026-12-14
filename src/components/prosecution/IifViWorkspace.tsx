@@ -338,7 +338,7 @@ export function IifViWorkspace() {
     <main className="mx-auto max-w-7xl space-y-5 p-4 text-slate-900 sm:p-6 lg:p-8">
       <header className="flex items-center gap-3 border-b border-slate-200 pb-4">
         <ClipboardList size={36} className="rounded-md bg-[#203c88] p-2 text-white" />
-        <h1 className="text-2xl font-bold text-[#203c88]">IIF-VI</h1>
+        <h1 className="text-2xl font-bold text-[#203c88]">Court Case Disposal Form (IIF-VI)</h1>
       </header>
       <nav aria-label="IIF-VI panels" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {panels.map(({ id, label, icon: Icon }) => (
