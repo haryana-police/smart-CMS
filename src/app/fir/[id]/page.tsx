@@ -2349,7 +2349,7 @@ export default function FIRProfilePage() {
                                   {idx + 1}. {acc.name}
                                   {acc.alias && <span className="text-slate-500 font-normal"> ({t("उर्फ़", "Alias")}: {acc.alias})</span>}
                                   {(acc.fatherName || acc.relativeName) && (
-                                    <span className="text-slate-600 font-normal"> ({t("पुत्र/संबंधी", "S/o / R/o")} {acc.fatherName || acc.relativeName})</span>
+                                    <span className="text-slate-600 font-normal"> ({t("पुत्र", "S/o")} {acc.fatherName || acc.relativeName})</span>
                                   )}
                                 </div>
                                 {(acc.age || acc.relationWithComplainant || acc.custodyStatus) && (
@@ -2479,7 +2479,7 @@ export default function FIRProfilePage() {
                     {t("एफ.आई.आर. का सारांश", "Contents of FIR")}
                   </h3>
                 </div>
-                <CardContent className="p-5 text-xs font-serif leading-relaxed text-slate-900 whitespace-pre-wrap">
+                <CardContent className="p-5 text-xs font-sans [font-variant-numeric:lining-nums] leading-relaxed text-slate-900 whitespace-pre-wrap">
                   {fir.incidentDetails}
                 </CardContent>
               </Card>

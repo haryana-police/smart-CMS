@@ -660,7 +660,7 @@ function FIRPartBContent() {
                             href={`/fir-workspace/drafts?firId=${encodeURIComponent(fir.id)}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer transition-colors"
                           >
-                            <span>Supplementary Challan</span>
+                            <span>Challan</span>
                           </Link>
                         )}
 
@@ -670,7 +670,7 @@ function FIRPartBContent() {
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-xs cursor-pointer transition-colors"
                           >
                             <Scale className="w-3.5 h-3.5" />
-                            <span>Prepare Challan</span>
+                            <span>Challan</span>
                           </Link>
                         )}
                       </td>
@@ -767,7 +767,7 @@ function FIRPartBContent() {
                         className="w-full py-2 rounded-lg text-xs font-bold bg-blue-600 text-white flex items-center justify-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Supplementary Challan</span>
+                        <span>Challan</span>
                       </button>
                     )}
 
@@ -783,7 +783,7 @@ function FIRPartBContent() {
                         className="w-full py-2 rounded-lg text-xs font-bold bg-purple-700 text-white flex items-center justify-center gap-1.5"
                       >
                         <Scale className="w-3.5 h-3.5" />
-                        <span>Prepare Challan</span>
+                        <span>Challan</span>
                       </button>
                     )}
                   </div>
