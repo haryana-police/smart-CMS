@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileText, Paperclip, Printer, RefreshCw, Send, ShieldCheck, Upload, X } from "lucide-react";
+import { ChevronDown, Download, Eye, FileText, Paperclip, Printer, RefreshCw, Send, ShieldCheck, Upload, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
 import { buildCyberProformaHtml, CYBER_PROFORMA_OPTIONS } from "@/lib/cyberProforma";
@@ -14,6 +14,78 @@ import { SearchableCaseSelect } from "@/components/cyber/SearchableCaseSelect";
 import { downloadHtmlAsPdf, generateHtmlAsPdfDataUrl, printHtmlContent } from "@/utils/printElement";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 import type { ComplaintItem, FIRItem } from "@/types";
+
+type PreviewFile = { fileName: string; dataUrl: string; mimeType?: string };
+
+/** Every file filed with a request: IO attachments, the proforma and the reply files. */
+type RequestFile = PreviewFile & { id: string; fromReply?: boolean; attachment?: CyberAttachment };
+
+function requestFilesOf(request: CyberRequest): RequestFile[] {
+  const files: RequestFile[] = request.requestDocuments.map((file) => ({
+    id: file.id,
+    fileName: file.fileName,
+    dataUrl: file.dataUrl,
+    mimeType: file.mimeType,
+    attachment: file,
+  }));
+  if (request.proformaDocument) {
+    files.push({
+      id: `proforma-${request.id}`,
+      fileName: request.proformaDocument.fileName,
+      dataUrl: request.proformaDocument.dataUrl,
+    });
+  }
+  for (const file of request.replyDocuments || []) {
+    files.push({
+      id: file.id,
+      fileName: file.fileName,
+      dataUrl: file.dataUrl,
+      mimeType: file.mimeType,
+      fromReply: true,
+      attachment: file,
+    });
+  }
+  return files;
+}
+
+/** How the in-app viewer should render a case / request file. */
+function previewKind(file: PreviewFile): "image" | "pdf" | "html" | "other" {
+  const mime = (file.mimeType || "").toLowerCase();
+  const name = (file.fileName || "").toLowerCase();
+  const dataPrefix = (file.dataUrl || "").slice(0, 30).toLowerCase();
+  if (mime.startsWith("image/") || dataPrefix.startsWith("data:image/") || /\.(png|jpe?g|gif|webp|bmp)$/.test(name)) return "image";
+  if (mime === "application/pdf" || dataPrefix.startsWith("data:application/pdf") || name.endsWith(".pdf")) return "pdf";
+  if (mime.startsWith("text/") || mime.includes("html") || /\.html?$/.test(name) || dataPrefix.startsWith("data:text/html")) return "html";
+  return "other";
+}
+
+/**
+ * A request / reply attachment chip: the name (and the eye icon) opens the
+ * in-app preview, the download icon keeps the old "save the file" action.
+ */
+function FileChip({ file, tone, onPreview }: { file: PreviewFile & { id: string }; tone: "blue" | "emerald"; onPreview: (file: PreviewFile) => void }) {
+  const palette = tone === "emerald" ? "bg-white text-emerald-800" : "bg-slate-100 text-blue-700";
+  const target = { fileName: file.fileName, dataUrl: file.dataUrl, mimeType: file.mimeType };
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ${palette}`}>
+      <Paperclip className="h-3 w-3 shrink-0" />
+      <button
+        type="button"
+        onClick={() => onPreview(target)}
+        title={`Preview ${file.fileName}`}
+        className="max-w-[220px] truncate text-left hover:underline"
+      >
+        {file.fileName}
+      </button>
+      <button type="button" onClick={() => onPreview(target)} title="Preview" aria-label={`Preview ${file.fileName}`} className="rounded p-0.5 hover:bg-black/5">
+        <Eye className="h-3 w-3" />
+      </button>
+      <a href={file.dataUrl} download={file.fileName} title="Download" aria-label={`Download ${file.fileName}`} className="rounded p-0.5 hover:bg-black/5">
+        <Download className="h-3 w-3" />
+      </a>
+    </span>
+  );
+}
 
 const readFile = (file: File, uploadedBy: string) =>
   new Promise<CyberAttachment>((resolve, reject) => {
@@ -82,6 +154,14 @@ export default function CyberRequestsPanel() {
   const [replyNote, setReplyNote] = useState("");
   const [replyFiles, setReplyFiles] = useState<CyberAttachment[]>([]);
   const [rejectReason, setRejectReason] = useState("");
+  const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
+  // Row popovers are positioned with the button rect so the table's own
+  // horizontal scroll container cannot clip them.
+  const [rowMenu, setRowMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+  const [docsMenu, setDocsMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+  const [replyTarget, setReplyTarget] = useState<CyberRequest | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<CyberRequest | null>(null);
+  const [previewSaveNote, setPreviewSaveNote] = useState("");
   const [view, setView] = useState<"requests" | "forms">("requests");
   const [fromForms, setFromForms] = useState(false);
   const [uploadedProforma, setUploadedProforma] = useState<CyberAttachment | null>(null);
@@ -159,6 +239,34 @@ export default function CyberRequestsPanel() {
   useEffect(() => {
     setExistingDocId("");
   }, [dlgFirId, dlgComplaintId, dlgLinkType]);
+
+  useEffect(() => {
+    if (!previewFile) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewFile(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewFile]);
+
+  useEffect(() => {
+    if (!rowMenu && !docsMenu) return;
+    const close = () => {
+      setRowMenu(null);
+      setDocsMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [rowMenu, docsMenu]);
 
   const proformaFields: CyberProformaFields = {
     proformaType,
@@ -713,22 +821,164 @@ export default function CyberRequestsPanel() {
     }
   };
 
-  const act = async (request: CyberRequest, patch: Record<string, unknown>) => {
+  const act = async (request: CyberRequest, patch: Record<string, unknown>): Promise<boolean> => {
     setBusy(true);
     setError("");
     try {
       const updated = await cyberRequestService.update(request.id, patch);
       setRequests((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      setSelected(updated);
+      // Table actions must never pop the detail dialog — only refresh it when it is
+      // already open for this request.
+      setSelected((prev) => (prev && prev.id === updated.id ? updated : prev));
       setNotice(`${updated.requestNumber}: ${cyberStatusLabel(updated.status)}`);
       setReplyNote("");
       setReplyFiles([]);
       setRejectReason("");
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request could not be updated.");
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+
+  const popoverPosition = (rect: DOMRect, width: number, height: number) => {
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const below = rect.bottom + 4;
+    const top = below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 4) : below;
+    return { left, top };
+  };
+
+  const openRowMenu = (event: React.MouseEvent<HTMLElement>, request: CyberRequest) => {
+    event.stopPropagation();
+    setDocsMenu(null);
+    // Read the rect now: React nulls out currentTarget once the handler returns.
+    const position = popoverPosition(event.currentTarget.getBoundingClientRect(), 184, 210);
+    setRowMenu((prev) => (prev?.id === request.id ? null : { id: request.id, ...position }));
+  };
+
+  const openDocsMenu = (event: React.MouseEvent<HTMLElement>, request: CyberRequest) => {
+    event.stopPropagation();
+    setRowMenu(null);
+    const position = popoverPosition(event.currentTarget.getBoundingClientRect(), 264, 44 + requestFilesOf(request).length * 34);
+    setDocsMenu((prev) => (prev?.id === request.id ? null : { id: request.id, ...position }));
+  };
+
+  const showPreview = (file: PreviewFile) => {
+    setRowMenu(null);
+    setDocsMenu(null);
+    setPreviewSaveNote("");
+    setPreviewFile(file);
+  };
+
+  /**
+   * Filing a cyber cell reply document into the requesting case. The IO opens the
+   * reply file from the row; that same file is written to the FIR / complaint
+   * Documents tab so the case record carries the evidence.
+   */
+  const saveReplyDocumentToCase = async (request: CyberRequest, file: CyberAttachment) => {
+    if (!currentUser || request.requestedById !== currentUser.id) return;
+    const docId = `cyber-reply-${request.id}-${file.id}`;
+    setPreviewSaveNote("Reply file case documents me save ho rahi hai…");
+    const doc = {
+      id: docId,
+      title: `Cyber Cell Reply - ${request.requestNumber}`,
+      fileName: file.fileName,
+      category: "CYBER_CELL_REPLY",
+      uploadedBy: file.uploadedBy || request.repliedBy || "Cyber Cell",
+      uploadedAt: (file.uploadedAt || new Date().toISOString()).replace("T", " ").slice(0, 16),
+      fileSize: `${Math.max(1, Math.round((file.size || 0) / 1024))} KB`,
+      dataUrl: file.dataUrl,
+    };
+    try {
+      let savedTo = "";
+      let alreadyFiledIn = "";
+      if (request.firId) {
+        // Prefer the live store over this component's snapshot so a file that was
+        // already filed is recognised on the next click too.
+        const record = firService.getAllFirs().find((item) => item.id === request.firId) || firs.find((item) => item.id === request.firId);
+        if (record && (record.documents || []).some((item) => item.id === docId)) {
+          alreadyFiledIn = `FIR ${record.firNumber}`;
+        } else if (record) {
+          await firPersistence.refresh().catch(() => {});
+          await firService.addDocument(record.id, doc);
+          savedTo = `FIR ${record.firNumber}`;
+        }
+      }
+      if (request.complaintId) {
+        const complaintList = await ComplaintService.getComplaints().catch(() => complaints);
+        const complaint = complaintList.find((item) => item.id === request.complaintId);
+        const alreadyFiled = (complaint?.documents || []).some(
+          (item) => item.fileName === file.fileName && (item.description || "").includes(request.requestNumber),
+        );
+        if (complaint && !alreadyFiled) {
+          await ComplaintService.addDocument(complaint.id, {
+            fileName: file.fileName,
+            fileCategory: "Cyber Cell Reply",
+            fileSize: doc.fileSize,
+            dataUrl: file.dataUrl,
+            description: `Cyber cell reply ${request.requestNumber} — ${file.fileName}.`,
+            uploadedBy: doc.uploadedBy,
+            source: "UPLOADED",
+          });
+          savedTo = savedTo ? `${savedTo} + complaint ${complaint.complaintNumber}` : `complaint ${complaint.complaintNumber}`;
+        } else if (complaint && alreadyFiled) {
+          alreadyFiledIn = alreadyFiledIn || `complaint ${complaint.complaintNumber}`;
+        }
+      }
+      if (savedTo) {
+        setNotice(`Reply file ${file.fileName} ${savedTo} ke documents me save ho gaya.`);
+        setPreviewSaveNote(`Saved to ${savedTo} documents.`);
+      } else if (alreadyFiledIn) {
+        setNotice(`Reply file ${file.fileName} pehle se ${alreadyFiledIn} ke documents me save hai.`);
+        setPreviewSaveNote(`Pehle se ${alreadyFiledIn} documents me saved hai.`);
+      } else {
+        setError("Reply file case documents me save nahi hua — linked FIR/complaint nahi mila.");
+        setPreviewSaveNote("Save nahi hua: linked FIR/complaint nahi mila.");
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "unknown error";
+      setError(`Reply file case documents me save nahi hua (${message}).`);
+      setPreviewSaveNote(`Save fail: ${message}`);
+    }
+  };
+
+  const openReplyPanel = (request: CyberRequest) => {
+    setRowMenu(null);
+    setError("");
+    setNotice("");
+    setReplyNote("");
+    setReplyFiles([]);
+    setReplyTarget(request);
+  };
+
+  const openRejectPanel = (request: CyberRequest) => {
+    setRowMenu(null);
+    setError("");
+    setNotice("");
+    setRejectReason("");
+    setRejectTarget(request);
+  };
+
+  const sendReply = async () => {
+    if (!replyTarget) return;
+    const note = replyNote.trim();
+    if (!note && !replyFiles.length) {
+      setError("Reply ke liye brief likhein ya file attach karein.");
+      return;
+    }
+    if (await act(replyTarget, { action: "reply", replyNote: note, replyDocuments: replyFiles })) setReplyTarget(null);
+  };
+
+  const sendReject = async () => {
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setError("Reject karne ke liye reason likhein.");
+      return;
+    }
+    if (await act(rejectTarget, { action: "reject", rejectionReason: reason })) setRejectTarget(null);
   };
 
   return (
@@ -835,20 +1085,22 @@ export default function CyberRequestsPanel() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
               Total Requests: <span className="text-slate-900">{requests.length}</span>
             </p>
-            <p className="text-[11px] text-slate-500">Kisi bhi row par click karke reply / status dekhein</p>
+            <p className="text-[11px] text-slate-500">Documents column se file kholen · Action menu se reply / reject / close karein</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[1260px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Request No.</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Status</th>
                   <th scope="col" className="px-4 py-2.5">Subject</th>
+                  <th scope="col" className="px-4 py-2.5">Purpose</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Case</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Police Station</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Requested By</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5">Date</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right">Type</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-2.5">Documents</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
@@ -885,6 +1137,11 @@ export default function CyberRequestsPanel() {
                         {request.subject}
                       </span>
                     </td>
+                    <td className="px-4 py-3">
+                      <span className="block max-w-[220px] truncate text-slate-600" title={request.purpose || ""}>
+                        {request.purpose || "—"}
+                      </span>
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
                       {request.firNumber ? `FIR ${request.firNumber}` : `Complaint ${request.complaintNumber}`}
                     </td>
@@ -895,52 +1152,30 @@ export default function CyberRequestsPanel() {
                       {CYBER_PROFORMA_OPTIONS.find((option) => option.id === request.proformaType)?.short || request.proformaType}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {canReply && request.status === "SENT" && (
+                      {(() => {
+                        const files = requestFilesOf(request);
+                        if (!files.length) return <span className="text-[11px] text-slate-400">—</span>;
+                        return (
                           <button
                             type="button"
-                            onClick={(event) => { event.stopPropagation(); void act(request, { action: "acknowledge" }); }}
-                            className="rounded-md border border-blue-300 bg-white px-2 py-1 text-[10px] font-bold text-blue-800 hover:bg-blue-50"
+                            onClick={(event) => openDocsMenu(event, request)}
+                            title="Attached documents dekhein"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
                           >
-                            Acknowledge
+                            <Paperclip className="h-3 w-3" /> {files.length}
                           </button>
-                        )}
-                        {canReply && (request.status === "SENT" || request.status === "ACKNOWLEDGED") && (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelected(request);
-                              setReplyNote("");
-                              setReplyFiles([]);
-                              setRejectReason("");
-                            }}
-                            className="rounded-md bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-800"
-                          >
-                            Reply
-                          </button>
-                        )}
-                        {request.status === "REPLIED" && request.requestedById === currentUser?.id && (
-                          <button
-                            type="button"
-                            onClick={(event) => { event.stopPropagation(); void act(request, { action: "close" }); }}
-                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-                          >
-                            Close
-                          </button>
-                        )}
+                        );
+                      })()}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center justify-end">
                         <button
                           type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelected(request);
-                            setReplyNote("");
-                            setReplyFiles([]);
-                            setRejectReason("");
-                          }}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
+                          onClick={(event) => openRowMenu(event, request)}
+                          title="Actions"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
                         >
-                          View
+                          Action <ChevronDown className="h-3 w-3" />
                         </button>
                       </div>
                     </td>
@@ -1114,38 +1349,23 @@ export default function CyberRequestsPanel() {
                   <h3 className="font-mono text-sm font-bold text-blue-800">{selected.requestNumber}</h3>
                   <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${cyberStatusTone(selected.status)}`}>{cyberStatusLabel(selected.status)}</span>
                 </div>
-                <p className="mt-1 text-sm font-semibold text-slate-800">{selected.subject}</p>
-                <p className="text-[11px] text-slate-500">
-                  {selected.firNumber ? `FIR ${selected.firNumber}` : `Complaint ${selected.complaintNumber}`} · {selected.policeStation} · {selected.district}
-                </p>
               </div>
               <button onClick={() => setSelected(null)} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
             </div>
 
-            <dl className="grid gap-2 text-xs sm:grid-cols-2">
-              <div><dt className="font-bold text-slate-500">Proforma</dt><dd>{CYBER_PROFORMA_OPTIONS.find((option) => option.id === selected.proformaType)?.label}</dd></div>
-              <div><dt className="font-bold text-slate-500">Requested by</dt><dd>{selected.requestedBy} · {selected.requestedAt.slice(0, 16).replace("T", " ")}</dd></div>
-              <div><dt className="font-bold text-slate-500">Required by</dt><dd>{selected.requiredBy || "—"}</dd></div>
-              <div><dt className="font-bold text-slate-500">Priority</dt><dd>{selected.priority === "URGENT" ? "Urgent" : "Normal"}</dd></div>
-              <div className="sm:col-span-2"><dt className="font-bold text-slate-500">Purpose</dt><dd>{selected.purpose || "—"}</dd></div>
-            </dl>
-
-            {selected.requestDocuments.length > 0 && (
-              <div className="mt-3">
-                <p className="text-[11px] font-bold text-slate-600">Request files</p>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {selected.requestDocuments.map((file) => (
-                    <a key={file.id} href={file.dataUrl} download={file.fileName} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-blue-700">
-                      <Paperclip className="h-3 w-3" /> {file.fileName}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {selected.proformaDocument && (
               <div className="mt-3">
-                <p className="text-[11px] font-bold text-slate-600">Requisition proforma</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-slate-600">Requisition proforma</p>
+                  <a
+                    href={selected.proformaDocument.dataUrl}
+                    download={selected.proformaDocument.fileName}
+                    title={`Download ${selected.proformaDocument.fileName}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Download className="h-3 w-3" /> Download
+                  </a>
+                </div>
                 <iframe title="proforma" src={selected.proformaDocument.dataUrl} className="mt-1 h-96 w-full rounded-lg border border-slate-200 bg-white" />
               </div>
             )}
@@ -1156,49 +1376,277 @@ export default function CyberRequestsPanel() {
                 {selected.replyNote && <p className="mt-1 whitespace-pre-wrap text-xs text-emerald-900">{selected.replyNote}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(selected.replyDocuments || []).map((file) => (
-                    <a key={file.id} href={file.dataUrl} download={file.fileName} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800">
-                      <Paperclip className="h-3 w-3" /> {file.fileName}
-                    </a>
+                    <FileChip
+                      key={file.id}
+                      file={file}
+                      tone="emerald"
+                      onPreview={() => {
+                        showPreview({ fileName: file.fileName, dataUrl: file.dataUrl, mimeType: file.mimeType });
+                        void saveReplyDocumentToCase(selected, file);
+                      }}
+                    />
                   ))}
                 </div>
               </div>
             ) : null}
 
-            {canReply && (
-              <div className="mt-4 space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
-                <p className="text-[11px] font-bold text-blue-900">Cyber Cell action</p>
-                {selected.status === "SENT" && (
-                  <button onClick={() => void act(selected, { action: "acknowledge" })} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-[11px] font-bold text-blue-800">
-                    Acknowledge
-                  </button>
-                )}
-                <textarea value={replyNote} onChange={(event) => setReplyNote(event.target.value)} rows={3} placeholder="Reply note (jo chahiye tha, kya bheja ja raha hai)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                <input type="file" multiple onChange={(event) => void addFiles(event.target.files, "reply")} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                <div className="flex flex-wrap gap-2">
-                  {replyFiles.map((file) => (
-                    <span key={file.id} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-blue-800">
-                      <Paperclip className="h-3 w-3" /> {file.fileName}
-                      <button onClick={() => setReplyFiles((prev) => prev.filter((item) => item.id !== file.id))}><X className="h-3 w-3" /></button>
-                    </span>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button onClick={() => void act(selected, { action: "reply", replyNote, replyDocuments: replyFiles })} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Send reply
-                  </button>
-                  <input value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} placeholder="Reject reason" className="rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
-                  <button onClick={() => void act(selected, { action: "reject", rejectionReason: rejectReason })} className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-[11px] font-bold text-red-700">
-                    Reject
-                  </button>
-                </div>
+            <p className="mt-3 text-[11px] text-slate-500">
+              Reply / reject / close ke liye table ke <span className="font-bold">Action</span> menu ka use karein.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {previewFile && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-4"
+          onClick={() => setPreviewFile(null)}
+        >
+          <div
+            className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <FileText className="h-4 w-4 shrink-0 text-blue-700" />
+                <p className="truncate text-xs font-bold text-slate-800" title={previewFile.fileName}>{previewFile.fileName}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewFile.dataUrl}
+                  download={previewFile.fileName}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <Download className="h-3 w-3" /> Download
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFile(null)}
+                  title="Close preview"
+                  aria-label="Close preview"
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            {previewSaveNote && (
+              <div
+                className={`border-b px-4 py-1.5 text-[11px] font-semibold ${
+                  previewSaveNote.includes("fail") || previewSaveNote.includes("nahi hua")
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : previewSaveNote.startsWith("Saved")
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 bg-slate-50 text-slate-600"
+                }`}
+              >
+                {previewSaveNote}
               </div>
             )}
+            <div className="min-h-0 flex-1 overflow-auto bg-slate-100">
+              {previewKind(previewFile) === "image" ? (
+                <img src={previewFile.dataUrl} alt={previewFile.fileName} className="mx-auto block max-h-[80vh] w-auto max-w-full p-3" />
+              ) : previewKind(previewFile) === "pdf" || previewKind(previewFile) === "html" ? (
+                <iframe title={previewFile.fileName} src={previewFile.dataUrl} className="h-[78vh] w-full bg-white" />
+              ) : (
+                <div className="p-8 text-center">
+                  <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+                  <p className="text-sm font-semibold text-slate-600">Is file ka preview browser me nahi khul sakta.</p>
+                  <p className="mt-1 text-xs text-slate-500">Download karke dekhein — {previewFile.fileName}</p>
+                  <a
+                    href={previewFile.dataUrl}
+                    download={previewFile.fileName}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Download file
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
-            {selected.status === "REPLIED" && selected.requestedById === currentUser?.id && (
-              <button onClick={() => void act(selected, { action: "close" })} className="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700">
-                Mark closed
+      {rowMenu && (() => {
+        const request = requests.find((item) => item.id === rowMenu.id);
+        if (!request) return null;
+        const pending = request.status === "SENT" || request.status === "ACKNOWLEDGED";
+        const canClose = request.status === "REPLIED" && request.requestedById === currentUser?.id;
+        const itemClass = "flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
+        return (
+          <div
+            className="fixed z-40 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+            style={{ left: rowMenu.left, top: rowMenu.top }}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="truncate border-b border-slate-100 px-3 py-1.5 font-mono text-[10px] font-bold text-slate-400">{request.requestNumber}</p>
+            <button
+              type="button"
+              disabled={!pending}
+              onClick={() => {
+                if (!canReply) { setRowMenu(null); setError("Reply sirf Cyber Cell staff kar sakta hai."); return; }
+                openReplyPanel(request);
+              }}
+              className={itemClass}
+            >
+              <Send className="h-3.5 w-3.5 text-emerald-700" /> Reply
+            </button>
+            <button
+              type="button"
+              disabled={!pending}
+              onClick={() => {
+                if (!canReply) { setRowMenu(null); setError("Reject sirf Cyber Cell staff kar sakta hai."); return; }
+                openRejectPanel(request);
+              }}
+              className={itemClass}
+            >
+              <X className="h-3.5 w-3.5 text-red-600" /> Reject
+            </button>
+            <button
+              type="button"
+              disabled={!canClose}
+              onClick={() => { setRowMenu(null); void act(request, { action: "close" }); }}
+              className={itemClass}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-slate-600" /> Close request
+            </button>
+            <div className="my-1 border-t border-slate-100" />
+            <button type="button" onClick={() => { setRowMenu(null); setSelected(request); }} className={itemClass}>
+              <FileText className="h-3.5 w-3.5 text-slate-500" /> View details
+            </button>
+          </div>
+        );
+      })()}
+
+      {docsMenu && (() => {
+        const request = requests.find((item) => item.id === docsMenu.id);
+        if (!request) return null;
+        const files = requestFilesOf(request);
+        return (
+          <div
+            className="fixed z-40 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+            style={{ left: docsMenu.left, top: docsMenu.top }}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Attached documents</p>
+            {files.map((file) => (
+              <button
+                key={file.id}
+                type="button"
+                onClick={() => {
+                  showPreview(file);
+                  if (file.fromReply && file.attachment) void saveReplyDocumentToCase(request, file.attachment);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                title={`Preview ${file.fileName}`}
+              >
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span className="min-w-0 flex-1 truncate">{file.fileName}</span>
+                {file.fromReply && <span className="rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-bold text-emerald-700">reply</span>}
+                <Eye className="h-3.5 w-3.5 shrink-0 text-blue-700" />
               </button>
-            )}
+            ))}
+          </div>
+        );
+      })()}
+
+      {replyTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-slate-800">Reply to {replyTarget.requestNumber}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {replyTarget.firNumber ? `FIR ${replyTarget.firNumber}` : `Complaint ${replyTarget.complaintNumber}`} · {replyTarget.policeStation} · {replyTarget.requestedBy}
+                </p>
+              </div>
+              <button type="button" onClick={() => setReplyTarget(null)} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-3 text-xs">
+              {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{error}</div>}
+              <label className="block">
+                <span className="mb-1 block font-bold text-slate-700">Brief / reply note</span>
+                <textarea
+                  value={replyNote}
+                  onChange={(event) => setReplyNote(event.target.value)}
+                  rows={4}
+                  placeholder="Jo records bheje ja rahe hain, unka brief"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </label>
+              <div>
+                <span className="mb-1 block font-bold text-slate-700">Files upload karein</span>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                  <Upload className="h-3.5 w-3.5" /> Upload
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                    className="hidden"
+                    onChange={(event) => void addFiles(event.target.files, "reply")}
+                  />
+                </label>
+                {replyFiles.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {replyFiles.map((file) => (
+                      <span key={file.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">
+                        <Paperclip className="h-3 w-3" /> {file.fileName}
+                        <button type="button" onClick={() => setReplyFiles((prev) => prev.filter((item) => item.id !== file.id))} className="text-slate-500"><X className="h-3 w-3" /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" onClick={() => setReplyTarget(null)} className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-600">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => void sendReply()}
+                  disabled={busy}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 font-bold text-white disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" /> {busy ? "Sending…" : "Send reply"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-slate-800">Reject {rejectTarget.requestNumber}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{rejectTarget.subject}</p>
+              </div>
+              <button type="button" onClick={() => setRejectTarget(null)} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <label className="block text-xs">
+              {error && <div className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{error}</div>}
+              <span className="mb-1 block font-bold text-slate-700">Reason</span>
+              <textarea
+                value={rejectReason}
+                onChange={(event) => setRejectReason(event.target.value)}
+                rows={4}
+                placeholder="Reject karne ka reason likhein"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              />
+            </label>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectTarget(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+              <button
+                type="button"
+                onClick={() => void sendReject()}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" /> {busy ? "Sending…" : "Send reject"}
+              </button>
+            </div>
           </div>
         </div>
       )}

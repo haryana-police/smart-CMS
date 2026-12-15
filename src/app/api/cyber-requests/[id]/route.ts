@@ -78,14 +78,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     const entry = (title: string, description: string) => timeline.unshift({ id: `tl-${Date.now()}`, date: now, title, description, actor });
     const audit = (actionName: string, details: string) => auditTrail.push({ id: `aud-${Date.now()}`, timestamp: now, action: actionName, officerName: actor, role: user.role || "", details });
 
-    if (action === "acknowledge") {
-      if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can acknowledge a request." }, { status: 403 });
-      request.status = "ACKNOWLEDGED";
-      request.acknowledgedAt = now;
-      request.acknowledgedBy = actor;
-      entry("Request seen by Cyber Cell", `${request.requestNumber} acknowledged.`);
-      audit("CYBER_REQUEST_ACKNOWLEDGED", `${request.requestNumber} acknowledged.`);
-    } else if (action === "reply") {
+    if (action === "reply") {
       if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can reply to a request." }, { status: 403 });
       const replyNote = String(body?.replyNote || "").trim();
       const replyDocuments = attachmentsOf(body?.replyDocuments);
