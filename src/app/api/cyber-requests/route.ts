@@ -2,6 +2,7 @@ import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
 import { canViewCyberRequest, CYBER_UNIT_ID, CYBER_UNIT_NAME } from "@/lib/cyberRequests";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
+import { pushCyberNotification } from "@/lib/cyberNotifications";
 import { readFirRecordsCached } from "@/services/firRepository";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 import type { UserSession } from "@/types";
@@ -147,6 +148,20 @@ export async function POST(req: Request) {
 
     store.requests.unshift(request);
     await writeRuntimeJson(STORE, store);
+    // Bell notification for the district cyber cell. A failure here must never
+    // fail the request itself.
+    try {
+      await pushCyberNotification({
+        requestId: request.id,
+        requestNumber: request.requestNumber,
+        audience: "CYBER_UNIT",
+        district: request.district,
+        title: "New Cyber Cell Request",
+        message: `${request.requestNumber} — ${request.subject} · ${request.firNumber ? `FIR ${request.firNumber}` : `Complaint ${request.complaintNumber || ""}`} · ${request.policeStation} (by ${request.requestedBy})`,
+      });
+    } catch (notificationError) {
+      console.warn("Cyber request saved; bell notification failed:", notificationError);
+    }
     return Response.json({ request }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Cyber cell request could not be saved.";

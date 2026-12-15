@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ShieldAlert,
   Check,
+  Send,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -24,6 +25,16 @@ type FinalReportNotif = {
   version: number;
   title: string;
   message: string;
+  unread: boolean;
+};
+
+type CyberNotif = {
+  id: string;
+  requestId: string;
+  requestNumber: string;
+  title: string;
+  message: string;
+  createdAt: string;
   unread: boolean;
 };
 
@@ -108,6 +119,7 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
   const [notifications, setNotifications] = useState<OfficerNotification[]>([]);
   const [finalReports, setFinalReports] = useState<FinalReportNotif[]>([]);
   const [finalReportsError, setFinalReportsError] = useState(false);
+  const [cyberNotifs, setCyberNotifs] = useState<CyberNotif[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEscapeKey(isOpen, () => setIsOpen(false));
@@ -190,6 +202,30 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     };
   }, [currentUser, isSho]);
 
+  // Cyber Cell Requests: server-side notifications for the cyber unit and the
+  // requesting IO (new request, reply, reject, close).
+  useEffect(() => {
+    let cancelled = false;
+    const loadCyber = async () => {
+      try {
+        const response = await fetch("/api/cyber-notifications", { cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!cancelled) setCyberNotifs(Array.isArray(result.notifications) ? result.notifications : []);
+      } catch {
+        /* the bell keeps the last known rows */
+      }
+    };
+    void loadCyber();
+    const timer = window.setInterval(() => void loadCyber(), 15000);
+    window.addEventListener("officer_notifications_updated", loadCyber);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("officer_notifications_updated", loadCyber);
+    };
+  }, [currentUser.id]);
+
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -205,7 +241,21 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     };
   }, [isOpen]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length + finalReports.filter(n => n.unread).length;
+  const unreadCount =
+    notifications.filter((n) => !n.read).length +
+    finalReports.filter((n) => n.unread).length +
+    cyberNotifs.filter((n) => n.unread).length;
+
+  const handleCyberNotificationClick = (notif: CyberNotif) => {
+    void fetch("/api/cyber-notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read", ids: [notif.id] }),
+    }).catch(() => {});
+    setCyberNotifs((prev) => prev.map((row) => (row.id === notif.id ? { ...row, unread: false } : row)));
+    setIsOpen(false);
+    router.push("/cyber-requests");
+  };
 
   const handleNotificationClick = (notif: OfficerNotification) => {
     ComplaintService.markNotificationAsRead(notif.id);
@@ -226,6 +276,12 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     const reportIds = finalReports.map(finalReportNotificationKey);
     markFinalReportIdsRead(currentUser.id, reportIds);
     setFinalReports((prev) => prev.map((r) => ({ ...r, unread: false })));
+    void fetch("/api/cyber-notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read" }),
+    }).catch(() => {});
+    setCyberNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
     window.dispatchEvent(new Event("officer_notifications_updated"));
   };
 
@@ -305,7 +361,35 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
             {finalReportsError && <p role="alert" className="p-3 text-xs text-red-700">Final report notifications unavailable. Retrying automatically.</p>}
             {finalReports.map(notif => <button key={notif.id} className="block w-full text-left p-3 bg-blue-50 hover:bg-blue-100" onClick={() => { setIsOpen(false); window.location.assign(`/fir/${encodeURIComponent(notif.firId)}?tab=reports&reportId=${encodeURIComponent(notif.id)}&reportVersion=${notif.version}`); }}><span className="block text-xs font-bold">{notif.title}</span><span className="block text-xs mt-1">{notif.message}</span><span className="block text-xs underline mt-1">Open FIR report</span></button>)}
-            {notifications.length === 0 && finalReports.length === 0 ? (
+            {cyberNotifs.map((notif) => (
+              <button
+                key={notif.id}
+                type="button"
+                onClick={() => handleCyberNotificationClick(notif)}
+                className={`block w-full text-left p-3 transition-colors ${notif.unread ? "bg-amber-50 hover:bg-amber-100" : "bg-white hover:bg-slate-50"}`}
+              >
+                <span className="flex items-start gap-2">
+                  <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${notif.unread ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+                    <Send className="h-3 w-3" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-1">
+                      <span className={`truncate text-xs ${notif.unread ? "font-black text-slate-950" : "font-semibold text-slate-700"}`}>{notif.title}</span>
+                      {notif.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-slate-600 line-clamp-2">{notif.message}</span>
+                    <span className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                      <span className="flex items-center gap-1 font-mono">
+                        <Clock className="h-3 w-3" />
+                        {notif.createdAt ? new Date(notif.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}
+                      </span>
+                      <span className="font-bold text-blue-700">Open requests</span>
+                    </span>
+                  </span>
+                </span>
+              </button>
+            ))}
+            {notifications.length === 0 && finalReports.length === 0 && cyberNotifs.length === 0 ? (
               <div className="p-8 text-center text-slate-400 space-y-2">
                 <Bell className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-xs font-semibold text-slate-600">{t("No Notifications Yet")}</p>

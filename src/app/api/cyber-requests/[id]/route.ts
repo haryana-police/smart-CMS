@@ -1,6 +1,7 @@
 import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
 import { canViewCyberRequest, isCyberUnitUser } from "@/lib/cyberRequests";
+import { pushCyberNotification, type CyberNotificationAudience } from "@/lib/cyberNotifications";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 
 export const runtime = "nodejs";
@@ -77,6 +78,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     const auditTrail = [...(request.auditTrail || [])];
     const entry = (title: string, description: string) => timeline.unshift({ id: `tl-${Date.now()}`, date: now, title, description, actor });
     const audit = (actionName: string, details: string) => auditTrail.push({ id: `aud-${Date.now()}`, timestamp: now, action: actionName, officerName: actor, role: user.role || "", details });
+    // Filled by the branch below, sent to the other side after the write succeeds.
+    let notify: { audience: CyberNotificationAudience; title: string; message: string } | null = null;
 
     if (action === "reply") {
       if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can reply to a request." }, { status: 403 });
@@ -92,6 +95,11 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       request.acknowledgedBy = request.acknowledgedBy || actor;
       entry("Cyber Cell reply received", `${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}.`);
       audit("CYBER_REQUEST_REPLIED", `${request.requestNumber} reply sent to ${request.requestedBy}.`);
+      notify = {
+        audience: "REQUESTER",
+        title: "Cyber Cell Reply Received",
+        message: `${request.requestNumber} — ${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}`,
+      };
     } else if (action === "close") {
       if (request.requestedById !== user.id && user.role !== "SUPER_ADMIN") {
         return Response.json({ error: "Only the requesting IO can close this request." }, { status: 403 });
@@ -99,6 +107,11 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       request.status = "CLOSED";
       entry("Request closed", "The IO closed the request after receiving the reply.");
       audit("CYBER_REQUEST_CLOSED", `${request.requestNumber} closed by ${actor}.`);
+      notify = {
+        audience: "CYBER_UNIT",
+        title: "Cyber Cell Request Closed",
+        message: `${request.requestNumber} — closed by ${request.requestedBy || actor}.`,
+      };
     } else if (action === "reject") {
       if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can reject a request." }, { status: 403 });
       const reason = String(body?.rejectionReason || "").trim();
@@ -107,6 +120,11 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       request.rejectionReason = reason;
       entry("Request rejected", reason);
       audit("CYBER_REQUEST_REJECTED", `${request.requestNumber} rejected: ${reason}`);
+      notify = {
+        audience: "REQUESTER",
+        title: "Cyber Cell Request Rejected",
+        message: `${request.requestNumber} — ${reason}`,
+      };
     } else if (action === "attach" || (!action && body?.proformaDocument)) {
       // The IO attaches the filled requisition right after creating the request.
       // Older clients sent a bare patch without an action, so both shapes are accepted.
@@ -129,6 +147,21 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     request.updatedAt = now;
     store.requests[index] = request;
     await writeRuntimeJson(STORE, store);
+    if (notify) {
+      try {
+        await pushCyberNotification({
+          requestId: request.id,
+          requestNumber: request.requestNumber,
+          audience: notify.audience,
+          recipientUserId: notify.audience === "REQUESTER" ? request.requestedById : undefined,
+          district: request.district,
+          title: notify.title,
+          message: notify.message,
+        });
+      } catch (notificationError) {
+        console.warn("Cyber request updated; bell notification failed:", notificationError);
+      }
+    }
     return Response.json({ request }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The request could not be updated.";
