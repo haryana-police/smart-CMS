@@ -77,7 +77,10 @@ async function withFirStore<T>(update: (records: FIRItem[]) => T, officerId?: st
     await writeCaseRecords('firs', target, records.map(record => locations.caseRecord(record, 'id')), db, officerId);
     return result;
   };
-  if (usesPostgresStore()) return withCaseRecordTransaction('firs', save);
+  // The FIR register is rewritten whole on every save (~25 MB / 4,000+ records),
+  // which regularly takes >10 s. The old 15 s transaction budget timed out as a
+  // generic 503, so document uploads and FIR edits silently failed.
+  if (usesPostgresStore()) return withCaseRecordTransaction('firs', save, 60000);
   await fs.mkdir(path.dirname(target),{recursive:true});
   let lock;
   for(let i=0;i<100;i++){try{lock=await fs.open(target+'.lock','wx');break;}catch(error){if((error as NodeJS.ErrnoException).code!=='EEXIST')throw error;await new Promise(resolve=>setTimeout(resolve,25));}}

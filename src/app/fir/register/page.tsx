@@ -3013,7 +3013,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </Card>
 
       {/* MOBILE TOP STEP & ACTION BAR (replaces tab bar on mobile only) */}
-      <div className="sm:hidden sticky top-14 z-30 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
+      <div className="sm:hidden sticky top-14 z-40 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {(() => {
             const hasIncomplete = Object.keys(getTabValidationErrors(TAB_CONFIG[currentTabIndex].key)).length > 0;
@@ -3095,7 +3095,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </div>
 
       {/* B. MAIN 7 TABS NAVIGATION BAR (desktop/tablet only) */}
-      <div className="hidden sm:block sticky top-14 z-30 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">
+      <div className="hidden sm:block sticky top-14 z-40 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max">
           {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;
@@ -3566,7 +3566,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               <CardContent className="p-4 space-y-4 text-xs overflow-visible bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Inline Acts and Sections Selection */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
-                  <div className="md:col-span-5 relative z-50" ref={actDropdownRef}>
+                  <div className="md:col-span-5 relative z-30" ref={actDropdownRef}>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-bold text-slate-700 block">Select Act</label>
                       {selectedActId && (
@@ -3730,7 +3730,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     )}
                   </div>
 
-                  <div className="md:col-span-5 relative z-40" ref={sectionDropdownRef}>
+                  <div className="md:col-span-5 relative z-30" ref={sectionDropdownRef}>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-bold text-slate-700 block">Select Section &amp; Sub Section</label>
                       {selectedSections.length > 0 && (

@@ -101,6 +101,7 @@ export function Sidebar() {
   const isGrievancesPath = pathname.startsWith("/grievances");
   const isProsecutionPath = pathname.startsWith("/prosecution") || pathname.startsWith("/acts-sections");
   const isTelecomPath = pathname.startsWith("/telecom");
+  const isCyberPath = pathname.startsWith("/cyber-requests");
   const isAuditsPath = pathname.startsWith("/audits");
   const isManagementPath = pathname.startsWith("/settings");
   const isLocationsPath = pathname.startsWith("/admin/locations");
@@ -172,7 +173,8 @@ export function Sidebar() {
           item.href === "/prosecution" ||
           item.href === "/reports" ||
           item.href === "/general-diary" ||
-          item.href === "/audits"
+          item.href === "/audits" ||
+          item.href === "/cyber-requests"
         ) {
           isActive = !searchParams.get("tab");
         } else {
@@ -486,14 +488,17 @@ export function Sidebar() {
             items: [],
           })}
 
-          {/* 8. Telecom Evidence Analysis */}
+          {/* 8. Cyber Cell Requests (requests & forms + telecom evidence analysis) */}
           {renderModuleSection({
-            id: "telecom",
-            name: "Telecom Evidence Analysis",
-            href: "/telecom",
+            id: "cyber",
+            name: "Cyber Cell Requests",
+            href: "/cyber-requests",
             icon: Radio,
-            isPathActive: isTelecomPath,
-            items: [],
+            isPathActive: isCyberPath,
+            items: [
+              { name: "Requests & Forms", href: "/cyber-requests", icon: FileText },
+              { name: "Telecom Evidence Analysis", href: "/cyber-requests?tab=analysis", icon: Radio },
+            ],
           })}
 
           {/* 9. Helpdesk */}

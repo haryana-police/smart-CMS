@@ -92,12 +92,13 @@ export async function readCaseRecords<T>(
 export async function withCaseRecordTransaction<T>(
   register: CaseRegister,
   update: (db: Prisma.TransactionClient) => Promise<T>,
+  timeoutMs = 60000,
 ): Promise<T> {
   return prisma.$transaction(async db => {
     // Serialize number allocation and version checks across app instances.
     await db.$executeRawUnsafe(`LOCK TABLE ${caseTables[register]} IN SHARE ROW EXCLUSIVE MODE`);
     return update(db);
-  }, { timeout: 15000 });
+  }, { timeout: timeoutMs });
 }
 
 export async function writeCaseRecords(
@@ -114,9 +115,30 @@ export async function writeCaseRecords(
     return result;
   }
   const table = caseTables[register];
-  const payloads = register === "firs"
+  const allPayloads = register === "firs"
     ? records.map(record => Array.isArray(record.caseDiaries) ? { ...record, caseDiaries: [] } : record)
     : records;
+  // A register that carries the same payload id twice makes the bulk upsert fail
+  // for EVERY row ("ON CONFLICT DO UPDATE cannot affect row a second time"), which
+  // once blocked every FIR save in the district. Keep the first occurrence and
+  // report the rest instead of losing the whole write.
+  const payloads: typeof allPayloads = [];
+  const seenPayloadIds = new Set<string>();
+  const duplicatePayloadIds: string[] = [];
+  for (const payload of allPayloads) {
+    const id = String((payload as { id?: unknown }).id ?? "");
+    if (seenPayloadIds.has(id)) {
+      duplicatePayloadIds.push(id);
+      continue;
+    }
+    seenPayloadIds.add(id);
+    payloads.push(payload);
+  }
+  if (duplicatePayloadIds.length) {
+    console.warn(
+      `${register}: ${duplicatePayloadIds.length} duplicate record id(s) skipped while saving (${duplicatePayloadIds.slice(0, 5).join(", ")}). Run the register repair to remove the duplicates.`,
+    );
+  }
   await db.$executeRawUnsafe(
     `INSERT INTO ${table} AS existing (id, position, payload)
      SELECT record->>'id', ordinal, record

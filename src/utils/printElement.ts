@@ -816,7 +816,7 @@ export async function downloadHtmlAsPdf(
     const { jsPDF } = await import("jspdf");
 
     const canvas = await html2canvas(container, {
-      scale: 2,
+      scale: 1.5,
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
@@ -1127,8 +1127,9 @@ async function renderA4LetterheadImage(
   }
 }
 
-async function buildA4ElementPdfDoc(
-  elementOrId: HTMLElement | string
+export async function buildA4ElementPdfDoc(
+  elementOrId: HTMLElement | string,
+  options?: { letterhead?: boolean }
 ): Promise<any | null> {
   if (typeof window === "undefined") return null;
 
@@ -1181,7 +1182,7 @@ async function buildA4ElementPdfDoc(
 
     // Letterhead + page number are stamped on every page. The letterhead is an
     // image (bilingual, correctly shaped), so the content is pushed below it.
-    const letterhead = await renderA4LetterheadImage(html2canvas, printWidth);
+    const letterhead = options?.letterhead === false ? null : await renderA4LetterheadImage(html2canvas, printWidth);
     const letterheadY = 7;
     const letterheadHeight = letterhead?.heightMm ?? 0;
     // Page one carries the form's own heading inside the content, so it must not
@@ -1546,4 +1547,48 @@ export async function generatePdfDataUrlFromHtml(
     container.remove();
   }
 }
+
+/**
+ * Renders an HTML document string into an A4 PDF data URL using html2canvas-pro
+ * (which understands Tailwind v4 `lab()` / `oklch()` colours that html2pdf's
+ * bundled html2canvas rejects). Used to save filled proformas as PDF files.
+ */
+export async function generateHtmlAsPdfDataUrl(
+  htmlContent: string
+): Promise<{ dataUrl: string; sizeKb: number }> {
+  if (typeof window === "undefined") {
+    throw new Error("PDF generation is only available in the browser");
+  }
+
+  const allStyles = (htmlContent.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join("\n");
+  const bodyMatch = htmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyContent = bodyMatch ? bodyMatch[1] : htmlContent;
+
+  const container = document.createElement("div");
+  container.style.position = "fixed";
+  container.style.left = "-99999px";
+  container.style.top = "0";
+  container.style.width = "794px";
+  container.style.backgroundColor = "#ffffff";
+  container.style.color = "#0f172a";
+  container.style.padding = "20px";
+  container.style.boxSizing = "border-box";
+  container.style.zIndex = "-9999";
+  container.innerHTML = `${allStyles}${bodyContent}`;
+  document.body.appendChild(container);
+
+  try {
+    // Reuse the block-aware A4 pagination used by the official document PDFs:
+    // it breaks between rows/lines instead of slicing through a signature row.
+    const pdf = await buildA4ElementPdfDoc(container, { letterhead: false });
+    if (!pdf) throw new Error("PDF render failed");
+    const dataUrl: string = pdf.output("datauristring");
+    const base64Part = dataUrl.split(",")[1] || "";
+    const byteLength = Math.floor((base64Part.length * 3) / 4);
+    return { dataUrl, sizeKb: Math.max(1, Math.round(byteLength / 1024)) };
+  } finally {
+    container.remove();
+  }
+}
+
 

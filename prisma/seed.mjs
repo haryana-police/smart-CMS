@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { seedTestCases } from "../scripts/test-district-cases.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -163,10 +164,12 @@ async function main() {
 }
 
 async function seedTestDistrictAccounts() {
+  await seedTestCases(prisma);
   const units = [
     { id: "unit-test-district", code: "TEST-DIST", name: "District HQ (Test)", type: "DISTRICT", district: "Test District", range: "Karnal Range" },
     { id: "unit-test-ps-1", code: "TEST-PS-1", name: "Test Police Station 1", type: "POLICE_STATION", district: "Test District", range: "Karnal Range" },
     { id: "unit-test-ps-2", code: "TEST-PS-2", name: "Test Police Station 2", type: "POLICE_STATION", district: "Test District", range: "Karnal Range" },
+    { id: "unit-test-cyber", code: "TEST-CYBER", name: "PS Cyber Crime (Test)", type: "POLICE_STATION", district: "Test District", range: "Karnal Range" },
   ];
   for (const u of units) {
     await prisma.policeUnit.upsert({ where: { id: u.id }, update: u, create: u });
@@ -176,6 +179,7 @@ async function seedTestDistrictAccounts() {
     { pno: "TEST-SP-01", fullName: "Test SP", role: "SP", rank: "SP", unitId: "unit-test-district" },
     { pno: "TEST-SHO-01", fullName: "Test SHO 1", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-1" },
     { pno: "TEST-SHO-02", fullName: "Test SHO 2", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-2" },
+    { pno: "TEST-CYBER-01", fullName: "Test Cyber Cell", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-cyber" },
     { pno: "TEST-IO-101", fullName: "Test IO 1 (PS 1)", role: "ENQUIRY_OFFICER", rank: "SI", unitId: "unit-test-ps-1" },
     { pno: "TEST-IO-102", fullName: "Test IO 2 (PS 1)", role: "ENQUIRY_OFFICER", rank: "ASI", unitId: "unit-test-ps-1" },
     { pno: "TEST-IO-103", fullName: "Test IO 3 (PS 1)", role: "ENQUIRY_OFFICER", rank: "HC", unitId: "unit-test-ps-1" },

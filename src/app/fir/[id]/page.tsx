@@ -1861,6 +1861,18 @@ export default function FIRProfilePage() {
                   <span>{t("IIF प्रपत्र", "IIF Forms")}</span>
                 </div>
 
+                {/* Cyber Cell data requisition for this case */}
+                <Link
+                  href={`/cyber-requests?firId=${fir.id}`}
+                  onClick={() => setHeaderActionsDropdownOpen(false)}
+                  className="flex w-full items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-indigo-50 hover:text-indigo-900 transition-colors cursor-pointer"
+                >
+                  <span>{t("साइबर सेल अनुरोध", "Cyber Cell Request")}</span>
+                  <span className="text-[9px] font-semibold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">
+                    CCR
+                  </span>
+                </Link>
+
                 {/* 1. Print Statutory FIR Copy */}
                 <button
                   type="button"

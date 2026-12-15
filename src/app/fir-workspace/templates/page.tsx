@@ -791,13 +791,17 @@ function FIRTemplatesContent() {
   const { language: globalLang } = useLanguage();
   const searchParams = useSearchParams();
   const firIdParam = searchParams.get("firId");
+  const templateParam = searchParams.get("template");
+  const embedded = searchParams.get("embed") === "1";
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
   const [selectedFirId, setSelectedFirId] = useState<string>(firIdParam || "");
   const [selectedRecipient, setSelectedRecipient] = useState("default");
   const [resetVersion, setResetVersion] = useState(0);
   const [noticeEdited, setNoticeEdited] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<FIRNoticeTemplateType>("section_35_notice");
+  const [selectedTemplate, setSelectedTemplate] = useState<FIRNoticeTemplateType>(() =>
+    templateParam === "cdr_requisition" || templateParam === "natgrid_proforma" ? templateParam : "section_35_notice",
+  );
   const [templateLang, setTemplateLang] = useState<TemplateLanguage>(globalLang || "hi");
   const [isSavingToFir, setIsSavingToFir] = useState(false);
   const [saveSuccessInfo, setSaveSuccessInfo] = useState<{
@@ -835,6 +839,12 @@ function FIRTemplatesContent() {
       setSelectedFirId(firIdParam);
     }
   }, [firIdParam]);
+
+  useEffect(() => {
+    if (templateParam === "cdr_requisition" || templateParam === "natgrid_proforma") {
+      setSelectedTemplate(templateParam);
+    }
+  }, [templateParam]);
 
   const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
 
@@ -1382,9 +1392,21 @@ function FIRTemplatesContent() {
 
   return (
     <div className="space-y-5 pb-16 animate-in fade-in-50">
+      {embedded && (
+        <style dangerouslySetInnerHTML={{ __html: `
+          .cms-shell > aside { display: none !important; }
+          .cms-shell header { display: none !important; }
+          .cms-shell, .cms-shell > div { min-height: 0 !important; }
+          nextjs-portal { display: none !important; }
+          .cms-shell > div { padding-bottom: 0 !important; }
+          .cms-main { padding: 0 !important; }
+          html, body { height: auto !important; overflow: visible !important; }
+        ` }} />
+      )}
       {validationError && <div role="alert" className="p-3 border border-red-300 bg-red-50 text-red-800 rounded">{validationError}</div>}
 
       {/* FIR Module Workspace Navigation */}
+      <div className={embedded ? "hidden" : ""}>
       <FIRWorkspaceNav firId={selectedFirId} />
 
       {/* Case & Template Selector Header Bar */}
@@ -1513,6 +1535,7 @@ function FIRTemplatesContent() {
             </button>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Save Success to FIR Profile Modal */}
