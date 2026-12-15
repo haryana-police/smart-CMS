@@ -42,9 +42,11 @@ function ensureEnvLocal() {
   if (fs.existsSync(envLocal) || !fs.existsSync(envExample)) return;
   let text = fs.readFileSync(envExample, 'utf8');
   const secret = crypto.randomBytes(32).toString('hex');
+  const invSecret = crypto.randomBytes(32).toString('hex');
   text = text
     .replace(/^CMS_SESSION_SECRET=.*$/m, `CMS_SESSION_SECRET=${secret}`)
-    .replace(/^CMS_DEVELOPER_ADMIN_PASSWORD=.*$/m, `CMS_DEVELOPER_ADMIN_PASSWORD=${crypto.randomBytes(12).toString('base64url')}`);
+    .replace(/^CMS_DEVELOPER_ADMIN_PASSWORD=.*$/m, `CMS_DEVELOPER_ADMIN_PASSWORD=${crypto.randomBytes(12).toString('base64url')}`)
+    .replace(/^AI_INVESTIGATION_SSO_SECRET=.*$/m, `AI_INVESTIGATION_SSO_SECRET=${invSecret}`);
   fs.writeFileSync(envLocal, text);
   log('created .env.local from .env.example — set POSTGRES_DATABASE_URL before starting');
 }

@@ -47,6 +47,7 @@ export const CMS_DICTIONARY: Record<string, string> = {
   "FIR Register": "एफ.आई.आर. रजिस्टर",
   "FIR Module": "एफ.आई.आर. मॉड्यूल",
   "Investigation Workspace": "अनुसंधान कार्यक्षेत्र",
+  "AI Investigation": "AI अनुसंधान",
   "Registrations": "पंजीकरण रजिस्टर",
   "Registrations Module": "पंजीकरण मॉड्यूल",
   "REGISTRATIONS": "पंजीकरण रजिस्टर",

@@ -1,0 +1,189 @@
+import {
+  AiInvestigationConfigError,
+  buildInvestigationSyncPayload,
+  getInvestigationUrls,
+  signInvestigationToken,
+} from '@/lib/aiInvestigationSso';
+import { isFirVisibleToUser } from '@/lib/firIntegrity';
+import { canReadCaseEvidence } from '@/services/evidenceCaseAccess';
+import { readFirRecords } from '@/services/firRepository';
+import { readEvidenceStore } from '@/services/processedEvidenceStore';
+import type { UserSession } from '@/types';
+
+export class AiInvestigationError extends Error {
+  status: number;
+  constructor(message: string, status = 500) {
+    super(message);
+    this.name = 'AiInvestigationError';
+    this.status = status;
+  }
+}
+
+export interface LaunchAiInvestigationResult {
+  ok: true;
+  launchUrl: string;
+  synced: boolean;
+  syncedDocuments: number;
+  caseId?: string;
+}
+
+export async function launchAiInvestigation(
+  user: UserSession,
+  opts?: { firId?: string; view?: string }
+): Promise<LaunchAiInvestigationResult> {
+  let publicUrl: string;
+  let serverUrl: string;
+  try {
+    ({ publicUrl, serverUrl } = getInvestigationUrls());
+  } catch (error) {
+    if (error instanceof AiInvestigationConfigError) {
+      throw new AiInvestigationError(error.message, error.status);
+    }
+    throw error;
+  }
+
+  const firId = opts?.firId ? String(opts.firId).trim() : '';
+  const view = opts?.view ? String(opts.view).trim() : '';
+  let syncedDocuments = 0;
+
+  if (firId) {
+    const fir = (await readFirRecords()).find((record) => record.id === firId);
+    if (!fir || !isFirVisibleToUser(user, fir)) {
+      throw new AiInvestigationError('FIR not found or access denied.', 403);
+    }
+
+    const caseIds = new Set([fir.id, fir.sourceComplaintId].filter(Boolean));
+    const store = await readEvidenceStore();
+    const candidates = store.filter((record) => record.caseId && caseIds.has(record.caseId));
+    const accessFlags = await Promise.all(candidates.map((record) => canReadCaseEvidence(user, record)));
+    const evidence = candidates.filter((_, idx) => accessFlags[idx]);
+
+    const { caseData, files } = buildInvestigationSyncPayload(fir, evidence);
+
+    let syncToken: string;
+    try {
+      syncToken = signInvestigationToken(user, 'cms-sync');
+    } catch (error) {
+      if (error instanceof AiInvestigationConfigError) {
+        throw new AiInvestigationError(error.message, error.status);
+      }
+      throw error;
+    }
+
+    let syncResponse: Response;
+    try {
+      syncResponse = await fetch(`${serverUrl}/api/integrations/cms/sync-fir`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CMS-Sync-Token': syncToken,
+        },
+        body: JSON.stringify({ caseData }),
+        ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? { signal: AbortSignal.timeout(15_000) }
+          : {}),
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new AiInvestigationError(
+        `Could not reach AI Investigation server at ${serverUrl} (${detail}). Ensure InvestiQ is running and AI_INVESTIGATION_URL is configured.`,
+        502
+      );
+    }
+
+    if (!syncResponse.ok) {
+      let detail = `AI Investigation sync failed (HTTP ${syncResponse.status}).`;
+      try {
+        const body = await syncResponse.json();
+        if (body && typeof body.error === 'string') detail = body.error;
+      } catch {
+        // Keep status message
+      }
+      throw new AiInvestigationError(detail, syncResponse.status >= 400 ? syncResponse.status : 502);
+    }
+
+    const syncJson = (await syncResponse.json()) as { missingDocIds?: string[] };
+    const missingSet = new Set(Array.isArray(syncJson.missingDocIds) ? syncJson.missingDocIds : []);
+
+    for (const file of files) {
+      if (!missingSet.has(file.docId)) continue;
+      const fileSyncToken = signInvestigationToken(user, 'cms-sync');
+      let uploadResponse: Response;
+      try {
+        uploadResponse = await fetch(
+          `${serverUrl}/api/integrations/cms/sync-file/${encodeURIComponent(fir.id)}/${encodeURIComponent(file.docId)}`,
+          {
+            method: 'PUT',
+            headers: {
+              'X-CMS-Sync-Token': fileSyncToken,
+              'X-File-Name': encodeURIComponent(file.name),
+              'Content-Type': file.mimeType || 'application/octet-stream',
+            },
+            body: new Uint8Array(file.buffer),
+            ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+              ? { signal: AbortSignal.timeout(30_000) }
+              : {}),
+          }
+        );
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new AiInvestigationError(
+          `Lost connection to AI Investigation while syncing document "${file.name}" (${detail}).`,
+          502
+        );
+      }
+      if (!uploadResponse.ok) {
+        throw new AiInvestigationError(
+          `Failed to sync document "${file.name}" to AI Investigation (HTTP ${uploadResponse.status}).`,
+          502
+        );
+      }
+      syncedDocuments += 1;
+    }
+  } else {
+    let healthRes: Response;
+    try {
+      healthRes = await fetch(`${serverUrl}/api/health`, {
+        method: 'GET',
+        ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? { signal: AbortSignal.timeout(3_000) }
+          : {}),
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new AiInvestigationError(
+        `AI Investigation server is not running at ${serverUrl} (${detail}). Start it with "node backend/server.js" (or start.bat) inside AI-Investigation.`,
+        502
+      );
+    }
+    if (!healthRes.ok) {
+      throw new AiInvestigationError(
+        `AI Investigation server at ${serverUrl} returned HTTP ${healthRes.status}.`,
+        502
+      );
+    }
+  }
+
+  let ssoToken: string;
+  try {
+    ssoToken = signInvestigationToken(user, 'cms-sso', firId ? { targetCaseId: firId } : undefined);
+  } catch (error) {
+    if (error instanceof AiInvestigationConfigError) {
+      throw new AiInvestigationError(error.message, error.status);
+    }
+    throw error;
+  }
+
+  const hashParams = new URLSearchParams();
+  hashParams.set('cmsSso', ssoToken);
+  if (firId) hashParams.set('caseId', firId);
+  if (view) hashParams.set('view', view);
+
+  return {
+    ok: true,
+    launchUrl: `${publicUrl}/#${hashParams.toString()}`,
+    synced: Boolean(firId),
+    syncedDocuments,
+    ...(firId ? { caseId: firId } : {}),
+  };
+}

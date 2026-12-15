@@ -18,13 +18,30 @@ import {
   ShieldAlert,
   Gavel,
   PackageCheck,
+  BrainCircuit,
+  ExternalLink,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { openAiInvestigation } from "@/lib/openAiInvestigation";
 
 export default function FIRWorkspacePage() {
   const { currentUser } = useAuth();
+  const [launchingInvestiQ, setLaunchingInvestiQ] = React.useState(false);
+
+  const handleOpenAiInvestigation = async () => {
+    if (launchingInvestiQ) return;
+    setLaunchingInvestiQ(true);
+    try {
+      await openAiInvestigation();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Failed to open AI Investigation.");
+    } finally {
+      setLaunchingInvestiQ(false);
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in-50">
@@ -235,6 +252,37 @@ export default function FIRWorkspacePage() {
             </CardContent>
           </Card>
         </Link>
+
+        {/* 8. AI Investigation (InvestiQ) */}
+        <button
+          type="button"
+          disabled={launchingInvestiQ}
+          onClick={handleOpenAiInvestigation}
+          className="block group text-left w-full disabled:opacity-60"
+        >
+          <Card className="border-indigo-200 hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer bg-white group-hover:bg-indigo-50/30 h-full">
+            <CardContent className="p-3.5 flex flex-col justify-between h-full">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
+                  {launchingInvestiQ ? (
+                    <Loader2 className="w-4 h-4 text-indigo-700 animate-spin" />
+                  ) : (
+                    <BrainCircuit className="w-4 h-4 text-indigo-700 group-hover:scale-110 transition-transform" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-xs sm:text-[13px] leading-tight group-hover:text-indigo-800 transition-colors">
+                    AI Investigation (InvestiQ)
+                  </h3>
+                </div>
+              </div>
+              <div className="flex items-center justify-end text-[11px] font-bold text-indigo-700 mt-3 group-hover:translate-x-0.5 transition-all gap-1">
+                <span>{launchingInvestiQ ? "Connecting…" : "Open InvestiQ"}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </div>
+            </CardContent>
+          </Card>
+        </button>
       </div>
     </div>
   );
