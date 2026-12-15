@@ -596,9 +596,20 @@ function FIRRegisterPageContent() {
         const text = (value: unknown): string =>
           typeof value === "string" ? value.toLowerCase() : typeof value === "number" ? String(value) : "";
         const textMatch = (value: unknown): boolean => text(value).includes(query);
-        const matchesNo = textMatch(fir.firNumber);
-        const matchesCms = textMatch(fir.cmsFirNumber);
-        const matchesComplaint = textMatch(fir.sourceComplaintNumber);
+        // FIR numbers end with the registration year ("FIR/0202/2024"), so a plain
+        // substring search for "202" matched every 2024 record and the register
+        // looked unfiltered. Numeric queries now search the number body only, and
+        // the year is matched separately when the query is a four-digit year.
+        const numberMatch = (value: unknown): boolean => {
+          const raw = text(value);
+          if (!raw) return false;
+          if (!/^\d+$/.test(query)) return raw.includes(query);
+          return raw.replace(/[\/-]\d{4}$/, "").includes(query);
+        };
+        const yearMatch = /^(19|20)\d{2}$/.test(query) && String(fir.firYear || "").includes(query);
+        const matchesNo = numberMatch(fir.firNumber) || yearMatch;
+        const matchesCms = numberMatch(fir.cmsFirNumber) || yearMatch;
+        const matchesComplaint = numberMatch(fir.sourceComplaintNumber) || yearMatch;
         const matchesComplainant = textMatch(fir.complainantName);
         const matchesPhone = textMatch(fir.complainantMobile);
         const matchesActs = textMatch(fir.actsAndSections);
@@ -630,10 +641,13 @@ function FIRRegisterPageContent() {
         const text = (value: unknown): string =>
           typeof value === "string" ? value.toLowerCase() : typeof value === "number" ? String(value) : "";
         if (col === "firNumber") {
+          // "202" must not match the "/2024" year suffix on every record.
+          const numberText = (value: unknown): string =>
+            /^\d+$/.test(q) ? text(value).replace(/[\/-]\d{4}$/, "") : text(value);
           const match =
-            text(fir.firNumber).includes(q) ||
-            text(fir.cmsFirNumber).includes(q) ||
-            text(fir.sourceComplaintNumber).includes(q);
+            numberText(fir.firNumber).includes(q) ||
+            numberText(fir.cmsFirNumber).includes(q) ||
+            numberText(fir.sourceComplaintNumber).includes(q);
           if (!match) return false;
         } else if (col === "firDate") {
           const formatted = fir.firDate ? formatDate(fir.firDate) : "";
