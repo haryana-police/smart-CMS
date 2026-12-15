@@ -89,6 +89,111 @@ export async function readCaseRecords<T>(
   return rows.map(row => row.payload);
 }
 
+export async function readCaseRecordsByIds<T>(
+  register: CaseRegister,
+  ids: string[],
+  file: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<T[]> {
+  if (!ids.length) return [];
+  if (!usesPostgresStore()) {
+    const all = await readRuntimeJson<(T & { id: string })[]>(file);
+    const wanted = new Set(ids);
+    return all.filter(item => wanted.has(item.id));
+  }
+  if (register === "firs") {
+    const rows = await db.$queryRaw<{ payload: T }[]>`
+      SELECT CASE WHEN jsonb_typeof(fir.payload->'caseDiaries') = 'array'
+        THEN jsonb_set(fir.payload, '{caseDiaries}', COALESCE(diaries.notes, '[]'::jsonb))
+        ELSE fir.payload END AS payload
+      FROM "FirRecord" fir
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(note.payload ORDER BY note.position) AS notes
+        FROM "FirCaseDiary" note WHERE note."firId" = fir.id
+      ) diaries ON TRUE
+      WHERE fir.id = ANY(${ids}::text[])
+      ORDER BY fir.position`;
+    return rows.map(row => row.payload);
+  }
+  const rows = await db.$queryRawUnsafe<{ payload: T }[]>(
+    `SELECT payload FROM ${caseTables[register]} WHERE id = ANY($1::text[]) ORDER BY position`,
+    ids,
+  );
+  return rows.map(row => row.payload);
+}
+
+export async function writeCaseRecordSubset(
+  register: CaseRegister,
+  file: string,
+  records: { id: string; caseDiaries?: FIRCaseDiaryItem[] }[],
+  db?: Prisma.TransactionClient,
+  officerId?: string,
+) {
+  if (!records.length) return;
+  if (!db) {
+    // Fallback for non-Postgres JSON file mode
+    const existing = await readRuntimeJson<{ id: string; caseDiaries?: FIRCaseDiaryItem[] }[]>(file).catch(() => []);
+    const byId = new Map(records.map(r => [r.id, r]));
+    const next = existing.map(item => byId.get(item.id) ?? item);
+    for (const r of records) {
+      if (!existing.some(item => item.id === r.id)) next.push(r);
+    }
+    const result = await writeRuntimeJson(file, next);
+    caseStoreVersions[register] += 1;
+    caseStoreSignatures.delete(register);
+    return result;
+  }
+  const table = caseTables[register];
+  const payloads = register === "firs"
+    ? records.map(record => Array.isArray(record.caseDiaries) ? { ...record, caseDiaries: [] } : record)
+    : records;
+  await db.$executeRawUnsafe(
+    `WITH base AS (SELECT COALESCE(MAX(position), 0)::bigint AS max_pos FROM ${table})
+     INSERT INTO ${table} AS existing (id, position, payload)
+     SELECT record->>'id', base.max_pos + ordinal, record
+     FROM base, jsonb_array_elements($1::jsonb) WITH ORDINALITY AS entries(record, ordinal)
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+     WHERE existing.payload IS DISTINCT FROM EXCLUDED.payload`,
+    jsonSafeString(payloads),
+  );
+  if (register !== "firs") {
+    caseStoreVersions[register] += 1;
+    caseStoreSignatures.delete(register);
+    return;
+  }
+  const firIds = records.map(r => r.id);
+  const notes = jsonSafeString(records.flatMap(fir => (fir.caseDiaries || []).map(
+    (note, index) => ({ firId: fir.id, id: note.id, position: index + 1, payload: note }),
+  )));
+  await db.$executeRaw`
+    WITH incoming AS (
+      SELECT * FROM jsonb_to_recordset(${notes}::jsonb) AS data("firId" text, id text, position bigint, payload jsonb)
+    ),
+    existing AS (
+      SELECT * FROM "FirCaseDiary" WHERE "firId" = ANY(${firIds}::text[])
+    )
+    INSERT INTO "FirCaseDiaryEvent" ("firId", "diaryId", "officerId", "action")
+    SELECT COALESCE(incoming."firId", existing."firId"), COALESCE(incoming.id, existing.id), ${officerId ?? null},
+      CASE WHEN incoming.id IS NULL THEN 'DELETE' WHEN existing.id IS NULL THEN 'CREATE' ELSE 'UPDATE' END
+    FROM incoming FULL JOIN existing USING ("firId", id)
+    WHERE incoming.payload IS DISTINCT FROM existing.payload`;
+  await db.$executeRaw`
+    DELETE FROM "FirCaseDiary" old
+    WHERE old."firId" = ANY(${firIds}::text[])
+      AND NOT EXISTS (
+        SELECT 1 FROM jsonb_to_recordset(${notes}::jsonb) AS data("firId" text, id text)
+        WHERE data."firId" = old."firId" AND data.id = old.id
+      )`;
+  await db.$executeRaw`
+    INSERT INTO "FirCaseDiary" AS old ("firId", id, position, payload)
+    SELECT "firId", id, position, payload
+    FROM jsonb_to_recordset(${notes}::jsonb) AS data("firId" text, id text, position bigint, payload jsonb)
+    ON CONFLICT ("firId", id) DO UPDATE SET position = EXCLUDED.position, payload = EXCLUDED.payload
+    WHERE (old.position, old.payload) IS DISTINCT FROM (EXCLUDED.position, EXCLUDED.payload)`;
+  caseStoreVersions[register] += 1;
+  caseStoreSignatures.delete(register);
+}
+
 export async function withCaseRecordTransaction<T>(
   register: CaseRegister,
   update: (db: Prisma.TransactionClient) => Promise<T>,

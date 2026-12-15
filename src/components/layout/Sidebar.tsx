@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -85,6 +85,33 @@ export function Sidebar() {
   const [isPinned, setIsPinned] = useState(false);
   const isExpanded = isHovered || isPinned;
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const hoverTimeoutRef = useRef<number | null>(null);
+
+  const handleMouseEnter = () => {
+    if (hoverTimeoutRef.current !== null) {
+      window.clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimeoutRef.current !== null) {
+      window.clearTimeout(hoverTimeoutRef.current);
+    }
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setIsHovered(false);
+      hoverTimeoutRef.current = null;
+    }, 80);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current !== null) {
+        window.clearTimeout(hoverTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Publish the live rail width so full-screen forms can sit beside the sidebar
   // and follow it when it expands on hover instead of sliding underneath it.
@@ -379,16 +406,16 @@ export function Sidebar() {
 
   return (
     <aside
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className={cn(
-        "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 h-screen sticky top-0 transition-all duration-200 ease-in-out z-40",
+        "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 h-screen sticky top-0 overflow-x-hidden whitespace-nowrap transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
         isExpanded ? "w-64 shadow-lg" : "w-[71px]"
       )}
     >
       {/* Insignia / Brand Header - Clean Minimalist */}
       <div className={cn(
-        "cms-sidebar-brand border-b border-slate-200/80 flex items-center overflow-hidden transition-all",
+        "cms-sidebar-brand border-b border-slate-200/80 flex items-center overflow-hidden shrink-0",
         isExpanded ? "justify-between p-3" : "justify-center p-2"
       )}>
         <div className={cn("flex items-center min-w-0", isExpanded ? "gap-2.5" : "justify-center w-full")}>
@@ -403,7 +430,7 @@ export function Sidebar() {
             />
           </div>
           {isExpanded && (
-            <div className="cms-sidebar-brand-text flex-1 min-w-0 animate-in fade-in duration-150">
+            <div className="cms-sidebar-brand-text flex-1 min-w-0">
               <h1>CMS</h1>
               <p>Haryana Police</p>
             </div>

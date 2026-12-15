@@ -310,6 +310,18 @@ function FIRPartBContent() {
     });
   }, [visibleFirs, activeTab, selectedStation, searchQuery, dateFrom, dateTo, firDateSort]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(200);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, selectedStation, searchQuery, dateFrom, dateTo, firDateSort, pageSize]);
+  const totalPages = Math.max(1, Math.ceil(currentTabFirs.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTabFirs = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return currentTabFirs.slice(start, start + pageSize);
+  }, [currentTabFirs, safePage, pageSize]);
+
   // Police Station list for filter
   const policeStations = useMemo(() => {
     const set = new Set<string>();
@@ -579,7 +591,7 @@ function FIRPartBContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {currentTabFirs.map((fir, index) => {
+                {paginatedTabFirs.map((fir, index) => {
                   const latestChallan = fir.challanRecords?.[0];
                   const reviewReport = approvedReport(fir);
                   const latestReopen = fir.reopenHistory?.[0];
@@ -594,7 +606,7 @@ function FIRPartBContent() {
                       className="hover:bg-slate-50/60 transition-colors cursor-pointer"
                     >
                       <td className="py-3 px-4 font-mono text-slate-500 font-semibold">
-                        {index + 1}
+                        {(safePage - 1) * pageSize + index + 1}
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
                         <Link href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`} className="hover:text-blue-600 hover:underline">
@@ -744,7 +756,7 @@ function FIRPartBContent() {
 
           {/* Mobile Card-Based View */}
           <div className="lg:hidden space-y-3">
-            {currentTabFirs.map((fir) => {
+            {paginatedTabFirs.map((fir) => {
               const latestChallan = fir.challanRecords?.[0];
               const reviewReport = approvedReport(fir);
               const latestReopen = fir.reopenHistory?.[0];
@@ -852,6 +864,48 @@ function FIRPartBContent() {
               );
             })}
           </div>
+          {currentTabFirs.length > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-white px-4 py-3 rounded-xl border border-slate-200 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span>Rows per page:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700"
+                >
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                  <option value={200}>200</option>
+                  <option value={300}>300</option>
+                  <option value={500}>500</option>
+                </select>
+                <span className="ml-1">
+                  Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, currentTabFirs.length)} of {currentTabFirs.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Previous
+                </button>
+                <span className="font-medium text-slate-700">
+                  Page {safePage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

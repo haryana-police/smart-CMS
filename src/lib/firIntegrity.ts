@@ -130,10 +130,11 @@ export function resolveNewFirNumber(
   return collision ? allocated : String(proposed);
 }
 
+const istDateFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
+
 export function firPendingDays(fir:Pick<FIRItem,'firDate'|'status'|'finalFormDate'>,now=new Date()):number {
-  const dateKey=(date:Date)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
   const terminal=/CHARGESHEET|CLOSED|CLOSURE|CANCELLED|UNTRACED|DISPOSED/.test(fir.status);
-  const end=terminal?fir.finalFormDate:dateKey(now);
+  const end=terminal?fir.finalFormDate:istDateFormatter.format(now);
   if(!end)return 0;
   const days=(Date.parse(end.slice(0,10))-Date.parse(fir.firDate.slice(0,10)))/86400000;
   return Number.isFinite(days)?Math.max(0,Math.floor(days)):0;

@@ -1,4 +1,4 @@
-import { caseStoreFreshVersion, readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
+import { caseStoreFreshVersion, caseStoreVersion, readCaseRecords, readCaseRecordsByIds, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords, writeCaseRecordSubset } from "@/lib/runtimeJsonStore";
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
 import fs from 'node:fs/promises';
@@ -68,6 +68,100 @@ export async function readFirRecordsCached():Promise<FIRItem[]> { // cached read
   firReadCache = { version, records };
   return records;
 }
+export async function readFirRecordById(id: string): Promise<FIRItem | null> {
+  const version = await caseStoreFreshVersion('firs');
+  if (firReadCache && firReadCache.version === version) {
+    return firReadCache.records.find(r => r.id === id || r.firNumber === id) ?? null;
+  }
+  const rows = await readCaseRecordsByIds<FIRItem>('firs', [id], file());
+  if (rows.length) {
+    const locations = await readMasterLocationReferences();
+    return canonicalFirRecord(locations.caseRecord(rows[0], 'name'));
+  }
+  const all = await readFirRecordsCached();
+  return all.find(r => r.id === id || r.firNumber === id) ?? null;
+}
+function patchFirReadCache(updated: FIRItem[]) {
+  if (!firReadCache || !updated.length) return;
+  const byId = new Map(updated.map(r => [r.id, r]));
+  const next = firReadCache.records.map(r => byId.get(r.id) ?? r);
+  const existingIds = new Set(firReadCache.records.map(r => r.id));
+  for (const r of updated) {
+    if (!existingIds.has(r.id)) next.push(r);
+  }
+  firReadCache = { version: caseStoreVersion('firs'), records: next };
+  firSourceIndexCache = null;
+}
+export type FirSourceComplaintEntry = { sourceComplaintId: string; firNumber: string; policeStation: string; district: string };
+let firSourceIndexCache: { version: number; entries: FirSourceComplaintEntry[] } | null = null;
+export async function readFirSourceComplaintIndex(): Promise<FirSourceComplaintEntry[]> {
+  const version = await caseStoreFreshVersion('firs');
+  if (firSourceIndexCache && firSourceIndexCache.version === version) return firSourceIndexCache.entries;
+  if (firReadCache && firReadCache.version === version) {
+    const entries = firReadCache.records
+      .filter(f => Boolean(f.sourceComplaintId))
+      .map(f => ({ sourceComplaintId: f.sourceComplaintId as string, firNumber: f.firNumber, policeStation: f.policeStation, district: f.district }));
+    firSourceIndexCache = { version, entries };
+    return entries;
+  }
+  if (!usesPostgresStore()) {
+    const records = await readFirRecordsCached();
+    const entries = records
+      .filter(f => Boolean(f.sourceComplaintId))
+      .map(f => ({ sourceComplaintId: f.sourceComplaintId as string, firNumber: f.firNumber, policeStation: f.policeStation, district: f.district }));
+    firSourceIndexCache = { version, entries };
+    return entries;
+  }
+  const locations = await readMasterLocationReferences();
+  const { prisma } = await import("@/lib/prisma");
+  const rows = await prisma.$queryRaw<{ sourceComplaintId: string; firNumber: string; policeStation: string; district: string }[]>`
+    SELECT payload->>'sourceComplaintId' AS "sourceComplaintId",
+           COALESCE(payload->>'firNumber','') AS "firNumber",
+           COALESCE(payload->>'policeStation','') AS "policeStation",
+           COALESCE(payload->>'district','') AS "district"
+    FROM "FirRecord"
+    WHERE payload ? 'sourceComplaintId' AND COALESCE(payload->>'sourceComplaintId', '') <> ''`;
+  const entries = rows.map(r => {
+    const loc = locations.location({ policeStation: r.policeStation, district: r.district }, 'name');
+    return { sourceComplaintId: r.sourceComplaintId, firNumber: r.firNumber, policeStation: loc.policeStation, district: loc.district };
+  });
+  firSourceIndexCache = { version, entries };
+  return entries;
+}
+export async function findLinkedFirForComplaint(
+  complaintId: string,
+  policeStation: string,
+  district: string,
+  db?: Prisma.TransactionClient,
+): Promise<FirSourceComplaintEntry | undefined> {
+  if (!usesPostgresStore() || !db) {
+    const entries = await readFirSourceComplaintIndex();
+    return entries.find(f => f.sourceComplaintId === complaintId && f.policeStation === policeStation && f.district === district);
+  }
+  const locations = await readMasterLocationReferences(db);
+  const rows = await db.$queryRaw<{ sourceComplaintId: string; firNumber: string; policeStation: string; district: string }[]>`
+    SELECT payload->>'sourceComplaintId' AS "sourceComplaintId",
+           COALESCE(payload->>'firNumber','') AS "firNumber",
+           COALESCE(payload->>'policeStation','') AS "policeStation",
+           COALESCE(payload->>'district','') AS "district"
+    FROM "FirRecord"
+    WHERE payload->>'sourceComplaintId' = ${complaintId}`;
+  return rows
+    .map(r => {
+      const loc = locations.location({ policeStation: r.policeStation, district: r.district }, 'name');
+      return { sourceComplaintId: r.sourceComplaintId, firNumber: r.firNumber, policeStation: loc.policeStation, district: loc.district };
+    })
+    .find(f => f.policeStation === policeStation && f.district === district);
+}
+async function withFirSubsetLock<T>(update: (db?: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  const target = file();
+  if (usesPostgresStore()) return withCaseRecordTransaction('firs', db => update(db));
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  let lock;
+  for (let i = 0; i < 100; i++) { try { lock = await fs.open(target + '.lock', 'wx'); break; } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; await new Promise(resolve => setTimeout(resolve, 25)); } }
+  if (!lock) throw new FirRepositoryConflict('Another FIR save is in progress. Retry.');
+  try { return await update(); } finally { await lock.close(); await fs.unlink(target + '.lock'); }
+}
 async function withFirStore<T>(update: (records: FIRItem[]) => T, officerId?: string): Promise<T> {
   const target=file();
   const save = async (db?: Prisma.TransactionClient) => {
@@ -88,12 +182,17 @@ async function withFirStore<T>(update: (records: FIRItem[]) => T, officerId?: st
   try{return await save();}finally{await lock.close();await fs.unlink(target+'.lock');}
 }
 export async function updateFirTransfer(id: string, update: (record: FIRItem) => FIRItem) {
-  return withFirStore(records => {
-    const index = records.findIndex(record => record.id === id);
-    if (index < 0) return null;
-    const current = records[index];
-    return records[index] = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
+  const updated = await withFirSubsetLock(async db => {
+    const existing = await readCaseRecordsByIds<FIRItem>('firs', [id], file(), db);
+    if (!existing.length) return null;
+    const locations = await readMasterLocationReferences(db);
+    const current = canonicalFirRecord(locations.caseRecord(existing[0], 'name'));
+    const next = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
+    await writeCaseRecordSubset('firs', file(), [locations.caseRecord(next, 'id')], db);
+    return next;
   });
+  if (updated) patchFirReadCache([updated]);
+  return updated;
 }
 
 // FIRs whose investigation is finished (chargesheet filed, closure, untraced,
@@ -172,18 +271,49 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       })
     : input;
   const changes=changesSchema.parse(normalized);
-  return withFirStore(records => {
-    const saved:FIRItem[]=[];
-    if(new Set(changes.map(c=>c.record.id)).size!==changes.length)throw new FirRepositoryConflict('Duplicate FIR identifiers.');
+  const saved = await withFirSubsetLock(async db => {
+    const target=file();
+    const ids=changes.map(c=>c.record.id);
+    if(new Set(ids).size!==changes.length)throw new FirRepositoryConflict('Duplicate FIR identifiers.');
+    const locations = await readMasterLocationReferences(db);
+    const existingRows = await readCaseRecordsByIds<FIRItem>('firs', ids, target, db);
+    const oldById = new Map(existingRows.map(r => [r.id, canonicalFirRecord(locations.caseRecord(r, 'name'))]));
+    const hasCreates = changes.some(c => !oldById.has(c.record.id));
+    let allForCreate: FIRItem[] | null = null;
+    const yearNumberPeers = new Map<number, { firNumber: string; firYear: number; firDate: string; policeStation: string; district: string }[]>();
+    if (hasCreates && !db) {
+      allForCreate = await readFirRecords();
+    }
+    const savedBatch:FIRItem[]=[];
+    const toWrite:FIRItem[]=[];
     for(const change of changes){
-      const proposed=change.record as unknown as FIRItem,index=records.findIndex(f=>f.id===proposed.id),old=records[index];
+      const rawProposed=change.record as unknown as FIRItem & { _isSummary?: boolean };
+      const wasSummary = Boolean(rawProposed._isSummary);
+      const { _isSummary: _dropSummary, ...cleanProposed } = rawProposed;
+      const proposed = cleanProposed as FIRItem;
+      const old=oldById.get(proposed.id);
+      if (wasSummary && old) {
+        const proposedExtra = proposed as FIRItem & Record<string, unknown>;
+        const oldExtra = old as FIRItem & Record<string, unknown>;
+        if (proposedExtra.firContents === undefined && oldExtra.firContents !== undefined) proposedExtra.firContents = oldExtra.firContents;
+        if (proposedExtra.contentsOfFir === undefined && oldExtra.contentsOfFir !== undefined) proposedExtra.contentsOfFir = oldExtra.contentsOfFir;
+        if (proposed.firContentText === undefined) proposed.firContentText = old.firContentText;
+        if (!proposed.incidentDetails) proposed.incidentDetails = old.incidentDetails;
+        if (proposed.caseDiaries === undefined) proposed.caseDiaries = old.caseDiaries;
+        if (proposed.auditTrail === undefined) proposed.auditTrail = old.auditTrail;
+        if (proposed.timeline === undefined) proposed.timeline = old.timeline;
+        if (proposed.crimeDetailsData === undefined) proposed.crimeDetailsData = old.crimeDetailsData;
+        if (proposed.legalAnalysis === undefined) proposed.legalAnalysis = old.legalAnalysis;
+        if (old.documents?.length) proposed.documents = old.documents;
+        if (old.reports?.length) proposed.reports = old.reports;
+      }
       proposed.custodyUnit=old?.custodyUnit;
       proposed.recordTransfers=old?.recordTransfers;
       if(Number(proposed.firDate.slice(0,4))!==proposed.firYear)throw new Error("FIR year must match its registration date.");
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
       if(!old && !canRegisterFir(user.role))throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
-      if(old && change.expectedVersion===0 && old.persistenceVersion===1){const previous={...old} as Record<string,unknown>,incoming={...proposed} as Record<string,unknown>;for(const key of ['persistenceVersion','firNumber']){delete previous[key];delete incoming[key];}if(sameJsonValue(previous,incoming)){saved.push(old);continue;}}
+      if(old && change.expectedVersion===0 && old.persistenceVersion===1){const previous={...old} as Record<string,unknown>,incoming={...proposed} as Record<string,unknown>;for(const key of ['persistenceVersion','firNumber']){delete previous[key];delete incoming[key];}if(sameJsonValue(previous,incoming)){savedBatch.push(old);continue;}}
       if((old?.persistenceVersion || 0)!==change.expectedVersion)throw new FirRepositoryConflict('FIR changed on another device. Reload and retry.');
       if (old && source !== 'final-report') {
         const previous = old.challanRecords ?? [];
@@ -203,26 +333,58 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
         }
       }
       if(old && user.role==='ENQUIRY_OFFICER' && ['assignedIoId','assignedIoName','assignedIoPno','shoDecision','shoDecisionBy','shoDecisionAt'].some(key=>!sameJsonValue(old[key as keyof FIRItem],proposed[key as keyof FIRItem])))throw new FirRepositoryAccessError('Supervisory approval is required for assignment or SHO decisions.');
-      if(!old && proposed.sourceComplaintId && records.some(f=>f.sourceComplaintId===proposed.sourceComplaintId))throw new FirRepositoryConflict('This complaint already has an FIR. Reload the existing FIR.');
+      if(!old && proposed.sourceComplaintId){
+        const dupInBatch = savedBatch.some(f => f.sourceComplaintId === proposed.sourceComplaintId);
+        let dupInStore = false;
+        if (db) {
+          const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM "FirRecord" WHERE payload->>'sourceComplaintId' = ${proposed.sourceComplaintId} LIMIT 1`;
+          dupInStore = rows.length > 0;
+        } else if (allForCreate) {
+          dupInStore = allForCreate.some(f => f.sourceComplaintId === proposed.sourceComplaintId);
+        }
+        if (dupInBatch || dupInStore) throw new FirRepositoryConflict('This complaint already has an FIR. Reload the existing FIR.');
+      }
       const oldAudit=new Map(old?.auditTrail?.map(a=>[a.id,a]) || []);
       const newAuditEntries=(proposed.auditTrail || []).filter(a=>!oldAudit.has(a.id)).map(a=>({...a,officerName:user.name,role:user.role}));
       const mergedAuditTrail=[...(old?.auditTrail || []), ...newAuditEntries];
       let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:mergedAuditTrail};
       if(!old){
-        // The station register — including every uploaded FIR — is the only
-        // authority for the next number. A client that has not hydrated it yet
-        // proposes FIR/0001; it must receive the real next number instead of
-        // reopening a series the station has already used.
-        const collision=records.some(f=>firYearOf(f)===next.firYear && stationMatches(next.policeStation,next.district,f.policeStation,f.district) && firSequenceNumber(f.firNumber,next.firYear)===firSequenceNumber(next.firNumber,next.firYear));
+        let peers = yearNumberPeers.get(next.firYear);
+        if (!peers) {
+          if (db) {
+            const rawPeers = await db.$queryRaw<{ firNumber: string; firYear: string; firDate: string; policeStation: string; district: string }[]>`
+              SELECT COALESCE(payload->>'firNumber','') AS "firNumber",
+                     COALESCE(payload->>'firYear','') AS "firYear",
+                     COALESCE(payload->>'firDate','') AS "firDate",
+                     COALESCE(payload->>'policeStation','') AS "policeStation",
+                     COALESCE(payload->>'district','') AS "district"
+              FROM "FirRecord"
+              WHERE "registrationYear" = ${String(next.firYear)} OR payload->>'firYear' = ${String(next.firYear)}`;
+            peers = rawPeers.map(r => {
+              const loc = locations.location({ policeStation: r.policeStation, district: r.district }, 'name');
+              return { firNumber: r.firNumber, firYear: Number(r.firYear) || next.firYear, firDate: r.firDate, policeStation: loc.policeStation, district: loc.district };
+            });
+          } else {
+            peers = (allForCreate || []).map(f => ({ firNumber: f.firNumber, firYear: firYearOf(f), firDate: f.firDate, policeStation: f.policeStation, district: f.district }));
+          }
+          yearNumberPeers.set(next.firYear, peers);
+        }
+        const collision=peers.some(f=>firYearOf(f)===next.firYear && stationMatches(next.policeStation,next.district,f.policeStation,f.district) && firSequenceNumber(f.firNumber,next.firYear)===firSequenceNumber(next.firNumber,next.firYear));
         if(change.preserveNumber){
           if(collision)throw new FirRepositoryConflict("Legacy FIR number conflicts with a server record. The browser backup is retained; review before importing.");
         }else{
-          next={...next,firNumber:resolveNewFirNumber(records,next.firNumber,next.firYear,next.policeStation,next.district)};
+          next={...next,firNumber:resolveNewFirNumber(peers,next.firNumber,next.firYear,next.policeStation,next.district)};
         }
+        peers.push({ firNumber: next.firNumber, firYear: next.firYear, firDate: next.firDate, policeStation: next.policeStation, district: next.district });
       }
-      if(index<0)records.push(next);else records[index]=next;
-      saved.push(next);
+      savedBatch.push(next);
+      toWrite.push(next);
     }
-    return saved;
-  }, user.id);
+    if (toWrite.length) {
+      await writeCaseRecordSubset('firs', target, toWrite.map(record => locations.caseRecord(record, 'id')), db, user.id);
+    }
+    return savedBatch;
+  });
+  patchFirReadCache(saved);
+  return saved;
 }

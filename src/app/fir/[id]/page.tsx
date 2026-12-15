@@ -65,7 +65,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { openAiInvestigation } from "@/lib/openAiInvestigation";
-import { persistentFirService as firService } from "@/services/persistentFirService";
+import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { isFirVisibleToUser, getAuthoritativeTrackingState } from "@/lib/firIntegrity";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { ComplaintService } from "@/services/complaintService";
@@ -538,6 +538,13 @@ export default function FIRProfilePage() {
 
   useEffect(() => {
     fetchFir();
+    const current = firId ? (firService.getFirById(firId) as (FIRItem & { _isSummary?: boolean }) | undefined) : undefined;
+    if (firId && (!current || current._isSummary)) {
+      if (!current) setLoading(true);
+      void firPersistence.ensureFirLoaded(firId).finally(() => {
+        fetchFir();
+      });
+    }
     const unsub = firService.subscribe(() => {
       fetchFir();
     });

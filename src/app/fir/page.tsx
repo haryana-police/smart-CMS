@@ -153,7 +153,7 @@ function FIRRegisterPageContent() {
   });
   const [pageSize, setPageSize] = useState<number>(() => {
     const saved = Number(readFirRegisterView().pageSize);
-    return saved === 200 || saved === 300 || saved === 500 ? saved : 200;
+    return saved === 50 || saved === 100 || saved === 200 || saved === 300 || saved === 500 ? saved : 200;
   });
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1996,6 +1996,8 @@ function FIRRegisterPageContent() {
                 onChange={(e) => setPageSize(Number(e.target.value))}
                 className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
               >
+                <option value={50}>50</option>
+                <option value={100}>100</option>
                 <option value={200}>200</option>
                 <option value={300}>300</option>
                 <option value={500}>500</option>

@@ -1,8 +1,8 @@
 import { isMhcOrMmRole } from "@/lib/officerRoles";
-import { caseStoreFreshVersion, readCaseRecords, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords } from "@/lib/runtimeJsonStore";
+import { caseStoreFreshVersion, caseStoreVersion, readCaseRecords, readCaseRecordsByIds, usesPostgresStore, withCaseRecordTransaction, writeCaseRecords, writeCaseRecordSubset } from "@/lib/runtimeJsonStore";
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
-import {readFirRecords} from "@/services/firRepository";
+import {findLinkedFirForComplaint} from "@/services/firRepository";
 import { isDeepStrictEqual } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -40,6 +40,14 @@ export async function readComplaintsCached():Promise<ComplaintItem[]>{
  complaintReadCache={version,records};
  return records;
 }
+function patchComplaintReadCache(updated:ComplaintItem[]){
+ if(!complaintReadCache||!updated.length)return;
+ const byId=new Map(updated.map(r=>[r.id,r]));
+ const next=complaintReadCache.records.map(r=>byId.get(r.id)??r);
+ const existingIds=new Set(complaintReadCache.records.map(r=>r.id));
+ for(const r of updated){if(!existingIds.has(r.id))next.unshift(r);}
+ complaintReadCache={version:caseStoreVersion('complaints'),records:next};
+}
 function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,registeredFir=false){
  if(!old){if(user.unitId && user.role==='DSP_SUBDIV' && !canViewComplaint(user,next).allowed)throw new ComplaintAccessError('Registration outside your subdivision.');if(!isShoOrSuperior(user.role)&&(next.assignedEoId||next.assignedEoName||next.assignedEoPno))throw new ComplaintAccessError('Only supervisory officers can assign an EO.');if(next.shoDecision||next.shoApprovedAt||next.isFirApprovedBySho||next.isSentToSho||next.isSentToSo||next.soDecision||next.isFirApprovedBySo)throw new ComplaintAccessError('New complaints must start at intake without approval.');if(!isShoOrSuperior(user.role)&&!isMhcOrMmRole(user.role))throw new ComplaintAccessError('Only intake officers can register complaints.');if(user.role!=='SUPER_ADMIN'&&(user.district!==next.district||(!isShoOrSuperior(user.role)||user.role==='SHO')&&user.stationName!==next.policeStation))throw new ComplaintAccessError('Registration outside your jurisdiction.');return;}
  if(!canViewComplaint(user,old).allowed)throw new ComplaintAccessError('Complaint access denied.');
@@ -75,10 +83,19 @@ async function withLock<T>(fn:(db?: Prisma.TransactionClient)=>Promise<T>):Promi
 export async function saveComplaintChanges(input:unknown,user:UserSession){
  const body=request.parse(input);
  if(new Set(body.changes.map(c=>c.complaint.id)).size!==body.changes.length)throw new ComplaintConflict('Duplicate complaint IDs in save request.');
- return withLock(async db=>{
- const list=await readComplaints(db),saved:ComplaintItem[]=[];
- for(const change of body.changes){let next=change.complaint as unknown as ComplaintItem;const index=list.findIndex(c=>c.id===next.id),old=list[index];
- const registeredFir=body.operation==='registerFir' && old ? (await readFirRecords(db)).some(f=>f.sourceComplaintId===old.id&&f.firNumber===next.firNumber&&f.policeStation===old.policeStation&&f.district===old.district) : false;
+ const saved = await withLock(async db=>{
+ const ids=body.changes.map(c=>c.complaint.id);
+ const locations = await readMasterLocationReferences(db);
+ const existingRows = await readCaseRecordsByIds<ComplaintItem>('complaints', ids, file, db);
+ const oldById = new Map(existingRows.map(c => [c.id, stabilizeComplaint(locations.caseRecord(c, 'name'))]));
+ const hasCreates = body.changes.some(c => !oldById.has(c.complaint.id));
+ const list = hasCreates ? await readComplaints(db) : [];
+ const savedBatch:ComplaintItem[]=[];
+ for(const change of body.changes){let next=change.complaint as unknown as ComplaintItem;const old=oldById.get(next.id);
+ const linkedForRegister = body.operation==='registerFir' && old
+   ? await findLinkedFirForComplaint(old.id, old.policeStation, old.district, db)
+   : undefined;
+ const registeredFir = Boolean(linkedForRegister && linkedForRegister.firNumber === next.firNumber);
  next={...next,custodyUnit:old?.custodyUnit,recordTransfers:old?.recordTransfers};
  authorize(user,next,old,registeredFir);
  if((old?.persistenceVersion||0)!==change.expectedVersion)throw new ComplaintConflict('Complaint changed on another device. Reload and retry.');
@@ -99,7 +116,7 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
   if (next.submissionToken) {
     const existingToken = list.find(c => c.submissionToken && c.submissionToken === next.submissionToken);
     if (existingToken) {
-      saved.push(existingToken);
+      savedBatch.push(existingToken);
       continue;
     }
   }
@@ -115,7 +132,7 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
     return !isNaN(t) && t >= tenMinutesAgo;
   });
   if (existingDuplicate) {
-    saved.push(existingDuplicate);
+    savedBatch.push(existingDuplicate);
     continue;
   }
   const year=Number(next.createdAt.slice(0,4));if(!Number.isInteger(year)||year<1900||year>new Date().getFullYear()+1)throw new Error('Invalid registration date');complaintRegistrationSchema.parse(next);
@@ -132,30 +149,34 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  const auditIds=new Set(old?.auditTrail?.map(a=>a.id)||[]),timelineIds=new Set(old?.timeline?.map(t=>t.id)||[]);
  next={...next,auditTrail:next.auditTrail?.map(a=>auditIds.has(a.id)?a:{...a,performedBy:user.name,userPno:user.pno,userRole:user.role}),timeline:next.timeline?.map(t=>timelineIds.has(t.id)?t:{...t,officerName:user.name})};
  // Intake/OCR references and recommendations are not proof of FIR registration.
- const linkedFir=(await readFirRecords(db)).find(f=>f.sourceComplaintId===next.id && f.policeStation===next.policeStation && f.district===next.district);
+ const linkedFir = linkedForRegister ?? await findLinkedFirForComplaint(next.id, next.policeStation, next.district, db);
  next={...next,isFirRegistered:Boolean(linkedFir)};
  if(linkedFir)next={...next,firNumber:linkedFir.firNumber};
  next=stabilizeComplaint({...next,persistenceVersion:(old?.persistenceVersion||0)+1},old);next.daysPending=computeDaysPending(next);
- if(index<0)list.unshift(next);else list[index]=next;saved.push(next);
+ if(hasCreates){const idx=list.findIndex(c=>c.id===next.id);if(idx<0)list.unshift(next);else list[idx]=next;}
+ savedBatch.push(next);
  }
- const locations = await readMasterLocationReferences(db);
- await writeCaseRecords('complaints', file, list.map(record => locations.caseRecord(record, 'id')), db);
- return saved;
+ if(savedBatch.length){
+  await writeCaseRecordSubset('complaints', file, savedBatch.map(record => locations.caseRecord(record, 'id')), db);
+ }
+ return savedBatch;
  });
+ patchComplaintReadCache(saved);
+ return saved;
 }
 
 export async function updateComplaintTransfer(id: string, update: (record: ComplaintItem) => ComplaintItem) {
-  return withLock(async db => {
-    const records = await readComplaints(db);
-    const index = records.findIndex(record => record.id === id);
-    if (index < 0) return null;
-    const current = records[index];
-    const saved = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
-    records[index] = saved;
+  const saved = await withLock(async db => {
+    const existing = await readCaseRecordsByIds<ComplaintItem>('complaints', [id], file, db);
+    if (!existing.length) return null;
     const locations = await readMasterLocationReferences(db);
-    await writeCaseRecords('complaints', file, records.map(record => locations.caseRecord(record, 'id')), db);
-    return saved;
+    const current = stabilizeComplaint(locations.caseRecord(existing[0], 'name'));
+    const next = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
+    await writeCaseRecordSubset('complaints', file, [locations.caseRecord(next, 'id')], db);
+    return next;
   });
+  if (saved) patchComplaintReadCache([saved]);
+  return saved;
 }
 
 // Complaints whose enquiry is finished never return to the SHO allocation queue.

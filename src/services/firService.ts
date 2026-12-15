@@ -1023,8 +1023,21 @@ function loadFirsFromStorage(): FIRItem[] {
   return list;
 }
 
+let enrichedStoreSource: FIRItem[] | null = null;
+let enrichedCache: FIRItem[] = [];
+let enrichedCacheTime = 0;
+
+function enrichFir(fir: FIRItem): FIRItem {
+  return {
+    ...fir,
+    trackingState: getAuthoritativeTrackingState(fir),
+    mainStatus: getMainFIRStatus(fir),
+    daysPending: firPendingDays(fir),
+  };
+}
+
 function saveFirsToStorage(items: FIRItem[]) {
-  if(serverManaged){try{window.localStorage.setItem(FIRS_STORAGE_KEY,JSON.stringify(items));storageSnapshot=window.localStorage.getItem(FIRS_STORAGE_KEY);}catch{/* Server is authoritative; keep full data in memory if browser quota is exhausted. */}return;}
+  if(serverManaged){return;}
   if (typeof window !== "undefined" && window.localStorage) {
     if (window.localStorage.getItem(FIRS_STORAGE_KEY) !== storageSnapshot) {
       firsStore = loadFirsFromStorage();
@@ -1070,7 +1083,19 @@ export const firService = {
     let local:FIRItem[]=[];try{const backup=window.localStorage.getItem(FIRS_STORAGE_KEY+':legacy-backup');const raw=backup || (!serverManaged?window.localStorage.getItem(FIRS_STORAGE_KEY):null);if(raw){local=JSON.parse(raw);if(!backup)window.localStorage.setItem(FIRS_STORAGE_KEY+':legacy-backup',raw);}}catch{/* Backup is best effort; migration never deletes the server's records. */}
     return local.filter(record=>!record.persistenceVersion && !INITIAL_MOCK_FIRS.some(seed=>seed.id===record.id));
   },
-  replaceServerRecords(records:FIRItem[]){serverManaged=true;firsStore=structuredClone(records);saveFirsToStorage(firsStore);notifyListeners();},
+  replaceServerRecords(records:FIRItem[]){serverManaged=true;firsStore=[...records];enrichedStoreSource=null;saveFirsToStorage(firsStore);notifyListeners();},
+  getRawFirs():FIRItem[]{if(!serverManaged&&firsStore.length===0){firsStore=loadFirsFromStorage();}return firsStore;},
+  restoreRawRecords(records:FIRItem[]){firsStore=records;enrichedStoreSource=null;notifyListeners();},
+  mergeServerRecords(saved:FIRItem[]){
+    if(!saved.length)return;
+    const byId=new Map(saved.map(r=>[r.id,r]));
+    const seen=new Set<string>();
+    const next=firsStore.map(r=>{const hit=byId.get(r.id);if(hit){seen.add(r.id);return hit;}return r;});
+    for(const r of saved){if(!seen.has(r.id))next.unshift(r);}
+    firsStore=next;
+    enrichedStoreSource=null;
+    notifyListeners();
+  },
   subscribe(listener: () => void): () => void {
     firListeners.push(listener);
     return () => {
@@ -1087,26 +1112,27 @@ export const firService = {
     if (!serverManaged && firsStore.length === 0) {
       firsStore = loadFirsFromStorage();
     }
-    return [...firsStore].map((fir) => ({
-      ...fir,
-      trackingState: getAuthoritativeTrackingState(fir),
-      mainStatus: getMainFIRStatus(fir),
-      daysPending: firPendingDays(fir),
-    }));
+    if (enrichedStoreSource !== firsStore || Date.now() - enrichedCacheTime > 60000) {
+      enrichedCache = firsStore.map(enrichFir);
+      enrichedStoreSource = firsStore;
+      enrichedCacheTime = Date.now();
+    }
+    return [...enrichedCache];
   },
 
   getFirById(id: string): FIRItem | undefined {
-    const list = this.getAllFirs();
-    const exact = list.find((f) => f.id === id);
-    if (exact) return exact;
-    const matches = list.filter((f) => f.firNumber === id);
+    const raw = this.getRawFirs();
+    const exact = raw.find((f) => f.id === id);
+    if (exact) return enrichFir(exact);
+    const matches = raw.filter((f) => f.firNumber === id);
     if (matches.length > 1) throw new Error('Ambiguous FIR number. Select the FIR by its unique ID.');
-    return matches[0];
+    return matches[0] ? enrichFir(matches[0]) : undefined;
   },
 
   getFirBySourceComplaintId(complaintId: string): FIRItem | undefined {
-    const list = this.getAllFirs();
-    return list.find((f) => f.sourceComplaintId === complaintId);
+    const raw = this.getRawFirs();
+    const found = raw.find((f) => f.sourceComplaintId === complaintId);
+    return found ? enrichFir(found) : undefined;
   },
 
   generateNextFirNumber(policeStation?: string, firDate?: string, district?: string): { firNumber: string; firYear: number } {
