@@ -53,6 +53,7 @@ import {
   Database,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { persistentFirService as firService, firPersistence } from "@/services/persistentFirService";
 import { ComplaintService } from "@/services/complaintService";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
@@ -192,6 +193,7 @@ function getNowLocal() {
 
 function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const { currentUser } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const complaintIdParam = searchParams.get("complaintId");
@@ -3320,15 +3322,22 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse" />
                         <h4 className="text-xs font-bold text-amber-950 uppercase tracking-wide">
-                          Zero FIR Transfer-In (प्राथमिकी स्थानान्तरण रसीद व नया नियमित नंबर)
+                          {t("Zero FIR स्थानांतरण-प्राप्ति (नया नियमित नंबर)", "Zero FIR Transfer-In")}
                         </h4>
                       </div>
                       <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded">
-                        Auto Sequential Number Assigned: {autoFirNumber.firNumber}
+                        {t("स्वतः आवंटित अनुक्रमिक नंबर:", "Auto Sequential Number Assigned:")} {autoFirNumber.firNumber}
                       </span>
                     </div>
                     <p className="text-[11px] text-amber-900 leading-relaxed">
-                      इस पुलिस स्टेशन के अधिकार क्षेत्र में ट्रांसफर होकर आई Zero FIR को थाने के <strong>FIR रजिस्टर के अगले अनुक्रमिक नंबर ({autoFirNumber.firNumber})</strong> के तहत नियमित FIR के रूप में दर्ज किया जा रहा है। मूल Zero FIR का विवरण नीचे दर्ज करें:
+                      {t(
+                        "इस पुलिस स्टेशन के अधिकार क्षेत्र में ट्रांसफर होकर आई Zero FIR को थाने के",
+                        "The Zero FIR transferred into this police station's jurisdiction is being registered as a regular FIR under the station's"
+                      )}{" "}
+                      <strong>
+                        {t("FIR रजिस्टर के अगले अनुक्रमिक नंबर", "next sequential FIR Register number")} ({autoFirNumber.firNumber})
+                      </strong>
+                      {t(" के तहत नियमित FIR के रूप में दर्ज किया जा रहा है। मूल Zero FIR का विवरण नीचे दर्ज करें:", ". Enter the original Zero FIR details below:")}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                       <div>
