@@ -38,7 +38,8 @@ import {
 } from "lucide-react";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, ChallanMode, ChallanType } from "@/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, getTodayIsoIST } from "@/lib/utils";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { canManageLegacyChallan, isFirVisibleToUser } from "@/lib/firIntegrity";
@@ -124,6 +125,8 @@ function FIRPartBContent() {
   const [submissionError, setSubmissionError] = useState("");
   const [submissionResult, setSubmissionResult] = useState<{ message: string; complete: boolean }>();
   const [searchQuery, setSearchQuery] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedStation, setSelectedStation] = useState<string>("ALL");
   const [firDateSort, setFirDateSort] = useState<"asc" | "desc">("desc");
 
@@ -266,7 +269,18 @@ function FIRPartBContent() {
         return false;
       }
 
-      // 3. Search query
+      // 3. Date Range Filter (From - To)
+      if (dateFrom || dateTo) {
+        const firDateStr = (fir.firDate || fir.incidentDateFrom || "").slice(0, 10);
+        if (dateFrom && firDateStr && firDateStr < dateFrom) {
+          return false;
+        }
+        if (dateTo && firDateStr && firDateStr > dateTo) {
+          return false;
+        }
+      }
+
+      // 4. Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesNo = fir.firNumber.toLowerCase().includes(q);
@@ -294,7 +308,7 @@ function FIRPartBContent() {
       const cmp = pa.year !== pb.year ? pa.year - pb.year : pa.seq - pb.seq;
       return firDateSort === "asc" ? cmp : -cmp;
     });
-  }, [visibleFirs, activeTab, selectedStation, searchQuery, firDateSort]);
+  }, [visibleFirs, activeTab, selectedStation, searchQuery, dateFrom, dateTo, firDateSort]);
 
   // Police Station list for filter
   const policeStations = useMemo(() => {
@@ -457,9 +471,9 @@ function FIRPartBContent() {
             </button>
           </div>
 
-          {/* Search + Police Station Filter + Refresh (+ Desktop Complete Cases Link) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
-            <div className="relative flex-1 min-w-0 lg:max-w-[240px]">
+          {/* Search + Date Range Filter (From - To) */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
+            <div className="relative flex-1 min-w-[180px] lg:max-w-[240px]">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -468,6 +482,53 @@ function FIRPartBContent() {
                 placeholder="Search Part B FIRs..."
                 className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
               />
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
+                <div className="w-[128px]">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={dateFrom}
+                    max={dateTo || getTodayIsoIST()}
+                    onValueChange={(val) => setDateFrom(val)}
+                    title="Date From (DD/MM/YYYY)"
+                    className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                  />
+                </div>
+              </div>
+
+              <span className="text-slate-300 font-light">|</span>
+
+              <div className="flex items-center gap-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">To:</span>
+                <div className="w-[128px]">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    max={getTodayIsoIST()}
+                    onValueChange={(val) => setDateTo(val)}
+                    title="Date To (DD/MM/YYYY)"
+                    className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                  />
+                </div>
+              </div>
+
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFrom("");
+                    setDateTo("");
+                  }}
+                  title="Clear date filter"
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-md transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -633,7 +694,7 @@ function FIRPartBContent() {
                             onClick={() => openAssignIoModal(fir)}
                             className="px-3 py-1.5 text-[11px] font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-2xs"
                           >
-                            Assign IO Now
+                            Assign
                           </button>
                         )}
                       </td>

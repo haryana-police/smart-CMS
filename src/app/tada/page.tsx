@@ -47,8 +47,9 @@ import {
 import {
   tadaAutoFillService,
   MonthInfo,
-  getRecentMonthsList,
-  getLastMonthInfo,
+  getSpecificMonthInfo,
+  MONTH_NAMES_EN,
+  MONTH_NAMES_HI,
 } from "@/services/tadaAutoFillService";
 import { TADAPreviewModal } from "@/components/tada/TADAPreviewModal";
 import { amountToWordsEnglish, amountToWordsHindi } from "@/utils/numberToWords";
@@ -58,7 +59,7 @@ import { Card, CardContent } from "@/components/ui/card";
 type ActiveTab = "FORM1" | "FORM2" | "FORM3" | "HISTORY";
 
 export default function TADAPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { currentUser } = useAuth();
   const userId = currentUser?.id || "guest_user";
   const userName = currentUser?.name || "Officer";
@@ -78,11 +79,14 @@ export default function TADAPage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isSyncingGd, setIsSyncingGd] = useState(false);
   const [autoSyncBanner, setAutoSyncBanner] = useState<string | null>(null);
-  const [availableMonths, setAvailableMonths] = useState<MonthInfo[]>([]);
-  const [selectedSyncMonthKey, setSelectedSyncMonthKey] = useState<string>("");
+  const [selectedSyncMonthIdx, setSelectedSyncMonthIdx] = useState<string>("");
+  const [selectedSyncYear, setSelectedSyncYear] = useState<string>(() =>
+    String(new Date().getFullYear())
+  );
 
-  useEffect(() => {
-    setAvailableMonths(getRecentMonthsList(6));
+  const availableSyncYears = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    return Array.from({ length: 6 }, (_, i) => String(currentYear - i));
   }, []);
 
   useEffect(() => {
@@ -133,7 +137,7 @@ export default function TADAPage() {
       if (cancelled || !result.generated) return;
       setBill(result.bill);
       setSavedBills(prev => [result.bill, ...prev.filter(b => b.id !== result.bill.id)]);
-      setAutoSyncBanner(result.message);
+      setAutoSyncBanner(language === "hi" ? result.messageHi : result.messageEn);
     }
 
     void load().catch(error => {
@@ -168,11 +172,14 @@ export default function TADAPage() {
         });
       }
       setSavedBills(await tadaService.getByUser());
-      setAutoSyncBanner(res.message);
+      setAutoSyncBanner(language === "hi" ? res.messageHi : res.messageEn);
       setActiveTab("HISTORY");
     } catch (err: any) {
       console.error("Failed to sync TA/DA bill:", err);
-      alert("सिंक करने में त्रुटि: " + (err?.message || "अज्ञात समस्या"));
+      alert(
+        t("सिंक करने में त्रुटि: ", "Sync error: ") +
+          (err?.message || t("अज्ञात समस्या", "Unknown error"))
+      );
     } finally {
       setIsSyncingGd(false);
     }
@@ -361,7 +368,7 @@ export default function TADAPage() {
   // Import rows from Tour Programme into Form 2
   const handleImportTourJourneys = () => {
     if (!bill.form1TourProgramme.journeys.length) {
-      alert("टूर प्रोग्राम (Form 1) में कोई यात्रा पंक्ति नहीं है!");
+      alert(t("टूर प्रोग्राम (Form 1) में कोई यात्रा पंक्ति नहीं है!", "There are no journey rows in the Tour Programme (Form 1)!"));
       return;
     }
     const converted = tadaService.convertTourJourneysToClaim(bill.form1TourProgramme.journeys);
@@ -386,7 +393,11 @@ export default function TADAPage() {
         },
       };
     });
-    alert(`सफलतापूर्वक ${converted.length} यात्रा पंक्तियाँ टूर प्रोग्राम से आयात (Import) कर ली गईं!`);
+    alert(
+      language === "hi"
+        ? `सफलतापूर्वक ${converted.length} यात्रा पंक्तियाँ टूर प्रोग्राम से आयात कर ली गईं!`
+        : `Successfully imported ${converted.length} journey row(s) from Tour Programme!`
+    );
   };
 
   // Recalculate Form 2 Deductions and Net
@@ -444,14 +455,18 @@ export default function TADAPage() {
       const exists = prev.some((b) => b.id === saved.id);
       return exists ? prev.map((b) => (b.id === saved.id ? saved : b)) : [saved, ...prev];
     });
-    setSaveSuccessMsg(`सफलतापूर्वक सुरक्षित (Saved)! ID: ${saved.id}`);
+    setSaveSuccessMsg(
+      language === "hi"
+        ? `सफलतापूर्वक सुरक्षित! ID: ${saved.id}`
+        : `Saved successfully! ID: ${saved.id}`
+    );
     setTimeout(() => setSaveSuccessMsg(""), 4000);
     } catch(error) {alert(error instanceof Error?error.message:"TA/DA save failed.");}
   };
 
   // Start new blank bill
   const handleNewBlankBill = () => {
-    if (confirm("क्या आप नया खाली दावा (New Blank TA Claim) शुरू करना चाहते हैं? वर्तमान असहेजे गए बदलाव हट जाएंगे।")) {
+    if (confirm(t("क्या आप नया खाली दावा शुरू करना चाहते हैं? वर्तमान असहेजे गए बदलाव हट जाएंगे।", "Do you want to start a new blank TA claim? Unsaved changes will be discarded."))) {
       const blank = createBlankTADABill(userId, userName);
       setBill(blank);
       setActiveTab("FORM1");
@@ -461,7 +476,7 @@ export default function TADAPage() {
   // Delete bill from history
   const handleDeleteBill = async (id: string) => {
     const saved = savedBills.find(item => item.id === id);
-    if (!saved || !confirm("क्या आप इस बिल रिकॉर्ड को हटाना चाहते हैं?")) return;
+    if (!saved || !confirm(t("क्या आप इस बिल रिकॉर्ड को हटाना चाहते हैं?", "Are you sure you want to delete this bill record?"))) return;
     try {
       await tadaService.delete(saved);
       setSavedBills(list => list.filter(item => item.id !== id));
@@ -497,9 +512,9 @@ export default function TADAPage() {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Travelling Allowance / TA Bill (यात्रा भत्ता प्रपत्र)
+                {t("यात्रा भत्ता / TA बिल प्रपत्र", "Travelling Allowance / TA Bill")}
                 <span className="inline-block align-middle ml-2 text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-300">
-                  Haryana Civil Services Rules
+                  {t("हरियाणा सिविल सेवा नियमावली", "Haryana Civil Services Rules")}
                 </span>
               </h1>
 
@@ -518,7 +533,7 @@ export default function TADAPage() {
             title="Start completely empty form"
           >
             <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span className="truncate">New Form (नया खाली प्रपत्र)</span>
+            <span className="truncate">{t("नया खाली प्रपत्र", "New Form")}</span>
           </Button>
 
           <Button
@@ -528,7 +543,7 @@ export default function TADAPage() {
             className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Save Draft (सहेजें)</span>
+            <span className="truncate">{t("सहेजें", "Save Draft")}</span>
           </Button>
 
           {/* Print Dropdown */}
@@ -541,7 +556,7 @@ export default function TADAPage() {
               className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-              <span className="truncate">Print / PDF (प्रिंट करें)</span>
+              <span className="truncate">{t("प्रिंट / PDF", "Print / PDF")}</span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </Button>
 
@@ -610,7 +625,7 @@ export default function TADAPage() {
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center text-[10px] shrink-0">1</span>
-            <span className="truncate">Tour Programme (टूर प्रोग्राम)</span>
+            <span className="truncate">{t("टूर प्रोग्राम", "Tour Programme")}</span>
           </button>
 
           <button
@@ -623,7 +638,7 @@ export default function TADAPage() {
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] shrink-0">2</span>
-            <span className="truncate">Journey Details Claim (यात्रा विवरण)</span>
+            <span className="truncate">{t("यात्रा विवरण दावा", "Journey Details Claim")}</span>
           </button>
 
           <button
@@ -636,7 +651,7 @@ export default function TADAPage() {
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] shrink-0">3</span>
-            <span className="truncate">TA Bill Main Page (बिल मुख्य पृष्ठ)</span>
+            <span className="truncate">{t("TA बिल मुख्य पृष्ठ", "TA Bill Main Page")}</span>
           </button>
 
           <button
@@ -649,7 +664,7 @@ export default function TADAPage() {
             }`}
           >
             <History className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-            <span className="truncate">My TA History (मेरी प्रविष्टियाँ)</span>
+            <span className="truncate">{t("मेरी TA प्रविष्टियाँ", "My TA History")}</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-200 text-purple-800 font-bold shrink-0">
               {savedBills.length}
             </span>
@@ -668,10 +683,10 @@ export default function TADAPage() {
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  FORM 1 — TOUR PROGRAMME (टूर प्रोग्राम)
+                  {t('फॉर्म 1 — टूर प्रोग्राम', 'FORM 1 — TOUR PROGRAMME')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  प्रस्थान, आगमन, ड्यूटी प्रयोजन एवं वाहन विवरण प्रविष्टि
+                  {t('प्रस्थान, आगमन, ड्यूटी प्रयोजन एवं वाहन विवरण प्रविष्टि', 'Departure, Arrival, Duty Purpose & Vehicle Details Entry')}
                 </p>
               </div>
               <Button
@@ -688,7 +703,7 @@ export default function TADAPage() {
             {/* A. Top Details Grid */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                A. ऊपर का विवरण (Employee &amp; Office Particulars)
+                {t('A. ऊपर का विवरण', 'A. Employee & Office Particulars')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
@@ -729,7 +744,7 @@ export default function TADAPage() {
                     type="text"
                     value={bill.form1TourProgramme.employeeName}
                     onChange={(e) => updateCommonField("employeeName", e.target.value)}
-                    placeholder="नाम दर्ज करें"
+                    placeholder={t("नाम दर्ज करें", "Enter employee name")}
                     className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 font-bold"
                   />
                 </div>
@@ -747,7 +762,7 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    5. Belt / Employee No. / बेल्ट या कर्मचारी नम्बर
+                    {t('5. बेल्ट या कर्मचारी नम्बर', '5. Belt / Employee No.')}
                   </label>
                   <input
                     type="text"
@@ -791,7 +806,7 @@ export default function TADAPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  B. यात्रा की सूची (Tour Journeys — 13 Columns)
+                  {t("B. यात्रा की सूची (13 कॉलम)", "B. Tour Journeys (13 Columns)")}
                 </h3>
                 <Button
                   type="button"
@@ -809,20 +824,20 @@ export default function TADAPage() {
                 <table className="w-full text-xs text-left border-collapse min-w-[1000px]">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                     <tr>
-                      <th className="p-2 border-r border-slate-200 text-center w-10">क्र. सं.</th>
-                      <th className="p-2 border-r border-slate-200 w-24">प्रस्थान DD No.</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[140px]">तैनाती स्थान व प्रस्थान स्टेशन</th>
-                      <th className="p-2 border-r border-slate-200 w-28">प्रस्थान दिनांक</th>
-                      <th className="p-2 border-r border-slate-200 w-24">प्रस्थान समय</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[140px]">आगमन स्टेशन</th>
-                      <th className="p-2 border-r border-slate-200 w-24">आगमन DD No.</th>
-                      <th className="p-2 border-r border-slate-200 w-28">आगमन दिनांक</th>
-                      <th className="p-2 border-r border-slate-200 w-24">आगमन समय</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-center">{t('दिन', 'Days')}</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[130px]">यात्रा का उद्देश्य</th>
-                      <th className="p-2 border-r border-slate-200 w-28">यात्रा साधन</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-right">{t('दूरी', 'KM')}</th>
-                      <th className="p-2 text-center w-10">हटाएं</th>
+                      <th className="p-2 border-r border-slate-200 text-center w-10">{t("क्र. सं.", "Sr.")}</th>
+                      <th className="p-2 border-r border-slate-200 w-24">{t("प्रस्थान DD No.", "Dep. DD No.")}</th>
+                      <th className="p-2 border-r border-slate-200 min-w-[140px]">{t("तैनाती स्थान व प्रस्थान स्टेशन", "Posting & Dep. Station")}</th>
+                      <th className="p-2 border-r border-slate-200 w-28">{t("प्रस्थान दिनांक", "Dep. Date")}</th>
+                      <th className="p-2 border-r border-slate-200 w-24">{t("प्रस्थान समय", "Dep. Time")}</th>
+                      <th className="p-2 border-r border-slate-200 min-w-[140px]">{t("आगमन स्टेशन", "Arrival Station")}</th>
+                      <th className="p-2 border-r border-slate-200 w-24">{t("आगमन DD No.", "Arr. DD No.")}</th>
+                      <th className="p-2 border-r border-slate-200 w-28">{t("आगमन दिनांक", "Arr. Date")}</th>
+                      <th className="p-2 border-r border-slate-200 w-24">{t("आगमन समय", "Arr. Time")}</th>
+                      <th className="p-2 border-r border-slate-200 w-20 text-center">{t("दिन", "Days")}</th>
+                      <th className="p-2 border-r border-slate-200 min-w-[130px]">{t("यात्रा का उद्देश्य", "Purpose")}</th>
+                      <th className="p-2 border-r border-slate-200 w-28">{t("यात्रा साधन", "Mode")}</th>
+                      <th className="p-2 border-r border-slate-200 w-20 text-right">{t("दूरी", "KM")}</th>
+                      <th className="p-2 text-center w-10">{t("हटाएं", "Del")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -944,7 +959,7 @@ export default function TADAPage() {
                             type="button"
                             onClick={() => deleteTourJourneyRow(row.id)}
                             className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                            title="पंक्ति हटाएं"
+                            title={t("पंक्ति हटाएं", "Delete Row")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -959,7 +974,7 @@ export default function TADAPage() {
             {/* C. Signatures & Approvals */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                C. नीचे के हस्ताक्षर और अनुमोदन (Signatures &amp; Approvals)
+                {t("C. नीचे के हस्ताक्षर और अनुमोदन", "C. Signatures & Approvals")}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 {/* 1. Approving Officer */}
@@ -1076,7 +1091,7 @@ export default function TADAPage() {
                         form1TourProgramme: { ...prev.form1TourProgramme, claimantName: e.target.value },
                       }))
                     }
-                    placeholder="दावेदार का नाम"
+                    placeholder={t("दावेदार का नाम", "Claimant Name")}
                     className="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded text-xs font-bold"
                   />
                   <input
@@ -1088,7 +1103,7 @@ export default function TADAPage() {
                         form1TourProgramme: { ...prev.form1TourProgramme, claimantDesignationBelt: e.target.value },
                       }))
                     }
-                    placeholder="पद एवं बेल्ट नम्बर"
+                    placeholder={t("पद एवं बेल्ट नम्बर", "Designation & Belt No.")}
                     className="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded text-xs"
                   />
                   <div className="flex items-center gap-2 pt-1">
@@ -1127,7 +1142,7 @@ export default function TADAPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  FORM 2 — TRAVELLING ALLOWANCE CLAIM: JOURNEY DETAILS (यात्रा विवरण दावा)
+                  {t("फॉर्म 2 — यात्रा भत्ता दावा: यात्रा विवरण", "FORM 2 — TRAVELLING ALLOWANCE CLAIM: JOURNEY DETAILS")}
                 </h2>
 
               </div>
@@ -1139,10 +1154,10 @@ export default function TADAPage() {
                   variant="outline"
                   onClick={handleImportTourJourneys}
                   className="text-xs font-bold gap-1 border-blue-300 text-blue-800 bg-blue-50/70 hover:bg-blue-100 cursor-pointer"
-                  title="Copy rows from Form 1 into this table"
+                  title={t("Form 1 से यात्रा पंक्तियाँ इस तालिका में लाएँ", "Copy rows from Form 1 into this table")}
                 >
                   <Copy className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Tour Programme से यात्रा जोड़ें</span>
+                  <span>{t("टूर प्रोग्राम से यात्रा जोड़ें", "Import from Tour Programme")}</span>
                 </Button>
 
                 <Button
@@ -1160,7 +1175,7 @@ export default function TADAPage() {
             {/* A. Top Details Grid */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                A. ऊपर का विवरण (Claim Particulars)
+                {t('A. ऊपर का विवरण', 'A. Claim Particulars')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
@@ -1191,7 +1206,7 @@ export default function TADAPage() {
                     type="text"
                     value={bill.form2JourneyDetails.employeeName}
                     onChange={(e) => updateCommonField("employeeName", e.target.value)}
-                    placeholder="कर्मचारी का नाम"
+                    placeholder={t("कर्मचारी का नाम", "Employee Name")}
                     className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none font-bold"
                   />
                 </div>
@@ -1261,7 +1276,7 @@ export default function TADAPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  B. यात्रा एवं खर्च की सूची (19 Grouped Columns — Auto Calculates DA &amp; Row Total)
+                  {t("B. यात्रा एवं खर्च की सूची (19 कॉलम — DA व कुल राशि स्वतः गणना)", "B. Journey & Expense Details (19 Grouped Columns — Auto Calculates DA & Row Total)")}
                 </h3>
                 <Button
                   type="button"
@@ -1280,41 +1295,41 @@ export default function TADAPage() {
                   <thead>
                     {/* Top Group Headers */}
                     <tr className="bg-slate-200 text-slate-800 font-bold border-b border-slate-300 text-center uppercase tracking-tight text-[11px]">
-                      <th rowSpan={2} className="p-2 border-r border-slate-300 w-10">क्र.</th>
+                      <th rowSpan={2} className="p-2 border-r border-slate-300 w-10">{t("क्र.", "Sr.")}</th>
                       <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-amber-50/90 text-amber-950">{t('प्रस्थान', 'Departure')}</th>
                       <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-teal-50/90 text-teal-950">{t('आगमन', 'Arrival')}</th>
                       <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-blue-50/90 text-blue-950">{t('यात्रा विवरण', 'Journey')}</th>
                       <th colSpan={8} className="p-1.5 border-r border-slate-300 bg-emerald-50/90 text-emerald-950">
-                        Fare &amp; Allowance / किराया, सड़क मील भत्ता एवं दैनिक भत्ता (DA)
+                        {t("किराया, सड़क मील भत्ता एवं दैनिक भत्ता (DA)", "Fare, Road Mileage & Daily Allowance (DA)")}
                       </th>
-                      <th rowSpan={2} className="p-2 border-r border-slate-300 min-w-[100px]">टिप्पणी</th>
-                      <th rowSpan={2} className="p-2 w-10 text-center">हटाएं</th>
+                      <th rowSpan={2} className="p-2 border-r border-slate-300 min-w-[100px]">{t("टिप्पणी", "Remarks")}</th>
+                      <th rowSpan={2} className="p-2 w-10 text-center">{t("हटाएं", "Del")}</th>
                     </tr>
                     {/* Sub Headers */}
                     <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-center text-[10px]">
                       {/* Departure */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">स्थान / स्टेशन</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">दिनांक</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">समय</th>
+                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">{t("स्थान / स्टेशन", "Station")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-24">{t("दिनांक", "Date")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("समय", "Time")}</th>
                       {/* Arrival */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">स्थान / स्टेशन</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">दिनांक</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">समय</th>
+                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">{t("स्थान / स्टेशन", "Station")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-24">{t("दिनांक", "Date")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("समय", "Time")}</th>
                       {/* Journey */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[130px]">उद्देश्य</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">साधन</th>
+                      <th className="p-1.5 border-r border-slate-200 min-w-[130px]">{t("उद्देश्य", "Purpose")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-24">{t("साधन", "Mode")}</th>
                       <th className="p-1.5 border-r border-slate-200 w-24">{t('श्रेणी', 'Class')}</th>
                       {/* Fare & Allowance */}
-                      <th className="p-1.5 border-r border-slate-200 w-20">रेल/स्टीमर वर्ग</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">रेल किराया (₹)</th>
-                      <th className="p-1.5 border-r border-slate-200 w-16">सड़क KM</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">सड़क भत्ता (₹)</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">वास्तविक व्यय</th>
-                      <th className="p-1.5 border-r border-slate-200 w-14">DA दिन</th>
-                      <th className="p-1.5 border-r border-slate-200 w-16">DA दर (₹)</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20 text-emerald-900 bg-emerald-50">DA राशि (₹)</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("रेल/स्टीमर वर्ग", "Rail Class")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("रेल किराया (₹)", "Rail Fare (₹)")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-16">{t("सड़क KM", "Road KM")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("सड़क भत्ता (₹)", "Road Amt (₹)")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20">{t("वास्तविक व्यय", "Actual Exp")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-14">{t("DA दिन", "DA Days")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-16">{t("DA दर (₹)", "DA Rate (₹)")}</th>
+                      <th className="p-1.5 border-r border-slate-200 w-20 text-emerald-900 bg-emerald-50">{t("DA राशि (₹)", "DA Amt (₹)")}</th>
                       <th className="p-1.5 border-r border-slate-200 w-24 text-slate-900 bg-slate-200/80 font-black">
-                        कुल राशि (₹)
+                        {t("कुल राशि (₹)", "Total (₹)")}
                       </th>
                     </tr>
                   </thead>
@@ -1505,7 +1520,7 @@ export default function TADAPage() {
                             type="button"
                             onClick={() => deleteClaimJourneyRow(row.id)}
                             className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                            title="पंक्ति हटाएं"
+                            title={t("पंक्ति हटाएं", "Delete Row")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1517,7 +1532,7 @@ export default function TADAPage() {
                   <tfoot className="bg-slate-100 border-t-2 border-slate-300 font-bold">
                     <tr>
                       <td colSpan={17} className="p-2 text-right text-slate-800 uppercase tracking-wider text-xs">
-                        TOTAL CLAIM AMOUNT / कुल दावा राशि:
+                        {t("कुल दावा राशि:", "TOTAL CLAIM AMOUNT:")}
                       </td>
                       <td className="p-2 text-right text-sm font-black text-emerald-900 font-mono bg-emerald-100/80">
                         ₹{bill.form2JourneyDetails.totalClaimAmount.toFixed(2)}
@@ -1532,32 +1547,35 @@ export default function TADAPage() {
             {/* C. Totals, Deductions & Net Payable */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                C. नीचे का राशि एवं भुगतान विवरण (Payment, Advance &amp; Net Payable)
+                {t("C. नीचे का राशि एवं भुगतान विवरण", "C. Payment, Advance & Net Payable Details")}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {/* Left: Calculation Box */}
                 <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="font-semibold text-slate-600">1. Total Claim Amount / कुल दावा राशि:</span>
+                    <span className="font-semibold text-slate-600">{t("1. कुल दावा राशि:", "1. Total Claim Amount:")}</span>
                     <strong className="text-sm font-mono text-slate-900">
                       ₹{bill.form2JourneyDetails.totalClaimAmount.toFixed(2)}
                     </strong>
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-semibold text-slate-500 block">2. Amount in Words / शब्दों में:</span>
-                    <div className="text-[11px] text-slate-800 font-bold mt-0.5">
-                      EN: {bill.form2JourneyDetails.totalClaimAmountWordsEn || amountToWordsEnglish(bill.form2JourneyDetails.totalClaimAmount)}
-                    </div>
-                    <div className="text-[11px] text-slate-700 mt-0.5 font-medium">
-                      HI: {bill.form2JourneyDetails.totalClaimAmountWordsHi || amountToWordsHindi(bill.form2JourneyDetails.totalClaimAmount)}
-                    </div>
+                    <span className="text-[11px] font-semibold text-slate-500 block">{t("2. शब्दों में:", "2. Amount in Words:")}</span>
+                    {language === "hi" ? (
+                      <div className="text-[11px] text-slate-800 font-bold mt-0.5">
+                        {bill.form2JourneyDetails.totalClaimAmountWordsHi || amountToWordsHindi(bill.form2JourneyDetails.totalClaimAmount)}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-slate-800 font-bold mt-0.5">
+                        {bill.form2JourneyDetails.totalClaimAmountWordsEn || amountToWordsEnglish(bill.form2JourneyDetails.totalClaimAmount)}
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">{t('पारित राशि', '6. Passed for Payment')}</label>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">{t('6. पारित राशि', '6. Passed for Payment')}</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1572,7 +1590,7 @@ export default function TADAPage() {
 
                     <div>
                       <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                        8. Minus Advance Drawn / घटाएँ: अग्रिम
+                        {t("8. घटाएँ: अग्रिम", "8. Minus Advance Drawn")}
                       </label>
                       <input
                         type="number"
@@ -1591,18 +1609,21 @@ export default function TADAPage() {
                   <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-lg space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="font-black text-xs text-emerald-950 uppercase tracking-wider">
-                        11. NET PAYABLE AMOUNT / शुद्ध देय राशि:
+                        {t("11. शुद्ध देय राशि:", "11. NET PAYABLE AMOUNT:")}
                       </span>
                       <span className="text-base font-black text-emerald-900 font-mono">
                         ₹{bill.form2JourneyDetails.netPayableAmount.toFixed(2)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-emerald-800 font-semibold">
-                      {bill.form2JourneyDetails.netPayableAmountWordsEn || amountToWordsEnglish(bill.form2JourneyDetails.netPayableAmount)}
-                    </div>
-                    <div className="text-[11px] text-emerald-700">
-                      {bill.form2JourneyDetails.netPayableAmountWordsHi || amountToWordsHindi(bill.form2JourneyDetails.netPayableAmount)}
-                    </div>
+                    {language === "hi" ? (
+                      <div className="text-[11px] text-emerald-800 font-semibold">
+                        {bill.form2JourneyDetails.netPayableAmountWordsHi || amountToWordsHindi(bill.form2JourneyDetails.netPayableAmount)}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-emerald-800 font-semibold">
+                        {bill.form2JourneyDetails.netPayableAmountWordsEn || amountToWordsEnglish(bill.form2JourneyDetails.netPayableAmount)}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1625,7 +1646,7 @@ export default function TADAPage() {
                             },
                           }))
                         }
-                        placeholder="वाउचर नम्बर"
+                        placeholder={t("वाउचर नम्बर", "Voucher No.")}
                         className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-mono"
                       />
                     </div>
@@ -1667,7 +1688,7 @@ export default function TADAPage() {
                             },
                           }))
                         }
-                        placeholder="अग्रिम संदर्भ संख्या"
+                        placeholder={t("अग्रिम संदर्भ संख्या", "Advance Ref. No.")}
                         className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-mono"
                       />
                     </div>
@@ -1770,7 +1791,7 @@ export default function TADAPage() {
               {/* Instructions Text Area (Configurable by user/admin) */}
               <div className="pt-2">
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                  Printed Instructions / Declarations (निर्देश सम्पादित करने योग्य)
+                  {t("मुद्रित निर्देश / घोषणाएँ (संपादन योग्य)", "Printed Instructions / Declarations (Editable)")}
                 </label>
                 <textarea
                   rows={3}
@@ -1878,7 +1899,7 @@ export default function TADAPage() {
                         form3MainPage: { ...prev.form3MainPage, voucherNumber: e.target.value },
                       }))
                     }
-                    placeholder="वाउचर संख्या"
+                    placeholder={t("वाउचर संख्या", "Voucher No.")}
                     className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
                   />
                 </div>
@@ -1905,7 +1926,7 @@ export default function TADAPage() {
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  B. Accounting Details / लेखा विवरण (Preserves Leading Zeros)
+                  {t("B. लेखा विवरण (अग्रणी शून्य सुरक्षित)", "B. Accounting Details (Preserves Leading Zeros)")}
                 </h3>
                 <span className="text-[10px] text-slate-500 font-mono">11 Code Fields</span>
               </div>
@@ -2162,7 +2183,7 @@ export default function TADAPage() {
             {/* C. Certificates */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                C. Certificates / प्रमाणन (Checkboxes not selected by default)
+                {t("C. प्रमाणन (चेकबॉक्स डिफ़ॉल्ट रूप से चयनित नहीं हैं)", "C. Certificates (Checkboxes not selected by default)")}
               </h3>
               <div className="space-y-2 text-xs">
                 <label className="flex items-start gap-2 cursor-pointer select-none">
@@ -2178,7 +2199,8 @@ export default function TADAPage() {
                     className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
                   />
                   <span>
-                    1. <strong>Verified the contents of this bill.</strong>{t('इस बिल के समस्त विवरण सत्यापित किए गए हैं।', '')}</span>
+                    1. <strong>{t("इस बिल के समस्त विवरण सत्यापित किए गए हैं।", "Verified the contents of this bill.")}</strong>
+                  </span>
                 </label>
 
                 <label className="flex items-start gap-2 cursor-pointer select-none">
@@ -2250,7 +2272,7 @@ export default function TADAPage() {
             {/* D. Appropriation (Budget) */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                D. Appropriation / बजट विवरण (Auto Calculates Balance Available)
+                {t("D. बजट विवरण (शेष बजट स्वतः गणना)", "D. Appropriation (Auto Calculates Balance Available)")}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
@@ -2288,7 +2310,7 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Appropriation for Year (स्वीकृत बजट ₹)
+                    {t("स्वीकृत बजट (₹)", "Appropriation for Year (₹)")}
                   </label>
                   <input
                     type="number"
@@ -2304,7 +2326,7 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Expenditure Incl. This Bill (व्यय ₹)
+                    {t("इस बिल सहित व्यय (₹)", "Expenditure Incl. This Bill (₹)")}
                   </label>
                   <input
                     type="number"
@@ -2327,7 +2349,7 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Passed for Amount / पारित राशि (₹)
+                    {t("पारित राशि (₹)", "Passed for Amount (₹)")}
                   </label>
                   <input
                     type="number"
@@ -2364,7 +2386,7 @@ export default function TADAPage() {
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t('ट्रेजरी कार्यालय हेतु', 'E. For Use in Treasury Office')}</h3>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">Pay Amount / भुगतान राशि (₹)</label>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-0.5">{t("भुगतान राशि (₹)", "Pay Amount (₹)")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -2515,7 +2537,7 @@ export default function TADAPage() {
                         form3MainPage: { ...prev.form3MainPage, agReasonsOfObjections: e.target.value },
                       }))
                     }
-                    placeholder="आपत्ति टिप्पणी"
+                    placeholder={t("आपत्ति टिप्पणी", "Objection remarks")}
                     className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs"
                   />
                 </div>
@@ -2558,7 +2580,10 @@ export default function TADAPage() {
                   <div>
                     <p className="text-xs font-bold">{autoSyncBanner}</p>
                     <p className="text-[11px] text-emerald-700">
-                      रोज़नामचा आम (GD) प्रविष्टियों से TA/DA टूर प्रोग्राम, यात्रा भत्ता विवरण तथा ट्रेजरी बिल स्वतः तैयार कर लिए गए हैं।
+                      {t(
+                        "रोज़नामचा आम (GD) प्रविष्टियों से TA/DA टूर प्रोग्राम, यात्रा भत्ता विवरण तथा ट्रेजरी बिल स्वतः तैयार कर लिए गए हैं।",
+                        "TA/DA Tour Programme, Journey Details and Treasury Bill have been auto-prepared from Roznamcha (GD) entries."
+                      )}
                     </p>
                   </div>
                 </div>
@@ -2567,7 +2592,7 @@ export default function TADAPage() {
                   onClick={() => setAutoSyncBanner(null)}
                   className="text-xs font-bold text-emerald-700 hover:text-emerald-900 px-2 py-1 rounded hover:bg-emerald-100"
                 >
-                  ✕ बंद करें
+                  {t("✕ बंद करें", "✕ Close")}
                 </button>
               </div>
             )}
@@ -2577,11 +2602,14 @@ export default function TADAPage() {
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>
-                  <strong>गोपनीय एवं सुरक्षित:</strong> आप <strong>{currentUser?.name || userName}</strong> (UPC: {currentUser?.pno || "N/A"}) के रूप में लॉग-इन हैं। केवल आपके TA/DA दावे यहाँ प्रदर्शित हैं।
+                  <strong>{t("गोपनीय एवं सुरक्षित:", "Confidential & Secure:")}</strong>{" "}
+                  {t("आप", "You are logged in as")}{" "}
+                  <strong>{currentUser?.name || userName}</strong> (UPC: {currentUser?.pno || "N/A"}){" "}
+                  {t("के रूप में लॉग-इन हैं। केवल आपके TA/DA दावे यहाँ प्रदर्शित हैं।", "— only your TA/DA claims are displayed here.")}
                 </span>
               </div>
               <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-md border border-blue-200">
-                हर माह 01 तारीख ऑटो-सिंक सक्रिय
+                {t("हर माह 01 तारीख ऑटो-सिंक सक्रिय", "Monthly 1st Auto-Sync Active")}
               </span>
             </div>
 
@@ -2590,23 +2618,37 @@ export default function TADAPage() {
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                   <ReceiptText className="w-5 h-5 text-amber-600" />
-                  My TA DA Claims History (मेरी दावा प्रविष्टियाँ)
+                  {t("मेरी TA DA दावा प्रविष्टियाँ", "My TA DA Claims History")}
                 </h2>
 
               </div>
 
               <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-                {/* Specific Month Sync Dropdown */}
+                {/* Specific Month & Year Sync Dropdowns */}
                 <div className="flex items-center gap-1.5 bg-slate-50 p-1 border border-slate-200 rounded-lg">
                   <select
-                    value={selectedSyncMonthKey}
-                    onChange={(e) => setSelectedSyncMonthKey(e.target.value)}
+                    value={selectedSyncMonthIdx}
+                    onChange={(e) => setSelectedSyncMonthIdx(e.target.value)}
+                    aria-label={t("माह चुनें", "Select Month")}
                     className="text-xs bg-white border border-slate-300 rounded px-2 py-1 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
-                    <option value="">-- माह चुनें (Select Month) --</option>
-                    {availableMonths.map((m) => (
-                      <option key={`${m.month}-${m.year}`} value={`${m.month}-${m.year}`}>
-                        {m.monthHindi} {m.year}
+                    <option value="">{t("-- माह चुनें --", "-- Select Month --")}</option>
+                    {MONTH_NAMES_EN.map((monthEn, idx) => (
+                      <option key={monthEn} value={String(idx)}>
+                        {language === "hi" ? MONTH_NAMES_HI[idx] : monthEn}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedSyncYear}
+                    onChange={(e) => setSelectedSyncYear(e.target.value)}
+                    aria-label={t("वर्ष चुनें", "Select Year")}
+                    className="text-xs bg-white border border-slate-300 rounded px-2 py-1 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">{t("-- वर्ष --", "-- Year --")}</option>
+                    {availableSyncYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
                       </option>
                     ))}
                   </select>
@@ -2614,13 +2656,14 @@ export default function TADAPage() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={isSyncingGd || !selectedSyncMonthKey}
+                    disabled={isSyncingGd || selectedSyncMonthIdx === "" || selectedSyncYear === ""}
                     onClick={() => {
-                      const found = availableMonths.find(
-                        (m) => `${m.month}-${m.year}` === selectedSyncMonthKey
-                      );
-                      if (found) {
-                        void handleManualSync(found);
+                      if (selectedSyncMonthIdx !== "" && selectedSyncYear !== "") {
+                        const targetMonth = getSpecificMonthInfo(
+                          Number(selectedSyncYear),
+                          Number(selectedSyncMonthIdx)
+                        );
+                        void handleManualSync(targetMonth);
                       }
                     }}
                     className="text-xs font-bold gap-1 border-slate-300 text-slate-700 hover:bg-slate-100 h-7 px-2"
@@ -2630,7 +2673,7 @@ export default function TADAPage() {
                     ) : (
                       <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
                     )}
-                    <span>सिंक करें</span>
+                    <span>{t("सिंक करें", "Sync")}</span>
                   </Button>
                 </div>
 
@@ -2641,14 +2684,14 @@ export default function TADAPage() {
                   disabled={isSyncingGd}
                   onClick={() => handleManualSync()}
                   className="text-xs font-bold gap-1.5 bg-blue-700 hover:bg-blue-800 text-white shadow-xs"
-                  title="पिछले माह की सभी रोज़नामचा GD प्रविष्टियों से TA/DA दावा स्वतः निकालें"
+                  title={t("पिछले माह की सभी रोज़नामचा GD प्रविष्टियों से TA/DA दावा स्वतः निकालें", "Auto-extract TA/DA claim from all last month's Roznamcha GD entries")}
                 >
                   {isSyncingGd ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Sparkles className="w-3.5 h-3.5" />
                   )}
-                  <span>⚡ 01 तारीख GD ऑटो-जनरेशन</span>
+                  <span>{t("⚡ 01 तारीख GD ऑटो-जनरेशन", "⚡ 1st Date GD Auto-Generation")}</span>
                 </Button>
 
                 {/* New Blank Claim Button */}
@@ -2659,7 +2702,7 @@ export default function TADAPage() {
                   className="text-xs font-bold gap-1 bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>नया दावा भरें</span>
+                  <span>{t("नया दावा भरें", "New Claim")}</span>
                 </Button>
               </div>
             </div>
@@ -2668,9 +2711,14 @@ export default function TADAPage() {
               <div className="py-12 text-center text-slate-500 space-y-3 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
                 <ReceiptText className="w-12 h-12 mx-auto text-slate-300" />
                 <div className="space-y-1">
-                  <p className="font-bold text-slate-700 text-sm">कोई पूर्व TA/DA दावा नहीं मिला</p>
+                  <p className="font-bold text-slate-700 text-sm">{t("कोई पूर्व TA/DA दावा नहीं मिला", "No previous TA/DA claims found")}</p>
                   <p className="text-xs max-w-md mx-auto text-slate-500">
-                    आप ऊपर दिए गए <strong>&apos;⚡ 01 तारीख GD ऑटो-जनरेशन&apos;</strong> बटन पर क्लिक करके रोज़नामचा आम से पिछले माह का TA/DA बिल स्वतः तैयार कर सकते हैं, अथवा नया दावा भर सकते हैं।
+                    {t("आप ऊपर दिए गए", "You can click the")}{" "}
+                    <strong>&apos;{t("⚡ 01 तारीख GD ऑटो-जनरेशन", "⚡ 1st Date GD Auto-Generation")}&apos;</strong>{" "}
+                    {t(
+                      "बटन पर क्लिक करके रोज़नामचा आम से पिछले माह का TA/DA बिल स्वतः तैयार कर सकते हैं, अथवा नया दावा भर सकते हैं।",
+                      "button above to automatically prepare last month's TA/DA bill from Roznamcha, or fill a new claim."
+                    )}
                   </p>
                 </div>
                 <Button
@@ -2681,7 +2729,7 @@ export default function TADAPage() {
                   className="text-xs font-bold gap-1.5 bg-blue-700 hover:bg-blue-800 text-white"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>अभी GD से TA/DA बिल जनरेट करें</span>
+                  <span>{t("अभी GD से TA/DA बिल जनरेट करें", "Generate TA/DA Bill from GD Now")}</span>
                 </Button>
               </div>
             ) : (
@@ -2691,7 +2739,7 @@ export default function TADAPage() {
                     <tr>
                       <th className="p-3">ID / Reference</th>
                       <th className="p-3">Claim Month &amp; Year</th>
-                      <th className="p-3">Journeys (यात्राएँ)</th>
+                      <th className="p-3">{t("यात्राएँ", "Journeys")}</th>
                       <th className="p-3">Employee Name</th>
                       <th className="p-3">Designation</th>
                       <th className="p-3 text-right">Net Payable</th>
@@ -2708,11 +2756,11 @@ export default function TADAPage() {
                           {b.autoGenerated || b.source === "ROZNAMCHA_GD_AUTO" ? (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">
                               <Sparkles className="w-2.5 h-2.5" />
-                              01 तारीख GD ऑटो
+                              {t("01 तारीख GD ऑटो", "1st Date GD Auto")}
                             </span>
                           ) : (
                             <span className="inline-block text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded mt-0.5">
-                              मैन्युअल प्रविष्टि
+                              {t("मैन्युअल प्रविष्टि", "Manual Entry")}
                             </span>
                           )}
                         </td>
@@ -2729,7 +2777,7 @@ export default function TADAPage() {
                         </td>
                         <td className="p-3">
                           <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold text-[11px] border border-blue-200">
-                            {b.totalJourneysCount || b.form1TourProgramme.journeys?.length || 0} यात्राएँ
+                            {b.totalJourneysCount || b.form1TourProgramme.journeys?.length || 0} {t("यात्राएँ", "Journeys")}
                           </span>
                         </td>
                         <td className="p-3">
@@ -2771,10 +2819,10 @@ export default function TADAPage() {
                               variant="outline"
                               onClick={() => handleOpenPreview(b)}
                               className="h-7 px-2 text-[11px] font-bold border-blue-200 text-blue-700 hover:bg-blue-50 gap-1"
-                              title="फॉर्म 1, 2 व 3 का पूर्ण पूर्वावलोकन देखें"
+                              title={t("फॉर्म 1, 2 व 3 का पूर्ण पूर्वावलोकन देखें", "Preview Forms 1, 2 & 3")}
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Preview</span>
+                              <span className="hidden sm:inline">{t("पूर्वावलोकन", "Preview")}</span>
                             </Button>
 
                             {/* Direct Download / Print Button */}
@@ -2784,10 +2832,10 @@ export default function TADAPage() {
                               variant="outline"
                               onClick={() => handleDirectDownloadOrPrint(b)}
                               className="h-7 px-2 text-[11px] font-bold border-emerald-200 text-emerald-700 hover:bg-emerald-50 gap-1"
-                              title="प्रपत्र प्रिंट / डाउनलोड करें"
+                              title={t("प्रपत्र प्रिंट / डाउनलोड करें", "Print / Download Form")}
                             >
                               <Printer className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Print</span>
+                              <span className="hidden sm:inline">{t("प्रिंट", "Print")}</span>
                             </Button>
 
                             {/* Edit / Open in Form editor */}
@@ -2797,10 +2845,10 @@ export default function TADAPage() {
                               variant="outline"
                               onClick={() => handleLoadBill(b)}
                               className="h-7 px-2 text-[11px] font-bold border-slate-300 text-slate-700 hover:bg-slate-100 gap-1"
-                              title="प्रपत्र में खोलकर संशोधन करें"
+                              title={t("प्रपत्र में खोलकर संशोधन करें", "Open in editor")}
                             >
                               <FileText className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Edit</span>
+                              <span className="hidden sm:inline">{t("संपादित करें", "Edit")}</span>
                             </Button>
 
                             {/* Delete Button */}
@@ -2810,7 +2858,7 @@ export default function TADAPage() {
                               variant="outline"
                               onClick={() => handleDeleteBill(b.id)}
                               className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 border-slate-200"
-                              title="दावा हटाएं (Delete this record)"
+                              title={t("दावा हटाएं", "Delete this record")}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -3172,7 +3220,7 @@ export default function TADAPage() {
           {/* Accounting Codes Grid (Matches Yellow Sheet Photo) */}
           <div className="mt-3 border border-black p-2 bg-slate-50">
             <span className="font-bold text-[9px] uppercase tracking-wider block mb-1">
-              ACCOUNTING CODES (लेखा कोड)
+              {t("लेखा कोड", "ACCOUNTING CODES")}
             </span>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[9px]">
               <div>1. Treasury Code: <strong>{bill.form3MainPage.accounting.treasuryCode || "____"}</strong></div>

@@ -27,12 +27,12 @@ export interface MonthInfo {
   nextMonthYear: string; // "2026"
 }
 
-const MONTH_NAMES_EN = [
+export const MONTH_NAMES_EN = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"
 ];
 
-const MONTH_NAMES_HI = [
+export const MONTH_NAMES_HI = [
   "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
   "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवम्बर", "दिसम्बर"
 ];
@@ -269,6 +269,8 @@ export const tadaAutoFillService = {
     count: number;
     monthLabel: string;
     message: string;
+    messageHi: string;
+    messageEn: string;
   }> {
     if (!user || !user.id) {
       throw new Error("No authenticated officer session found");
@@ -285,29 +287,49 @@ export const tadaAutoFillService = {
     );
 
     if (existing && !force) {
+      const msgHi = `माह ${monthInfo.monthHindi} ${monthInfo.year} का TA/DA बिल पहले से सुरक्षित है।`;
+      const msgEn = `TA/DA bill for ${monthInfo.label} is already saved.`;
       return {
         generated: false,
         bill: existing,
         count: existing.form1TourProgramme.journeys.length,
         monthLabel: monthInfo.label,
-        message: `माह ${monthInfo.label} का TA/DA बिल पहले से सुरक्षित है।`,
+        message: msgEn,
+        messageHi: msgHi,
+        messageEn: msgEn,
       };
     }
 
     // Extract GD movements and build bill
     const journeys = await this.extractUserGDEntries(user, monthInfo);
-    if (!journeys.length) return {generated:false,bill:this.buildTADABill(user,monthInfo,[]),count:0,monthLabel:monthInfo.label,message:"No verified GD movements found. No bill was saved."};
+    if (!journeys.length) {
+      const msgHi = "कोई सत्यापित GD यात्रा प्रविष्टि नहीं मिली। कोई बिल सहेजा नहीं गया।";
+      const msgEn = "No verified GD movements found. No bill was saved.";
+      return {
+        generated: false,
+        bill: this.buildTADABill(user, monthInfo, []),
+        count: 0,
+        monthLabel: monthInfo.label,
+        message: msgEn,
+        messageHi: msgHi,
+        messageEn: msgEn,
+      };
+    }
     const newBill = this.buildTADABill(user, monthInfo, journeys);
 
     // Auto-save strictly to user's TA history
     const saved = await tadaService.save(newBill, user.id);
 
+    const msgHi = `रोजनामचा GD से ${journeys.length} सरकारी यात्राओं की प्रविष्टियाँ निकाल कर माह ${monthInfo.monthHindi} ${monthInfo.year} का TA/DA फॉर्म स्वतः भर कर My TA History में सहेज दिया गया है।`;
+    const msgEn = `Extracted ${journeys.length} official journey entries from Roznamcha GD and auto-saved the ${monthInfo.label} TA/DA form in My TA History.`;
     return {
       generated: true,
       bill: saved,
       count: journeys.length,
       monthLabel: monthInfo.label,
-      message: `रोजनामचा GD से ${journeys.length} सरकारी यात्राओं की प्रविष्टियाँ निकाल कर माह ${monthInfo.label} का TA/DA फॉर्म स्वतः भर कर My TA History में सहेज दिया गया है।`,
+      message: msgEn,
+      messageHi: msgHi,
+      messageEn: msgEn,
     };
   },
 
@@ -324,6 +346,8 @@ export const tadaAutoFillService = {
     count: number;
     monthLabel: string;
     message: string;
+    messageHi: string;
+    messageEn: string;
   }> {
     const existingBills = await tadaService.getByUser();
     const existing = existingBills.find(
@@ -333,26 +357,46 @@ export const tadaAutoFillService = {
     );
 
     if (existing && !force) {
+      const msgHi = `माह ${monthInfo.monthHindi} ${monthInfo.year} का TA/DA बिल पहले से उपलब्ध है।`;
+      const msgEn = `TA/DA bill for ${monthInfo.label} already exists.`;
       return {
         generated: false,
         bill: existing,
         count: existing.form1TourProgramme.journeys.length,
         monthLabel: monthInfo.label,
-        message: `माह ${monthInfo.label} का TA/DA बिल पहले से उपलब्ध है।`,
+        message: msgEn,
+        messageHi: msgHi,
+        messageEn: msgEn,
       };
     }
 
     const journeys = await this.extractUserGDEntries(user, monthInfo);
-    if (!journeys.length) return {generated:false,bill:this.buildTADABill(user,monthInfo,[]),count:0,monthLabel:monthInfo.label,message:"No verified GD movements found. No bill was saved."};
+    if (!journeys.length) {
+      const msgHi = "कोई सत्यापित GD यात्रा प्रविष्टि नहीं मिली। कोई बिल सहेजा नहीं गया।";
+      const msgEn = "No verified GD movements found. No bill was saved.";
+      return {
+        generated: false,
+        bill: this.buildTADABill(user, monthInfo, []),
+        count: 0,
+        monthLabel: monthInfo.label,
+        message: msgEn,
+        messageHi: msgHi,
+        messageEn: msgEn,
+      };
+    }
     const newBill = this.buildTADABill(user, monthInfo, journeys);
     const saved = await tadaService.save(newBill, user.id);
 
+    const msgHi = `रोजनामचा GD से ${journeys.length} यात्राएं निकाल कर ${monthInfo.monthHindi} ${monthInfo.year} का TA/DA बिल तैयार कर दिया गया है।`;
+    const msgEn = `Extracted ${journeys.length} journeys from Roznamcha GD and prepared the TA/DA bill for ${monthInfo.label}.`;
     return {
       generated: true,
       bill: saved,
       count: journeys.length,
       monthLabel: monthInfo.label,
-      message: `रोजनामचा GD से ${journeys.length} यात्राएं निकाल कर ${monthInfo.label} का TA/DA बिल तैयार कर दिया गया है।`,
+      message: msgEn,
+      messageHi: msgHi,
+      messageEn: msgEn,
     };
   },
 };

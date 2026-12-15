@@ -3280,9 +3280,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     onChange={(e) => {
                       const val = e.target.value;
                       setSourceOfComplaint(val);
-                      if (val.toLowerCase().includes("zero") || val === "Other Police Stations") {
-                        setIsZeroFirTransferIn(true);
-                      }
+                      setIsZeroFirTransferIn(val.toLowerCase().includes("zero") || val === "Other Police Stations");
                       if (errors.sourceOfComplaint) {
                         setErrors((prev) => {
                           const n = { ...prev };

@@ -58,6 +58,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
   const isMhc = isMhcOrMmRole(currentUser?.role);
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const isSuperior = currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN";
+  const isDeveloperAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const canRegisterComplaint = isMhc || isSho || isSuperior;
 
   return (
@@ -484,6 +485,17 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("TA DA Form (यात्रा भत्ता प्रपत्र)")}
                   </Link>
                 </>
+              )}
+
+              {isDeveloperAdmin && (
+                <Link
+                  href="/admin/crimegpt"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                >
+                  <Bot className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                  <span>CrimeGPT</span>
+                </Link>
               )}
 
               <div className="hidden sm:block pt-2 border-t border-slate-200/80 my-2"></div>

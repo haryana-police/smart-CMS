@@ -298,14 +298,14 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-xs print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 bg-black/65 backdrop-blur-xs print:bg-white print:p-0"
       role="dialog"
       aria-modal="true"
       aria-label="General Diary Register Print Preview"
       onClick={onClose}
     >
       <div
-        className="gd-print-area bg-[#0b192c] rounded-2xl shadow-2xl border border-[#0b192c] max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden print:max-h-none print:overflow-visible print:border-0 print:rounded-none"
+        className="gd-print-area bg-[#0b192c] w-full h-full flex flex-col overflow-hidden print:h-auto print:overflow-visible print:border-0 print:rounded-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Header (Shows in Print as Official Header) */}

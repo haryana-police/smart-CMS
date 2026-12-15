@@ -134,22 +134,66 @@ export const DROPDOWN_CATEGORIES: DropdownCategory[] = [
     key: "fir_source_of_complaint",
     name: "FIR Source of Information",
     module: "FIR",
-    description: "Source from which criminal information was received at the police station (CMS Standard).",
+    description: "Source from which criminal information was received at the police station (CCTNS/CMS Standard).",
     usageLocation: "FIR Registration Tab 1 (General Information)",
     defaultItems: [
-      { code: "CITIZEN_PUBLIC", label: "Citizen/General Public", description: "Direct complaint submitted by affected citizen", isActive: true },
+      { code: "ACS_H", label: "ACS (H)", description: "Additional Chief Secretary (Home)", isActive: true },
+      { code: "ADGP_HRLIT", label: "ADGP (HR&Lit)", description: "ADGP Human Rights & Litigation", isActive: true },
+      { code: "ADGP_LO", label: "ADGP L&O", description: "ADGP Law & Order", isActive: true },
+      { code: "INFORMER_TIP", label: "Anonymos/Informer/Tip/Source Report", description: "Anonymous / Informer / Tip / Source Report", isActive: true },
+      { code: "AWBI", label: "AWBI", description: "Animal Welfare Board of India", isActive: true },
+      { code: "CBI", label: "CBI", description: "Central Bureau of Investigation", isActive: true },
+      { code: "CHIEF_SEC_H", label: "Chief Seceretary (H)", description: "Chief Secretary (Haryana)", isActive: true },
+      { code: "CID_H", label: "CID (H)", description: "Criminal Investigation Department (Haryana)", isActive: true },
       { code: "CITIZEN_CSC", label: "Citizen Service Center", description: "Forwarded via Saral/CSC police desk", isActive: true },
-      { code: "POLICE_COGNIZANCE", label: "Cognizance by Police", description: "Spot arrest, patrol detection, or officer information", isActive: true },
-      { code: "COURT", label: "Court / Judicial Magistrate", description: "Directed by court under Section 175(3) BNSS", isActive: true },
+      { code: "CITIZEN_PUBLIC", label: "Citizen/General Public", description: "Direct complaint submitted by affected citizen", isActive: true },
+      { code: "CM_OFFICE", label: "CM Office", description: "Chief Minister Office reference", isActive: true },
+      { code: "COURT", label: "Court", description: "Directed by Court", isActive: true },
+      { code: "CPS", label: "CPs", description: "Commissioners of Police", isActive: true },
+      { code: "CVO_P_HARYANA", label: "CVO (P) Haryana", description: "Chief Vigilance Officer (Police) Haryana", isActive: true },
+      { code: "DC_OFFICE", label: "DC Office", description: "Deputy Commissioner Office", isActive: true },
+      { code: "DCPS", label: "DCPs", description: "Deputy Commissioners of Police", isActive: true },
       { code: "DGP_OFFICE", label: "DGP Office", description: "Headquarters DGP reference", isActive: true },
-      { code: "HIGHER_OFFICES", label: "Higher Offices / SP Office", description: "District SP or Range IG office endorsement", isActive: true },
-      { code: "HOME_MINISTRY", label: "Home Ministry Office", description: "State or Central Home Department reference", isActive: true },
-      { code: "INFORMER", label: "Informer / Source", description: "Confidential police source tip", isActive: true },
-      { code: "NHRC", label: "National Human Rights Commission", description: "Statutory rights commission notice", isActive: true },
-      { code: "NCW", label: "National Women Commission", description: "National or State Commission for Women reference", isActive: true },
-      { code: "DIRECT_EMAIL", label: "Direct Email / Electronic", description: "Electronic FIR intimation under BNSS 173(1)", isActive: true },
-      { code: "OTHER_PS", label: "Other Police Stations", description: "Zero FIR transfer or inter-district transfer", isActive: true },
+      { code: "HRY_GAU_SEVA", label: "Haryana Gau Seva Ayog", description: "Haryana Gau Seva Ayog", isActive: true },
+      { code: "HRY_HRC", label: "Haryana Human Right Commission", description: "Haryana Human Rights Commission", isActive: true },
+      { code: "HRY_MINORITY", label: "Haryana Minority Commission", description: "Haryana Minority Commission", isActive: true },
+      { code: "HRY_SCST", label: "Haryana SC/ST Commission", description: "Haryana SC/ST Commission", isActive: true },
+      { code: "HRY_SCPCR", label: "Haryana SCPCR", description: "Haryana State Commission for Protection of Child Rights", isActive: true },
+      { code: "HRY_WOMEN", label: "Haryana Women Commission", description: "Haryana State Commission for Women", isActive: true },
+      { code: "HSENB", label: "HSEnB", description: "Haryana State Enforcement Bureau", isActive: true },
+      { code: "HSNCB_H", label: "HSNCB (H)", description: "Haryana State Narcotics Control Bureau", isActive: true },
+      { code: "IB", label: "IB", description: "Intelligence Bureau", isActive: true },
+      { code: "IGP_LO", label: "IGP L&O", description: "Inspector General of Police Law & Order", isActive: true },
+      { code: "LOKAYUKTA_H", label: "LOKAYUKTA (H)", description: "Lokayukta Haryana", isActive: true },
+      { code: "MEA_GOI", label: "MEA (GOI)", description: "Ministry of External Affairs (GOI)", isActive: true },
+      { code: "MHA_GOI", label: "MHA (GOI)", description: "Ministry of Home Affairs (GOI)", isActive: true },
+      { code: "MINISTERS_SPEAKER", label: "Ministers-Speaker (Center/State)", description: "Ministers / Speaker (Center or State)", isActive: true },
+      { code: "MP_MLA", label: "MP/MLA", description: "Member of Parliament / MLA reference", isActive: true },
+      { code: "NHRC", label: "National Human Rights Commission", description: "National Human Rights Commission", isActive: true },
+      { code: "NMC", label: "National Minority Commission", description: "National Commission for Minorities", isActive: true },
+      { code: "NC_SCST", label: "National SC / ST Commission", description: "National Commission for SC / ST", isActive: true },
+      { code: "NCW", label: "National Women Commission", description: "National Commission for Women", isActive: true },
+      { code: "NCPCR", label: "NCPCR", description: "National Commission for Protection of Child Rights", isActive: true },
+      { code: "NCSK", label: "NCSK", description: "National Commission for Safai Karamcharis", isActive: true },
+      { code: "NIA", label: "NIA", description: "National Investigation Agency", isActive: true },
+      { code: "ARMY_PARAMILITARY", label: "Office of Army and Paramilitary", description: "Office of Army and Paramilitary", isActive: true },
+      { code: "OTHER_GOVT", label: "Other Govt. Offices", description: "Other Government Offices", isActive: true },
+      { code: "OTHER_PS", label: "Other Police Stations", description: "Zero FIR transfer or inter-station transfer", isActive: true },
+      { code: "OTHER_STATE_DGP", label: "Other State DGP", description: "Other State Director General of Police", isActive: true },
       { code: "OTHERS", label: "Others", description: "Miscellaneous external source", isActive: true },
+      { code: "PCR", label: "Police Control Room", description: "Police Control Room", isActive: true },
+      { code: "PRESIDENT_OFFICE", label: "President Office", description: "President Office", isActive: true },
+      { code: "PM_OFFICE", label: "Prime minister office", description: "Prime Minister Office", isActive: true },
+      { code: "PRISON_H", label: "PRISON (H)", description: "Prison Department (Haryana)", isActive: true },
+      { code: "RANGE_OFFICE", label: "Range Office - ADGP/IGP", description: "Range Office - ADGP/IGP", isActive: true },
+      { code: "SAMADHAN_PARAKOSTH", label: "Samadhan Parakosth", description: "Samadhan Parakosth", isActive: true },
+      { code: "SCB_H", label: "SCB (H)", description: "State Crime Branch (Haryana)", isActive: true },
+      { code: "SP_OFFICE", label: "SP Office", description: "Superintendent of Police Office", isActive: true },
+      { code: "SP_LO", label: "SP/L&O", description: "SP Law & Order", isActive: true },
+      { code: "SP_WS", label: "SP/WS", description: "SP Women Safety", isActive: true },
+      { code: "SPCA", label: "SPCA", description: "Society for Prevention of Cruelty to Animals", isActive: true },
+      { code: "SUO_MOTO", label: "Suo-Moto (Newspaper/Social Media/Internet etc)", description: "Suo-Moto (Newspaper / Social Media / Internet etc.)", isActive: true },
+      { code: "SV_ACB_H", label: "SV&ACB (H)", description: "State Vigilance & Anti Corruption Bureau (Haryana)", isActive: true },
     ],
   },
   {
@@ -410,7 +454,7 @@ export const DROPDOWN_CATEGORIES: DropdownCategory[] = [
   },
 ];
 
-const STORAGE_KEY = "haryana_police_cms_dropdowns_v4";
+const STORAGE_KEY = "haryana_police_cms_dropdowns_v5";
 
 function loadFromStorage(): Record<string, DropdownItem[]> {
   if (typeof window === "undefined") {
@@ -434,10 +478,14 @@ function loadFromStorage(): Record<string, DropdownItem[]> {
     if (raw) {
       parsed = JSON.parse(raw);
     } else {
-      // Migrate from v2 if available
+      // Migrate from v4 or v2 if available (refreshing fir_source_of_complaint to latest defaults)
       try {
+        const oldV4 = window.localStorage.getItem("haryana_police_cms_dropdowns_v4");
         const oldV2 = window.localStorage.getItem("haryana_police_cms_dropdowns_v2");
-        if (oldV2) {
+        if (oldV4) {
+          parsed = JSON.parse(oldV4);
+          delete parsed["fir_source_of_complaint"];
+        } else if (oldV2) {
           parsed = JSON.parse(oldV2);
         }
       } catch {}
