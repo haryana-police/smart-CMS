@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { apiAccess } from '@/lib/apiSecurity';
+import { resolveReachableInvestigationServer } from '@/lib/aiInvestigationProcess';
 import { getInvestigationUrls, getInvestigationSsoSecret, AiInvestigationConfigError } from '@/lib/aiInvestigationSso';
 import { AiInvestigationError, launchAiInvestigation } from '@/services/aiInvestigationService';
 
@@ -17,11 +18,11 @@ export async function GET(req: Request) {
 
   try {
     getInvestigationSsoSecret();
-    const { publicUrl, serverUrl } = getInvestigationUrls(req);
+    const { publicUrl } = getInvestigationUrls(req);
     let reachable = false;
     try {
-      const health = await fetch(`${serverUrl}/api/health`, { signal: AbortSignal.timeout(2000) });
-      reachable = health.ok;
+      const resolved = await resolveReachableInvestigationServer({ req, allowAutostart: false });
+      reachable = resolved.ok;
     } catch {
       reachable = false;
     }

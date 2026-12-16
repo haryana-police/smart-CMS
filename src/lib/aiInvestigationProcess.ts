@@ -2,7 +2,11 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getInvestigationSsoSecret, getInvestigationUrls } from '@/lib/aiInvestigationSso';
+import {
+  getInvestigationServerCandidates,
+  getInvestigationSsoSecret,
+  getInvestigationUrls,
+} from '@/lib/aiInvestigationSso';
 
 export class AiInvestigationProcessError extends Error {
   status: number;
@@ -266,4 +270,58 @@ export async function ensureAiInvestigationRunning(
 
   bootMap.set(serverUrl, promise);
   return promise;
+}
+
+export interface ResolveInvestigationServerOptions extends EnsureAiInvestigationOptions {
+  candidateUrls?: string[];
+  allowAutostart?: boolean;
+}
+
+export async function resolveReachableInvestigationServer(
+  opts: ResolveInvestigationServerOptions = {}
+): Promise<EnsureAiInvestigationResult> {
+  const fetchFn = opts.fetchFn || fetch;
+  const hasLocalDir = Boolean(findInvestiqRoot(opts.investiqDir));
+  const candidates =
+    opts.candidateUrls && opts.candidateUrls.length > 0
+      ? opts.candidateUrls.map((u) => u.replace(/\/+$/, ''))
+      : opts.serverUrl
+        ? [opts.serverUrl.replace(/\/+$/, '')]
+        : getInvestigationServerCandidates(opts.req, { hasLocalInvestiqDir: hasLocalDir });
+
+  const healthyMap = getHealthyAtMap();
+  if (!opts.fetchFn) {
+    const now = Date.now();
+    for (const candidate of candidates) {
+      const lastOk = healthyMap.get(candidate) ?? 0;
+      if (lastOk > 0 && now - lastOk < HEALTH_CACHE_TTL_MS) {
+        return { ok: true, serverUrl: candidate, started: false };
+      }
+    }
+  }
+
+  const probeResults = await Promise.all(
+    candidates.map(async (candidate) => ({
+      candidate,
+      ok: await probeAiHealth(candidate, fetchFn, HEALTH_PROBE_TIMEOUT_MS),
+    }))
+  );
+  const firstHit = probeResults.find((r) => r.ok);
+  if (firstHit) {
+    healthyMap.set(firstHit.candidate, Date.now());
+    return { ok: true, serverUrl: firstHit.candidate, started: false };
+  }
+
+  if (opts.allowAutostart === false) {
+    throw new AiInvestigationProcessError(
+      `AI Investigation server is not reachable (${candidates.join(', ')}).`,
+      502
+    );
+  }
+
+  const primary = candidates[0] || getInvestigationUrls(opts.req).serverUrl;
+  return ensureAiInvestigationRunning({
+    ...opts,
+    serverUrl: primary,
+  });
 }

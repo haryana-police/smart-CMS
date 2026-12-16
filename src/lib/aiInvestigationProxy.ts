@@ -2,9 +2,8 @@ import type { UserSession } from '@/types';
 import {
   invalidateAiInvestigationHealth,
   probeAiHealth,
-  ensureAiInvestigationRunning,
+  resolveReachableInvestigationServer,
 } from '@/lib/aiInvestigationProcess';
-import { getInvestigationUrls } from '@/lib/aiInvestigationSso';
 import { sameOrigin, sessionPrincipal, sessionUser } from '@/lib/serverSession';
 
 export const AI_INVESTIGATION_PROXY_MOUNT = '/api/ai-investigation-app';
@@ -133,15 +132,7 @@ export async function handleAiInvestigationProxyRequest(
     if (deps.ensureRunning) {
       ({ serverUrl } = await deps.ensureRunning(req));
     } else {
-      ({ serverUrl } = getInvestigationUrls(req));
-      try {
-        await ensureAiInvestigationRunning({ req, serverUrl });
-      } catch (err) {
-        // Check if Docker host fallback serverUrl is already running before failing.
-        if (err instanceof Error && !serverUrl.includes('host.docker.internal')) {
-          throw err;
-        }
-      }
+      ({ serverUrl } = await resolveReachableInvestigationServer({ req }));
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'AI Investigation backend is unavailable.';
@@ -180,14 +171,17 @@ export async function handleAiInvestigationProxyRequest(
     if (!deps.ensureRunning) {
       invalidateAiInvestigationHealth(serverUrl);
       try {
-        await ensureAiInvestigationRunning({ req, serverUrl });
-        if (await probeAiHealth(serverUrl)) {
-          upstreamRes = await fetchFn(targetUrl, {
-            method,
-            headers: forwardHeaders,
-            body: requestBody,
-            redirect: 'manual',
-          });
+        const retried = await resolveReachableInvestigationServer({ req });
+        if (await probeAiHealth(retried.serverUrl)) {
+          upstreamRes = await fetchFn(
+            `${retried.serverUrl.replace(/\/+$/, '')}/${encodedPath}${urlObj.search}`,
+            {
+              method,
+              headers: forwardHeaders,
+              body: requestBody,
+              redirect: 'manual',
+            }
+          );
         } else {
           throw error;
         }

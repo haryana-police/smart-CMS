@@ -161,6 +161,59 @@ export function getInvestigationUrls(req?: Request): { publicUrl: string; server
   };
 }
 
+export function isContainerRuntime(): boolean {
+  if (process.env.CMS_IN_DOCKER === 'true') return true;
+  try {
+    return fs.existsSync('/.dockerenv');
+  } catch {
+    return false;
+  }
+}
+
+export function getInvestigationServerCandidates(
+  req?: Request,
+  opts?: { inContainer?: boolean; hasLocalInvestiqDir?: boolean }
+): string[] {
+  const { serverUrl: primary } = getInvestigationUrls(req);
+  const hostnames = collectRequestHostnames(req);
+  const isTestVmReq = hostnames.some((host) => TEST_VM_HOSTS.has(host));
+  const inContainer = opts?.inContainer ?? isContainerRuntime();
+  const hasLocalDir = opts?.hasLocalInvestiqDir ?? false;
+  const explicitEnv = (process.env.AI_INVESTIGATION_URL || '').trim();
+  const isDefaultLoopback = /^https?:\/\/(127\.0\.0\.1|localhost):5175$/i.test(primary);
+  const isTestVmDefault = /^https?:\/\/112\.196\.123\.220:18093$/i.test(primary);
+  const isCustomExplicit = Boolean(explicitEnv) && !isDefaultLoopback && !isTestVmDefault;
+
+  const candidates: string[] = [];
+  const push = (u?: string) => {
+    if (!u) return;
+    const clean = u.replace(/\/+$/, '');
+    if (clean && !candidates.includes(clean)) candidates.push(clean);
+  };
+
+  if (inContainer && isDefaultLoopback && !hasLocalDir) {
+    push('http://18k-investiq:5175');
+    push('http://investiq:5175');
+    push('http://host.docker.internal:8093');
+    push('http://host.docker.internal:5175');
+  }
+
+  push(primary);
+
+  if (!isCustomExplicit && (inContainer || isTestVmReq || !hasLocalDir)) {
+    push('http://18k-investiq:5175');
+    push('http://investiq:5175');
+    push('http://host.docker.internal:8093');
+    push('http://host.docker.internal:5175');
+    if (isTestVmReq || inContainer) {
+      push(TEST_VM_INVESTIQ_URL);
+      push('http://10.10.10.3:8093');
+    }
+  }
+
+  return candidates;
+}
+
 export function toInvestigationUserPayload(user: UserSession): InvestigationSsoUserPayload {
   return {
     cmsUserId: user.id,

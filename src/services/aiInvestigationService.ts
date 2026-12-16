@@ -1,10 +1,12 @@
 import {
   AiInvestigationProcessError,
-  ensureAiInvestigationRunning,
+  findInvestiqRoot,
+  resolveReachableInvestigationServer,
 } from '@/lib/aiInvestigationProcess';
 import {
   AiInvestigationConfigError,
   buildInvestigationSyncPayload,
+  getInvestigationServerCandidates,
   getInvestigationUrls,
   signInvestigationToken,
 } from '@/lib/aiInvestigationSso';
@@ -77,21 +79,26 @@ export async function launchAiInvestigation(
     throw error;
   }
 
-  const serverCandidates = buildServerUrlCandidates(serverUrl);
+  const candidateList = getInvestigationServerCandidates(opts?.req, {
+    hasLocalInvestiqDir: Boolean(findInvestiqRoot()),
+  });
+  let serverCandidates = candidateList.length > 0 ? candidateList : buildServerUrlCandidates(serverUrl);
   const firId = opts?.firId ? String(opts.firId).trim() : '';
   const view = opts?.view ? String(opts.view).trim() : '';
   let syncedDocuments = 0;
 
   try {
-    await ensureAiInvestigationRunning({ req: opts?.req, serverUrl });
+    const resolved = await resolveReachableInvestigationServer({
+      req: opts?.req,
+      candidateUrls: serverCandidates,
+    });
+    serverUrl = resolved.serverUrl;
+    serverCandidates = [serverUrl, ...serverCandidates.filter((c) => c !== serverUrl)];
   } catch (error) {
     if (error instanceof AiInvestigationProcessError) {
-      if (process.env.AI_INVESTIGATION_AUTOSTART === 'false' || serverCandidates.length <= 1) {
-        throw new AiInvestigationError(error.message, error.status);
-      }
-    } else {
-      throw error;
+      throw new AiInvestigationError(error.message, error.status);
     }
+    throw error;
   }
 
   if (firId) {

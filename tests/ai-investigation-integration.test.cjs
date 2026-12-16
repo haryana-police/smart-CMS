@@ -124,6 +124,16 @@ test('aiInvestigationSso validates URLs, requires configured secret, signs token
       const explicitUrls = sso.getInvestigationUrls(testVmOriginReq);
       assert.equal(explicitUrls.publicUrl, 'http://112.196.123.220:19999');
       assert.equal(explicitUrls.serverUrl, 'http://host.docker.internal:5175');
+
+      // Container / TestVM candidate discovery even when default 127.0.0.1:5175 is set in .env
+      process.env.AI_INVESTIGATION_URL = 'http://127.0.0.1:5175';
+      const vmCandidates = sso.getInvestigationServerCandidates(testVmOriginReq, {
+        inContainer: true,
+        hasLocalInvestiqDir: false,
+      });
+      assert.ok(vmCandidates.includes('http://18k-investiq:5175'));
+      assert.ok(vmCandidates.includes('http://host.docker.internal:8093'));
+      assert.ok(vmCandidates.includes('http://112.196.123.220:18093'));
     } finally {
       for (const [k, v] of Object.entries(savedEnv)) {
         if (v === undefined) delete process.env[k];
@@ -762,6 +772,30 @@ test('aiInvestigationProcess auto-starts local AI-Investigation in CMS-only mode
     assert.equal(res2.ok, true);
     assert.equal(res2.started, false);
     assert.equal(typeof proc.invalidateAiInvestigationHealth, 'function');
+
+    // Candidate discovery inside Docker/TestVM resolves reachable 18k-investiq URL cleanly
+    const mockHostPortServer = http.createServer((req, res) => {
+      if (req.url === '/api/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, cmsOnly: true }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise((resolve) => mockHostPortServer.listen(0, '127.0.0.1', resolve));
+    const fallbackPort = mockHostPortServer.address().port;
+    try {
+      const resolved = await proc.resolveReachableInvestigationServer({
+        candidateUrls: ['http://127.0.0.1:59998', `http://127.0.0.1:${fallbackPort}`],
+        fetchFn: fetch,
+        allowAutostart: false,
+      });
+      assert.equal(resolved.ok, true);
+      assert.equal(resolved.serverUrl, `http://127.0.0.1:${fallbackPort}`);
+    } finally {
+      await new Promise((resolve) => mockHostPortServer.close(resolve));
+    }
   } finally {
     if (spawnedPid) {
       try {

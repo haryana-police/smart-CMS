@@ -359,6 +359,13 @@ export async function runSyncInvestiq(argv = process.argv.slice(2)) {
     if (investiqEnvPath && plan.investiqUpdates) {
       fs.mkdirSync(path.dirname(investiqEnvPath), { recursive: true });
       fs.writeFileSync(investiqEnvPath, upsertEnvContent(investiqState.raw, plan.investiqUpdates), 'utf8');
+      if (mode === 'docker' && investiqRoot && !cli.investiqEnvPath) {
+        const rootEnvPath = path.join(investiqRoot, '.env');
+        if (fs.existsSync(rootEnvPath) || fs.existsSync(path.join(investiqRoot, 'docker-compose.yml'))) {
+          const rootState = readEnvFile(rootEnvPath);
+          fs.writeFileSync(rootEnvPath, upsertEnvContent(rootState.raw, plan.investiqUpdates), 'utf8');
+        }
+      }
     }
   }
 
