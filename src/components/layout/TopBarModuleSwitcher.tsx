@@ -19,7 +19,6 @@ import {
   Pencil,
   BrainCircuit,
   ExternalLink,
-  Loader2,
 } from "lucide-react";
 import { useModule, PoliceModule } from "@/context/ModuleContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -35,7 +34,6 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
   const { activeModule, switchToModule } = useModule();
   const { isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
-  const [launchingInvestiQ, setLaunchingInvestiQ] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Close when clicking outside
@@ -80,19 +78,6 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
       router.push(path);
     }
     setIsOpen(false);
-  };
-
-  const handleOpenInvestiQ = async () => {
-    if (launchingInvestiQ) return;
-    setLaunchingInvestiQ(true);
-    try {
-      await openAiInvestigation();
-      setIsOpen(false);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to open AI Investigation.");
-    } finally {
-      setLaunchingInvestiQ(false);
-    }
   };
 
   const modules = [
@@ -284,20 +269,18 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
               );
             })}
 
-            {/* Linked External App: AI Investigation (InvestiQ) */}
+            {/* Dedicated New-Tab App: AI Investigation (InvestiQ) */}
             <button
               type="button"
-              disabled={launchingInvestiQ}
-              onClick={handleOpenInvestiQ}
-              className="w-full text-left px-2.5 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-between gap-2.5 group text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 disabled:opacity-60"
+              onClick={() => {
+                setIsOpen(false);
+                openAiInvestigation();
+              }}
+              className="w-full text-left px-2.5 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-between gap-2.5 group text-slate-700 hover:bg-indigo-50 hover:text-indigo-900"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 bg-indigo-100 text-indigo-800 group-hover:bg-indigo-200 transition-colors">
-                  {launchingInvestiQ ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <BrainCircuit className="w-3.5 h-3.5" />
-                  )}
+                  <BrainCircuit className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-medium truncate">
                   {isHindi ? "AI अनुसंधान (InvestiQ)" : "AI Investigation (InvestiQ)"}

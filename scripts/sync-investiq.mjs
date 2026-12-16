@@ -208,6 +208,7 @@ export function buildSyncPlan(options) {
     HOST: bindHost,
     AI_INVESTIGATION_SSO_SECRET: sharedSecret,
     SMART_CMS_ROOT: cmsRoot,
+    INVESTIQ_CMS_ONLY: options.allowStandalone ? 'false' : 'true',
   };
 
   const adaptedDb = adaptDbUrlForHost(cmsEnv.POSTGRES_DATABASE_URL);

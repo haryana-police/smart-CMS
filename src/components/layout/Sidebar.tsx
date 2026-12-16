@@ -40,12 +40,10 @@ import {
   Bot,
   BrainCircuit,
   ExternalLink,
-  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
-import { openAiInvestigation } from "@/lib/openAiInvestigation";
 
 interface NavItem {
   name: string;
@@ -167,19 +165,6 @@ export function Sidebar() {
   const [stationInfoOpen, setStationInfoOpen] = useState(pathname === "/station-profile" || pathname === "/users");
   const [locationsOpen, setLocationsOpen] = useState(isLocationsPath);
   const [accountsOpen, setAccountsOpen] = useState(isAccountsPath);
-  const [launchingInvestiQ, setLaunchingInvestiQ] = useState(false);
-
-  const handleLaunchAiInvestigation = async () => {
-    if (launchingInvestiQ) return;
-    setLaunchingInvestiQ(true);
-    try {
-      await openAiInvestigation();
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to open AI Investigation.");
-    } finally {
-      setLaunchingInvestiQ(false);
-    }
-  };
 
   const MODULE_HOVER_STYLES: Record<string, { item: string; icon: string }> = {
     ROZNAMCHA: { item: "hover:bg-sky-50 hover:text-sky-900", icon: "group-hover:text-sky-600" },
@@ -555,24 +540,20 @@ export function Sidebar() {
             items: [],
           })}
 
-          {/* 10. AI Investigation (InvestiQ External Linked App) */}
-          <button
-            type="button"
-            disabled={launchingInvestiQ}
-            onClick={handleLaunchAiInvestigation}
+          {/* 10. AI Investigation (Opens dedicated InvestiQ page in new tab) */}
+          <a
+            href="/ai-investigation"
+            target="_blank"
+            rel="noopener noreferrer"
             title={!isExpanded ? t("AI Investigation") : undefined}
             aria-label={t("AI Investigation")}
             className={cn(
-              "w-full flex items-center rounded-lg transition-colors text-left group cursor-pointer border border-transparent hover:bg-indigo-50 hover:text-indigo-900 text-slate-700 disabled:opacity-60",
+              "w-full flex items-center rounded-lg transition-colors text-left group cursor-pointer border border-transparent hover:bg-indigo-50 hover:text-indigo-900 text-slate-700",
               isExpanded ? "justify-between px-2 py-1.5" : "justify-center p-2"
             )}
           >
             <span className="flex min-w-0 items-center gap-2.5 py-0.5">
-              {launchingInvestiQ ? (
-                <Loader2 className="w-4 h-4 shrink-0 text-indigo-600 animate-spin" />
-              ) : (
-                <BrainCircuit className="w-4 h-4 shrink-0 text-indigo-600 group-hover:text-indigo-700 transition-colors" />
-              )}
+              <BrainCircuit className="w-4 h-4 shrink-0 text-indigo-600 group-hover:text-indigo-700 transition-colors" />
               {isExpanded && (
                 <span className="text-sm font-semibold truncate tracking-tight">
                   {t("AI Investigation")}
@@ -585,7 +566,7 @@ export function Sidebar() {
                 <ExternalLink className="w-2.5 h-2.5" />
               </span>
             )}
-          </button>
+          </a>
         </div>
 
         {/* DEVELOPER ONLY: LOCATION & ORGANIZATION MANAGEMENT */}

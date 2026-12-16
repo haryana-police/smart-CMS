@@ -97,6 +97,7 @@ test('buildSyncPlan configures Docker Test VM bidirectional sync between CMS and
   assert.equal(plan.investiqUpdates.POSTGRES_DATABASE_URL, 'postgresql://cms_test:pw@127.0.0.1:5432/cms_ak');
   assert.equal(plan.investiqUpdates.CMS_DEVELOPER_ADMIN_PASSWORD, 'dev-pass-xyz');
   assert.equal(plan.investiqUpdates.DISABLE_DEMO_LOGIN, 'false');
+  assert.equal(plan.investiqUpdates.INVESTIQ_CMS_ONLY, 'true');
   assert.equal(plan.investiqUpdates.GEMINI_API_KEY, 'gem-key');
 
   const natPlan = mod.buildSyncPlan({
@@ -179,6 +180,7 @@ test('runSyncInvestiq writes both env files and verifies live /api/health endpoi
     assert.equal(invEnv.POSTGRES_DATABASE_URL, 'postgresql://postgres@127.0.0.1:5432/cms_ak');
     assert.equal(invEnv.CMS_DEVELOPER_ADMIN_PASSWORD, 'adminpass');
     assert.equal(invEnv.SMART_CMS_ROOT, cmsDir);
+    assert.equal(invEnv.INVESTIQ_CMS_ONLY, 'true');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpRoot, { recursive: true, force: true });

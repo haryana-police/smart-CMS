@@ -20,10 +20,8 @@ import {
   Pencil,
   BrainCircuit,
   ExternalLink,
-  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { openAiInvestigation } from "@/lib/openAiInvestigation";
 import { useModule } from "@/context/ModuleContext";
 import { ComplaintService } from "@/services/complaintService";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
@@ -42,19 +40,6 @@ export default function PostLoginPortalPage() {
   const [gdCount, setGdCount] = useState<number | null>(null);
   const [firCount, setFirCount] = useState<number | null>(null);
   const [regCount, setRegCount] = useState<number | null>(null);
-  const [launchingInvestiQ, setLaunchingInvestiQ] = useState(false);
-
-  const handleLaunchAiInvestigation = async () => {
-    if (launchingInvestiQ) return;
-    setLaunchingInvestiQ(true);
-    try {
-      await openAiInvestigation();
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to open AI Investigation.");
-    } finally {
-      setLaunchingInvestiQ(false);
-    }
-  };
 
   useEffect(() => {
     async function loadStats() {
@@ -263,37 +248,33 @@ export default function PostLoginPortalPage() {
         </Link>
       </div>
 
-      {/* Linked App: AI Investigation (InvestiQ) */}
+      {/* Linked App: AI Investigation (InvestiQ — Opens in New Tab via CMS SSO) */}
       <div className="pt-1 w-full max-w-7xl">
-        <button
-          type="button"
-          disabled={launchingInvestiQ}
-          onClick={handleLaunchAiInvestigation}
+        <a
+          href="/ai-investigation"
+          target="_blank"
+          rel="noopener noreferrer"
           style={{ borderRadius: "24px" }}
-          className="w-full cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-5 sm:p-6 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left disabled:opacity-60"
+          className="w-full cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-5 sm:p-6 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left"
         >
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl shrink-0 bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              {launchingInvestiQ ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
-              ) : (
-                <BrainCircuit className="w-6 h-6" />
-              )}
+              <BrainCircuit className="w-6 h-6" />
             </div>
             <div>
               <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
                 AI Investigation (InvestiQ)
               </h3>
               <p className="text-xs font-medium text-indigo-800/80 mt-1">
-                Knowledge Graph, Timeline &amp; Contradictions · Single Sign-On
+                Knowledge Graph, Timeline &amp; Contradictions · Opens in New Tab (CMS SSO)
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 bg-white px-3.5 py-2 rounded-xl border border-indigo-200 shadow-2xs shrink-0 self-start sm:self-center">
-            <span>{launchingInvestiQ ? "Connecting…" : "Open InvestiQ"}</span>
+            <span>Open InvestiQ</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </span>
-        </button>
+        </a>
       </div>
 
       {/* Police Station Profile Info Strip */}

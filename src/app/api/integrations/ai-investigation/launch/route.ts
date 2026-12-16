@@ -17,7 +17,7 @@ export async function GET(req: Request) {
 
   try {
     getInvestigationSsoSecret();
-    const { publicUrl, serverUrl } = getInvestigationUrls();
+    const { publicUrl, serverUrl } = getInvestigationUrls(req);
     let reachable = false;
     try {
       const health = await fetch(`${serverUrl}/api/health`, { signal: AbortSignal.timeout(2000) });
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await launchAiInvestigation(user, parsed.data);
+    const result = await launchAiInvestigation(user, { ...parsed.data, req });
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     if (error instanceof AiInvestigationError) {

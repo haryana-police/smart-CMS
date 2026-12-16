@@ -102,16 +102,58 @@ export function validateInvestigationUrl(rawUrl: string): string {
   return `${parsed.origin}${cleanPath}`;
 }
 
-export function getInvestigationUrls(): { publicUrl: string; serverUrl: string } {
+const TEST_VM_HOSTS = new Set(['112.196.123.220', '10.10.10.3']);
+const TEST_VM_INVESTIQ_URL = 'http://112.196.123.220:18093';
+
+/** Extract hostnames from request headers, URL, and CMS_ALLOWED_ORIGINS. */
+function collectRequestHostnames(req?: Request): string[] {
+  const candidates: string[] = [];
+  if (req) {
+    for (const header of ['origin', 'x-forwarded-host', 'host']) {
+      const value = req.headers.get(header);
+      if (!value) continue;
+      for (const part of value.split(',')) {
+        const trimmed = part.trim();
+        if (trimmed) candidates.push(trimmed);
+      }
+    }
+    candidates.push(req.url);
+  }
+  const allowed = (process.env.CMS_ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  candidates.push(...allowed);
+
+  const hosts: string[] = [];
+  for (const item of candidates) {
+    try {
+      const parsed = new URL(item.includes('://') ? item : `http://${item}`);
+      if (parsed.hostname) hosts.push(parsed.hostname.toLowerCase());
+    } catch {
+      // Ignore malformed candidate headers
+    }
+  }
+  return hosts;
+}
+
+/** Resolve default InvestiQ URLs when env vars are unset (local vs Test VM). */
+function resolveDefaultInvestigationUrls(req?: Request): { publicUrl: string; serverUrl: string } {
+  const hostnames = collectRequestHostnames(req);
+  if (hostnames.some((host) => TEST_VM_HOSTS.has(host))) {
+    return { publicUrl: TEST_VM_INVESTIQ_URL, serverUrl: TEST_VM_INVESTIQ_URL };
+  }
+  return { publicUrl: 'http://localhost:5175', serverUrl: 'http://127.0.0.1:5175' };
+}
+
+export function getInvestigationUrls(req?: Request): { publicUrl: string; serverUrl: string } {
+  const defaults = resolveDefaultInvestigationUrls(req);
   const rawPublic =
     process.env.AI_INVESTIGATION_PUBLIC_URL ||
     process.env.NEXT_PUBLIC_AI_INVESTIGATION_URL ||
-    'http://localhost:5175';
+    defaults.publicUrl;
   const rawServer =
     process.env.AI_INVESTIGATION_URL ||
     process.env.AI_INVESTIGATION_PUBLIC_URL ||
     process.env.NEXT_PUBLIC_AI_INVESTIGATION_URL ||
-    'http://127.0.0.1:5175';
+    defaults.serverUrl;
 
   return {
     publicUrl: validateInvestigationUrl(rawPublic),

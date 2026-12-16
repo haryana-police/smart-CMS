@@ -48,8 +48,11 @@ function loadTsModule(relPath, mocks = {}) {
     URLSearchParams,
     fetch: globalThis.fetch,
     AbortSignal: globalThis.AbortSignal,
+    AbortController: globalThis.AbortController,
     Response: globalThis.Response,
     Headers: globalThis.Headers,
+    TextEncoder: globalThis.TextEncoder,
+    TextDecoder: globalThis.TextDecoder,
     Uint8Array,
     console,
     Date,
@@ -57,6 +60,9 @@ function loadTsModule(relPath, mocks = {}) {
     Map,
     Error,
     Promise,
+    setTimeout,
+    clearTimeout,
+    globalThis,
   });
 
   return mod.exports;
@@ -83,6 +89,47 @@ test('aiInvestigationSso validates URLs, requires configured secret, signs token
     );
     assert.throws(() => sso.validateInvestigationUrl('javascript:alert(1)'), /http/i);
     assert.throws(() => sso.validateInvestigationUrl('file:///etc/passwd'), /http/i);
+
+    // Request-aware URL resolution: local stays 5175, Test VM (112.196.123.220:18091/18092) uses 18093
+    const savedEnv = {
+      AI_INVESTIGATION_URL: process.env.AI_INVESTIGATION_URL,
+      AI_INVESTIGATION_PUBLIC_URL: process.env.AI_INVESTIGATION_PUBLIC_URL,
+      NEXT_PUBLIC_AI_INVESTIGATION_URL: process.env.NEXT_PUBLIC_AI_INVESTIGATION_URL,
+      CMS_ALLOWED_ORIGINS: process.env.CMS_ALLOWED_ORIGINS,
+    };
+    delete process.env.AI_INVESTIGATION_URL;
+    delete process.env.AI_INVESTIGATION_PUBLIC_URL;
+    delete process.env.NEXT_PUBLIC_AI_INVESTIGATION_URL;
+    delete process.env.CMS_ALLOWED_ORIGINS;
+    try {
+      const localUrls = sso.getInvestigationUrls(new Request('http://localhost:3000/api/integrations/ai-investigation/launch'));
+      assert.equal(localUrls.publicUrl, 'http://localhost:5175');
+      assert.equal(localUrls.serverUrl, 'http://127.0.0.1:5175');
+
+      const testVmOriginReq = new Request('http://127.0.0.1:8091/api/integrations/ai-investigation/launch', {
+        headers: { origin: 'http://112.196.123.220:18091' },
+      });
+      const testVmUrls = sso.getInvestigationUrls(testVmOriginReq);
+      assert.equal(testVmUrls.publicUrl, 'http://112.196.123.220:18093');
+      assert.equal(testVmUrls.serverUrl, 'http://112.196.123.220:18093');
+
+      const testVmTlsReq = new Request('http://cms:8091/api/integrations/ai-investigation/launch', {
+        headers: { 'x-forwarded-host': '112.196.123.220:18092' },
+      });
+      const testVmTlsUrls = sso.getInvestigationUrls(testVmTlsReq);
+      assert.equal(testVmTlsUrls.publicUrl, 'http://112.196.123.220:18093');
+
+      process.env.AI_INVESTIGATION_PUBLIC_URL = 'http://112.196.123.220:19999';
+      process.env.AI_INVESTIGATION_URL = 'http://host.docker.internal:5175';
+      const explicitUrls = sso.getInvestigationUrls(testVmOriginReq);
+      assert.equal(explicitUrls.publicUrl, 'http://112.196.123.220:19999');
+      assert.equal(explicitUrls.serverUrl, 'http://host.docker.internal:5175');
+    } finally {
+      for (const [k, v] of Object.entries(savedEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
 
     const user = {
       id: 'usr_sho_ind29',
@@ -249,9 +296,18 @@ test('aiInvestigationService enforces FIR access control, syncs FIR/files, and b
       ],
     };
 
+    let readAllCalled = false;
+    let readByIdCalledWith = '';
     const service = loadTsModule('src/services/aiInvestigationService.ts', {
       '@/services/firRepository': {
-        readFirRecords: async () => [sampleFir],
+        readFirRecordById: async (id) => {
+          readByIdCalledWith = id;
+          return id === sampleFir.id ? sampleFir : null;
+        },
+        readFirRecords: async () => {
+          readAllCalled = true;
+          return [sampleFir];
+        },
       },
       '@/services/processedEvidenceStore': {
         readEvidenceStore: async () => [],
@@ -289,6 +345,8 @@ test('aiInvestigationService enforces FIR access control, syncs FIR/files, and b
     };
 
     const result = await service.launchAiInvestigation(authorizedSho, { firId: sampleFir.id });
+    assert.equal(readByIdCalledWith, sampleFir.id);
+    assert.equal(readAllCalled, false, 'Single-FIR launch must use indexed readFirRecordById instead of full readFirRecords scan');
     assert.equal(result.ok, true);
     assert.equal(result.synced, true);
     assert.equal(result.caseId, sampleFir.id);
@@ -304,12 +362,19 @@ test('aiInvestigationService enforces FIR access control, syncs FIR/files, and b
     assert.equal(globalResult.ok, true);
     assert.equal(globalResult.synced, false);
 
-    // Global launch fails clearly when InvestiQ server is stopped
+    // Global launch fails clearly when InvestiQ server is stopped and auto-start is disabled
+    const prevAuto = process.env.AI_INVESTIGATION_AUTOSTART;
+    process.env.AI_INVESTIGATION_AUTOSTART = 'false';
     process.env.AI_INVESTIGATION_URL = 'http://127.0.0.1:59999';
-    await assert.rejects(
-      () => service.launchAiInvestigation(authorizedSho),
-      (err) => err && err.status === 502 && /not running|could not reach/i.test(err.message)
-    );
+    try {
+      await assert.rejects(
+        () => service.launchAiInvestigation(authorizedSho),
+        (err) => err && err.status === 502 && /not running|could not reach/i.test(err.message)
+      );
+    } finally {
+      if (prevAuto === undefined) delete process.env.AI_INVESTIGATION_AUTOSTART;
+      else process.env.AI_INVESTIGATION_AUTOSTART = prevAuto;
+    }
   } finally {
     await new Promise((resolve) => server.close(resolve));
     if (prevSecret === undefined) delete process.env.AI_INVESTIGATION_SSO_SECRET;
@@ -352,6 +417,7 @@ test('launch API route enforces auth/origin and UI entry points link to AI Inves
       launchAiInvestigation: async () => ({
         ok: true,
         launchUrl: 'http://localhost:5175/#cmsSso=abc',
+        embedUrl: '/api/ai-investigation-app/#cmsSso=abc',
         synced: false,
         syncedDocuments: 0,
       }),
@@ -377,17 +443,78 @@ test('launch API route enforces auth/origin and UI entry points link to AI Inves
   const okJson = await okRes.json();
   assert.equal(okJson.ok, true);
   assert.equal(okJson.launchUrl, 'http://localhost:5175/#cmsSso=abc');
+  assert.equal(okJson.embedUrl, '/api/ai-investigation-app/#cmsSso=abc');
 
-  for (const file of [
+  const openRoutePath = path.join(ROOT, 'src', 'app', 'ai-investigation', 'route.ts');
+  assert.equal(fs.existsSync(openRoutePath), true, 'src/app/ai-investigation/route.ts must handle fast direct server-side launch');
+  assert.equal(fs.existsSync(path.join(ROOT, 'src', 'app', 'ai-investigation', 'page.tsx')), false, 'intermediate React page.tsx must be removed to avoid double hydration');
+
+  const openRoute = loadTsModule('src/app/ai-investigation/route.ts', {
+    '@/lib/serverSession': {
+      sessionUser: async (req) =>
+        req.headers.get('x-test-auth') === '1'
+          ? {
+              id: 'usr_1',
+              pno: 'HRP1001',
+              name: 'Test SHO',
+              rank: 'INSPECTOR',
+              rankDisplay: 'Inspector',
+              role: 'SHO',
+              roleDisplay: 'SHO',
+              stationName: 'PS Industrial Sector 29 Panipat',
+              stationCode: 'HAR-PNP-IND29',
+              district: 'PANIPAT',
+            }
+          : null,
+    },
+    '@/services/aiInvestigationService': {
+      AiInvestigationError: class AiInvestigationError extends Error {
+        constructor(message, status = 500) {
+          super(message);
+          this.status = status;
+        }
+      },
+      launchAiInvestigation: async () => ({
+        ok: true,
+        launchUrl: 'http://localhost:5175/#cmsSso=abc',
+        embedUrl: '/api/ai-investigation-app/index.html#cmsSso=abc',
+        synced: false,
+        syncedDocuments: 0,
+      }),
+    },
+  });
+
+  const openUnauth = await openRoute.GET(new Request('http://localhost:3000/ai-investigation'));
+  assert.equal(openUnauth.status, 307);
+  assert.match(openUnauth.headers.get('location') || '', /\/login$/);
+
+  const openAuthed = await openRoute.GET(
+    new Request('http://localhost:3000/ai-investigation?firId=FIR-1', { headers: { 'x-test-auth': '1' } })
+  );
+  assert.equal(openAuthed.status, 307);
+  assert.equal(openAuthed.headers.get('location'), '/api/ai-investigation-app/index.html#cmsSso=abc');
+
+  for (const linkFile of [
     'src/components/layout/Sidebar.tsx',
-    'src/components/layout/TopBarModuleSwitcher.tsx',
     'src/app/page.tsx',
-    'src/app/fir/[id]/page.tsx',
     'src/app/fir-workspace/page.tsx',
   ]) {
-    const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.match(content, /openAiInvestigation|AI Investigation|InvestiQ/, `${file} must expose AI Investigation link`);
+    const content = fs.readFileSync(path.join(ROOT, linkFile), 'utf8');
+    assert.match(content, /<a[\s\S]*?href=["']\/ai-investigation["']/, `${linkFile} must use direct <a href="/ai-investigation"> without Next <Link> hover prefetch`);
+    assert.match(content, /target=["']_blank["']/, `${linkFile} must open AI Investigation in a new tab`);
   }
+
+  for (const actionFile of [
+    'src/components/layout/TopBarModuleSwitcher.tsx',
+    'src/app/fir/[id]/page.tsx',
+    'src/lib/openAiInvestigation.ts',
+  ]) {
+    const content = fs.readFileSync(path.join(ROOT, actionFile), 'utf8');
+    assert.match(content, /openAiInvestigation|\/ai-investigation/, `${actionFile} must trigger AI Investigation`);
+  }
+
+  const helperSrc = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'openAiInvestigation.ts'), 'utf8');
+  assert.match(helperSrc, /window\.open\s*\([^)]*["_']_blank["']/, 'openAiInvestigation must open in a new tab (_blank)');
 });
 
 test('end-to-end live integration with AI-Investigation server syncs real FIR PDF and logs in via SSO', async (t) => {
@@ -570,5 +697,262 @@ test('end-to-end live integration with AI-Investigation server syncs real FIR PD
     else process.env.AI_INVESTIGATION_URL = prevUrl;
     if (prevPublicUrl === undefined) delete process.env.AI_INVESTIGATION_PUBLIC_URL;
     else process.env.AI_INVESTIGATION_PUBLIC_URL = prevPublicUrl;
+  }
+});
+
+test('aiInvestigationProcess auto-starts local AI-Investigation in CMS-only mode and probes health', async (t) => {
+  const invRoot = path.resolve(ROOT, '..', 'AI-Investigation');
+  if (!fs.existsSync(path.join(invRoot, 'backend', 'server.js'))) {
+    t.skip('Sibling AI-Investigation repo not present');
+    return;
+  }
+
+  const net = require('node:net');
+  const os = require('node:os');
+  const proc = loadTsModule('src/lib/aiInvestigationProcess.ts');
+
+  const freePort = await new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+    s.on('error', reject);
+  });
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-autostart-'));
+  fs.mkdirSync(path.join(tmpDir, 'data'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'uploads'), { recursive: true });
+
+  const prevSecret = process.env.AI_INVESTIGATION_SSO_SECRET;
+  const prevUrl = process.env.AI_INVESTIGATION_URL;
+  const prevAuto = process.env.AI_INVESTIGATION_AUTOSTART;
+  const prevDataDir = process.env.INVESTIQ_DATA_DIR;
+  process.env.AI_INVESTIGATION_SSO_SECRET = TEST_SECRET;
+  process.env.AI_INVESTIGATION_URL = `http://127.0.0.1:${freePort}`;
+  process.env.AI_INVESTIGATION_AUTOSTART = 'true';
+  process.env.INVESTIQ_DATA_DIR = tmpDir;
+
+  let spawnedPid = null;
+  try {
+    const res1 = await proc.ensureAiInvestigationRunning({
+      serverUrl: `http://127.0.0.1:${freePort}`,
+      investiqDir: invRoot,
+    });
+    assert.equal(res1.ok, true);
+    assert.equal(res1.started, true);
+    assert.ok(res1.pid > 0);
+    spawnedPid = res1.pid;
+
+    const health = await (await fetch(`http://127.0.0.1:${freePort}/api/health`)).json();
+    assert.equal(health.ok, true);
+    assert.equal(health.cmsOnly, true);
+
+    const loginRes = await fetch(`http://127.0.0.1:${freePort}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'DEV-ADMIN', password: 'x' }),
+    });
+    assert.equal(loginRes.status, 403);
+
+    const res2 = await proc.ensureAiInvestigationRunning({
+      serverUrl: `http://127.0.0.1:${freePort}`,
+      investiqDir: invRoot,
+    });
+    assert.equal(res2.ok, true);
+    assert.equal(res2.started, false);
+    assert.equal(typeof proc.invalidateAiInvestigationHealth, 'function');
+  } finally {
+    if (spawnedPid) {
+      try {
+        process.kill(spawnedPid);
+      } catch {}
+    }
+    for (let i = 0; i < 6; i++) {
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    }
+    if (prevSecret === undefined) delete process.env.AI_INVESTIGATION_SSO_SECRET;
+    else process.env.AI_INVESTIGATION_SSO_SECRET = prevSecret;
+    if (prevUrl === undefined) delete process.env.AI_INVESTIGATION_URL;
+    else process.env.AI_INVESTIGATION_URL = prevUrl;
+    if (prevAuto === undefined) delete process.env.AI_INVESTIGATION_AUTOSTART;
+    else process.env.AI_INVESTIGATION_AUTOSTART = prevAuto;
+    if (prevDataDir === undefined) delete process.env.INVESTIQ_DATA_DIR;
+    else process.env.INVESTIQ_DATA_DIR = prevDataDir;
+  }
+});
+
+test('aiInvestigationProxy enforces CMS auth, origin, traversal safety, streaming, and binary forwarding', async () => {
+  const { handleAiInvestigationProxyRequest } = loadTsModule('src/lib/aiInvestigationProxy.ts');
+  assert.equal(
+    fs.existsSync(path.join(ROOT, 'src', 'app', 'api', 'ai-investigation-app', '[[...path]]', 'route.ts')),
+    true,
+    'proxy Next.js route.ts must exist'
+  );
+
+  const samplePdf = Buffer.from('%PDF-1.4\n%binary\x00\x01\x02\n', 'binary');
+  let lastSeenCookie = null;
+  const upstream = http.createServer((req, res) => {
+    lastSeenCookie = req.headers.cookie || null;
+    if (req.url === '/api/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, cmsOnly: true }));
+      return;
+    }
+    if (req.url === '/' || req.url === '') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head></head><body>InvestiQ Embedded</body></html>');
+      return;
+    }
+    if (req.url === '/index.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head></head><body>InvestiQ Index</body></html>');
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/api/auth/cms-sso') {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(Buffer.concat(chunks));
+      });
+      return;
+    }
+    if (req.url === '/api/ai/analyze') {
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+      res.write('{"t":"progress","pct":50}\n');
+      res.end('{"t":"done","ok":true}\n');
+      return;
+    }
+    if (req.url === '/api/files/c1/d1') {
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': String(samplePdf.length) });
+      res.end(samplePdf);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+  const upPort = upstream.address().port;
+  const upstreamUrl = `http://127.0.0.1:${upPort}`;
+
+  const cmsUser = {
+    id: 'usr_sho_ind29',
+    pno: 'HRP1001',
+    name: 'Test SHO',
+    rank: 'INSPECTOR',
+    rankDisplay: 'Inspector',
+    role: 'SHO',
+    roleDisplay: 'SHO',
+    stationName: 'PS Industrial Sector 29 Panipat',
+    stationCode: 'HAR-PNP-IND29',
+    district: 'PANIPAT',
+  };
+
+  try {
+    const callProxy = (req, pathSegments) =>
+      handleAiInvestigationProxyRequest(req, pathSegments, {
+        getSessionUser: async (r) => (r.headers.get('x-cms-user') ? cmsUser : null),
+        checkSameOrigin: (r) => r.headers.get('origin') === 'http://localhost:3000',
+        ensureRunning: async () => ({ serverUrl: upstreamUrl, started: false }),
+      });
+
+    // 1. Unauthenticated request blocked with 401
+    const rUnauth = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/', { method: 'GET' }),
+      []
+    );
+    assert.equal(rUnauth.status, 401);
+
+    // 2. GET mount root without trailing slash injects <base href="/api/ai-investigation-app/"> without redirect loop
+    const rRootNoSlash = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app', {
+        method: 'GET',
+        headers: { 'x-cms-user': '1' },
+      }),
+      []
+    );
+    assert.equal(rRootNoSlash.status, 200);
+    assert.match(await rRootNoSlash.text(), /<base href="\/api\/ai-investigation-app\/">/);
+
+    // 3. Traversal blocked with 400
+    const rTraversal = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/..%2Fbackend/.env', {
+        method: 'GET',
+        headers: { 'x-cms-user': '1' },
+      }),
+      ['..', 'backend', '.env']
+    );
+    assert.equal(rTraversal.status, 400);
+
+    // 4. Authenticated GET index.html returns HTML with SAMEORIGIN header
+    const rHtml = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/index.html', {
+        method: 'GET',
+        headers: { 'x-cms-user': '1', cookie: 'cms_session=secret_cookie' },
+      }),
+      ['index.html']
+    );
+    assert.equal(rHtml.status, 200);
+    assert.equal(rHtml.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.match(await rHtml.text(), /InvestiQ Index/);
+
+    // 5. Cross-origin POST rejected with 403
+    const rCrossOrigin = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/api/auth/cms-sso', {
+        method: 'POST',
+        headers: { 'x-cms-user': '1', origin: 'https://evil.example' },
+        body: JSON.stringify({ token: 't' }),
+      }),
+      ['api', 'auth', 'cms-sso']
+    );
+    assert.equal(rCrossOrigin.status, 403);
+
+    // 6. Same-origin POST succeeds and strips CMS cookie header
+    const rPost = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/api/auth/cms-sso', {
+        method: 'POST',
+        headers: {
+          'x-cms-user': '1',
+          origin: 'http://localhost:3000',
+          'content-type': 'application/json',
+          cookie: 'cms_session=topsecret',
+        },
+        body: JSON.stringify({ token: 'sso-xyz' }),
+      }),
+      ['api', 'auth', 'cms-sso']
+    );
+    assert.equal(rPost.status, 200);
+    assert.equal(lastSeenCookie, null, 'CMS session cookie must never be forwarded to InvestiQ');
+    assert.deepEqual(await rPost.json(), { token: 'sso-xyz' });
+
+    // 7. Streaming NDJSON & binary PDF
+    const rNdjson = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/api/ai/analyze', {
+        method: 'GET',
+        headers: { 'x-cms-user': '1' },
+      }),
+      ['api', 'ai', 'analyze']
+    );
+    assert.equal(rNdjson.status, 200);
+    assert.match(await rNdjson.text(), /"t":"done"/);
+
+    const rPdf = await callProxy(
+      new Request('http://localhost:3000/api/ai-investigation-app/api/files/c1/d1', {
+        method: 'GET',
+        headers: { 'x-cms-user': '1' },
+      }),
+      ['api', 'files', 'c1', 'd1']
+    );
+    assert.equal(rPdf.status, 200);
+    assert.deepEqual(Buffer.from(await rPdf.arrayBuffer()), samplePdf);
+  } finally {
+    await new Promise((resolve) => upstream.close(resolve));
   }
 });

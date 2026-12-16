@@ -1,4 +1,8 @@
 import {
+  AiInvestigationProcessError,
+  ensureAiInvestigationRunning,
+} from '@/lib/aiInvestigationProcess';
+import {
   AiInvestigationConfigError,
   buildInvestigationSyncPayload,
   getInvestigationUrls,
@@ -6,7 +10,7 @@ import {
 } from '@/lib/aiInvestigationSso';
 import { isFirVisibleToUser } from '@/lib/firIntegrity';
 import { canReadCaseEvidence } from '@/services/evidenceCaseAccess';
-import { readFirRecords } from '@/services/firRepository';
+import { readFirRecordById, readFirRecords } from '@/services/firRepository';
 import { readEvidenceStore } from '@/services/processedEvidenceStore';
 import type { UserSession } from '@/types';
 
@@ -22,19 +26,50 @@ export class AiInvestigationError extends Error {
 export interface LaunchAiInvestigationResult {
   ok: true;
   launchUrl: string;
+  embedUrl: string;
   synced: boolean;
   syncedDocuments: number;
   caseId?: string;
 }
 
+/** Candidate server URLs when auto-detecting Test VM InvestiQ across NAT/Docker bridge. */
+function buildServerUrlCandidates(primaryUrl: string): string[] {
+  const explicit =
+    process.env.AI_INVESTIGATION_URL ||
+    process.env.AI_INVESTIGATION_PUBLIC_URL ||
+    process.env.NEXT_PUBLIC_AI_INVESTIGATION_URL;
+  if (explicit || primaryUrl !== 'http://112.196.123.220:18093') {
+    return [primaryUrl];
+  }
+  return [primaryUrl, 'http://host.docker.internal:8093', 'http://host.docker.internal:5175'];
+}
+
+/** Fetch across fallback URLs only when a network error occurs and no explicit URL was forced. */
+async function fetchWithFallback(
+  candidates: string[],
+  buildPath: string,
+  init: RequestInit
+): Promise<{ response: Response; baseUrl: string }> {
+  let lastError: unknown;
+  for (const baseUrl of candidates) {
+    try {
+      const response = await fetch(`${baseUrl}${buildPath}`, init);
+      return { response, baseUrl };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
 export async function launchAiInvestigation(
   user: UserSession,
-  opts?: { firId?: string; view?: string }
+  opts?: { firId?: string; view?: string; req?: Request }
 ): Promise<LaunchAiInvestigationResult> {
   let publicUrl: string;
   let serverUrl: string;
   try {
-    ({ publicUrl, serverUrl } = getInvestigationUrls());
+    ({ publicUrl, serverUrl } = getInvestigationUrls(opts?.req));
   } catch (error) {
     if (error instanceof AiInvestigationConfigError) {
       throw new AiInvestigationError(error.message, error.status);
@@ -42,12 +77,30 @@ export async function launchAiInvestigation(
     throw error;
   }
 
+  const serverCandidates = buildServerUrlCandidates(serverUrl);
   const firId = opts?.firId ? String(opts.firId).trim() : '';
   const view = opts?.view ? String(opts.view).trim() : '';
   let syncedDocuments = 0;
 
+  try {
+    await ensureAiInvestigationRunning({ req: opts?.req, serverUrl });
+  } catch (error) {
+    if (error instanceof AiInvestigationProcessError) {
+      if (process.env.AI_INVESTIGATION_AUTOSTART === 'false' || serverCandidates.length <= 1) {
+        throw new AiInvestigationError(error.message, error.status);
+      }
+    } else {
+      throw error;
+    }
+  }
+
   if (firId) {
-    const fir = (await readFirRecords()).find((record) => record.id === firId);
+    type FirByIdFn = typeof readFirRecordById;
+    const byIdFn = readFirRecordById as FirByIdFn | undefined;
+    const fir =
+      typeof byIdFn === 'function'
+        ? await byIdFn(firId)
+        : (await readFirRecords()).find((record) => record.id === firId);
     if (!fir || !isFirVisibleToUser(user, fir)) {
       throw new AiInvestigationError('FIR not found or access denied.', 403);
     }
@@ -71,18 +124,23 @@ export async function launchAiInvestigation(
     }
 
     let syncResponse: Response;
+    let activeServerUrl = serverUrl;
     try {
-      syncResponse = await fetch(`${serverUrl}/api/integrations/cms/sync-fir`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CMS-Sync-Token': syncToken,
-        },
-        body: JSON.stringify({ caseData }),
-        ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-          ? { signal: AbortSignal.timeout(15_000) }
-          : {}),
-      });
+      ({ response: syncResponse, baseUrl: activeServerUrl } = await fetchWithFallback(
+        serverCandidates,
+        '/api/integrations/cms/sync-fir',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CMS-Sync-Token': syncToken,
+          },
+          body: JSON.stringify({ caseData }),
+          ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? { signal: AbortSignal.timeout(15_000) }
+            : {}),
+        }
+      ));
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new AiInvestigationError(
@@ -111,7 +169,7 @@ export async function launchAiInvestigation(
       let uploadResponse: Response;
       try {
         uploadResponse = await fetch(
-          `${serverUrl}/api/integrations/cms/sync-file/${encodeURIComponent(fir.id)}/${encodeURIComponent(file.docId)}`,
+          `${activeServerUrl}/api/integrations/cms/sync-file/${encodeURIComponent(fir.id)}/${encodeURIComponent(file.docId)}`,
           {
             method: 'PUT',
             headers: {
@@ -142,13 +200,18 @@ export async function launchAiInvestigation(
     }
   } else {
     let healthRes: Response;
+    let activeHealthUrl = serverUrl;
     try {
-      healthRes = await fetch(`${serverUrl}/api/health`, {
-        method: 'GET',
-        ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-          ? { signal: AbortSignal.timeout(3_000) }
-          : {}),
-      });
+      ({ response: healthRes, baseUrl: activeHealthUrl } = await fetchWithFallback(
+        serverCandidates,
+        '/api/health',
+        {
+          method: 'GET',
+          ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? { signal: AbortSignal.timeout(3_000) }
+            : {}),
+        }
+      ));
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new AiInvestigationError(
@@ -158,7 +221,7 @@ export async function launchAiInvestigation(
     }
     if (!healthRes.ok) {
       throw new AiInvestigationError(
-        `AI Investigation server at ${serverUrl} returned HTTP ${healthRes.status}.`,
+        `AI Investigation server at ${activeHealthUrl} returned HTTP ${healthRes.status}.`,
         502
       );
     }
@@ -179,9 +242,12 @@ export async function launchAiInvestigation(
   if (firId) hashParams.set('caseId', firId);
   if (view) hashParams.set('view', view);
 
+  const hash = hashParams.toString();
+
   return {
     ok: true,
-    launchUrl: `${publicUrl}/#${hashParams.toString()}`,
+    launchUrl: `${publicUrl}/#${hash}`,
+    embedUrl: `/api/ai-investigation-app/index.html#${hash}`,
     synced: Boolean(firId),
     syncedDocuments,
     ...(firId ? { caseId: firId } : {}),
