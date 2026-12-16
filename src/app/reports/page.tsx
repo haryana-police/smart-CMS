@@ -42,6 +42,19 @@ function ReportsContent() {
   const [igpData, setIgpData] = useState<IgpBriefing | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
+
+  // Pull the shared PostgreSQL saved-reports list, then refresh the local view.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { syncSavedReportsFromDb } = await import("@/services/reportsService");
+      const remote = await syncSavedReportsFromDb();
+      if (!cancelled && remote) window.dispatchEvent(new Event("cms-reports-updated"));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [auditSuccess, setAuditSuccess] = useState(false);
   const [loadErrors, setLoadErrors] = useState<Partial<Record<ReportTab, string>>>({});
   const loadGeneration = useRef(0);

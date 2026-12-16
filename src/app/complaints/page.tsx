@@ -39,6 +39,7 @@ import {
   Printer,
   AlertCircle,
   Edit3,
+  Trash2,
   Scale,
   SlidersHorizontal,
   Columns3,
@@ -204,7 +205,8 @@ function ComplaintListContent() {
   const isSho = currentUser.role === "SHO" || currentUser.id === "usr_sho_1";
   const isSuperior = currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN";
   const isEo = currentUser.role === "ENQUIRY_OFFICER" || (!isSho && !isMhc && !isSuperior);
-  const canRegisterComplaint = isSho;
+  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
+  const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const eoFilterParam = isEo ? (currentUser.pno || currentUser.name) : undefined;
 
   // Column Selection Checkboxes state
@@ -2571,6 +2573,37 @@ function ComplaintListContent() {
                               </Button>
                             )}
 </ActionsDropdown>
+{isDevAdmin && (
+  <div className="mt-1 flex items-center justify-end gap-1">
+    <Link
+      href={`/complaints/${c.id}`}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+      title="Developer Admin: open this complaint"
+    >
+      <Edit3 className="w-3.5 h-3.5" />
+    </Link>
+    <button
+      type="button"
+      onClick={async () => {
+        if (!window.confirm(`Delete complaint ${c.complaintNumber}? A 24-hour backup will be kept.`)) return;
+        const response = await fetch(
+          `/api/dev-admin/row?table=ComplaintRecord&id=${encodeURIComponent(c.id)}`,
+          { method: "DELETE" }
+        );
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          alert(data?.error || "Delete failed.");
+          return;
+        }
+        fetchComplaints();
+      }}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-rose-300 text-rose-600 hover:bg-rose-50"
+      title="Developer Admin: delete this complaint row"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+    </button>
+  </div>
+)}
 </div>
                         </td>
                       )}

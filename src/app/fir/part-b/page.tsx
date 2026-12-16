@@ -35,6 +35,8 @@ import {
   Paperclip,
   RotateCcw,
   Plus,
+  Edit3,
+  Trash2,
 } from "lucide-react";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, ChallanMode, ChallanType } from "@/types";
@@ -107,6 +109,7 @@ function FIRPartBContent() {
   const { matchesSupervisoryStation } = useSupervisoryStation();
   // Assigning an Investigating Officer is the SHO's own power (PPR 22.48/22.49).
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
+  const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
 
   const tabParam = searchParams.get("tab")?.toUpperCase();
   const initialTab: PartBTab =
@@ -748,6 +751,37 @@ function FIRPartBContent() {
                             <Scale className="w-3.5 h-3.5" />
                             <span>Challan</span>
                           </Link>
+                        )}
+                        {isDevAdmin && (
+                          <div className="mt-1.5 flex items-center justify-end gap-1">
+                            <Link
+                              href={`/fir/${fir.id}/edit`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                              title="Developer Admin: edit this FIR"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!window.confirm(`Delete ${fir.firNumber}? A 24-hour backup will be kept.`)) return;
+                                const response = await fetch(
+                                  `/api/dev-admin/row?table=FirRecord&id=${encodeURIComponent(fir.id)}`,
+                                  { method: "DELETE" }
+                                );
+                                if (!response.ok) {
+                                  const data = await response.json().catch(() => ({}));
+                                  alert(data?.error || "Delete failed.");
+                                  return;
+                                }
+                                window.location.reload();
+                              }}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-rose-300 text-rose-600 hover:bg-rose-50"
+                              title="Developer Admin: delete this FIR row"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>

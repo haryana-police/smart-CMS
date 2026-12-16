@@ -307,6 +307,16 @@ test('view-as enters an officer ID with the developer session and never signs a 
  assert.equal(normal.status,200);assert.equal((await normal.json()).user.id,'usr_sho_1');
  assert.equal(tokens[3].userId,'usr_sho_1');assert.equal(tokens[3].viewAs,null);
  assert.equal(logins,1);assert.equal(cookies,4);
+ // Developer Admin is password-only: the quick-login path refuses that id.
+ const devQuick=await post({quickLoginId:'cms_developer_admin'});
+ assert.equal(devQuick.status,403);
+ assert.match((await devQuick.json()).error,/password/i);
+ assert.equal(cookies,4);assert.equal(logins,1);
+ // Officer one-click logins keep working while demo mode is on.
+ const officerQuick=await post({quickLoginId:'usr_sho_1'});
+ assert.equal(officerQuick.status,200);
+ assert.equal((await officerQuick.json()).user.id,'usr_sho_1');
+ assert.equal(cookies,5);
 });
 
 test('register visibility: station staff see their whole station, superiors their jurisdiction, IO/EO only their assignments',()=>{

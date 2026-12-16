@@ -64,7 +64,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
     currentUser?.role === "SUPER_ADMIN" ||
     currentUser?.role === "ASP";
   const isDeveloperAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
-  const canRegisterComplaint = isSho;
+  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
 
   return (
     <>

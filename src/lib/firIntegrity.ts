@@ -5,12 +5,12 @@ import { MOCK_ENQUIRY_OFFICERS } from '@/lib/mockData';
 
 /** Only the Station House Officer may register a fresh FIR. */
 export function canRegisterFir(role?: string): boolean {
-  return role === 'SHO';
+  return role === 'SHO' || role === 'SUPER_ADMIN';
 }
 
-/** NCR intake keeps its own wider set (registration desk, MHC/MM, superiors). */
+/** Only the SHO may register an NCR. */
 export function canRegisterNcr(role?: string): boolean {
-  return role !== undefined && ['SHO', 'MHC_GD_INCHARGE', 'MM', 'SUPER_ADMIN', 'SP_DISTRICT', 'DSP_SUBDIV'].includes(role);
+  return role === 'SHO' || role === 'SUPER_ADMIN';
 }
 
 export function canManageLegacyChallan(

@@ -14,8 +14,10 @@ import {
   Lock,
   History,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import { GeneralDiaryRecord } from "@/types/generalDiary";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useLanguage } from "@/context/LanguageContext";
@@ -43,6 +45,9 @@ export function GDRecordModal({
   const printRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = React.useState(false);
   const { isHindi } = useLanguage();
+  const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
 
   useEscapeKey(isOpen, onClose);
 
@@ -530,6 +535,31 @@ export function GDRecordModal({
             >
               Close
             </Button>
+            {isDevAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (!window.confirm(`Delete GD ${record.gdNumber}? A 24-hour backup will be kept.`)) return;
+                  const response = await fetch(
+                    `/api/dev-admin/row?table=GDRecord&id=${encodeURIComponent(record.id)}`,
+                    { method: "DELETE" }
+                  );
+                  if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    alert(data?.error || "Delete failed.");
+                    return;
+                  }
+                  onClose();
+                  window.location.reload();
+                }}
+                className="text-xs font-bold text-rose-700 border-rose-300 bg-white hover:bg-rose-50 cursor-pointer gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete (Developer)
+              </Button>
+            )}
           </div>
         </div>
       </div>

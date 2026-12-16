@@ -322,7 +322,7 @@ export default function RegisterComplaintPage() {
   // Assigning the Enquiry Officer is the SHO's own power (PPR 22.48/22.49);
   // superior officers and MHC cannot allocate an EO.
   const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1") && !isMhc : false;
-  const canRegisterComplaint = isSho;
+  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
   const [shouldAssignEoNow, setShouldAssignEoNow] = useState(false);
   const [selectedEoId, setSelectedEoId] = useState("");
   const [showEoDropdown, setShowEoDropdown] = useState(false);

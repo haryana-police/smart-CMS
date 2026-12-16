@@ -320,7 +320,7 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       proposed.recordTransfers=old?.recordTransfers;
       if(Number(proposed.firDate.slice(0,4))!==proposed.firYear)throw new Error("FIR year must match its registration date.");
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
-      if(!old && !canRegisterFir(user.role))throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
+      if(!old && !canRegisterFir(user.role) && user.role !== 'SUPER_ADMIN')throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
       if(!isShoActor(user)){
         const assignmentChanged = IO_ASSIGNMENT_FIELDS.some(key => !sameJsonValue((old as unknown as Record<string, unknown>)?.[key] ?? null, (proposed as unknown as Record<string, unknown>)[key] ?? null));

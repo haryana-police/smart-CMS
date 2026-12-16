@@ -628,7 +628,7 @@ export const ReportsService = {
           const raw = localStorage.getItem("cms_saved_reports_data");
           const existing: SavedReportEntry[] = raw ? JSON.parse(raw) : [];
           const updated = [report, ...existing.filter((r) => r.id !== report.id)];
-          localStorage.setItem("cms_saved_reports_data", JSON.stringify(updated));
+          localStorage.setItem("cms_saved_reports_data", JSON.stringify(updated)); scheduleReportsPush(updated);
         } catch (storageErr) {
           console.warn("LocalStorage save error, fallback to in-memory store:", storageErr);
         }
@@ -647,7 +647,7 @@ export const ReportsService = {
           const raw = localStorage.getItem("cms_saved_reports_data");
           const existing: SavedReportEntry[] = raw ? JSON.parse(raw) : [];
           const updated = existing.filter((r) => r.id !== id);
-          localStorage.setItem("cms_saved_reports_data", JSON.stringify(updated));
+          localStorage.setItem("cms_saved_reports_data", JSON.stringify(updated)); scheduleReportsPush(updated);
         } catch (storageErr) {
           console.warn("LocalStorage delete error:", storageErr);
         }
@@ -683,3 +683,36 @@ export const ReportsService = {
   },
 };
 
+
+
+// ── PostgreSQL mirror for the saved-reports list ───────────────────────────
+let reportsPushTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleReportsPush(reports: unknown[]): void {
+  if (typeof window === "undefined") return;
+  if (reportsPushTimer) clearTimeout(reportsPushTimer);
+  reportsPushTimer = setTimeout(() => {
+    reportsPushTimer = undefined;
+    void fetch("/api/config/saved-reports", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reports }),
+    }).catch(() => undefined);
+  }, 800);
+}
+
+/** Pull the shared saved-reports list from PostgreSQL into the local cache. */
+export async function syncSavedReportsFromDb(): Promise<unknown[] | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/config/saved-reports", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { reports?: unknown[] };
+    const remote = Array.isArray(data.reports) ? data.reports : [];
+    if (!remote.length) return null;
+    window.localStorage.setItem("cms_saved_reports_data", JSON.stringify(remote));
+    return remote;
+  } catch {
+    return null;
+  }
+}

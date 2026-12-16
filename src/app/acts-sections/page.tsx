@@ -185,6 +185,34 @@ function ActsAndSectionsContent() {
     loadActs();
   }, []);
 
+  // Shared PostgreSQL catalogue (phase 4.3): pull the shared masters, or upload
+  // this browser's catalogue on the very first run.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { syncActsFromDb } = await import("@/services/actsService");
+      const remote = await syncActsFromDb();
+      if (cancelled) return;
+      if (remote) {
+        await loadActs();
+      } else {
+        try {
+          const local = await ActsService.getAllActsAsync();
+          await fetch("/api/config/acts", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ acts: local }),
+          });
+        } catch {
+          // keep local cache
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Handle URL Query Params from Legal Assistant (e.g. ?act=act_bns_2023&section=318&page=95&tab=DOCUMENT)
   useEffect(() => {
     if (actsList.length === 0) return;
@@ -2142,4 +2170,3 @@ export default function ActsAndSectionsPage() {
     </Suspense>
   );
 }
-

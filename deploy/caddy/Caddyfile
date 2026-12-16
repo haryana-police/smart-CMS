@@ -4,8 +4,8 @@
 # context, so voice dictation cannot work over http://112.196.123.220:18091.
 # This listener terminates TLS with Caddy's internal CA and proxies to the app.
 #
-# Public mapping: 112.196.123.220:18092 -> VM :8092 (already present in the
-# Proxmox NAT table).
+# Listener is bound to the VM's :8092 only. It is NOT published as a public
+# browser URL — the CMS is used over plain HTTP :8091.
 #
 # Clients must trust Caddy's local root CA, otherwise the browser warns and
 # microphone access stays blocked. Export it with:

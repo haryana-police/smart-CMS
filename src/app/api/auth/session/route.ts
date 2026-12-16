@@ -21,8 +21,13 @@ export async function GET(req:Request){
 export async function POST(req:Request){
   if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});
   try{const b=z.object({pno:z.string().max(100).optional(),pin:z.string().max(100).optional(),station:z.string().max(200).optional(),switchTo:z.string().max(100).optional(),viewAs:z.string().max(100).nullable().optional(),quickLoginId:z.string().max(100).optional(),rememberDevice:z.boolean().optional()}).parse(await req.json());
+  // The developer administrator is never a one-click account: it signs in only
+  // with DEV-ADMIN + CMS_DEVELOPER_ADMIN_PASSWORD. Officer quick-login stays open.
+  if(b.quickLoginId === 'cms_developer_admin'){
+    return NextResponse.json({error:'Developer administrator must sign in with DEV-ADMIN and the configured password.'},{status:403});
+  }
   if(b.quickLoginId && demoEnabled()){
-    const target = b.quickLoginId === 'cms_developer_admin' ? developerAdminUser() : await viewableOfficer(b.quickLoginId);
+    const target = await viewableOfficer(b.quickLoginId);
     if(!target)return NextResponse.json({error:'Account not found.'},{status:404});
     const expires = Date.now() + 10 * 365 * 24 * 60 * 60 * 1000;
     const response=NextResponse.json({user:target,sessionUser:target,viewAsActive:false});

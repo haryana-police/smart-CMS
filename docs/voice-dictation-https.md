@@ -42,8 +42,9 @@ microphone prompt appears normally.
 ### Why the internal-CA listener on :8092 is not enough
 
 `docker-compose.yml` runs a Caddy service (`18k-cms-tls`) that terminates TLS
-with Caddy's local CA and proxies to `cms:8091`; public URL
-`https://112.196.123.220:18092`.
+with Caddy's local CA and proxies to `cms:8091` on the VM's own `:8092`. That
+listener is **not published as a browser URL**, so it cannot provide an HTTPS
+origin for the CMS.
 
 The listener itself is healthy (OpenSSL completes the handshake and gets
 `HTTP/1.1 200 OK`), but **Chrome fails the handshake with

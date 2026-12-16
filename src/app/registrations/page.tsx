@@ -38,6 +38,7 @@ import {
   RegistrationService,
   hydrateFromIndexedDB,
   sortEntriesNewestFirst,
+  syncRegistrationsFromDb,
 } from "@/services/registrationService";
 import { UidbRegistrationModal } from "@/components/registrations/UidbRegistrationModal";
 import { UidbPdfPreviewModal } from "@/components/registrations/UidbPdfPreviewModal";
@@ -63,6 +64,7 @@ function RegistrationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currentUser } = useAuth();
+  const canRegister = currentUser?.role === "SHO" || currentUser?.role === "SUPER_ADMIN";
   const { matchesSupervisoryStation } = useSupervisoryStation();
   const { t, isHindi } = useLanguage();
 
@@ -149,6 +151,13 @@ function RegistrationsContent() {
       }
     } catch (err) {
       console.warn("Hydration from IndexedDB failed, using memory/localStorage entries", err);
+    }
+    // Shared PostgreSQL records (other devices/officers) win over the local cache.
+    try {
+      const remote = await syncRegistrationsFromDb();
+      if (remote && remote.length) setEntries(remote);
+    } catch {
+      // offline / not logged in — keep the local cache
     }
   };
 
@@ -755,7 +764,7 @@ function RegistrationsContent() {
             <option value="CLOSED">Closed</option>
           </select>
 
-          {activeTab === "UIDB" && (
+          {activeTab === "UIDB" && canRegister && (
             <button
               type="button"
               onClick={() => {
@@ -769,7 +778,7 @@ function RegistrationsContent() {
             </button>
           )}
 
-          {activeTab === "MISSING_PERSON" && (
+          {activeTab === "MISSING_PERSON" && canRegister && (
             <button
               type="button"
               onClick={() => {
@@ -783,7 +792,7 @@ function RegistrationsContent() {
             </button>
           )}
 
-          {activeTab === "MISSING_CATTLE" && (
+          {activeTab === "MISSING_CATTLE" && canRegister && (
             <button
               type="button"
               onClick={() => handleOpenAddModal("MISSING_CATTLE")}
@@ -794,7 +803,7 @@ function RegistrationsContent() {
             </button>
           )}
 
-          {activeTab === "LOST_PROPERTY" && (
+          {activeTab === "LOST_PROPERTY" && canRegister && (
             <button
               type="button"
               onClick={() => {
@@ -808,7 +817,7 @@ function RegistrationsContent() {
             </button>
           )}
 
-          {activeTab === "NCR" && (
+          {activeTab === "NCR" && canRegister && (
             <button
               type="button"
               onClick={() => router.push("/registrations/ncr/new")}
@@ -816,6 +825,29 @@ function RegistrationsContent() {
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Register NCR</span>
+            </button>
+          )}
+          {activeTab === "NCR" && (currentUser?.role === "SUPER_ADMIN" || currentUser?.id === "cms_developer_admin") && (
+            <button
+              type="button"
+              onClick={async () => {
+                const { kalandraService } = await import("@/services/kalandraService");
+                const legacy = kalandraService.getLegacyRecords();
+                if (!legacy.length) {
+                  window.alert("Is browser me koi purana NCR record nahi mila.");
+                  return;
+                }
+                const failures = await kalandraService.importLegacyRecords(legacy);
+                window.alert(
+                  failures
+                    ? `${legacy.length - failures} NCR DB me import hue, ${failures} fail.`
+                    : `${legacy.length} NCR records PostgreSQL me import ho gaye.`
+                );
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-amber-900 bg-amber-100 border border-amber-300 hover:bg-amber-200 transition-colors shadow-2xs cursor-pointer shrink-0"
+              title="Developer Admin: upload this browser's old NCR records into PostgreSQL"
+            >
+              Import browser NCR → DB
             </button>
           )}
         </div>
@@ -945,6 +977,7 @@ function RegistrationsContent() {
                     : "Lost Property"
                 } entry.`}
           </p>
+          {canRegister && (
           <button
             type="button"
             onClick={() => {
@@ -978,6 +1011,7 @@ function RegistrationsContent() {
                 : "Register Lost Property"}
             </span>
           </button>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto border border-slate-200/80 rounded-xl bg-white shadow-2xs min-h-[320px] pb-8">
@@ -1217,6 +1251,7 @@ function RegistrationsContent() {
                   {/* Actions */}
                   <td className="py-3 px-4 text-right align-top">
                     <div className="flex items-center justify-end gap-1">
+                      {canRegister && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1251,6 +1286,7 @@ function RegistrationsContent() {
                       >
                         <Printer className="w-3.5 h-3.5" />
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -1276,6 +1312,7 @@ function RegistrationsContent() {
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
+                      {canRegister && (
                       <button
                         type="button"
                         onClick={() => handleDeleteEntry(row.id, row.regNumber)}
@@ -1284,6 +1321,7 @@ function RegistrationsContent() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

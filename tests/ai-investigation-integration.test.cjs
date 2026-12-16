@@ -90,7 +90,7 @@ test('aiInvestigationSso validates URLs, requires configured secret, signs token
     assert.throws(() => sso.validateInvestigationUrl('javascript:alert(1)'), /http/i);
     assert.throws(() => sso.validateInvestigationUrl('file:///etc/passwd'), /http/i);
 
-    // Request-aware URL resolution: local stays 5175, Test VM (112.196.123.220:18091/18092) uses 18093
+    // Request-aware URL resolution: local stays 5175, Test VM (18091 / VM :8092 forwarded host) uses 18093
     const savedEnv = {
       AI_INVESTIGATION_URL: process.env.AI_INVESTIGATION_URL,
       AI_INVESTIGATION_PUBLIC_URL: process.env.AI_INVESTIGATION_PUBLIC_URL,
@@ -114,7 +114,7 @@ test('aiInvestigationSso validates URLs, requires configured secret, signs token
       assert.equal(testVmUrls.serverUrl, 'http://112.196.123.220:18093');
 
       const testVmTlsReq = new Request('http://cms:8091/api/integrations/ai-investigation/launch', {
-        headers: { 'x-forwarded-host': '112.196.123.220:18092' },
+        headers: { 'x-forwarded-host': '112.196.123.220:8092' },
       });
       const testVmTlsUrls = sso.getInvestigationUrls(testVmTlsReq);
       assert.equal(testVmTlsUrls.publicUrl, 'http://112.196.123.220:18093');

@@ -86,7 +86,9 @@ const getRoleSeniority = (roleDisplay: string): number => {
     setIsLoading(false);
     if(ok){
       setPin("");
-      if (!showOfficerPicker || username.trim().toUpperCase() !== "DEV-ADMIN") router.push('/');
+      // A successful sign-in always opens the CMS; without this the DEV-ADMIN
+      // password login appeared to do nothing while the officer picker was on.
+      router.push('/');
     }else setError((window as any).__lastLoginError || 'Invalid UPC or PIN. Please verify your credentials.');
   };
 
@@ -115,10 +117,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
       setError(errorMessage);
       setIsLoading(false);
     }
-  };
-
-  const openDeveloperRoster = () => {
-    void quickLogin("cms_developer_admin", "Developer admin login failed.");
   };
 
   const handleOfficerView = async (officer: OfficerCard) => {
@@ -298,12 +296,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
                     )}
                   </>
               </div>
-              <button type="button" disabled={isLoading}
-                onClick={openDeveloperRoster}
-                className="mt-4 flex w-full items-center justify-between rounded-lg bg-slate-900 p-2.5 text-left text-xs font-semibold text-white hover:bg-slate-800">
-                {isDeveloper ? "Open Developer Admin dashboard" : "Developer Admin"}
-                <ArrowRight className="h-3.5 w-3.5 text-slate-300" />
-              </button>
             </section>
           )}
 

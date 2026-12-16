@@ -616,10 +616,26 @@ function loadTypesFromStorage(): GDEntryTypeConfig[] {
   return [...INITIAL_GD_TYPES];
 }
 
+function scheduleGdConfigPush(types: GDEntryTypeConfig[]) {
+  if (typeof window === "undefined") return;
+  try {
+    const templatesRaw = window.localStorage.getItem("haryana_police_cms_gd_templates_v3");
+    const templates = templatesRaw ? JSON.parse(templatesRaw) : [];
+    void fetch("/api/config/gd-templates", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ templates: Array.isArray(templates) ? templates : [], types }),
+    }).catch(() => undefined);
+  } catch {
+    // cache-only
+  }
+}
+
 function saveTypesToStorage(types: GDEntryTypeConfig[]) {
   if (typeof window !== "undefined" && window.localStorage) {
     try {
       window.localStorage.setItem(GD_TYPES_STORAGE_KEY, JSON.stringify(types));
+      scheduleGdConfigPush(types);
     } catch (e) {}
   }
 }
@@ -1666,3 +1682,22 @@ export const GeneralDiaryService = {
     return json.record;
   },
 };
+
+
+/** Load shared GD templates/types from PostgreSQL into the local cache. */
+export async function syncGdTemplatesFromDb(): Promise<{ templates: unknown[]; types: unknown[] } | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/config/gd-templates", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { templates?: unknown[]; types?: unknown[] };
+    const templates = Array.isArray(data.templates) ? data.templates : [];
+    const types = Array.isArray(data.types) ? data.types : [];
+    if (!templates.length && !types.length) return null;
+    if (templates.length) window.localStorage.setItem("haryana_police_cms_gd_templates_v3", JSON.stringify(templates));
+    if (types.length) window.localStorage.setItem("haryana_police_cms_gd_types_v4", JSON.stringify(types));
+    return { templates, types };
+  } catch {
+    return null;
+  }
+}

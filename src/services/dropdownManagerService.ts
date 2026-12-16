@@ -534,8 +534,30 @@ function saveToStorage(data: Record<string, DropdownItem[]>): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     // Trigger custom event so all open views immediately update
     window.dispatchEvent(new CustomEvent("cms-dropdowns-updated", { detail: data }));
+    // Mirror to PostgreSQL (shared masters); localStorage stays the instant cache.
+    void fetch("/api/config/dropdowns", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config: data }),
+    }).catch(() => undefined);
   } catch (e) {
     throw new Error("Dropdown changes could not be saved. Check browser storage and retry.");
+  }
+}
+
+/** Load the shared PostgreSQL dropdown masters into the local cache. */
+export async function syncDropdownsFromDb(): Promise<Record<string, DropdownItem[]> | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/config/dropdowns", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { config?: Record<string, DropdownItem[]> | null };
+    if (!data?.config || typeof data.config !== "object") return null;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data.config));
+    window.dispatchEvent(new CustomEvent("cms-dropdowns-updated", { detail: data.config }));
+    return data.config;
+  } catch {
+    return null;
   }
 }
 

@@ -360,6 +360,66 @@ function safeSaveToLocalStorage(data: RegistrationEntry[]): void {
   try {localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
   catch {throw new Error("Registration could not be saved. Browser storage is full or unavailable; no photos were discarded.");}
   void persistToIndexedDB(data);
+  scheduleDbPush(data);
+}
+
+// ── PostgreSQL mirror ───────────────────────────────────────────────────────
+// Every local save is mirrored to the DB store (registrations/<TYPE>/<id>) so
+// the records are shared across devices; localStorage stays as the instant
+// cache/offline copy.
+let dbPushTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleDbPush(data: RegistrationEntry[]): void {
+  if (typeof window === "undefined" || dbPushTimer) {
+    if (dbPushTimer) clearTimeout(dbPushTimer);
+  }
+  dbPushTimer = setTimeout(() => {
+    dbPushTimer = undefined;
+    void fetch("/api/registrations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        records: data.map((entry) => ({ type: entry.type, id: entry.id, payload: entry })),
+      }),
+    }).catch(() => undefined);
+  }, 700);
+}
+
+/** Pull the shared DB records and merge them into the local cache. */
+export async function syncRegistrationsFromDb(): Promise<RegistrationEntry[] | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/registrations", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { records?: { payload?: RegistrationEntry }[] };
+    const remote = (data.records || [])
+      .map((item) => item.payload)
+      .filter((entry): entry is RegistrationEntry => Boolean(entry && entry.id));
+    // One-time migration: local-only records (saved before the DB mirror
+    // existed) are uploaded the first time the register syncs.
+    const local = RegistrationService.getEntries();
+    const remoteIds = new Set(remote.map((entry) => entry.id));
+    const missing = local.filter((entry) => !remoteIds.has(entry.id));
+    if (missing.length) {
+      void fetch("/api/registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          records: missing.map((entry) => ({ type: entry.type, id: entry.id, payload: entry })),
+        }),
+      }).catch(() => undefined);
+    }
+    if (!remote.length && !missing.length) return null;
+    const merged = new Map<string, RegistrationEntry>();
+    for (const entry of local) merged.set(entry.id, entry);
+    for (const entry of remote) merged.set(entry.id, { ...merged.get(entry.id), ...entry });
+    const list = sortEntriesNewestFirst([...merged.values()]);
+    safeSaveToLocalStorage(list);
+    memoryStore = list;
+    return list;
+  } catch {
+    return null;
+  }
 }
 
 export const RegistrationService = {
@@ -498,4 +558,3 @@ export const RegistrationService = {
     };
   },
 };
-

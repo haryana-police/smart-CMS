@@ -1093,6 +1093,8 @@ function saveLightweightToLocalStorage(acts: LegalActItem[]) {
       return act;
     });
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lightweight));
+    // Mirror the lightweight catalogue to PostgreSQL (shared masters).
+    scheduleActsDbPush(lightweight);
   } catch (e: any) {
     console.warn("LocalStorage quota reached, storing metadata only:", e?.message);
     try {
@@ -1102,6 +1104,40 @@ function saveLightweightToLocalStorage(acts: LegalActItem[]) {
     } catch {
       // Ignore if localStorage completely full; IndexedDB & in-memory handle it
     }
+  }
+}
+
+// ── PostgreSQL mirror (phase 4.3) ───────────────────────────────────────────
+let actsPushTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleActsDbPush(acts: unknown[]): void {
+  if (typeof window === "undefined") return;
+  if (actsPushTimer) clearTimeout(actsPushTimer);
+  actsPushTimer = setTimeout(() => {
+    actsPushTimer = undefined;
+    void fetch("/api/config/acts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acts }),
+    }).catch(() => undefined);
+  }, 800);
+}
+
+/** Load the shared PostgreSQL acts catalogue and merge it into the local cache. */
+export async function syncActsFromDb(): Promise<LegalActItem[] | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/config/acts", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { acts?: LegalActItem[] };
+    const remote = Array.isArray(data.acts) ? data.acts : [];
+    if (!remote.length) return null;
+    saveLightweightToLocalStorage(
+      remote.map((act) => ({ ...act, id: (act as LegalActItem).id || `act_db_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` })) as LegalActItem[]
+    );
+    return remote;
+  } catch {
+    return null;
   }
 }
 

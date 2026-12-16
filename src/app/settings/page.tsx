@@ -100,6 +100,37 @@ function SettingsPageContent() {
     loadCategoryItems();
   }, [selectedCategoryKey]);
 
+  // Pull the shared PostgreSQL dropdown masters once, then cache locally.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { syncDropdownsFromDb } = await import("@/services/dropdownManagerService");
+      const remote = await syncDropdownsFromDb();
+      if (cancelled) return;
+      if (remote) {
+        loadCategoryItems();
+      } else {
+        // First run: upload this browser's defaults so DB becomes the source.
+        try {
+          const local: Record<string, unknown> = {};
+          for (const category of DropdownManagerService.getCategories()) {
+            local[category.key] = DropdownManagerService.getItems(category.key);
+          }
+          await fetch("/api/config/dropdowns", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ config: local }),
+          });
+        } catch {
+          // ignore — local cache keeps working
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Listen to cross-component dropdown updates
   useEffect(() => {
     const handleUpdate = () => {

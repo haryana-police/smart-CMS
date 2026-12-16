@@ -88,6 +88,18 @@ function GeneralDiaryContent() {
   // Reset pagination to page 1 when switching tabs
   const prevTabRef = useRef(activeTab);
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const mod = await import("@/services/generalDiaryService");
+      const remote = await mod.syncGdTemplatesFromDb();
+      if (!cancelled && remote && !window.sessionStorage.getItem("cms_gd_synced_once")) {
+        window.sessionStorage.setItem("cms_gd_synced_once", "1");
+        window.location.reload();
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+  useEffect(() => {
     if (prevTabRef.current !== activeTab) {
       prevTabRef.current = activeTab;
       setPage(1);

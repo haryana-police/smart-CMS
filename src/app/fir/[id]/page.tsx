@@ -4,6 +4,7 @@ import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
+import { DevFirEditModal, type DevFirSection } from "@/components/fir/DevFirEditModal";
 import { FinalReportSoReview } from "@/components/fir/FinalReportSoReview";
 import { SendReportToSoModal, type SupervisoryStatusOption } from "@/components/complaints/SendReportToSoModal";
 
@@ -248,6 +249,9 @@ export default function FIRProfilePage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => normalizeFirTab(searchParams.get("tab")));
   const [caseDiaryViewMode, setCaseDiaryViewMode] = useState<"list" | "table">("table");
   const [overviewViewMode, setOverviewViewMode] = useState<"card" | "table">("table");
+  // Developer Admin inline editing (every field of the FIR profile).
+  const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const [devEditSection, setDevEditSection] = useState<DevFirSection | null>(null);
 
   useEffect(() => {
     const paramTab = searchParams.get("tab");
@@ -1791,6 +1795,15 @@ export default function FIRProfilePage() {
 
   return (
     <div className="space-y-6 pb-16 animate-in fade-in-50" data-agent-case={JSON.stringify({firNumber:fir.firNumber,complainant:fir.complainantName,accused:(fir.accusedList || []).map(person=>person.name)})}>
+      {isDevAdmin && (
+        <DevFirEditModal
+          fir={fir}
+          open={devEditSection !== null}
+          section={devEditSection || "record"}
+          onClose={() => setDevEditSection(null)}
+          onSaved={(patch) => setFir((prev) => (prev ? ({ ...prev, ...patch } as FIRItem) : prev))}
+        />
+      )}
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
@@ -1832,6 +1845,46 @@ export default function FIRProfilePage() {
         </div>
 
         <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          {isDevAdmin && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDevEditSection("record")}
+                className="h-9 border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                title="Developer Admin: edit the full FIR record"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Edit FIR</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  if (!window.confirm(`Permanently delete ${fir.firNumber}? A backup is kept for 24 hours.`)) return;
+                  const response = await fetch(`/api/dev-admin/fir?id=${encodeURIComponent(fir.id)}`, { method: "DELETE" });
+                  if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    alert(data?.error || "Delete failed.");
+                    return;
+                  }
+                  router.push("/fir");
+                }}
+                className="h-9 border-rose-300 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                title="Developer Admin: delete this FIR (24h restore window)"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Delete</span>
+              </Button>
+              <Link
+                href={`/fir/${fir.id}/edit`}
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                title="Developer Admin: full-record edit page"
+              >
+                Full Edit
+              </Link>
+            </>
+          )}
           {/* Open this FIR in a dedicated AI Investigation (InvestiQ) tab */}
           <Button
             size="sm"
@@ -2286,6 +2339,11 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <User className="w-4 h-4 text-purple-600 shrink-0" />
                             <span>1. {t("शिकायतकर्ता / सूचनादाता", "Complainant / Informant")}</span>
+                            {isDevAdmin && (
+                              <button type="button" onClick={() => setDevEditSection("complainant")} title="Developer Admin: edit complainant" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-1">
@@ -2321,6 +2379,11 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <Scale className="w-4 h-4 text-rose-600 shrink-0" />
                             <span>2. {t("अधिनियम एवं धाराएं", "Acts & Sections")}</span>
+                            {isDevAdmin && (
+                              <button type="button" onClick={() => setDevEditSection("acts")} title="Developer Admin: edit acts & sections" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 align-top">
@@ -2355,6 +2418,11 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
                             <span>3. {t("घटना का विवरण", "Occurrence of Offence")}</span>
+                            {isDevAdmin && (
+                              <button type="button" onClick={() => setDevEditSection("occurrence")} title="Developer Admin: edit occurrence" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-1">
@@ -2386,6 +2454,11 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                             <span>4. {t("आरोपी का विवरण", "Accused Details")}</span>
+                            {isDevAdmin && (
+                              <button type="button" onClick={() => setDevEditSection("accused")} title="Developer Admin: add / edit / delete accused" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-2">
@@ -2455,6 +2528,11 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
                             <span>5. {t("जांच अधिकारी (IO)", "Investigating Officer")}</span>
+                            {isDevAdmin && (
+                              <button type="button" onClick={() => setDevEditSection("io")} title="Developer Admin: edit investigating officer" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 align-top space-y-1">
@@ -2525,6 +2603,11 @@ export default function FIRProfilePage() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                     {t("एफ.आई.आर. का सारांश", "Contents of FIR")}
                   </h3>
+                  {isDevAdmin && (
+                    <button type="button" onClick={() => setDevEditSection("contents")} title="Developer Admin: edit FIR contents" className="ml-auto inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100">
+                      <Edit3 className="w-3 h-3" /> Edit
+                    </button>
+                  )}
                 </div>
                 <CardContent className="p-5 text-xs font-sans [font-variant-numeric:lining-nums] leading-relaxed text-slate-900 whitespace-pre-wrap">
                   {fir.incidentDetails}

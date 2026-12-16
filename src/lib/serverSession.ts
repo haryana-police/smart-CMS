@@ -184,8 +184,17 @@ export async function sessionUser(req: Request): Promise<UserSession | null> {
 
 export async function validLogin(pno: string, pin: string): Promise<UserSession | null> {
   if (pno.trim().toUpperCase() === 'DEV-ADMIN') {
-    // The developer administrator signs in with the configured password; the one-click
-    // login button uses the quickLoginId path instead of the demo PIN.
+    // The developer administrator signs in with the configured password. A deployment
+    // may instead keep only a scrypt hash (salt:hex, the same format as
+    // User.passwordHash) in the environment, so the plaintext password never has to be
+    // stored in git or read back from the process. A malformed hash fails closed.
+    const hash = process.env.CMS_DEVELOPER_ADMIN_PASSWORD_HASH;
+    if (hash) {
+      const [salt, expected, extra] = hash.trim().split(':');
+      if (extra || !/^[a-f0-9]{32}$/i.test(salt ?? '') || !/^[a-f0-9]{128}$/i.test(expected ?? '')) return null;
+      const supplied = scryptSync(pin, salt, 64);
+      return timingSafeEqual(supplied, Buffer.from(expected, 'hex')) ? developerAdminUser() : null;
+    }
     const password = process.env.CMS_DEVELOPER_ADMIN_PASSWORD;
     if (!password) return null;
     const supplied = createHmac('sha256', secret()).update(pin).digest();

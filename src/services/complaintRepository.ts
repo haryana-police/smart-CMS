@@ -49,6 +49,8 @@ function patchComplaintReadCache(updated:ComplaintItem[]){
  complaintReadCache={version:caseStoreVersion('complaints'),records:next};
 }
 function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,registeredFir=false){
+  // Developer Admin (SUPER_ADMIN) has full override across every module.
+  if(user.role==='SUPER_ADMIN')return;
   if(!old){if(user.unitId && user.role==='DSP_SUBDIV' && !canViewComplaint(user,next).allowed)throw new ComplaintAccessError('Registration outside your subdivision.');if(user.role!=='SHO'&&user.id!=='usr_sho_1'&&(next.assignedEoId||next.assignedEoName||next.assignedEoPno))throw new ComplaintAccessError('Only the SHO can assign an EO.');if(next.shoDecision||next.shoApprovedAt||next.isFirApprovedBySho||next.isSentToSho||next.isSentToSo||next.soDecision||next.isFirApprovedBySo)throw new ComplaintAccessError('New complaints must start at intake without approval.');if(user.role!=='SHO'&&user.id!=='usr_sho_1')throw new ComplaintAccessError('Only the SHO can register complaints.');if(user.role!=='SUPER_ADMIN'&&(user.district!==next.district||(!isShoOrSuperior(user.role)||user.role==='SHO')&&user.stationName!==next.policeStation))throw new ComplaintAccessError('Registration outside your jurisdiction.');return;}
  if(!canViewComplaint(user,old).allowed)throw new ComplaintAccessError('Complaint access denied.');
  if(old.policeStation!==next.policeStation||old.district!==next.district||old.complaintNumber!==next.complaintNumber)throw new ComplaintAccessError('Complaint identity and source jurisdiction cannot be overwritten.');
