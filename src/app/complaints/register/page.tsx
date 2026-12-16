@@ -319,6 +319,9 @@ export default function RegisterComplaintPage() {
   const isMhc = currentUser ? (isMhcOrMmRole(currentUser.role)) : false;
   const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
   const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSuperior) && !isMhc) : false;
+  // Assigning the Enquiry Officer is the SHO's own power (PPR 22.48/22.49);
+  // superior officers and MHC cannot allocate an EO.
+  const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1") && !isMhc : false;
   const canRegisterComplaint = isMhc || isSho || isSuperior;
   const [shouldAssignEoNow, setShouldAssignEoNow] = useState(false);
   const [selectedEoId, setSelectedEoId] = useState("");
@@ -2281,7 +2284,7 @@ export default function RegisterComplaintPage() {
       directSendToFir: false,
       directSendToFirChoice: "NO",
       attachmentsCount: attachments.length,
-      isSho,
+      isSho: canAssignEo,
       shouldAssignEoNow: Boolean(selectedEoId),
       selectedEoName: selectedEo?.name,
       selectedEoRank: selectedEo?.rank,
@@ -2585,7 +2588,7 @@ export default function RegisterComplaintPage() {
       setIsSendingGdSuggestion(false);
       setShowVerificationModal(false);
 
-      if (isSho && !isMhc && selectedEoId) {
+      if (canAssignEo && selectedEoId) {
         // If registered by SHO with an EO selected, immediately allocate to selected officer
         const eo = eoRoster.find((o) => o.id === selectedEoId);
         if (eo) {
@@ -5299,7 +5302,7 @@ export default function RegisterComplaintPage() {
                 )}
               </div>
 
-              {isSho && !isMhc ? (
+              {canAssignEo ? (
                 <div id="sec-assign-eo" className="flex flex-row items-center justify-between gap-2.5 sm:block sm:space-y-4 p-2.5 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
                   <div className="sm:border-b sm:border-teal-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
                     <div>
@@ -5454,7 +5457,7 @@ export default function RegisterComplaintPage() {
                   isLoading={isSubmitting}
                   className="min-h-[44px] w-full justify-center text-sm font-bold bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-xl py-3 shadow-sm transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {isSho && shouldAssignEoNow
+                  {canAssignEo && shouldAssignEoNow
                     ? t("पुष्टि करें, दर्ज करें और EO आवंटित करें", "Confirm, Register & Assign EO")
                     : t("पुष्टि करें और शिकायत दर्ज करें", "Confirm & Register Complaint")}
                 </Button>
@@ -5518,7 +5521,7 @@ export default function RegisterComplaintPage() {
                     className="text-sm font-bold gap-2 bg-[#b8001f] hover:bg-[#990000] w-auto px-6 py-2.5 shadow-md transition-all active:scale-98 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {isSho && shouldAssignEoNow
+                    {canAssignEo && shouldAssignEoNow
                       ? t("पुष्टि करें, दर्ज करें और EO आवंटित करें", "Confirm, Register & Assign EO")
                       : t("पुष्टि करें और शिकायत दर्ज करें", "Confirm & Register Complaint")}
                   </Button>

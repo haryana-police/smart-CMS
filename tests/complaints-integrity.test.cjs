@@ -48,6 +48,15 @@ test('MM and MHC can work with their station complaints without assigning office
   assert.equal(permissions.canViewComplaint(user,{custodyUnit:{...unit,id:'other'}}).allowed,false);
  }
 });
+test('only the SHO assigns an EO; superiors, MHC and the EO themselves cannot',()=>{
+ const station={id:'ps_city',name:'PS City Panipat',district:'Panipat'};
+ const complaint={policeStation:station.name,district:station.district,assignedEoId:'usr_eo_1',assignedEoName:'SI Vikram Singh',assignedEoPno:'HR-07182930'};
+ const user=(role)=>({id:'u_'+role,role,stationName:station.name,district:station.district,unitId:station.id});
+ assert.equal(permissions.canReassignEO(user('SHO'),complaint).allowed,true);
+ for(const role of ['DSP_SUBDIV','SP_DISTRICT','SUPER_ADMIN','ENQUIRY_OFFICER','MHC_GD_INCHARGE','MM']){
+  assert.equal(permissions.canReassignEO(user(role),complaint).allowed,false,role);
+ }
+});
 test('unsigned/forged sessions cannot access API; empty register stays empty',async()=>{
  assert.equal((await route.GET(new Request('http://local/api/complaints?viewerRole=SHO'))).status,401);
  assert.equal((await route.POST(new Request('http://local/api/complaints',{method:'POST',body:JSON.stringify({complaints:[]})}))).status,401);

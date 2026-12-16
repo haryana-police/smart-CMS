@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-export type PoliceModule = "COMPLAINTS" | "ROZNAMCHA" | "FIR" | "REGISTRATIONS" | "REPORTS" | "PROSECUTION" | "TELECOM" | "AUDITS";
+export type PoliceModule = "COMPLAINTS" | "ROZNAMCHA" | "FIR" | "REGISTRATIONS" | "REPORTS" | "PROSECUTION" | "CYBER" | "AUDITS";
 
 interface ModuleContextType {
   activeModule: PoliceModule;
@@ -40,8 +40,8 @@ export function ModuleProvider({ children }: { children: React.ReactNode }) {
       setActiveModule("REPORTS");
     } else if (pathname.startsWith("/prosecution")) {
       setActiveModule("PROSECUTION");
-    } else if (pathname.startsWith("/telecom")) {
-      setActiveModule("TELECOM");
+    } else if (pathname.startsWith("/cyber-requests") || pathname.startsWith("/telecom")) {
+      setActiveModule("CYBER");
     }
   }, [pathname]);
 
@@ -68,8 +68,8 @@ export function ModuleProvider({ children }: { children: React.ReactNode }) {
       router.push("/reports");
     } else if (mod === "PROSECUTION") {
       router.push("/prosecution");
-    } else if (mod === "TELECOM") {
-      router.push("/telecom");
+    } else if (mod === "CYBER") {
+      router.push("/cyber-requests");
     } else {
       router.push("/complaints");
     }

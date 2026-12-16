@@ -19,6 +19,15 @@ export class FirRepositoryConflict extends Error {}
 export class FirRepositoryAccessError extends Error {}
 const recordSchema=z.object({id:z.string().min(1).max(200),firNumber:z.string().min(1).max(100),firYear:z.number().int().min(1900).max(2200),firDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value=>Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value,'Invalid FIR date'),policeStation:z.string().min(1),district:z.string().min(1),status:z.string().min(1),complainantName:z.string(),createdAt:z.string().optional(),challanRecords:z.array(z.object({id:z.string().min(1),submittedToCourt:z.boolean().optional()}).passthrough()).max(10000).optional(),accusedList:z.array(z.object({id:z.string().optional(),name:z.string()}).passthrough()).max(1000).optional(),documents:z.array(z.object({id:z.string(),title:z.string(),fileName:z.string(),uploadedBy:z.string(),uploadedAt:z.string()}).passthrough()).max(5000).optional(),caseDiaries:z.array(z.object({id:z.string(),officer:z.string(),summary:z.string(),details:z.string()}).passthrough()).max(10000).optional(),reports:z.array(z.object({id:z.string(),title:z.string()}).passthrough()).max(5000).optional(),auditTrail:z.array(z.object({id:z.string(),action:z.string(),timestamp:z.string()}).passthrough()).max(10000).optional()}).passthrough();
 const changesSchema=z.array(z.object({record:recordSchema,expectedVersion:z.number().int().nonnegative(),preserveNumber:z.boolean().optional()})).min(1).max(500);
+// PPR 22.48/22.49: the Station House Officer assigns the Investigating Officer.
+// Enforced on the server as well, so a stale tab or a direct API call cannot
+// assign one on the SHO's behalf. Superiors keep their review powers, MHC keeps
+// intake — neither can allocate an IO.
+const IO_ASSIGNMENT_FIELDS = ['assignedIoId','assignedIoPno','assignedIoName','assignedIoRank','assignedIoBeltNumber','assignedIoPhone','assignedAt'] as const;
+function isShoActor(user: UserSession): boolean {
+  return user.role === 'SHO' || user.id === 'usr_sho_1';
+}
+
 // The chandinibagh/part-b importers write firYear as a string ("2026") straight
 // into the store, so every numeric comparison (year vs firDate, next-number
 // allocation, duplicate detection) failed for those 4,000+ records. Coerce on
@@ -313,6 +322,13 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
       if(!old && !canRegisterFir(user.role))throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
+      if(!isShoActor(user)){
+        const assignmentChanged = IO_ASSIGNMENT_FIELDS.some(key => !sameJsonValue((old as unknown as Record<string, unknown>)?.[key] ?? null, (proposed as unknown as Record<string, unknown>)[key] ?? null));
+        // Turning an Enquiry into an FIR carries its EO across; that hand-off is not
+        // a fresh assignment. Every explicit assignment/change stays with the SHO.
+        const carriedFromComplaint = !old && Boolean(proposed.sourceComplaintId);
+        if(assignmentChanged && !carriedFromComplaint && source !== 'final-report')throw new FirRepositoryAccessError('Only the SHO can assign or change the Investigating Officer.');
+      }
       if(old && change.expectedVersion===0 && old.persistenceVersion===1){const previous={...old} as Record<string,unknown>,incoming={...proposed} as Record<string,unknown>;for(const key of ['persistenceVersion','firNumber']){delete previous[key];delete incoming[key];}if(sameJsonValue(previous,incoming)){savedBatch.push(old);continue;}}
       if((old?.persistenceVersion || 0)!==change.expectedVersion)throw new FirRepositoryConflict('FIR changed on another device. Reload and retry.');
       if (old && source !== 'final-report') {

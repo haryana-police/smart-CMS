@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Shield,
@@ -18,7 +17,6 @@ import {
   Pin,
   PinOff,
   FileCheck2,
-  FilePenLine,
   Sparkles,
   Settings,
   ListFilter,
@@ -29,6 +27,8 @@ import {
   ReceiptText,
   ClipboardList,
   FileBarChart,
+  BookmarkCheck,
+  FileEdit,
   Radio,
   Pencil,
   UserPlus,
@@ -198,9 +198,12 @@ export function Sidebar() {
       }
     } else {
       if (pathname === item.href) {
-        if (
+        if (item.href === "/reports") {
+          // The console's default section (and the legacy explicit param) is Crime SITREP.
+          const tab = searchParams.get("tab");
+          isActive = !tab || tab === "crime_sitrep" || tab === "CrimeSITREP_District";
+        } else if (
           item.href === "/prosecution" ||
-          item.href === "/reports" ||
           item.href === "/general-diary" ||
           item.href === "/audits" ||
           item.href === "/cyber-requests"
@@ -345,17 +348,24 @@ export function Sidebar() {
   // COMPLAINTS NAVIGATION ITEMS
   const complaintNavItems: NavItem[] = [
     { name: "Complaints Register", href: "/complaints", icon: FileText },
-    { name: "Register Complaint", href: "/complaints/register", icon: FileText, badge: "New", badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200" },
     { name: "Field Enquiry Workspace", href: "/enquiry-workspace", icon: UserCheck },
   ];
 
   // FIR NAVIGATION ITEMS (Complete Parity with Complaints module)
   const firNavItems: NavItem[] = [
-    { name: "FIR Register", href: "/fir", icon: Scale, badge: "Part A", badgeColor: "bg-slate-100 text-slate-600 border-slate-200/60" },
-    ...(canRegisterFir(currentUser?.role) ? [{ name: "Register FIR", href: "/fir/register", icon: FilePenLine, badge: "New", badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200" }] : []),
-    { name: "FIR Part B", href: "/fir/part-b", icon: FileCheck2 },
+    { name: "UI Part A", href: "/fir", icon: Scale },
+    { name: "UI Part B", href: "/fir/part-b", icon: FileCheck2 },
     { name: "Complete cases", href: "/fir/complete-cases", icon: CheckCircle2 },
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
+  ];
+
+  // REPORTS NAVIGATION ITEMS (the report console's own sections)
+  const reportsNavItems: NavItem[] = [
+    { name: "Crime SITREP", href: "/reports", icon: FileBarChart },
+    { name: "Weekly Crime Diary", href: "/reports?tab=weekly_crime_diary", icon: BookOpen },
+    { name: "IGP Meeting Presentation", href: "/reports?tab=igp_presentation", icon: FileText },
+    { name: "Saved Reports", href: "/reports?tab=saved_reports", icon: BookmarkCheck },
+    { name: "A4 Document Canvas", href: "/reports?tab=wysiwyg_a4_canvas", icon: FileEdit },
   ];
 
   // REGISTRATIONS NAVIGATION ITEMS
@@ -514,7 +524,7 @@ export function Sidebar() {
             href: "/reports",
             icon: FileBarChart,
             isPathActive: isReportsPath,
-            items: [],
+            items: reportsNavItems,
           })}
 
           {/* 8. Cyber Cell Requests */}

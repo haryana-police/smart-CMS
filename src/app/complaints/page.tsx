@@ -60,6 +60,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster, type FirIo } from "@/hooks/useFirIoRoster";
+import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
 import { formatDate, formatDateTime, getTodayIsoIST, getDateDaysAgoIsoIST, getOneMonthAgoIsoIST, toIsoDateString } from "@/lib/utils";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -156,17 +157,7 @@ function ComplaintListContent() {
   const unassignedComplaintNo = searchParams.get("unassigned");
 
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
-  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
-    const onStationChanged = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      setSupervisoryStation(detail || "");
-    };
-    window.addEventListener("cms:station-changed", onStationChanged);
-    return () => window.removeEventListener("cms:station-changed", onStationChanged);
-  }, []);
+  const { supervisoryStations } = useSupervisoryStation();
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const fetchRequestIdRef = useRef(0);
@@ -189,7 +180,7 @@ function ComplaintListContent() {
     return ALL_STATUS_KEYS.includes(normalized) ? [normalized] : ALL_STATUS_KEYS;
   });
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
-  const [mobileViewMode, setMobileViewMode] = useState<"list" | "table">("list");
+  const [mobileViewMode, setMobileViewMode] = useState<"list" | "table">("table");
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const [statusCounts, setStatusCounts] = useState({
@@ -407,6 +398,10 @@ function ComplaintListContent() {
 
   const [priorityFilter, setPriorityFilter] = useState(initialPriority);
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  // Enquiry Officer filter — SHO/MHC pick an EO; an EO defaults to own cases.
+  const [eoFilter, setEoFilter] = useState<string>(() =>
+    currentUser?.role === "ENQUIRY_OFFICER" ? "MINE" : "ALL"
+  );
 
   const [sortField, setSortField] = useState<ComplaintSortField>("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -927,10 +922,41 @@ function ComplaintListContent() {
     }
   };
 
+  const eoFilterOptions = useMemo(
+    () => {
+      const inScope = isAllStationsSelection(supervisoryStations)
+        ? complaints
+        : complaints.filter((c) => supervisoryStations.includes(c.policeStation || ""));
+      return Array.from(new Set(inScope.map((c) => c.assignedEoName).filter((v): v is string => !!v))).sort();
+    },
+    [complaints, supervisoryStations]
+  );
+
+  // Drop an EO filter that no longer belongs to the ticked stations.
+  useEffect(() => {
+    if (eoFilter !== "ALL" && eoFilter !== "MINE" && !eoFilterOptions.includes(eoFilter)) {
+      setEoFilter("ALL");
+    }
+  }, [eoFilter, eoFilterOptions]);
+
   const sortedComplaints = useMemo(() => {
     let list = [...complaints];
-    if ((currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
-      list = list.filter((c) => c.policeStation === supervisoryStation);
+    if (
+      (currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") &&
+      !isAllStationsSelection(supervisoryStations)
+    ) {
+      list = list.filter((c) => supervisoryStations.includes(c.policeStation || ""));
+    }
+
+    // Enquiry Officer filter.
+    if (eoFilter === "MINE") {
+      list = list.filter(
+        (c) =>
+          (!!c.assignedEoId && c.assignedEoId === currentUser?.id) ||
+          (!!currentUser?.name && c.assignedEoName === currentUser.name)
+      );
+    } else if (eoFilter !== "ALL") {
+      list = list.filter((c) => (c.assignedEoName || "") === eoFilter);
     }
 
     // Column-specific search filters
@@ -1041,7 +1067,7 @@ function ComplaintListContent() {
       if (aVal > bVal) return sortOrder === "asc" ? 1 : -1;
       return 0;
     });
-  }, [complaints, columnSearch, sortField, sortOrder, dateFrom, dateTo, currentUser?.role]);
+  }, [complaints, columnSearch, sortField, sortOrder, dateFrom, dateTo, currentUser?.role, currentUser?.id, currentUser?.name, eoFilter, supervisoryStations]);
 
   const pageKey=JSON.stringify([searchQuery,selectedStatuses,priorityFilter,categoryFilter,dateFrom,dateTo,columnSearch,sortField,sortOrder]);
   const pageCount=Math.max(1,Math.ceil(sortedComplaints.length/20));
@@ -1133,7 +1159,7 @@ function ComplaintListContent() {
                     }}
                     placeholder={colKey === "dateTime" ? "DD/MM/YYYY" : `Search ${label}...`}
                     maxLength={colKey === "dateTime" ? 10 : undefined}
-                    className={`h-6 !min-h-0 leading-none text-[11px] px-2 py-0 bg-white border border-slate-300 focus:border-slate-400 rounded !outline-none !ring-0 !shadow-none font-normal pr-6 !text-slate-900 ${
+                  className={`h-6 !min-h-0 leading-none text-[11px] px-2 py-0 bg-white border border-slate-300 focus:border-slate-400 rounded !outline-none !ring-0 !shadow-none font-normal pr-6 !text-slate-900 ${
                       colKey === "dateTime" ? "w-32 max-w-full" : "w-full max-w-[160px]"
                     }`}
                   />
@@ -1202,9 +1228,10 @@ function ComplaintListContent() {
         {!isSearching && filterValue && (
           <div
             data-filter-control="true"
-            className="flex items-center gap-1.5 text-[11px] font-medium !text-slate-900 bg-white px-2 py-0.5 rounded shadow-xs border border-slate-300"
+            style={{ color: "#ffffff", backgroundColor: "#0b2b63" }}
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white bg-[#0b2b63] px-2 py-0.5 rounded shadow-xs border border-blue-300"
           >
-            <span className="truncate max-w-[90px] font-mono !text-slate-900">&ldquo;{filterValue}&rdquo;</span>
+            <span style={{ color: "#ffffff" }} className="truncate max-w-[90px] font-mono text-white">&ldquo;{filterValue}&rdquo;</span>
             <button
               type="button"
               onClick={(e) => {
@@ -1216,7 +1243,8 @@ function ComplaintListContent() {
                 });
               }}
               title="Clear filter"
-              className="p-0.5 !text-slate-500 hover:!text-red-600 hover:bg-slate-100 rounded transition-colors ml-auto flex items-center justify-center cursor-pointer"
+              style={{ color: "#ffffff" }}
+              className="p-0.5 bg-transparent text-white hover:text-red-300 hover:bg-white/10 rounded transition-colors ml-auto flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1440,9 +1468,9 @@ function ComplaintListContent() {
 
   return (
     <div className="cms-complaints space-y-3 sm:space-y-6 animate-in fade-in-50">
-      {/* Top Header (hidden on mobile; Transfer / Link moved to MobileBottomNav) */}
-      <div className="cms-page-heading hidden sm:flex flex-row items-center justify-between gap-4">
-        <div className="hidden sm:flex items-center gap-3">
+      {/* Top Header — actions available on mobile as well */}
+      <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <TransferredIoBanner currentUserId={currentUser?.id} onReassigned={fetchComplaints} />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
@@ -1452,7 +1480,7 @@ function ComplaintListContent() {
             type="button"
             aria-expanded={advancedFilters}
             onClick={() => setAdvancedFilters(!advancedFilters)}
-            className={`hidden sm:flex sm:h-8 px-3 text-xs font-semibold rounded-lg border items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
+            className={`flex h-8 px-2.5 sm:px-3 text-xs font-semibold rounded-lg border items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               advancedFilters
                 ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
                 : "bg-white border-slate-300 hover:bg-slate-50 text-slate-700"
@@ -1471,7 +1499,7 @@ function ComplaintListContent() {
           <button
             type="button"
             onClick={fetchComplaints}
-            className="hidden sm:flex h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer"
+            className="flex h-8 px-2.5 sm:px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -1958,55 +1986,27 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 5. Quick Date Presets: Segmented Pill (hidden on mobile; Mobile Clear All when filters active) */}
-                <div className={`${((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) ? "flex" : "hidden sm:flex"} items-center justify-end sm:justify-between gap-2 w-full sm:w-auto shrink-0`}>
-                  <div className="hidden sm:inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0 sm:h-8.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const today = getTodayIsoIST();
-                      setDateFrom(today);
-                      setDateTo(today);
-                    }}
-                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      dateFrom && dateTo && dateFrom === dateTo && dateFrom === getTodayIsoIST()
-                        ? "bg-white text-blue-700 shadow-2xs font-bold"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    title="Today's complaints"
-                  >
-                    Today
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDateFrom(getDateDaysAgoIsoIST(7));
-                      setDateTo(getTodayIsoIST());
-                    }}
-                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      dateFrom === getDateDaysAgoIsoIST(7) && dateTo === getTodayIsoIST()
-                        ? "bg-white text-blue-700 shadow-2xs font-bold"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    title="Last 7 days"
-                  >
-                    7 Days
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDateFrom(getOneMonthAgoIsoIST());
-                      setDateTo(getTodayIsoIST());
-                    }}
-                    className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      dateFrom === getOneMonthAgoIsoIST() && dateTo === getTodayIsoIST()
-                        ? "bg-white text-blue-700 shadow-2xs font-bold"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    title="Last 1 month"
-                  >
-                    Month
-                  </button>
+                {/* 5. Enquiry Officer filter + Clear All */}
+                <div className={`${((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || eoFilter !== "ALL" || Object.values(columnSearch).some(Boolean)) ? "flex" : "hidden sm:flex"} items-center justify-end sm:justify-between gap-2 w-full sm:w-auto shrink-0`}>
+                  <div className="relative shrink-0">
+                    <div className="relative flex items-center">
+                      <UserCheck className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+                      <select
+                        value={eoFilter}
+                        onChange={(e) => setEoFilter(e.target.value)}
+                        title="Filter by Enquiry Officer"
+                        className="min-h-[40px] sm:min-h-0 h-9 pl-8 pr-7 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-[#0b192c]/20 focus:border-[#0b192c] focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate max-w-[230px]"
+                      >
+                        <option value="ALL">All Enquiry Officers</option>
+                        <option value="MINE">My complaints</option>
+                        {eoFilterOptions.map((eo) => (
+                          <option key={eo} value={eo}>
+                            {eo}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+                    </div>
                   </div>
                   {((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
                     <button

@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
-import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
+import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import {
   GeneralDiaryRecord,
@@ -74,7 +74,7 @@ function GeneralDiaryContent() {
   const { t } = useLanguage();
   const router = useRouter();
   const { currentUser } = useAuth();
-  const { supervisoryStation } = useSupervisoryStation();
+  const { supervisoryStation, supervisoryStations } = useSupervisoryStation();
   const searchParams = useSearchParams();
   const printRegisterFromNav = searchParams.get("printRegister") === "1";
   const initialType = searchParams.get("type") || "ALL";
@@ -573,6 +573,16 @@ function GeneralDiaryContent() {
   const displayedRecords = useMemo(() => {
     let list = paginatedData.records.filter((rec) => rec.isLocked || !isGdRecordExpired(rec));
 
+    // District superiors only see the stations ticked in the top-bar picker.
+    if (
+      (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "ASP") &&
+      !isAllStationsSelection(supervisoryStations)
+    ) {
+      list = list.filter((rec) =>
+        supervisoryStations.includes((rec as { policeStation?: string }).policeStation || "")
+      );
+    }
+
     // Column-specific search filter
     for (const [col, term] of Object.entries(columnSearch)) {
       if (!term || !term.trim()) continue;
@@ -648,7 +658,7 @@ function GeneralDiaryContent() {
         : (b.sequencePerDay || 0) - (a.sequencePerDay || 0);
     });
 
-  }, [paginatedData.records, columnSearch, sortField, sortOrder]);
+  }, [paginatedData.records, columnSearch, sortField, sortOrder, currentUser?.role, supervisoryStations]);
 
   // Close column search input on click outside
   useEffect(() => {

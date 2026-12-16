@@ -136,8 +136,8 @@ export function MobileBottomNav() {
 
   // 1. Navigation items strictly for FIR Module
   const firItems: MobileNavItem[] = [
-    { name: "FIR Register", hiName: "एफ.आई.आर.", href: "/fir", icon: Scale },
-    { name: "Part B", hiName: "भाग ख", href: "/fir/part-b", icon: FileCheck2 },
+    { name: "UI Part A", hiName: "UI भाग A", href: "/fir", icon: Scale },
+    { name: "UI Part B", hiName: "UI भाग B", href: "/fir/part-b", icon: FileCheck2 },
     ...(canRegisterFir(currentUser?.role)
       ? [{ name: "Register FIR", hiName: "नई FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),

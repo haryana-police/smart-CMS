@@ -51,6 +51,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
+import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
 import { formatDate, formatDateTime, getTodayIsoIST } from "@/lib/utils";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
@@ -144,7 +145,7 @@ function FIRRegisterPageContent() {
   const searchParams = useSearchParams();
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
-  const [supervisoryStation, setSupervisoryStation] = useState<string>("");
+  const { supervisoryStation, supervisoryStations } = useSupervisoryStation();
   // Desk state restores from sessionStorage so the profile round trip
   // (open FIR → back) lands exactly where the register was left.
   const [currentPage, setCurrentPage] = useState<number>(() => {
@@ -155,16 +156,6 @@ function FIRRegisterPageContent() {
     const saved = Number(readFirRegisterView().pageSize);
     return saved === 50 || saved === 100 || saved === 200 || saved === 300 || saved === 500 ? saved : 200;
   });
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setSupervisoryStation(window.localStorage.getItem("cms_supervisory_station") || "");
-    const onStationChanged = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      setSupervisoryStation(detail || "");
-    };
-    window.addEventListener("cms:station-changed", onStationChanged);
-    return () => window.removeEventListener("cms:station-changed", onStationChanged);
-  }, []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>(() => readFirRegisterView().searchQuery || "");
@@ -185,11 +176,15 @@ function FIRRegisterPageContent() {
   });
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
+  // Advance filter: investigating officer.
+  const [ioFilter, setIoFilter] = useState<string>(() =>
+    currentUser?.role === "ENQUIRY_OFFICER" ? "MINE" : "ALL"
+  );
   const [showAdvanceFilters, setShowAdvanceFilters] = useState<boolean>(() => readFirRegisterView().showAdvanceFilters === true);
   const [showDateFilter, setShowDateFilter] = useState<boolean>(() => readFirRegisterView().showDateFilter === true);
-  const [viewMode, setViewMode] = useState<"list" | "table">(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? "list" : "table"
-  );
+  // Default to the table view everywhere; the card/list view stays available
+  // through the toggle but is never the initial state.
+  const [viewMode, setViewMode] = useState<"list" | "table">("table");
 
   const [statusCounts, setStatusCounts] = useState({
     all: 0,
@@ -561,6 +556,24 @@ function FIRRegisterPageContent() {
   }, []);
 
   // Filtered FIRs
+  // IO options for the advance filter, limited to the ticked stations.
+  const ioFilterOptions = useMemo(
+    () => {
+      const inScope = isAllStationsSelection(supervisoryStations)
+        ? firs
+        : firs.filter((f) => supervisoryStations.includes(f.policeStation || ""));
+      return Array.from(new Set(inScope.map((f) => f.assignedIoName).filter((v): v is string => !!v))).sort();
+    },
+    [firs, supervisoryStations]
+  );
+
+  // When the station selection changes, drop an IO filter that is no longer valid.
+  useEffect(() => {
+    if (ioFilter !== "ALL" && ioFilter !== "MINE" && !ioFilterOptions.includes(ioFilter)) {
+      setIoFilter("ALL");
+    }
+  }, [ioFilter, ioFilterOptions]);
+
   const filteredFirs = useMemo(() => {
     return firs.filter((fir) => {
       // Status Check
@@ -582,10 +595,23 @@ function FIRRegisterPageContent() {
         return false;
       }
 
-      if ((currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") && supervisoryStation && supervisoryStation !== "All Stations (Panipat)") {
-        if (fir.policeStation !== supervisoryStation) {
-          return false;
-        }
+      // Advance filter: investigating officer — "MINE" keeps only the IO's own cases.
+      if (ioFilter === "MINE") {
+        const mine =
+          (fir.assignedIoId && fir.assignedIoId === currentUser?.id) ||
+          (!!currentUser?.name && fir.assignedIoName === currentUser.name);
+        if (!mine) return false;
+      } else if (ioFilter !== "ALL" && (fir.assignedIoName || "") !== ioFilter) {
+        return false;
+      }
+
+      // District superiors can narrow the register to a ticked set of stations.
+      if (
+        (currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ASP") &&
+        !isAllStationsSelection(supervisoryStations) &&
+        !supervisoryStations.includes(fir.policeStation || "")
+      ) {
+        return false;
       }
 
       // Search Filter — every field is read type-safely: imported records have
@@ -811,7 +837,7 @@ function FIRRegisterPageContent() {
     } catch {
       // Storage unavailable — the register simply won't persist its desk state.
     }
-  }, [searchQuery, dateFrom, dateTo, selectedStatuses, currentPage, pageSize, masterFilterTab, columnSearch, showAdvanceFilters, showDateFilter]);
+  }, [searchQuery, dateFrom, dateTo, selectedStatuses, currentPage, pageSize, masterFilterTab, columnSearch, showAdvanceFilters, showDateFilter, ioFilter]);
 
   // Remember scroll depth while browsing so the round trip lands at the same
   // row instead of the top of the register (rAF-throttled continuous save).
@@ -956,7 +982,8 @@ function FIRRegisterPageContent() {
                       }
                     }}
                     placeholder={t(`${t(label)} खोजें…`, `Search ${label}…`)}
-                    className="w-full h-6 !min-h-0 leading-none text-[11px] px-2 py-0 bg-white !border-0 rounded !outline-none !ring-0 !shadow-none focus:!border-0 focus:!outline-none focus:!ring-0 font-normal pr-5 text-slate-800 normal-case"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000", backgroundColor: "#ffffff" }}
+                    className="cms-column-search-input w-full h-7 min-h-0! leading-none text-[12px]! px-2 py-0 bg-white! border-0! rounded outline-none! ring-0! shadow-none font-semibold pr-5 text-black! normal-case placeholder:text-slate-500!"
                   />
                   {filterValue && (
                     <button
@@ -1013,8 +1040,8 @@ function FIRRegisterPageContent() {
 
         {/* Active Filter Badge */}
         {!isSearching && filterValue ? (
-          <div className="flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono border border-blue-200">
-            <span className="truncate max-w-[90px] normal-case">&ldquo;{filterValue}&rdquo;</span>
+          <div style={{ color: "#ffffff", backgroundColor: "#0b2b63" }} className="inline-flex items-center gap-1 text-[10px] text-white bg-[#0b2b63] px-1.5 py-0.5 rounded font-mono border border-blue-300">
+            <span style={{ color: "#ffffff" }} className="truncate max-w-[90px] normal-case">&ldquo;{filterValue}&rdquo;</span>
             <button
               type="button"
               onClick={(e) => {
@@ -1025,7 +1052,8 @@ function FIRRegisterPageContent() {
                   return next;
                 });
               }}
-              className="text-slate-400 hover:text-red-600 ml-auto"
+              style={{ color: "#ffffff" }}
+              className="bg-transparent text-white hover:text-red-300 ml-auto"
             >
               &times;
             </button>
@@ -1120,10 +1148,6 @@ function FIRRegisterPageContent() {
             <div className="text-xs font-semibold text-slate-800 leading-tight">
               {fir.policeStation || "—"}
             </div>
-            <div className="text-[10px] text-slate-500 mt-0.5">
-              {fir.district || ""}
-              {fir.state ? `, ${fir.state}` : ""}
-            </div>
           </td>
         );
 
@@ -1207,7 +1231,7 @@ function FIRRegisterPageContent() {
                   {formatPoliceRank(fir.assignedIoRank) || "IO"} {fir.assignedIoBeltNumber ? `(${fir.assignedIoBeltNumber})` : ""}
                 </div>
               </div>
-            ) : (
+            ) : isSho ? (
               <button
                 type="button"
                 onClick={() => handleOpenAssign(fir)}
@@ -1217,6 +1241,8 @@ function FIRRegisterPageContent() {
                 <UserCheck className="w-3 h-3" />
                 <span>Assign IO</span>
               </button>
+            ) : (
+              <span className="text-[11px] font-semibold text-slate-500">Unassigned</span>
             )}
           </td>
         );
@@ -1244,6 +1270,10 @@ function FIRRegisterPageContent() {
   };
 
   const handleOpenAssign = (fir: FIRItem) => {
+    if (!isSho) {
+      alert("Access Denied: Investigating Officer must be assigned by SHO only (PPR Rule 22.48).");
+      return;
+    }
     setSelectedFirForAssign(fir);
     setSelectedIoId(fir.assignedIoId || "");
     setAssignmentDirections(fir.assignedDirections || "");
@@ -1281,6 +1311,27 @@ function FIRRegisterPageContent() {
 
   return (
     <div className="space-y-6 animate-in fade-in-50">
+      {/* Column-search field: white with black text in every theme. Kept inline
+          so the rule ships with the component bundle instead of a cached CSS chunk. */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            input.cms-column-search-input:not(#cms-column-search-never) {
+              background-color: #ffffff !important;
+              color: #000000 !important;
+              -webkit-text-fill-color: #000000 !important;
+              caret-color: #000000 !important;
+              border-color: #94a3b8 !important;
+              opacity: 1 !important;
+            }
+            input.cms-column-search-input:not(#cms-column-search-never)::placeholder {
+              color: #64748b !important;
+              -webkit-text-fill-color: #64748b !important;
+              opacity: 1 !important;
+            }
+          `,
+        }}
+      />
       {/* Top Actions: FIR Register title (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
       <div className="cms-fir-toolbar flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible no-scrollbar">
         <TransferredIoBanner mode="fir" policeStation={supervisoryStation} />
@@ -1354,7 +1405,7 @@ function FIRRegisterPageContent() {
 
       {/* Search & Table Filter Controls (Toggleable via Advance Filters) */}
       {showAdvanceFilters && (
-        <div className="flex flex-col gap-2 animate-in fade-in-50 duration-200">
+        <div className="cms-fir-toolbar flex flex-col gap-2 animate-in fade-in-50 duration-200">
           {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Dates + Tools */}
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-3">
             {/* Search + Mobile Date Toggle & Refresh */}
@@ -1457,25 +1508,6 @@ function FIRRegisterPageContent() {
 
             {/* Row 2 (Mobile): Full-width Status | Desktop: Inline Tools */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
-              {/* Master Stage / Category Filter Dropdown */}
-              <div className="hidden sm:block relative min-w-0">
-                <div className="relative flex items-center">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
-                  <select
-                    value={masterFilterTab}
-                    onChange={(e) => handleMasterTabChange(e.target.value)}
-                    className="w-full h-9 pl-8 pr-7 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate"
-                    title="Filter by Stage / Category"
-                  >
-                    <option value="ALL">{t("सभी एफ.आई.आर.", "All FIRs")} ({statusCounts.all})</option>
-                    <option value="UNDER_INVESTIGATION">{t("जांच के अधीन", "Under Investigation")} ({statusCounts.underInvestigation})</option>
-                    <option value="CHARGESHEET">{t("चालान पेश", "Chargesheet Filed")} ({statusCounts.chargesheetFiled})</option>
-                    <option value="CLOSURE">{t("क्लोज़र रिपोर्ट", "Closure Filed")} ({statusCounts.closureFiled})</option>
-                    <option value="UNTRACED_CANCELLED">{t("अदम पता / रद्द", "Untraced / Cancelled")} ({statusCounts.untracedCancelled})</option>
-                  </select>
-                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
-                </div>
-              </div>
 
               {/* Status Multi-select */}
               <div className="relative min-w-0" ref={statusDropdownRef}>
@@ -1535,6 +1567,28 @@ function FIRRegisterPageContent() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Investigating Officer Filter — SHO/MHC pick an IO, an IO sees own cases */}
+            <div className="relative min-w-0">
+              <div className="relative flex items-center">
+                <UserCheck className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+                <select
+                  value={ioFilter}
+                  onChange={(e) => setIoFilter(e.target.value)}
+                  className="w-full h-9 pl-8 pr-7 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate"
+                  title={t("जांच अधिकारी के अनुसार फ़िल्टर", "Filter by Investigating Officer")}
+                >
+                  <option value="ALL">{t("सभी जांच अधिकारी", "All Investigating Officers")}</option>
+                  <option value="MINE">{t("मेरी एफ.आई.आर. (स्वयं)", "My FIRs (assigned to me)")}</option>
+                  {ioFilterOptions.map((io) => (
+                    <option key={io} value={io}>
+                      {io}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+              </div>
             </div>
 
             {/* Columns Selector (Desktop only — hidden on < md mobile view) */}
@@ -1826,7 +1880,7 @@ function FIRRegisterPageContent() {
           )}
         </div>
       ) : (
-      <Card className="border-slate-200 shadow-xs overflow-hidden bg-white">
+      <Card className="cms-fir-table border-slate-200 shadow-xs overflow-hidden bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -1964,7 +2018,7 @@ function FIRRegisterPageContent() {
                           className="py-2.5 px-2 align-top text-right"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex flex-wrap items-center justify-end gap-1">
+                          <div className="flex flex-nowrap items-center justify-end gap-1">
                             {/* Print / Statutory Copy */}
                             <Button
                               size="sm"
@@ -1973,7 +2027,7 @@ function FIRRegisterPageContent() {
                                 setReceiptFir(fir);
                                 setIsReceiptOpen(true);
                               }}
-                              className="h-7 w-7 p-0 border-slate-200 text-slate-600 hover:text-blue-600"
+                              className="h-7 w-7 shrink-0 p-0 border-slate-200 text-slate-600 hover:text-blue-600"
                               title="Print Statutory FIR Copy"
                             >
                               <Printer className="w-3.5 h-3.5" />
@@ -1985,7 +2039,7 @@ function FIRRegisterPageContent() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenAssign(fir)}
-                                className="h-7 w-7 p-0 border-slate-200 text-slate-600 hover:text-amber-700 cursor-pointer"
+                                className="h-7 w-7 shrink-0 p-0 border-slate-200 text-slate-600 hover:text-amber-700 cursor-pointer"
                                 title={fir.assignedIoId ? "Change IO" : "Assign IO"}
                               >
                                 <UserCheck className="w-3.5 h-3.5" />

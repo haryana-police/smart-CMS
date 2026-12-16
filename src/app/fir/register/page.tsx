@@ -201,7 +201,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   const isMhc = isMhcOrMmRole(currentUser.role);
   const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
-  const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSuperior) && !isMhc) : false;
+  const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1") && !isMhc) : false;
 
   const [activeTab, setActiveTab] = useState<MainTabKey>("act_section");
   const [visitedTabs, setVisitedTabs] = useState<MainTabKey[]>([]);
@@ -786,7 +786,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if ((c as any).gdEntryNumber && isFinalizedSavedGd((c as any).gdEntryNumber)) {
       setGdEntryNumber((c as any).gdEntryNumber);
     }
-    if (c.assignedEoId && (isSho || isSuperior) && !isMhc) setAssignedIoId(c.assignedEoId);
+    if (c.assignedEoId && isSho) setAssignedIoId(c.assignedEoId);
 
     // Legal analysis prefill (only if not preserving already found sections)
     if (!preserveSections) {
@@ -2269,7 +2269,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   // Build full FIR object for Draft / Submit / Preview
   const buildCurrentFirItem = (forPreview = false): FIRItem => {
-    const canAssignIo = (isSho || isSuperior) && !isMhc;
+    const canAssignIo = isSho;
     const actsStr = actsAndSectionsList.map((a) => `${a.act}: ${a.sections}`).join("; ") || (forPreview ? "" : "Bharatiya Nyaya Sanhita, 2023 (BNS): 351(3), 331(4), 191(2), 352, 3(5)");
     const selectedOfficer = canAssignIo ? ioRoster.find((eo) => eo.id === assignedIoId) : undefined;
 
@@ -5428,7 +5428,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1 rounded-xl transition-all ${
                     errors.actionType ? "mandatory-glow-error border border-red-500 bg-red-50/40 ring-1 ring-red-400 p-2" : ""
                   }`}>
-                    {actionTakenList.map((opt) => (
+                    {actionTakenList.filter((opt) => isSho || opt !== "Investigation/Assign IO").map((opt) => (
                       <label
                         key={opt}
                         className={`flex items-center gap-2.5 cursor-pointer p-3 rounded-lg border transition-all ${
@@ -5471,7 +5471,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 {/* IO Assignment Box */}
                 {actionType === "Investigation/Assign IO" && (
-                  (isSho || isSuperior) && !isMhc ? (
+                  isSho ? (
                     <div className="bg-blue-50/60 p-3 rounded-lg border border-blue-200 space-y-3 animate-in fade-in-30">
                       <label className="font-bold text-blue-900 block text-xs">
                         Select Investigating Officer (IO)

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState } from "react";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname } from "next/navigation";
 import { Shield, Bell, Menu, X, UserCog, BookOpen, FileText, ChevronDown, ArrowLeft, LayoutGrid, PlusCircle, Scale, ClipboardList, FileBarChart, FileCheck2, BookmarkCheck, ReceiptText, Home, Bot } from "lucide-react";
+import { SupervisoryStationFilter } from "./SupervisoryStationFilter";
 import { useAuth } from "@/context/AuthContext";
 import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
 import { TopBarDictation } from "./TopBarDictation";
@@ -57,7 +58,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
 
   const isMhc = isMhcOrMmRole(currentUser?.role);
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
-  const isSuperior = currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN";
+  const isSuperior =
+    currentUser?.role === "DSP_SUBDIV" ||
+    currentUser?.role === "SP_DISTRICT" ||
+    currentUser?.role === "SUPER_ADMIN" ||
+    currentUser?.role === "ASP";
   const isDeveloperAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const canRegisterComplaint = isMhc || isSho || isSuperior;
 
@@ -82,9 +87,15 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   {formatMobileRankBadge(currentUser.rank)}
                 </span>
               </div>
-              <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {t(currentUser.stationName)}
-              </h2>
+              {isSuperior ? (
+                <div className="mt-0.5">
+                  <SupervisoryStationFilter />
+                </div>
+              ) : (
+                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {t(currentUser.stationName)}
+                </h2>
+              )}
             </div>
           </div>
 
@@ -198,7 +209,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               <p className="text-[10px] text-slate-400 font-mono mt-0.5">UPC: {sessionUser.pno}</p>
               {isViewAs && (
                 <p className="mt-1.5 text-[10px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-1">
-                  Opened under your own ID — {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.
+                  Opened under your own ID â€” {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.
                 </p>
               )}
             </div>
@@ -287,14 +298,14 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("FIR Register")}
+                    {t("UI Part A")}
                   </Link>
                   <Link
                     href="/fir/part-b"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("FIR Part B")}
+                    {t("UI Part B")}
                   </Link>
                   <Link
                     href="/fir/complete-cases"
@@ -348,13 +359,22 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
                     {t("Reports")}
                   </div>
-                  <Link
-                    href="/reports"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Crime SITREP & Judicial Audit Console")}
-                  </Link>
+                  {[
+                    { label: "Crime SITREP", href: "/reports" },
+                    { label: "Weekly Crime Diary", href: "/reports?tab=weekly_crime_diary" },
+                    { label: "IGP Meeting Presentation", href: "/reports?tab=igp_presentation" },
+                    { label: "Saved Reports", href: "/reports?tab=saved_reports" },
+                    { label: "A4 Document Canvas", href: "/reports?tab=wysiwyg_a4_canvas" },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      {t(item.label)}
+                    </Link>
+                  ))}
                 </>
               ) : isProsecution ? (
                 <>
@@ -423,7 +443,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("FIR Register")}
+                    {t("UI Part A")}
                   </Link>
                   <Link
                     href="/registrations"
@@ -447,6 +467,13 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("Reports")}
                   </Link>
                   <Link
+                    href="/cyber-requests"
+                    onClick={() => setDrawerOpen(false)}
+                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    {t("Cyber Cell Requests")}
+                  </Link>
+                  <Link
                     href="/prosecution"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
@@ -465,7 +492,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-2 rounded-md text-xs font-medium text-amber-800 bg-amber-50/60 hover:bg-amber-100"
                   >
-                    {t("TA DA Form (यात्रा भत्ता प्रपत्र)")}
+                    {t("TA DA Form (à¤¯à¤¾à¤¤à¥à¤°à¤¾ à¤­à¤¤à¥à¤¤à¤¾ à¤ªà¥à¤°à¤ªà¤¤à¥à¤°)")}
                   </Link>
                 </>
               )}

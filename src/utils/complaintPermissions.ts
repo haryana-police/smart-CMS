@@ -273,7 +273,9 @@ export function canDeleteDocument(
 /**
  * 5. Can Reassign EO / Assign EO
  * Under PPR Rules 22.48 / 22.49 & statutory procedure:
- * MHC cannot assign EO/IO. Only SHO (or Supervisory Officers) can assign or reassign.
+ * MHC cannot assign EO/IO. Only the SHO can assign or reassign — superior
+ * officers (DSP/SP/Super Admin) review and direct, but do not pick the EO
+ * themselves.
  */
 export function canReassignEO(user: AuthUserContext, complaint: ComplaintItem): PermissionResult {
   const scope=canViewComplaint(user,complaint);if(!scope.allowed)return scope;
@@ -285,13 +287,14 @@ export function canReassignEO(user: AuthUserContext, complaint: ComplaintItem): 
     };
   }
 
-  if (isShoOrSuperior(user.role)) {
+  // Only the Station House Officer assigns: no supervisory override, no MHC.
+  if (user.role === "SHO" || user.id === "usr_sho_1") {
     return { allowed: true };
   }
 
   return {
     allowed: false,
-    reason: "Access Denied: Supervisory authority required. Only SHO can assign EO/IO.",
+    reason: "Access Denied: Only the SHO can assign or reassign an EO/IO.",
   };
 }
 

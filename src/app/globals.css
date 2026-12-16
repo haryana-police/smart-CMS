@@ -91,6 +91,14 @@ html.cms-theme-switching *::after {
   --module-text: #312e81;
 }
 
+:root[data-module="CYBER"] {
+  --module-accent: #4f46e5;
+  --module-accent-hover: #4338ca;
+  --module-tint: #eef2ff;
+  --module-border: #c7d2fe;
+  --module-text: #312e81;
+}
+
 :root[data-module="PROSECUTION"] {
   --module-accent: #059669;
   --module-accent-hover: #047857;

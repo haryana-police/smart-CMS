@@ -61,6 +61,11 @@
 .cms-court-theme .cms-filter-panel .cms-search {order:-1}
 .cms-court-theme .cms-filter-panel .cms-search input {background:#fff}
 .cms-court-theme .cms-complaints .cms-register-table {border:1px solid #e6eaf1;border-radius:12px!important;box-shadow:0 2px 6px #172b4d03;max-height:70vh}
+/* FIR Register & FIR Part-B use the same rounded register surface as Complaints */
+.cms-court-theme .cms-fir-table {border-radius:12px!important;box-shadow:0 2px 6px #172b4d03;overflow:hidden}
+.cms-court-theme .cms-fir-table table {border:none!important}
+.cms-court-theme .cms-fir-toolbar :is(input,select,button) {border-radius:7px!important}
+.cms-court-theme .cms-fir-toolbar :is(input,select) {min-height:38px;font-size:13px}
 .cms-court-theme .cms-register-table table {border:none;font-size:13px;min-width:850px}
 .cms-court-theme .cms-register-table :is(thead,thead tr,thead th) {background:#f8fafc!important;color:#5b6b82!important;border-color:#e6eaf1!important;font-weight:600!important}
 .cms-court-theme .cms-register-table thead :is(button,span,svg) {color:#5b6b82!important}
@@ -691,4 +696,26 @@ html.dark .cms-court-theme .fir-register-row:hover {
   background-color: #203c88 !important;
   color: #fff !important;
   border-color: #203c88 !important;
+}
+
+/* ── Inline column-search boxes inside the navy register header ────────────
+   Always a white field with black text. The `:not(#…)` guard raises the
+   specificity above the dark-theme form-control !important override, which
+   otherwise paints the text white on the white field. */
+input.cms-column-search-input:not(#cms-column-search-never),
+html.dark input.cms-column-search-input:not(#cms-column-search-never),
+html.dark .cms-court-theme input.cms-column-search-input:not(#cms-column-search-never) {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  caret-color: #000000 !important;
+  border-color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+input.cms-column-search-input:not(#cms-column-search-never)::placeholder,
+html.dark input.cms-column-search-input:not(#cms-column-search-never)::placeholder,
+html.dark .cms-court-theme input.cms-column-search-input:not(#cms-column-search-never)::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
 }

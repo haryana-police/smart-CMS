@@ -50,6 +50,7 @@ import {
   ArrowRight,
   ScrollText,
   ChevronDown,
+  MoreVertical,
   FileCheck2,
   Copy,
   TrendingUp,
@@ -245,7 +246,7 @@ export default function FIRProfilePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => normalizeFirTab(searchParams.get("tab")));
-  const [caseDiaryViewMode, setCaseDiaryViewMode] = useState<"list" | "table">("list");
+  const [caseDiaryViewMode, setCaseDiaryViewMode] = useState<"list" | "table">("table");
   const [overviewViewMode, setOverviewViewMode] = useState<"card" | "table">("table");
 
   useEffect(() => {
@@ -1808,23 +1809,11 @@ export default function FIRProfilePage() {
               <span className="font-mono text-base sm:text-xl font-black text-red-900 truncate">
                 {fir.firNumber}
               </span>
-              <span
-                className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                  fir.status === "UNDER_INVESTIGATION"
-                    ? "bg-amber-50 text-amber-800 border-amber-200"
-                    : fir.status === "CHARGESHEET_FILED"
-                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                    : fir.status === "CLOSURE_REPORT_FILED"
-                    ? "bg-blue-50 text-blue-800 border-blue-200"
-                    : "bg-slate-100 text-slate-800 border-slate-200"
-                }`}
-              >
-                {fir.mainStatus || fir.status.replace(/_/g, " ")}
-              </span>
               {(() => {
                 const effectiveState = getAuthoritativeTrackingState(fir);
+                // Fresh Part-A cases are the default register state — no badge needed.
+                if (effectiveState === "PART_A_FRESH") return null;
                 const badgeMap: Record<string, { label: string; cls: string }> = {
-                  PART_A_FRESH: { label: "Part A - Fresh", cls: "bg-sky-50 text-sky-800 border-sky-300" },
                   PART_B_PARTIAL: { label: "Part B - Partial", cls: "bg-blue-50 text-blue-800 border-blue-300" },
                   PART_B_UNDER_CHECKING: { label: "Part B - Under checking", cls: "bg-amber-50 text-amber-800 border-amber-300" },
                   PART_B_REOPEN: { label: "Part B - Re-open", cls: "bg-purple-50 text-purple-800 border-purple-300" },
@@ -1872,7 +1861,6 @@ export default function FIRProfilePage() {
               title={t("FIR त्वरित कार्रवाई एवं वैधानिक प्रपत्र", "FIR Quick Actions & Statutory Forms")}
             >
               <FileText className="w-3.5 h-3.5 text-white" />
-              <span className="sm:hidden">{t("IIF", "IIF")}</span>
               <span className="hidden sm:inline">{t("IIF प्रपत्र", "IIF Forms")}</span>
               {!isCrimeDetailsFilled && (
                 <span className="relative flex h-2 w-2">
@@ -1880,7 +1868,7 @@ export default function FIRProfilePage() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                 </span>
               )}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${headerActionsDropdownOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`hidden sm:inline w-3.5 h-3.5 transition-transform duration-200 ${headerActionsDropdownOpen ? "rotate-180" : ""}`} />
             </Button>
 
             {headerActionsDropdownOpen && (
@@ -2011,10 +1999,13 @@ export default function FIRProfilePage() {
                 setHeaderActionsDropdownOpen(false);
                 setMobileCaseActionsOpen((prev) => !prev);
               }}
+              title={t("केस कार्रवाई", "Case Actions")}
+              aria-label={t("केस कार्रवाई", "Case Actions")}
               className="h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
             >
-              <span>{t("केस कार्रवाई", "Case Actions")}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
+              <MoreVertical className="w-4 h-4 sm:hidden" />
+              <span className="hidden sm:inline">{t("केस कार्रवाई", "Case Actions")}</span>
+              <ChevronDown className={`hidden sm:inline w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
             </Button>
 
             {mobileCaseActionsOpen && (
@@ -2130,8 +2121,9 @@ export default function FIRProfilePage() {
             </div>
           </div>
           <Link href={`/complaints/${fir.sourceComplaintId || ""}`}>
-            <Button size="sm" variant="outline" className="border-blue-300 text-blue-800 text-xs font-bold gap-1 bg-white hover:bg-blue-100">
-              Open Complaint Profile
+            <Button size="sm" variant="outline" className="border-blue-300 text-blue-800 text-xs font-bold gap-1 bg-white hover:bg-blue-100 whitespace-nowrap">
+              <span className="sm:hidden">{t("शिकायत", "Complaint")}</span>
+              <span className="hidden sm:inline">{t("शिकायत प्रोफ़ाइल खोलें", "Open Complaint Profile")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
@@ -2276,7 +2268,9 @@ export default function FIRProfilePage() {
             <div className="space-y-6">
               <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  {/* Keep the desktop column layout on phones: the table scrolls
+                      horizontally instead of squeezing its columns. */}
+                  <table className="w-full min-w-[860px] text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
                         <th className="py-3 px-4 font-bold">{t("चरण / अनुभाग", "Step / Stage")}</th>

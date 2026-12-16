@@ -105,6 +105,8 @@ function FIRPartBContent() {
   const { t } = useLanguage();
   const { currentUser } = useAuth();
   const { matchesSupervisoryStation } = useSupervisoryStation();
+  // Assigning an Investigating Officer is the SHO's own power (PPR 22.48/22.49).
+  const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
 
   const tabParam = searchParams.get("tab")?.toUpperCase();
   const initialTab: PartBTab =
@@ -150,12 +152,13 @@ function FIRPartBContent() {
 
   // Assign IO Modal State
   const [assignIoFir, setAssignIoFir] = useState<FIRItem | null>(null);
-  const [ioRoster, setIoRoster] = useState<Array<{ id: string; fullName?: string; name?: string; rank?: string; pno?: string; beltNumber?: string; upc?: string }>>([]);
+  const [ioRoster, setIoRoster] = useState<Array<{ id: string; fullName?: string; name?: string; rank?: string; pno?: string; beltNumber?: string; upc?: string; phone?: string }>>([]);
   const [selectedIoId, setSelectedIoId] = useState("");
   const [ioDirections, setIoDirections] = useState("");
   const [isAssigningIo, setIsAssigningIo] = useState(false);
 
   const openAssignIoModal = async (fir: FIRItem) => {
+    if (!isSho) return;
     setAssignIoFir(fir);
     setSelectedIoId("");
     setIoDirections("");
@@ -173,33 +176,29 @@ function FIRPartBContent() {
   };
 
   const handleAssignIo = async () => {
-    if (!assignIoFir || !selectedIoId) return;
+    if (!isSho || !assignIoFir || !selectedIoId) return;
     const officer = ioRoster.find((o) => o.id === selectedIoId);
     if (!officer) return;
     const ioName = officer.fullName || officer.name || "IO";
     const ioRank = officer.rank || "IO";
     setIsAssigningIo(true);
     try {
-      const res = await fetch(`/api/fir/records/${assignIoFir.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          assignedIoId: officer.id,
-          assignedIoName: ioName,
-          assignedIoRank: ioRank,
-          supervisoryDirections: ioDirections.trim() || undefined,
-        }),
-      });
-      if (res.ok) {
-        setFirs((prev) =>
-          prev.map((f) =>
-            f.id === assignIoFir.id
-              ? { ...f, assignedIoId: officer.id, assignedIoName: ioName, assignedIoRank: ioRank }
-              : f
-          )
-        );
-        setAssignIoFir(null);
-      }
+      // Same write path as the FIR profile: the server accepts an IO assignment only from the SHO.
+      const updated = await firService.assignIo(
+        assignIoFir.id,
+        officer.id,
+        ioName,
+        ioRank,
+        ioDirections.trim() || undefined,
+        currentUser.name,
+        { pno: officer.pno || officer.upc || "", beltNumber: officer.beltNumber || officer.upc, phone: officer.phone || "" }
+      );
+      setFirs((prev) =>
+        prev.map((f) => (f.id === assignIoFir.id ? updated || { ...f, assignedIoId: officer.id, assignedIoName: ioName, assignedIoRank: ioRank } : f))
+      );
+      setAssignIoFir(null);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not assign the Investigating Officer.");
     } finally {
       setIsAssigningIo(false);
     }
@@ -484,7 +483,7 @@ function FIRPartBContent() {
           </div>
 
           {/* Search + Date Range Filter (From - To) */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
+          <div className="cms-fir-toolbar flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
             <div className="relative flex-1 min-w-[180px] lg:max-w-[240px]">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -565,7 +564,7 @@ function FIRPartBContent() {
       ) : (
         <div className="space-y-3">
           {/* Desktop Table View */}
-          <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="cms-fir-table hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <tr>
@@ -700,7 +699,7 @@ function FIRPartBContent() {
                               {formatPoliceRank(fir.assignedIoRank) || "IO"}
                             </span>
                           </>
-                        ) : (
+                        ) : isSho ? (
                           <button
                             type="button"
                             onClick={() => openAssignIoModal(fir)}
@@ -708,6 +707,10 @@ function FIRPartBContent() {
                           >
                             Assign
                           </button>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                            Unassigned
+                          </span>
                         )}
                       </td>
 

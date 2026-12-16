@@ -105,6 +105,13 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await apiAccess(request);
   if (user instanceof Response) return user;
+  // Replacing a transferred EO is still an EO assignment (PPR 22.48/22.49): SHO only.
+  if (user.role !== "SHO" && user.id !== "usr_sho_1") {
+    return NextResponse.json(
+      { error: "Only the SHO can reassign a transferred Enquiry Officer." },
+      { status: 403 }
+    );
+  }
 
   try {
     const body = await request.json();

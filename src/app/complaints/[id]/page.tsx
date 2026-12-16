@@ -3188,6 +3188,7 @@ export default function ComplaintProfilePage() {
                                 <span>{t("प्रगति रिपोर्ट मांगें", "Ask Progress Report")}</span>
                               </Button>
                             )}
+                            {canAssign && (
                             <div className="relative w-full" data-assign-eo-dropdown>
                               <Button
                                 type="button"
@@ -3250,6 +3251,7 @@ export default function ComplaintProfilePage() {
                                 </>
                               )}
                             </div>
+                            )}
                           </div>
                         )}
                       </div>

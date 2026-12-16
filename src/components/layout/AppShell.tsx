@@ -15,13 +15,14 @@ import { TopBarNotifications } from "./TopBarNotifications";
 import { TopBarLanguageSwitcher } from "./TopBarLanguageSwitcher";
 import { TopBarPersonaSwitcher } from "./TopBarPersonaSwitcher";
 import { GlobalKeyboardShortcuts } from "./GlobalKeyboardShortcuts";
+import { GlobalTableTools } from "@/components/table/GlobalTableTools";
+import { SupervisoryStationFilter } from "./SupervisoryStationFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   PlusCircle,
   BookOpen,
   ChevronDown,
-  Building,
   FileText,
   LayoutGrid,
   Scale,
@@ -170,27 +171,8 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
             <div className="h-4 w-px bg-slate-300"></div>
 
             <div className="flex items-center gap-2 text-slate-800">
-              <Building className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               {isSuperior ? (
-                <select
-                  aria-label="Select Police Station"
-                  defaultValue={currentUser.stationName}
-                  onChange={(e) => {
-                    if (typeof window !== "undefined") {
-                      window.localStorage.setItem("cms_supervisory_station", e.target.value);
-                      window.dispatchEvent(new CustomEvent("cms:station-changed", { detail: e.target.value }));
-                    }
-                  }}
-                  className="font-semibold text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 tracking-tight focus:outline-none focus:ring-1 focus:ring-[#203c88]"
-                >
-                  <option value="All Stations (Panipat)">All Stations (Panipat)</option>
-                  {(currentUser.jurisdictionUnits?.length
-                    ? currentUser.jurisdictionUnits
-                    : ["PS Chandni Bagh Panipat", "PS Industrial Sector 29 Panipat", "PS Cyber Crime Panipat"]
-                  ).map((station) => (
-                    <option key={station} value={station}>{station}</option>
-                  ))}
-                </select>
+                <SupervisoryStationFilter />
               ) : (
                 <span className="font-semibold text-xs text-slate-800 tracking-tight whitespace-nowrap">
                   {currentUser.stationName}
@@ -257,6 +239,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
 
       {/* Floating Draggable CMS AI Agent */}
       <GlobalKeyboardShortcuts />
+      <GlobalTableTools />
       <DraggableAgentButton
         hiddenOnMobile={mobileParthHidden}
         onHideOnMobile={() => setMobileParthHidden(true)}

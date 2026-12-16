@@ -15,6 +15,7 @@ import {
   ClipboardList,
   FileBarChart,
   Radio,
+  PhoneCall,
   Pencil,
   BrainCircuit,
   ExternalLink,
@@ -68,6 +69,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
   const isRegistrations = pathname.startsWith("/registrations");
   const isReports = pathname.startsWith("/reports");
   const isProsecution = pathname.startsWith("/prosecution");
+  const isCyber = pathname.startsWith("/cyber-requests") || pathname.startsWith("/telecom");
 
   const handleNavigate = (path: string, moduleKey?: PoliceModule) => {
     if (moduleKey) {
@@ -82,7 +84,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "ROZNAMCHA",
       title: "Roznamcha GD",
-      titleHi: "दैनिक रोजनामचा (GD)",
+      titleHi: "à¤¦à¥ˆà¤¨à¤¿à¤• à¤°à¥‹à¤œà¤¨à¤¾à¤®à¤šà¤¾ (GD)",
       href: "/general-diary",
       icon: BookOpen,
       color: "amber",
@@ -91,7 +93,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "COMPLAINTS",
       title: "Complaints & Enquiry",
-      titleHi: "शिकायत एवं जाँच",
+      titleHi: "à¤¶à¤¿à¤•à¤¾à¤¯à¤¤ à¤à¤µà¤‚ à¤œà¤¾à¤à¤š",
       href: "/complaints",
       icon: FileText,
       color: "red",
@@ -100,7 +102,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "FIR",
       title: "FIR Module",
-      titleHi: "FIR मॉड्यूल",
+      titleHi: "FIR à¤®à¥‰à¤¡à¥à¤¯à¥‚à¤²",
       href: "/fir",
       icon: Scale,
       color: "blue",
@@ -109,7 +111,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "REGISTRATIONS",
       title: "Registrations",
-      titleHi: "पंजीकरण रजिस्टर",
+      titleHi: "à¤ªà¤‚à¤œà¥€à¤•à¤°à¤£ à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¤°",
       href: "/registrations",
       icon: ClipboardList,
       color: "emerald",
@@ -118,16 +120,25 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "REPORTS",
       title: "Reports",
-      titleHi: "रिपोर्ट्स एवं ऑडिट",
+      titleHi: "à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿà¥à¤¸ à¤à¤µà¤‚ à¤‘à¤¡à¤¿à¤Ÿ",
       href: "/reports",
       icon: FileBarChart,
       color: "purple",
       isActive: isReports,
     },
     {
+      id: "CYBER",
+      title: "Cyber Cell Requests",
+      titleHi: "à¤¸à¤¾à¤‡à¤¬à¤° à¤¸à¥‡à¤² à¤…à¤¨à¥à¤°à¥‹à¤§",
+      href: "/cyber-requests",
+      icon: Radio,
+      color: "cyan",
+      isActive: isCyber,
+    },
+    {
       id: "PROSECUTION",
       title: "Prosecution & Courts",
-      titleHi: "अभियोजन एवं न्यायालय",
+      titleHi: "à¤…à¤­à¤¿à¤¯à¥‹à¤œà¤¨ à¤à¤µà¤‚ à¤¨à¥à¤¯à¤¾à¤¯à¤¾à¤²à¤¯",
       href: "/prosecution",
       icon: Scale,
       color: "indigo",
@@ -136,7 +147,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     {
       id: "AUDITS",
       title: "Audits & Inspection",
-      titleHi: "ऑडिट एवं निरीक्षण",
+      titleHi: "à¤‘à¤¡à¤¿à¤Ÿ à¤à¤µà¤‚ à¤¨à¤¿à¤°à¥€à¤•à¥à¤·à¤£",
       href: "/audits",
       icon: Pencil,
       color: "blue",
@@ -147,13 +158,13 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
   const quickLinks = [
     {
       title: "Station Profile",
-      titleHi: "थाना प्रोफ़ाइल",
+      titleHi: "à¤¥à¤¾à¤¨à¤¾ à¤ªà¥à¤°à¥‹à¤«à¤¼à¤¾à¤‡à¤²",
       href: "/station-profile",
       icon: Building,
     },
     {
       title: "Acts & Sections",
-      titleHi: "अधिनियम व धाराएं",
+      titleHi: "à¤…à¤§à¤¿à¤¨à¤¿à¤¯à¤® à¤µ à¤§à¤¾à¤°à¤¾à¤à¤‚",
       href: "/acts-sections",
       icon: ScrollText,
     },
@@ -172,8 +183,8 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
             ? "bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/20"
             : "bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200/90 hover:border-slate-300 shadow-2xs"
         }`}
-        title={isHindi ? "मॉड्यूल बदलें (Switch Module)" : "Switch Police Module"}
-        aria-label={isHindi ? "मॉड्यूल बदलें" : "Switch Module"}
+        title={isHindi ? "à¤®à¥‰à¤¡à¥à¤¯à¥‚à¤² à¤¬à¤¦à¤²à¥‡à¤‚ (Switch Module)" : "Switch Police Module"}
+        aria-label={isHindi ? "à¤®à¥‰à¤¡à¥à¤¯à¥‚à¤² à¤¬à¤¦à¤²à¥‡à¤‚" : "Switch Module"}
         data-module-switcher
         aria-expanded={isOpen}
       >
@@ -194,7 +205,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
             <div className="flex items-center gap-2">
               <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
               <h4 className="text-xs font-bold tracking-tight">
-                {isHindi ? "पुलिस मॉड्यूल बदलें" : "Switch Police Module"}
+                {isHindi ? "à¤ªà¥à¤²à¤¿à¤¸ à¤®à¥‰à¤¡à¥à¤¯à¥‚à¤² à¤¬à¤¦à¤²à¥‡à¤‚" : "Switch Police Module"}
               </h4>
             </div>
             <button
@@ -251,7 +262,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
                   {mod.isActive && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-white bg-white/15 px-1.5 py-0.5 rounded border border-white/30 shrink-0">
                       <Check className="w-3 h-3" />
-                      <span>{isHindi ? "सक्रिय" : "Active"}</span>
+                      <span>{isHindi ? "à¤¸à¤•à¥à¤°à¤¿à¤¯" : "Active"}</span>
                     </span>
                   )}
                 </button>
@@ -272,7 +283,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
                   <BrainCircuit className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-medium truncate">
-                  {isHindi ? "AI अनुसंधान (InvestiQ)" : "AI Investigation (InvestiQ)"}
+                  {isHindi ? "AI à¤…à¤¨à¥à¤¸à¤‚à¤§à¤¾à¤¨ (InvestiQ)" : "AI Investigation (InvestiQ)"}
                 </span>
               </div>
               <span className="flex items-center gap-1 text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 shrink-0">
@@ -285,7 +296,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
           {/* Quick Links Footer */}
           <div className="px-2.5 py-2 bg-slate-50 border-t border-slate-200">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5 px-1">
-              {isHindi ? "त्वरित लिंक" : "Quick Links"}
+              {isHindi ? "à¤¤à¥à¤µà¤°à¤¿à¤¤ à¤²à¤¿à¤‚à¤•" : "Quick Links"}
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               {quickLinks.map((link) => {

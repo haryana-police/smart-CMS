@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRightLeft, Check, X } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 type TransferredItem = {
   id: string;
@@ -29,6 +30,9 @@ export function TransferredIoBanner({
   /** Scope the sweep to one police station ("All Stations …" means no filter). */
   policeStation?: string;
 }) {
+  const { currentUser } = useAuth();
+  // Replacing a transferred EO/IO is an assignment decision (PPR 22.48/22.49): SHO only.
+  const canReassign = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const [pending, setPending] = useState<TransferredItem[]>([]);
   const [activeOfficers, setActiveOfficers] = useState<ActiveOfficer[]>([]);
   const [openModal, setOpenModal] = useState(false);
@@ -134,14 +138,20 @@ export function TransferredIoBanner({
             <span>{pending.length} pending file(s) need reassignment to an active IO.</span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpenModal(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition"
-        >
-          <ArrowRightLeft className="h-3.5 w-3.5" />
-          Bulk Reassign
-        </button>
+        {canReassign ? (
+          <button
+            type="button"
+            onClick={() => setOpenModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            Bulk Reassign
+          </button>
+        ) : (
+          <span className="text-[11px] font-medium text-amber-800">
+            Only the SHO can reassign these files.
+          </span>
+        )}
       </div>
 
       {openModal && (

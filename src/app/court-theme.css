@@ -196,9 +196,14 @@
     background: #203c88;
     color: white;
     border-color: #203c88;
-    text-transform: none;
+    text-transform: uppercase;
     letter-spacing: normal;
     font-weight: 700;
+  }
+  /* Column labels sit inside sort buttons/spans, and form controls do not inherit
+     text-transform, so the header rule alone leaves them in Title Case. */
+  .cms-court-theme :where(thead th button, thead th span):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *) {
+    text-transform: uppercase;
   }
   .cms-court-theme :where(thead button, thead span, thead svg):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, .gd-print-area *, .gd-register-table *, [data-filter-control] *, [data-filter-control]) {
     color: #ffffff;
