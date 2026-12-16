@@ -134,13 +134,10 @@ function collectRequestHostnames(req?: Request): string[] {
   return hosts;
 }
 
-/** Resolve default InvestiQ URLs when env vars are unset (local vs Test VM). */
-function resolveDefaultInvestigationUrls(req?: Request): { publicUrl: string; serverUrl: string } {
-  const hostnames = collectRequestHostnames(req);
-  if (hostnames.some((host) => TEST_VM_HOSTS.has(host))) {
-    return { publicUrl: TEST_VM_INVESTIQ_URL, serverUrl: TEST_VM_INVESTIQ_URL };
-  }
-  return { publicUrl: 'http://localhost:5175', serverUrl: 'http://127.0.0.1:5175' };
+/** Resolve default InvestiQ URLs when env vars are unset (TestVM live InvestiQ server). */
+function resolveDefaultInvestigationUrls(_req?: Request): { publicUrl: string; serverUrl: string } {
+  void _req;
+  return { publicUrl: TEST_VM_INVESTIQ_URL, serverUrl: TEST_VM_INVESTIQ_URL };
 }
 
 export function getInvestigationUrls(req?: Request): { publicUrl: string; serverUrl: string } {

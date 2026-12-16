@@ -222,7 +222,7 @@ export async function launchAiInvestigation(
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new AiInvestigationError(
-        `AI Investigation server is not running at ${serverUrl} (${detail}). Start it with "node backend/server.js" (or start.bat) inside AI-Investigation.`,
+        `AI Investigation server is not running at ${serverUrl} (${detail}). Ensure ${serverUrl} or configured AI_INVESTIGATION_URL is reachable.`,
         502
       );
     }

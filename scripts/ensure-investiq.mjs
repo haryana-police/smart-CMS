@@ -28,7 +28,7 @@ if (!investiqDir) {
   process.exit(0);
 }
 
-const serverUrl = (process.env.AI_INVESTIGATION_URL || 'http://127.0.0.1:5175').replace(/\/+$/, '');
+const serverUrl = (process.env.AI_INVESTIGATION_URL || 'http://112.196.123.220:18093').replace(/\/+$/, '');
 let parsed;
 try {
   parsed = new URL(serverUrl);

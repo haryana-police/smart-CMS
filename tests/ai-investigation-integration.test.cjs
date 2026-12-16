@@ -103,8 +103,8 @@ test('aiInvestigationSso validates URLs, requires configured secret, signs token
     delete process.env.CMS_ALLOWED_ORIGINS;
     try {
       const localUrls = sso.getInvestigationUrls(new Request('http://localhost:3000/api/integrations/ai-investigation/launch'));
-      assert.equal(localUrls.publicUrl, 'http://localhost:5175');
-      assert.equal(localUrls.serverUrl, 'http://127.0.0.1:5175');
+      assert.equal(localUrls.publicUrl, 'http://112.196.123.220:18093');
+      assert.equal(localUrls.serverUrl, 'http://112.196.123.220:18093');
 
       const testVmOriginReq = new Request('http://127.0.0.1:8091/api/integrations/ai-investigation/launch', {
         headers: { origin: 'http://112.196.123.220:18091' },

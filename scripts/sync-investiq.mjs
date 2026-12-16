@@ -327,7 +327,7 @@ export async function runSyncInvestiq(argv = process.argv.slice(2)) {
   const publicUrl =
     cli.publicUrl ||
     cmsState.values.AI_INVESTIGATION_PUBLIC_URL ||
-    (mode === 'local' ? 'http://localhost:5175' : '');
+    (mode === 'local' ? 'http://112.196.123.220:18093' : '');
   if (!publicUrl) {
     throw new Error('Pass --public-url <URL> (e.g. http://112.196.123.220:15175) for Test VM sync.');
   }
