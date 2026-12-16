@@ -1,7 +1,26 @@
 const globalForHrms = globalThis as unknown as {
   __hrmsSyncTimeout?: ReturnType<typeof setTimeout>;
   __hrmsSyncInterval?: ReturnType<typeof setInterval>;
+  __investiqAutoStartAttempted?: boolean;
 };
+
+async function ensureInvestiqOnBoot(): Promise<void> {
+  if (globalForHrms.__investiqAutoStartAttempted) return;
+  globalForHrms.__investiqAutoStartAttempted = true;
+  if (process.env.AI_INVESTIGATION_AUTOSTART === "false") return;
+  try {
+    const { resolveReachableInvestigationServer } = await import("@/lib/aiInvestigationProcess");
+    const res = await resolveReachableInvestigationServer();
+    if (res.started) {
+      console.log(`[investiq:auto-start] Started AI-Investigation at ${res.serverUrl} (pid ${res.pid})`);
+    }
+  } catch (error) {
+    console.warn(
+      "[investiq:auto-start] Deferred:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+}
 
 function msUntilNext1201AM(): number {
   const now = new Date();
@@ -15,6 +34,7 @@ function msUntilNext1201AM(): number {
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  await ensureInvestiqOnBoot();
   if (!process.env.HRMS_DATABASE_URL) return;
   if (globalForHrms.__hrmsSyncTimeout || globalForHrms.__hrmsSyncInterval) return;
 

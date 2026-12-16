@@ -990,3 +990,39 @@ test('aiInvestigationProxy enforces CMS auth, origin, traversal safety, streamin
     await new Promise((resolve) => upstream.close(resolve));
   }
 });
+
+test('Next.js instrumentation register starts InvestiQ from backend cleanly without failing CMS boot', async () => {
+  let called = 0;
+  const prevRuntime = process.env.NEXT_RUNTIME;
+  const prevHrms = process.env.HRMS_DATABASE_URL;
+  const g = globalThis;
+  const prevAttempted = g.__investiqAutoStartAttempted;
+  delete g.__investiqAutoStartAttempted;
+  delete process.env.HRMS_DATABASE_URL;
+
+  const inst = loadTsModule('src/instrumentation.ts', {
+    '@/lib/aiInvestigationProcess': {
+      resolveReachableInvestigationServer: async () => {
+        called += 1;
+        throw new Error('non-fatal boot error');
+      },
+    },
+  });
+
+  try {
+    process.env.NEXT_RUNTIME = 'edge';
+    await inst.register();
+    assert.equal(called, 0, 'must skip on non-nodejs runtimes');
+
+    process.env.NEXT_RUNTIME = 'nodejs';
+    await assert.doesNotReject(() => inst.register());
+    assert.equal(called, 1, 'must invoke resolveReachableInvestigationServer on nodejs server boot');
+  } finally {
+    if (prevRuntime === undefined) delete process.env.NEXT_RUNTIME;
+    else process.env.NEXT_RUNTIME = prevRuntime;
+    if (prevHrms === undefined) delete process.env.HRMS_DATABASE_URL;
+    else process.env.HRMS_DATABASE_URL = prevHrms;
+    if (prevAttempted === undefined) delete g.__investiqAutoStartAttempted;
+    else g.__investiqAutoStartAttempted = prevAttempted;
+  }
+});
