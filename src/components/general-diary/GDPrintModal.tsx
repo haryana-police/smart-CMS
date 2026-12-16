@@ -338,7 +338,7 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3">
             {/* From - To Date Pickers & Quick Presets */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-              <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-3 w-full sm:w-auto">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-3 w-full sm:w-auto">
                 <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-1.5 sm:px-2 py-1 shadow-2xs min-w-0">
                   <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1 shrink-0">
                     <Calendar className="hidden sm:inline w-3.5 h-3.5 text-blue-600" />

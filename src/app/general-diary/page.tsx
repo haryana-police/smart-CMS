@@ -8,7 +8,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
-  BookOpen,
   Search,
   Eye,
   FileText,
@@ -1013,20 +1012,6 @@ function GeneralDiaryContent() {
               <span>New Entry</span>
             </Button>
           </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setSelectedPrintDate("");
-              setPrintDailyRegisterOpen(true);
-            }}
-            className="text-xs font-bold gap-1.5 border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs"
-            title={t("View, Search, Print & Download Roznamcha General Diary Register (सभी दिनों की प्रविष्टियाँ - नवीनतम से पूर्व)", "View, search, print and download General Diary entries, newest first")}
-          >
-            <BookOpen className="w-3.5 h-3.5 text-blue-700" />
-            <span>Register</span>
-          </Button>
         </div>
       </div>
 
@@ -1238,10 +1223,10 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-1 sm:gap-2 lg:justify-self-start w-full lg:w-auto max-[399px]:flex-col max-[399px]:items-stretch">
+        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-1 sm:gap-2 lg:justify-self-start w-full lg:w-auto">
           <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
             <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
-            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
+            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px] max-[399px]:[&_input]:text-[12px]! max-[399px]:[&_input]:pr-6! max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateFrom}
@@ -1261,7 +1246,7 @@ function GeneralDiaryContent() {
 
           <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
             <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
-            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px]">
+            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px] max-[399px]:[&_input]:text-[12px]! max-[399px]:[&_input]:pr-6! max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
               <DatePickerDDMMYYYY
                 size="sm"
                 value={dateTo}
@@ -1284,7 +1269,7 @@ function GeneralDiaryContent() {
               onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
               title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
               aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-              className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
+              className="lg:hidden w-8 h-8 max-[399px]:w-7 max-[399px]:h-7 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
             >
               {mobileRegisterView === "list" ? (
                 <Table2 className="w-4 h-4" />

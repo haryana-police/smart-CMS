@@ -122,7 +122,7 @@ export function GDRecordModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Control Bar */}
-        <div className="no-print flex items-center justify-between px-5 py-3 bg-[#0b192c] text-white border-b border-slate-700">
+        <div className="no-print flex items-center justify-between gap-2 px-5 py-3 max-[399px]:flex-col max-[399px]:items-stretch max-[399px]:gap-2 max-[399px]:px-3 bg-[#0b192c] text-white border-b border-slate-700">
           <div className="flex items-center gap-2.5">
             <div>
               <div className="flex items-center gap-2">
@@ -185,11 +185,11 @@ export function GDRecordModal({
         </div>
 
         {/* Scrollable Document Area */}
-        <div className="overflow-y-auto p-4 sm:p-6 bg-slate-100">
+        <div className="overflow-y-auto p-4 sm:p-6 max-[399px]:p-2 bg-slate-100">
           <div
             id="printable-gd-record"
             ref={printRef}
-            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white border border-slate-400 p-8 sm:p-10 text-slate-950 space-y-5 font-serif shadow-sm relative my-3 min-h-[750px] h-auto"
+            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white border border-slate-400 p-8 sm:p-10 max-[399px]:p-3 max-[399px]:space-y-3 max-[399px]:min-h-0 text-slate-950 space-y-5 font-serif shadow-sm relative my-3 min-h-[750px] h-auto"
             style={{ lineHeight: "1.6" }}
           >
             {/* Haryana Police Official Header */}
@@ -203,7 +203,7 @@ export function GDRecordModal({
             </div>
 
             {/* GD Number & Timestamp Bar - 2x2 on Mobile, 3 Columns on Desktop */}
-            <div className="border border-slate-400 p-3 bg-white grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm font-sans">
+            <div className="border border-slate-400 p-3 bg-white grid grid-cols-2 sm:grid-cols-3 max-[399px]:grid-cols-1 max-[399px]:gap-2 text-xs sm:text-sm font-sans">
               {/* Column 1: GD Number */}
               <div className="flex flex-col items-start justify-start">
                 <div className="flex items-center gap-1.5 sm:gap-2">
@@ -282,8 +282,8 @@ export function GDRecordModal({
 
             {/* Officer Details - Single Row Bar */}
             <div className="border border-slate-400 p-3 bg-white text-xs sm:text-sm font-sans">
-              <div className="flex flex-row items-center gap-6">
-                <div className="flex items-center gap-1.5 shrink-0 min-w-[150px]">
+              <div className="flex flex-row items-center gap-6 max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-2">
+                <div className="flex items-center gap-1.5 shrink-0 min-w-[150px] max-[399px]:min-w-0">
                   <User className="w-3.5 h-3.5 text-slate-700" />
                   <span className="font-bold text-slate-800 uppercase tracking-wide text-xs">
                     {isHindi ? "इंद्राज अधिकारी:" : "Entry For Officer:"}
@@ -310,8 +310,8 @@ export function GDRecordModal({
 
             {/* Classification & Subject */}
             <div className="border border-slate-400 p-3 bg-white space-y-2 text-xs sm:text-sm font-sans">
-              <div className="flex flex-row items-center gap-2">
-                <span className="font-bold text-slate-800 min-w-[150px] shrink-0">
+              <div className="flex flex-row items-center gap-2 max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-0.5">
+                <span className="font-bold text-slate-800 min-w-[150px] shrink-0 max-[399px]:min-w-0">
                   {isHindi ? "इंद्राज का प्रकार:" : "Entry Type:"}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -321,8 +321,8 @@ export function GDRecordModal({
                 </div>
               </div>
 
-              <div className="flex flex-row items-start gap-2 pt-2 border-t border-slate-300">
-                <span className="font-bold text-slate-800 min-w-[150px] shrink-0 uppercase tracking-wide">
+              <div className="flex flex-row items-start gap-2 max-[399px]:flex-col max-[399px]:gap-0.5 pt-2 border-t border-slate-300">
+                <span className="font-bold text-slate-800 min-w-[150px] shrink-0 max-[399px]:min-w-0 uppercase tracking-wide">
                   {isHindi ? "विषय:" : "Subject:"}
                 </span>
                 <span className="font-bold text-slate-950 flex-1 min-w-0 leading-snug break-words [overflow-wrap:anywhere]">
@@ -380,7 +380,7 @@ export function GDRecordModal({
                     {isHindi ? "संबंधित रिकॉर्ड्स व क्रॉस संदर्भ:" : "Linked Records & Cross References:"}
                   </span>
                 </h5>
-                <div className="grid grid-cols-4 gap-2 pt-1 font-mono text-[11px]">
+                <div className="grid grid-cols-4 max-[399px]:grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
                   {record.relatedRecords.complaintNumber && (
                     <div className="p-1.5 border border-slate-300">
                       <span className="text-slate-600 block text-[9px] font-sans">
@@ -482,15 +482,15 @@ export function GDRecordModal({
             })()}
 
             {/* Signatures & Seal Footer */}
-            <div className="pt-4 flex flex-row items-end justify-between text-xs font-sans">
-              <div className="text-center w-36">
+            <div className="pt-4 flex flex-row items-end justify-between text-xs font-sans max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-2">
+              <div className="text-center w-36 max-[399px]:w-28">
                 <div className="h-12 border border-dashed border-slate-400 flex items-center justify-center text-[10px] text-slate-500">
                   {isHindi ? "थाना मोहर" : "Station Seal"}
                 </div>
               </div>
 
               <div className="text-right space-y-0.5">
-                <p className="text-slate-400">______________________________________</p>
+                <p className="text-slate-400 max-[399px]:hidden">______________________________________</p>
                 <p className="font-bold text-slate-950">
                   {record.policeStation}
                 </p>

@@ -218,9 +218,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
               {isRoznamcha ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Roznamcha GD")}
-                  </div>
                   <Link
                     href="/general-diary"
                     onClick={() => setDrawerOpen(false)}
@@ -231,30 +228,23 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/general-diary/new"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50"
+                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    + {t("New GD Entry")}
+                    {t("New GD Entry")}
                   </Link>
                   <Link
                     href="/general-diary?tab=SUGGESTIONS_DRAFTS"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-purple-700 hover:bg-purple-50"
+                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    ✨ {t("Auto-Suggestions & Drafts")}
+                    {t("Auto-Suggestions & Drafts")}
                   </Link>
                   <Link
-                    href="/general-diary?type=SHIFT_RELIEF_TURNOVER"
+                    href="/tada"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("Shift Turnover")}
-                  </Link>
-                  <Link
-                    href="/general-diary?type=PATROL_DEPARTURE_RETURN"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Patrol & Night Domination")}
+                    {t("TA DA Form")}
                   </Link>
                 </>
               ) : isComplaints ? (

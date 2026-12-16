@@ -1239,11 +1239,11 @@ function NewGDEntryContent() {
                     title="Activity Date (DD/MM/YYYY)"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid grid-cols-3 gap-1 max-[399px]:gap-0.5">
                   <select
                     value={hourSel}
                     onChange={(e) => setHourSel(Number(e.target.value))}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
                       <option key={h} value={h}>
@@ -1254,7 +1254,7 @@ function NewGDEntryContent() {
                   <select
                     value={minuteSel}
                     onChange={(e) => setMinuteSel(Number(e.target.value))}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
                   >
                     {Array.from({ length: 60 }, (_, i) => i).map((m) => (
                       <option key={m} value={m}>
@@ -1265,7 +1265,7 @@ function NewGDEntryContent() {
                   <select
                     value={ampmSel}
                     onChange={(e) => setAmpmSel(e.target.value as "AM" | "PM")}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
                   >
                     <option value="AM">AM</option>
                     <option value="PM">PM</option>
