@@ -2,8 +2,41 @@ import { z } from 'zod';
 import { apiAccess } from '@/lib/apiSecurity';
 import { auditColumns, auditSources, auditDate, filterAudit, summarizeAudit } from '@/lib/audits';
 import { advanceInspection, appendAudit, auditMetadata, auditSupervisor, loadAuditRows, recordReplyRequirement } from '@/services/auditRepository';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { readRuntimeJson, removeRuntimeJson } from '@/lib/runtimeJsonStore';
 
 export const runtime='nodejs';
+
+/**
+ * Developer Admin: delete one audit metadata event (review / reply / requirement
+ * / inspection). The event file is backed up for 24 hours under
+ * prisma/backup/dev-admin/AuditEvent before it is removed from the live store.
+ */
+export async function DELETE(req: Request) {
+  const user = await apiAccess(req);
+  if (user instanceof Response) return user;
+  if (!(user.role === 'SUPER_ADMIN' || user.id === 'cms_developer_admin')) {
+    return Response.json({ error: 'Developer Admin only.' }, { status: 403 });
+  }
+  const id = new URL(req.url).searchParams.get('id') || '';
+  if (!/^[a-f0-9-]+$/i.test(id)) return Response.json({ error: 'Valid event id required.' }, { status: 400 });
+
+  const file = path.join(process.cwd(), 'prisma', 'audits', `${id}.json`);
+  const event = await readRuntimeJson<Record<string, unknown>>(file).catch(() => null);
+  if (!event) return Response.json({ error: 'Audit event not found.' }, { status: 404 });
+
+  const backupDir = path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'AuditEvent');
+  await fs.mkdir(backupDir, { recursive: true });
+  await fs.writeFile(path.join(backupDir, `${id}.json`), JSON.stringify({ at: Date.now(), row: event }), 'utf8');
+  await removeRuntimeJson(file);
+  await fs.appendFile(
+    path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'audit.log'),
+    JSON.stringify({ at: new Date().toISOString(), action: 'delete-audit-event', id, by: user.id }) + '\n',
+    'utf8'
+  );
+  return Response.json({ ok: true, restoreWindowHours: 24 });
+}
 const filterSchema=z.preprocess(value=>value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([,v])=>v!=='')):value,z.object({
   source:z.enum(['all',...auditSources]).default('all'),search:z.string().max(200).optional(),
   replyKind:z.enum(['saved','required']).optional(),
