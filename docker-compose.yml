@@ -32,9 +32,12 @@ services:
         target: /run/cms-bootstrap
         read_only: true
 
-  # HTTPS front door: browsers only grant microphone access inside a secure
-  # context, so voice dictation needs this even on an internal test box.
-  # Public URL: https://112.196.123.220:18092  (NAT 18092 -> VM 8092)
+  # Optional HTTPS front door: browsers only grant microphone access inside a
+  # secure context, so voice dictation needs this on an internal test box.
+  # Public URL when this service runs: https://112.196.123.220:18092
+  # (NAT 18092 -> VM 8092). It is NOT running on the current Test VM — officers
+  # reach the app on plain HTTP http://112.196.123.220:18091 (NAT -> VM 8091),
+  # which is also what SMART_CMS_PUBLIC_URL points at.
   tls:
     image: caddy:2
     container_name: 18k-cms-tls
