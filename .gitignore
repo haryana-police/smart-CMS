@@ -81,3 +81,8 @@ deploy/bootstrap/
 
 # HRMS sync runtime exports (generated on the server, never committed)
 /.runtime/
+# SQLite leftovers. This repository is PostgreSQL-only (see AGENTS.md); a stray
+# prisma/dev.db is a historical scaffold artefact and must never be committed.
+prisma/dev.db
+*.sqlite
+*.sqlite3

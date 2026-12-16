@@ -30,4 +30,23 @@ fi
 echo "== verify login endpoint"
 curl --fail --silent --show-error --output /dev/null --write-out "app_http=%{http_code}\n" \
   http://127.0.0.1:8091/login
+
+# AI-Investigation SSO pairing. The shared HMAC secret is NEVER committed to git
+# (see .gitignore / docs/ai-investigation-link.md); this step pairs both sides on
+# the box after every deploy, so "AI Investigation" opens from CMS right away.
+# sync-investiq.sh reuses an existing valid secret, or mints one and writes it to:
+#   smart-CMS/.env, AI-Investigation/backend/.env, AI-Investigation/.env
+# then restarts the InvestiQ service and proves the handshake with a signed probe.
+echo "== pair AI-Investigation SSO env"
+if [ -f deploy/sync-investiq.sh ]; then
+  if sh deploy/sync-investiq.sh --public-url "${AI_INVESTIGATION_PUBLIC_URL:-http://112.196.123.220:18093}"; then
+    echo "== AI-Investigation SSO verified"
+  else
+    echo "WARNING: AI-Investigation is not paired; 'AI Investigation' will not open from CMS." >&2
+    echo "         Run on the VM: sh deploy/sync-investiq.sh --public-url <investiq-url>" >&2
+  fi
+else
+  echo "   deploy/sync-investiq.sh not found - skipping SSO pairing"
+fi
+
 echo "deploy ok"

@@ -46,6 +46,24 @@ if command -v systemctl >/dev/null 2>&1; then
   fi
 fi
 
+# A containerised InvestiQ reads its environment when the container is created,
+# so the secret just written to AI-Investigation/.env only takes effect after a
+# recreate. Without this the handshake in step 4 keeps failing on an old secret.
+INVESTIQ_DIR_GUESS="${AI_INVESTIGATION_DIR:-../AI-Investigation}"
+if [ -f "$INVESTIQ_DIR_GUESS/docker-compose.yml" ]; then
+  running_names() {
+    if docker info >/dev/null 2>&1; then docker ps --format '{{.Names}}'; else sudo docker ps --format '{{.Names}}'; fi
+  }
+  if running_names 2>/dev/null | grep -qx '18k-investiq'; then
+    echo "recreating the 18k-investiq container so it loads the paired secret"
+    if ! ( cd "$INVESTIQ_DIR_GUESS" && run_docker_compose up -d --force-recreate investiq ); then
+      echo "WARNING: could not recreate the 18k-investiq container." >&2
+    fi
+  else
+    echo "NOTE: 18k-investiq container is not running here; skipped container recreate."
+  fi
+fi
+
 echo "== 3/4 updating 18k-cms container with host-gateway bridge & .env"
 run_docker_compose up -d --wait --wait-timeout 120 cms
 

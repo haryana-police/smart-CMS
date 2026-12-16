@@ -17,7 +17,12 @@ services:
     # This file can also supply other server-side secrets.
     # The file itself is git-ignored and excluded from the image; keep it on
     # the host so `docker compose up -d` can read it without rebuilding.
+    # Non-secret deployment config travels in git (deploy/deploy.env); the
+    # host's git-ignored .env carries secrets and is loaded last so it always
+    # wins. Both are optional so a bare checkout still starts.
     env_file:
+      - path: deploy/deploy.env
+        required: false
       - path: .env
         required: false
     volumes:
