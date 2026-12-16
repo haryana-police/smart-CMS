@@ -52,11 +52,19 @@ CMS-only/demo flags. Docker Compose loads them *before* the host's git-ignored
 wiring and cannot lock a box in place.
 
 The shared HMAC secret stays out of git. It is paired on the VM automatically:
-`scripts/deploy.sh` ends with `deploy/sync-investiq.sh`, which reuses an existing
-valid secret or mints one, writes it to `smart-CMS/.env`,
-`AI-Investigation/backend/.env` and `AI-Investigation/.env`, recreates the
-`18k-investiq` container so it reloads the value, and then proves the handshake
-with a signed `sync-fir` probe (`400` = paired, `401` = mismatch).
+`scripts/deploy.sh` pulls the sibling `AI-Investigation` checkout, then ends with
+`deploy/sync-investiq.sh`, which reuses an existing valid secret or mints one and
+writes it to `smart-CMS/.env`, `AI-Investigation/backend/.env` and
+`AI-Investigation/.env`. That step also:
+
+- **rebuilds and recreates** the `18k-investiq` container (`--build`), so the
+  image runs the code that was just pulled — without it a new view stays
+  invisible even when the secret is correct;
+- rewrites `SMART_CMS_PUBLIC_URL`/`CMS_PUBLIC_URL` from the InvestiQ public URL
+  (18093 -> 18091), so a stale host value cannot shadow `deploy.env` and send the
+  browser to a port that does not answer;
+- proves the handshake with a signed `sync-fir` probe (`400` = paired,
+  `401` = mismatch).
 
 If the VM's deploy hook does not run `scripts/deploy.sh`, run the pairing once by
 hand — it is idempotent:

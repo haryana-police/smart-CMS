@@ -55,9 +55,16 @@ if [ -f "$INVESTIQ_DIR_GUESS/docker-compose.yml" ]; then
     if docker info >/dev/null 2>&1; then docker ps --format '{{.Names}}'; else sudo docker ps --format '{{.Names}}'; fi
   }
   if running_names 2>/dev/null | grep -qx '18k-investiq'; then
-    echo "recreating the 18k-investiq container so it loads the paired secret"
-    if ! ( cd "$INVESTIQ_DIR_GUESS" && run_docker_compose up -d --force-recreate investiq ); then
-      echo "WARNING: could not recreate the 18k-investiq container." >&2
+    # --build so the container runs the code in the checkout, not whatever image
+    # was last built; --force-recreate so it re-reads the paired secret. Building
+    # here is what makes a single `scripts/deploy.sh` enough: without it the new
+    # Telecom view stays invisible even when the secret is correctly paired.
+    echo "rebuilding and recreating the 18k-investiq container (code + paired secret)"
+    if ! ( cd "$INVESTIQ_DIR_GUESS" && run_docker_compose up -d --build --force-recreate investiq ); then
+      echo "WARNING: InvestiQ build failed; retrying with the image already present." >&2
+      if ! ( cd "$INVESTIQ_DIR_GUESS" && run_docker_compose up -d --force-recreate investiq ); then
+        echo "WARNING: could not recreate the 18k-investiq container." >&2
+      fi
     fi
   else
     echo "NOTE: 18k-investiq container is not running here; skipped container recreate."

@@ -12,6 +12,21 @@ if [ "${1:-}" != "--no-pull" ]; then
   git log --oneline -1
 fi
 
+# AI-Investigation is a sibling checkout, not part of this image. Pull it here so
+# the pairing step at the end rebuilds InvestiQ from the code that was just
+# pushed; otherwise its container keeps running last month's build and the new
+# Telecom view never appears. A dirty or diverged checkout is reported, not fatal.
+INVESTIQ_DIR_PULL="${AI_INVESTIGATION_DIR:-../AI-Investigation}"
+if [ -f "$INVESTIQ_DIR_PULL/backend/server.js" ] && [ -d "$INVESTIQ_DIR_PULL/.git" ]; then
+  echo "== sync AI-Investigation"
+  if git -C "$INVESTIQ_DIR_PULL" pull --ff-only; then
+    git -C "$INVESTIQ_DIR_PULL" log --oneline -1
+  else
+    echo "WARNING: AI-Investigation pull failed (local changes or divergence)." >&2
+    echo "         Rebuilding from the code already on disk." >&2
+  fi
+fi
+
 echo "== build"
 sudo docker compose build cms
 

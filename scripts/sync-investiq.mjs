@@ -143,6 +143,27 @@ function resolveServerUrl({ explicitServerUrl, publicUrl, mode, hasInvestiqDir, 
   return isLoopback ? `http://127.0.0.1:${port}` : publicUrl;
 }
 
+/**
+ * Derive the browser-facing smart-CMS origin from the InvestiQ public URL.
+ * The Test VM publishes InvestiQ right next to CMS, and app.js walks back to CMS
+ * with the same mapping (18093 -> 18091, 8093 -> 8091). Writing this on every
+ * sync is what stops a stale host value — such as the retired https :18092 front
+ * door — from shadowing deploy/deploy.env and sending the browser to a dead URL.
+ */
+function resolveCmsPublicUrl({ explicitCmsPublicUrl, publicUrl, mode }) {
+  if (explicitCmsPublicUrl) return normalizeUrl(explicitCmsPublicUrl, 'CMS public URL');
+  if (mode !== 'docker') return undefined; // a local run already knows the dev origin
+  try {
+    const parsed = new URL(publicUrl);
+    const mappedPort = { '18093': '18091', '15175': '18091', '8093': '8091' }[parsed.port];
+    if (!mappedPort) return undefined;
+    parsed.port = mappedPort;
+    return parsed.origin;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Build candidate local ports when Test VM InvestiQ sits behind Proxmox NAT. */
 function candidateInvestiqPorts(publicUrl, investiqEnv) {
   const ports = [];
@@ -166,6 +187,7 @@ export function buildSyncPlan(options) {
     publicUrl: rawPublicUrl,
     explicitServerUrl,
     explicitSecret,
+    explicitCmsPublicUrl,
     explicitBindHost,
     explicitPort,
     cmsOnly = false,
@@ -223,6 +245,12 @@ export function buildSyncPlan(options) {
     investiqUpdates.GEMINI_API_KEY = cmsEnv.GEMINI_API_KEY;
   }
 
+  const cmsPublicUrl = resolveCmsPublicUrl({ explicitCmsPublicUrl, publicUrl, mode });
+  if (cmsPublicUrl) {
+    investiqUpdates.SMART_CMS_PUBLIC_URL = cmsPublicUrl;
+    investiqUpdates.CMS_PUBLIC_URL = cmsPublicUrl;
+  }
+
   return { cmsUpdates, investiqUpdates };
 }
 
@@ -249,6 +277,7 @@ export function parseCliArgs(argv) {
     else if (arg === '--skip-health') opts.skipHealth = true;
     else if (arg === '--require-health') opts.requireHealth = true;
     else if (arg === '--public-url') opts.publicUrl = takeNext(arg, ++i - 1);
+    else if (arg === '--cms-public-url') opts.cmsPublicUrl = takeNext(arg, ++i - 1);
     else if (arg === '--server-url') opts.serverUrl = takeNext(arg, ++i - 1);
     else if (arg === '--secret') opts.secret = takeNext(arg, ++i - 1);
     else if (arg === '--cms-dir') opts.cmsDir = takeNext(arg, ++i - 1);
@@ -344,6 +373,7 @@ export async function runSyncInvestiq(argv = process.argv.slice(2)) {
     publicUrl,
     explicitServerUrl: cli.serverUrl,
     explicitSecret: cli.secret,
+    explicitCmsPublicUrl: cli.cmsPublicUrl,
     explicitBindHost: cli.bindHost,
     explicitPort: detectedPort,
     cmsOnly: cli.cmsOnly,
@@ -407,6 +437,9 @@ function printSummary(result) {
     console.log(`${tag} InvestiQ env: ${result.investiqEnvPath}`);
     console.log(`  HOST=${result.investiqUpdates.HOST} PORT=${result.investiqUpdates.PORT}`);
     console.log(`  SMART_CMS_ROOT=${result.investiqUpdates.SMART_CMS_ROOT}`);
+    console.log(
+      `  SMART_CMS_PUBLIC_URL=${result.investiqUpdates.SMART_CMS_PUBLIC_URL || '(unchanged - set by the host or deploy.env)'}`
+    );
     console.log(
       `  POSTGRES_DATABASE_URL=${result.investiqUpdates.POSTGRES_DATABASE_URL ? '(synced)' : '(unchanged)'}`
     );
