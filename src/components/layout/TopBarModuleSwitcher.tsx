@@ -15,7 +15,6 @@ import {
   ClipboardList,
   FileBarChart,
   Radio,
-  PhoneCall,
   Pencil,
   BrainCircuit,
   ExternalLink,
@@ -69,7 +68,6 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
   const isRegistrations = pathname.startsWith("/registrations");
   const isReports = pathname.startsWith("/reports");
   const isProsecution = pathname.startsWith("/prosecution");
-  const isTelecom = pathname.startsWith("/telecom");
 
   const handleNavigate = (path: string, moduleKey?: PoliceModule) => {
     if (moduleKey) {
@@ -125,15 +123,6 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
       icon: FileBarChart,
       color: "purple",
       isActive: isReports,
-    },
-    {
-      id: "TELECOM",
-      title: "Telecom Evidence Analysis",
-      titleHi: "दूरसंचार साक्ष्य विश्लेषण (CDR/IPDR)",
-      href: "/telecom",
-      icon: PhoneCall,
-      color: "cyan",
-      isActive: isTelecom,
     },
     {
       id: "PROSECUTION",

@@ -517,17 +517,14 @@ export function Sidebar() {
             items: [],
           })}
 
-          {/* 8. Cyber Cell Requests (requests & forms + telecom evidence analysis) */}
+          {/* 8. Cyber Cell Requests */}
           {renderModuleSection({
             id: "cyber",
             name: "Cyber Cell Requests",
             href: "/cyber-requests",
             icon: Radio,
             isPathActive: isCyberPath,
-            items: [
-              { name: "Requests & Forms", href: "/cyber-requests", icon: FileText },
-              { name: "Telecom Evidence Analysis", href: "/cyber-requests?tab=analysis", icon: Radio },
-            ],
+            items: [],
           })}
 
           {/* 9. Helpdesk */}

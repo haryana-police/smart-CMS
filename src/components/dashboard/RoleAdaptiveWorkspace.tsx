@@ -512,13 +512,15 @@ export function RoleAdaptiveWorkspace({
                   डायल 112 कंट्रोल रूम से प्राप्त इवेंट्स, ERV वाहन स्थिति व रिस्पांस टाइम मॉनिटरिंग।
                 </p>
                 <div className="pt-1">
-                  <Link
-                    href="/telecom"
+                  <a
+                    href="/ai-investigation?view=telecom"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="text-xs font-bold text-emerald-900 hover:text-emerald-950 underline flex items-center gap-1"
                   >
                     <span>View 112 Response Log</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  </a>
                 </div>
               </div>
             </div>

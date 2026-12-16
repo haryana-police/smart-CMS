@@ -457,13 +457,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("Reports")}
                   </Link>
                   <Link
-                    href="/telecom"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Telecom Evidence Analysis")}
-                  </Link>
-                  <Link
                     href="/prosecution"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"

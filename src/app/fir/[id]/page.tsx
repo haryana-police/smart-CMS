@@ -2035,7 +2035,7 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setMobileCaseActionsOpen(false);
-                    router.push(`/telecom?firId=${fir.id}&firNumber=${encodeURIComponent(fir.firNumber)}`);
+                    openAiInvestigation({ firId: fir.id, view: "telecom" });
                   }}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
                 >

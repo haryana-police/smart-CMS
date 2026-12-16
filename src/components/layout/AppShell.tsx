@@ -1,8 +1,8 @@
 "use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
-import React, { useState } from "react";
-import { usePathname } from "next/navigation";
+import React, { Suspense, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import { Sidebar } from "./Sidebar";
 import { MobileHeader } from "./MobileHeader";
@@ -37,7 +37,35 @@ import { ViewAsBanner } from "./ViewAsBanner";
 import { cn } from "@/lib/utils";
 
 
+function EmbedTelecomShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isEmbeddedTelecom = pathname === "/telecom" && searchParams.get("embed") === "1";
+  if (isEmbeddedTelecom) {
+    return <main className="min-h-screen w-full bg-slate-50 text-slate-900">{children}</main>;
+  }
+  return null;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <Suspense fallback={<AppShellFull>{children}</AppShellFull>}>
+      <AppShellRouter pathname={pathname}>{children}</AppShellRouter>
+    </Suspense>
+  );
+}
+
+function AppShellRouter({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const searchParams = useSearchParams();
+  const isEmbeddedTelecom = pathname === "/telecom" && searchParams.get("embed") === "1";
+  if (isEmbeddedTelecom) {
+    return <EmbedTelecomShell>{children}</EmbedTelecomShell>;
+  }
+  return <AppShellFull>{children}</AppShellFull>;
+}
+
+function AppShellFull({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { currentUser, sessionUser, isAuthenticated, switching } = useAuth();
   const { t } = useLanguage();

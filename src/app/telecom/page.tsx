@@ -4,7 +4,7 @@
 // Comprehensive Haryana Police Telecom Evidence & Forensic Investigation Workspace (Phase 4)
 // Investigation Quality Control, AI Evidence Verification & Court-Ready Digital Forensics
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import Link from "next/link";
@@ -128,10 +128,12 @@ import {
   QualityControlChecklistState,
 } from "@/types/telecom";
 
-export default function TelecomEvidencePage() {
+function TelecomEvidencePageInner() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") || "OVERVIEW";
-  const initialFirId = searchParams.get("firId") || "ALL";
+  const urlFirId = searchParams.get("firId") || "ALL";
+  const isEmbed = searchParams.get("embed") === "1";
+  const initialFirId = urlFirId;
 
   const { currentUser } = useAuth();
   const { language, isHindi } = useLanguage();
@@ -294,6 +296,23 @@ export default function TelecomEvidencePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
 
+  useEffect(() => {
+    setSelectedFirId((prev) => (prev === urlFirId ? prev : urlFirId));
+  }, [urlFirId]);
+
+  const notifyParentTelecomUpdated = (targetFirId?: string) => {
+    try {
+      if (typeof window !== "undefined" && window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: "cms-telecom-updated", firId: targetFirId || selectedFirId || "ALL" },
+          window.location.origin
+        );
+      }
+    } catch {
+      // Ignore cross-origin postMessage restrictions when hosted standalone
+    }
+  };
+
   // Active FIR Item
   const activeFir = useMemo(() => {
     if (!selectedFirId || selectedFirId === "ALL") return null;
@@ -316,6 +335,7 @@ export default function TelecomEvidencePage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        notifyParentTelecomUpdated(selectedFirId);
         alert(
           "✓ Auto-Analysis Complete!\n\n" +
           data.summary + "\n\n" +
@@ -665,7 +685,10 @@ export default function TelecomEvidencePage() {
                 action: "run_auto_analysis",
                 firId: selectedFirId !== "ALL" ? selectedFirId : undefined,
               }),
-            }).catch(console.error);
+            })
+              .then(() => notifyParentTelecomUpdated(selectedFirId))
+              .catch(console.error);
+            notifyParentTelecomUpdated(selectedFirId);
             setTimeout(() => {
               setIsUploadModalOpen(false);
               setUploading(false);
@@ -780,13 +803,15 @@ export default function TelecomEvidencePage() {
                 {courtExhibits.some(e => e.status === "READY_FOR_COURT" && e.bsaCertificateAttached) ? "Ready for Court" : "Draft Preparation"}
               </span>
             </div>
-            <div className="flex items-center justify-end">
-              <Link href={`/fir/${activeFir.id}`}>
-                <Button size="sm" variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/30 text-[11px] h-7 px-2 font-bold gap-1 cursor-pointer">
-                  Return to FIR <ArrowRight className="w-3 h-3" />
-                </Button>
-              </Link>
-            </div>
+            {!isEmbed && (
+              <div className="flex items-center justify-end">
+                <Link href={`/fir/${activeFir.id}`}>
+                  <Button size="sm" variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/30 text-[11px] h-7 px-2 font-bold gap-1 cursor-pointer">
+                    Return to FIR <ArrowRight className="w-3 h-3" />
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1088,6 +1113,7 @@ export default function TelecomEvidencePage() {
                             if (data.finding) {
                               setSavedFindings(current => [data.finding, ...current.filter(f => f.id !== data.finding.id)]);
                               setFirstLastMessage("Analysis saved to this FIR’s telecom findings.");
+                              notifyParentTelecomUpdated(selectedFirId);
                             }
                           } catch (error) {
                             if (!request.signal.aborted) setFirstLastMessage(error instanceof Error ? error.message : "Contact analysis failed.");
@@ -2213,5 +2239,13 @@ export default function TelecomEvidencePage() {
       )}
 
     </div>
+  );
+}
+
+export default function TelecomEvidencePage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Telecom Evidence Analysis Workspace…</div>}>
+      <TelecomEvidencePageInner />
+    </Suspense>
   );
 }

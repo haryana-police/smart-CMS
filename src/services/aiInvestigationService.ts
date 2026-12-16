@@ -118,7 +118,17 @@ export async function launchAiInvestigation(
     const accessFlags = await Promise.all(candidates.map((record) => canReadCaseEvidence(user, record)));
     const evidence = candidates.filter((_, idx) => accessFlags[idx]);
 
-    const { caseData, files } = buildInvestigationSyncPayload(fir, evidence);
+    let telecomStore = null;
+    try {
+      const mod = await import('@/services/telecomService');
+      if (mod?.telecomService && typeof mod.telecomService.getStore === 'function') {
+        telecomStore = await mod.telecomService.getStore();
+      }
+    } catch {
+      telecomStore = null;
+    }
+
+    const { caseData, files } = buildInvestigationSyncPayload(fir, evidence, process.cwd(), telecomStore);
 
     let syncToken: string;
     try {

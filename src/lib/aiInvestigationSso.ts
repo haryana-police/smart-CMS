@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { FIRDocumentItem, FIRItem, UserSession } from '@/types';
 import type { UniversalEvidenceRecord } from '@/types/evidence';
+import type { TelecomIntelligenceStore } from '@/types/telecom';
 
 export type InvestigationTokenPurpose = 'cms-sso' | 'cms-sync';
 
@@ -26,6 +27,23 @@ export interface SyncedInvestigationFile {
   mimeType: string;
   buffer: Buffer;
   sha256: string;
+}
+
+export interface InvestigationTelecomPayload {
+  files: Array<{
+    id: string;
+    originalFilename: string;
+    category: string;
+    operator: string;
+    uploadedAt?: string;
+    fileSizeBytes?: number;
+  }>;
+  callRecords: TelecomIntelligenceStore['callRecords'];
+  ipdrRecords: TelecomIntelligenceStore['ipdrRecords'];
+  towerDumpRecords: TelecomIntelligenceStore['towerDumpRecords'];
+  towers: TelecomIntelligenceStore['towers'];
+  savedFindings: TelecomIntelligenceStore['savedFindings'];
+  contactAliases: TelecomIntelligenceStore['contactAliases'];
 }
 
 export interface InvestigationSyncPayload {
@@ -60,6 +78,7 @@ export interface InvestigationSyncPayload {
       size: number;
       sha256: string;
     }>;
+    telecom?: InvestigationTelecomPayload;
   };
   files: SyncedInvestigationFile[];
 }
@@ -362,10 +381,103 @@ function buildCaseSummaryText(fir: FIRItem): string {
   return lines.join('\n').trim() + '\n';
 }
 
+function scopeTelecomPayload(
+  fir: FIRItem,
+  telecomStore?: Partial<TelecomIntelligenceStore> | null
+): InvestigationTelecomPayload | undefined {
+  if (!telecomStore || typeof telecomStore !== 'object') return undefined;
+  const matchKeys = new Set(
+    [fir.id, fir.firNumber, fir.sourceComplaintId]
+      .filter(Boolean)
+      .map((x) => String(x).trim().toUpperCase())
+  );
+  const matches = (row: unknown, keys: string[]) => {
+    if (!row || typeof row !== 'object') return false;
+    const rec = row as Record<string, unknown>;
+    return keys.some((k) => rec[k] && matchKeys.has(String(rec[k]).trim().toUpperCase()));
+  };
+
+  const rawFiles = Array.isArray(telecomStore.files) ? telecomStore.files : [];
+  const files = rawFiles.filter((f) => matches(f, ['linkedFirId', 'linkedFirNumber']));
+  const fileIds = new Set(files.map((f) => f.id).filter(Boolean));
+  const byFirOrFile = (row: unknown) => {
+    if (!row || typeof row !== 'object') return false;
+    const rec = row as Record<string, unknown>;
+    return matches(rec, ['firId', 'firNumber']) || Boolean(rec.fileId && fileIds.has(String(rec.fileId)));
+  };
+
+  const callRecords = (Array.isArray(telecomStore.callRecords) ? telecomStore.callRecords : []).filter(byFirOrFile);
+  const ipdrRecords = (Array.isArray(telecomStore.ipdrRecords) ? telecomStore.ipdrRecords : []).filter(byFirOrFile);
+  const towerDumpRecords = (Array.isArray(telecomStore.towerDumpRecords) ? telecomStore.towerDumpRecords : []).filter(byFirOrFile);
+  const savedFindings = (Array.isArray(telecomStore.savedFindings) ? telecomStore.savedFindings : []).filter((f) =>
+    matches(f, ['firId', 'firNumber'])
+  );
+
+  const cellIds = new Set<string>();
+  for (const cr of callRecords) {
+    if (cr.firstCellId) cellIds.add(String(cr.firstCellId).trim());
+    if (cr.lastCellId) cellIds.add(String(cr.lastCellId).trim());
+  }
+  for (const ip of ipdrRecords) {
+    if (ip.firstCellId) cellIds.add(String(ip.firstCellId).trim());
+  }
+  for (const td of towerDumpRecords) {
+    if (td.cellId) cellIds.add(String(td.cellId).trim());
+  }
+  const towers = (Array.isArray(telecomStore.towers) ? telecomStore.towers : []).filter(
+    (tw) => tw && tw.cellId && cellIds.has(String(tw.cellId).trim())
+  );
+
+  const numbers = new Set<string>();
+  const normDigits = (v: unknown) => {
+    const d = String(v || '').replace(/\D+/g, '');
+    return d.length >= 10 ? d.slice(-10) : String(v || '').trim();
+  };
+  for (const cr of callRecords) {
+    if (cr.sourceNumber) numbers.add(normDigits(cr.sourceNumber));
+    if (cr.destinationNumber) numbers.add(normDigits(cr.destinationNumber));
+  }
+  for (const ip of ipdrRecords) {
+    if (ip.msisdn) numbers.add(normDigits(ip.msisdn));
+  }
+  const contactAliases = (Array.isArray(telecomStore.contactAliases) ? telecomStore.contactAliases : []).filter(
+    (a) => matches(a, ['firId']) || (a && a.phoneNumber && numbers.has(normDigits(a.phoneNumber)))
+  );
+
+  if (
+    !files.length &&
+    !callRecords.length &&
+    !ipdrRecords.length &&
+    !towerDumpRecords.length &&
+    !savedFindings.length &&
+    !contactAliases.length
+  ) {
+    return undefined;
+  }
+
+  return {
+    files: files.map((f) => ({
+      id: f.id,
+      originalFilename: f.originalFilename,
+      category: f.category,
+      operator: f.operator,
+      uploadedAt: f.uploadedAt,
+      fileSizeBytes: f.fileSizeBytes,
+    })),
+    callRecords,
+    ipdrRecords,
+    towerDumpRecords,
+    towers,
+    savedFindings,
+    contactAliases,
+  };
+}
+
 export function buildInvestigationSyncPayload(
   fir: FIRItem,
   evidenceRecords: UniversalEvidenceRecord[],
-  rootDir = process.cwd()
+  rootDir = process.cwd(),
+  telecomStore?: Partial<TelecomIntelligenceStore> | null
 ): InvestigationSyncPayload {
   const maxFileBytes = 50 * 1024 * 1024;
   const evidenceById = new Map<string, UniversalEvidenceRecord>();
@@ -490,6 +602,8 @@ export function buildInvestigationSyncPayload(
         }
       : undefined;
 
+  const telecom = scopeTelecomPayload(fir, telecomStore);
+
   return {
     caseData: {
       id: fir.id,
@@ -515,6 +629,7 @@ export function buildInvestigationSyncPayload(
         size: f.buffer.length,
         sha256: f.sha256,
       })),
+      ...(telecom ? { telecom } : {}),
     },
     files,
   };

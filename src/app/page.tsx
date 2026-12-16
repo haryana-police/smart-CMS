@@ -16,7 +16,6 @@ import {
   Landmark,
   ClipboardList,
   FileBarChart,
-  Radio,
   Pencil,
   BrainCircuit,
   ExternalLink,
@@ -187,26 +186,6 @@ export default function PostLoginPortalPage() {
           </p>
         </Link>
 
-        {/* TAB 7: TELECOM EVIDENCE ANALYSIS */}
-        <Link
-          href="/telecom"
-          onClick={() => switchToModule("TELECOM")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-cyan-50/95 rounded-3xl border border-cyan-300 hover:border-cyan-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-cyan-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Radio className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-              Telecom Evidence Analysis
-            </h3>
-          </div>
-          <p className="text-xs font-medium text-cyan-800/80 mt-4">
-            Cyber &amp; Telecom Cell · CDR / IPDR
-          </p>
-        </Link>
-
         {/* TAB 6: PROSECUTION & COURTS */}
         <Link
           href="/prosecution"
@@ -266,7 +245,7 @@ export default function PostLoginPortalPage() {
                 AI Investigation (InvestiQ)
               </h3>
               <p className="text-xs font-medium text-indigo-800/80 mt-1">
-                Knowledge Graph, Timeline &amp; Contradictions · Opens in New Tab (CMS SSO)
+                Knowledge Graph, Timeline, Telecom Evidence Analysis &amp; Contradictions · Opens in New Tab (CMS SSO)
               </p>
             </div>
           </div>
