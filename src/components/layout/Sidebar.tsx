@@ -534,7 +534,10 @@ export function Sidebar() {
             href: "/cyber-requests",
             icon: Radio,
             isPathActive: isCyberPath,
-            items: [],
+            items: [
+              { name: "Requests", href: "/cyber-requests?view=requests", icon: FileText },
+              { name: "Forms", href: "/cyber-requests?view=forms", icon: FileCheck2 },
+            ],
           })}
 
           {/* 9. Helpdesk */}

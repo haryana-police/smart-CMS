@@ -132,7 +132,7 @@ export function MobileBottomNav() {
   const isMhc = isMhcOrMmRole(currentUser?.role);
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const isSuperior = currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN";
-  const canRegisterComplaint = isMhc || isSho || isSuperior;
+  const canRegisterComplaint = isSho;
 
   // 1. Navigation items strictly for FIR Module
   const firItems: MobileNavItem[] = [

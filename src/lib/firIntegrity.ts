@@ -3,7 +3,13 @@ import type { TransferableRecord } from './recordCustody';
 import type { FIRItem } from '@/types';
 import { MOCK_ENQUIRY_OFFICERS } from '@/lib/mockData';
 
+/** Only the Station House Officer may register a fresh FIR. */
 export function canRegisterFir(role?: string): boolean {
+  return role === 'SHO';
+}
+
+/** NCR intake keeps its own wider set (registration desk, MHC/MM, superiors). */
+export function canRegisterNcr(role?: string): boolean {
   return role !== undefined && ['SHO', 'MHC_GD_INCHARGE', 'MM', 'SUPER_ADMIN', 'SP_DISTRICT', 'DSP_SUBDIV'].includes(role);
 }
 

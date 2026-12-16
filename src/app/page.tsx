@@ -103,7 +103,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-blue-800/80 mt-4">
-            Station Ledger Â· {gdCount ?? "â€”"} Entries Today
+            Station Ledger · {gdCount ?? "—"} Entries Today
           </p>
         </Link>
 
@@ -123,7 +123,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-amber-800/80 mt-4">
-            Petitions &amp; Enquiry Â· {complaintCount ?? "â€”"} Active
+            Petitions &amp; Enquiry · {complaintCount ?? "—"} Active
           </p>
         </Link>
 
@@ -143,7 +143,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-red-800/80 mt-4">
-            Crime Records Â· {firCount ?? "â€”"} Registered FIRs
+            Crime Records · {firCount ?? "—"} Registered FIRs
           </p>
         </Link>
 
@@ -163,7 +163,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-emerald-800/80 mt-4">
-            Police Registers Â· {regCount ?? "â€”"} Total Entries
+            Police Registers · {regCount ?? "—"} Total Entries
           </p>
         </Link>
 
@@ -203,7 +203,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-cyan-800/80 mt-4">
-            Cyber Cell Â· Requests, Forms &amp; CDR / IPDR
+            Cyber Cell · Requests, Forms &amp; CDR / IPDR
           </p>
         </Link>
 
@@ -223,7 +223,7 @@ export default function PostLoginPortalPage() {
             </h3>
           </div>
           <p className="text-xs font-medium text-pink-800/80 dark:text-pink-300 mt-4">
-            Legal Branch Â· BNSS &amp; Court Monitoring
+            Legal Branch · BNSS &amp; Court Monitoring
           </p>
         </Link>
 
@@ -248,7 +248,7 @@ export default function PostLoginPortalPage() {
         </Link>
       </div>
 
-      {/* Linked App: AI Investigation (InvestiQ â€” Opens in New Tab via CMS SSO) */}
+      {/* Linked App: AI Investigation (InvestiQ — Opens in New Tab via CMS SSO) */}
       <div className="pt-1 w-full max-w-7xl">
         <a
           href="/ai-investigation"
@@ -266,7 +266,7 @@ export default function PostLoginPortalPage() {
                 AI Investigation (InvestiQ)
               </h3>
               <p className="text-xs font-medium text-indigo-800/80 mt-1">
-                Knowledge Graph, Timeline, Telecom Evidence Analysis &amp; Contradictions Â· Opens in New Tab (CMS SSO)
+                Knowledge Graph, Timeline, Telecom Evidence Analysis &amp; Contradictions · Opens in New Tab (CMS SSO)
               </p>
             </div>
           </div>
@@ -282,14 +282,14 @@ export default function PostLoginPortalPage() {
         <div className="flex items-center gap-2">
           <Building className="w-3.5 h-3.5 text-slate-400" />
           <span>
-            <strong className="font-semibold text-slate-800">{currentUser.stationName}</strong> â€¢ {currentUser.district || "Haryana"} District â€¢ Haryana Police
+            <strong className="font-semibold text-slate-800">{currentUser.stationName}</strong> • {currentUser.district || "Haryana"} District • Haryana Police
           </span>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/station-profile" className="text-slate-600 hover:text-slate-900 font-medium">
             Station Profile
           </Link>
-          <span>â€¢</span>
+          <span>•</span>
           <Link href="/users" className="text-slate-600 hover:text-slate-900 font-medium">
             Staff Directory
           </Link>

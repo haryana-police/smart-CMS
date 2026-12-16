@@ -107,7 +107,11 @@ const readFile = (file: File, uploadedBy: string) =>
     reader.readAsDataURL(file);
   });
 
-export default function CyberRequestsPanel() {
+export default function CyberRequestsPanel({
+  initialView = "requests",
+}: {
+  initialView?: "requests" | "forms";
+}) {
   const { currentUser } = useAuth();
   const [requests, setRequests] = useState<CyberRequest[]>([]);
   const [firs, setFirs] = useState<FIRItem[]>([]);
@@ -162,7 +166,10 @@ export default function CyberRequestsPanel() {
   const [replyTarget, setReplyTarget] = useState<CyberRequest | null>(null);
   const [rejectTarget, setRejectTarget] = useState<CyberRequest | null>(null);
   const [previewSaveNote, setPreviewSaveNote] = useState("");
-  const [view, setView] = useState<"requests" | "forms">("requests");
+  const [view, setView] = useState<"requests" | "forms">(initialView);
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
   const [fromForms, setFromForms] = useState(false);
   const [uploadedProforma, setUploadedProforma] = useState<CyberAttachment | null>(null);
   const [existingDocId, setExistingDocId] = useState("");
@@ -985,11 +992,9 @@ export default function CyberRequestsPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2">
         <div className="flex flex-wrap items-center gap-4">
-          <h2 className="text-lg font-bold text-slate-800">Cyber Cell Requests</h2>
-          <div className="flex gap-1">
-            <button onClick={() => setView("requests")} className={`rounded-md px-2.5 py-1.5 text-xs font-bold ${view === "requests" ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>Requests</button>
-            <button onClick={() => setView("forms")} className={`rounded-md px-2.5 py-1.5 text-xs font-bold ${view === "forms" ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>Forms</button>
-          </div>
+          <h2 className="text-lg font-bold text-slate-800">
+            Cyber Cell Requests{view === "forms" ? " — Forms" : ""}
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">

@@ -204,7 +204,7 @@ function ComplaintListContent() {
   const isSho = currentUser.role === "SHO" || currentUser.id === "usr_sho_1";
   const isSuperior = currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN";
   const isEo = currentUser.role === "ENQUIRY_OFFICER" || (!isSho && !isMhc && !isSuperior);
-  const canRegisterComplaint = isMhc || isSho || isSuperior;
+  const canRegisterComplaint = isSho;
   const eoFilterParam = isEo ? (currentUser.pno || currentUser.name) : undefined;
 
   // Column Selection Checkboxes state

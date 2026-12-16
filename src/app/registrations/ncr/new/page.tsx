@@ -5,7 +5,7 @@ import { RegistrationService } from "@/services/registrationService";
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { canRegisterFir } from "@/lib/firIntegrity";
+import { canRegisterNcr } from "@/lib/firIntegrity";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
@@ -6145,7 +6145,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 export default function RegisterFIRPage() {
   const { currentUser, isAuthenticated } = useAuth();
   const [resetCount, setResetCount] = useState(0);
-  if (isAuthenticated && !canRegisterFir(currentUser.role)) {
+  if (isAuthenticated && !canRegisterNcr(currentUser.role)) {
     return <div className="mx-auto max-w-xl p-8 text-center"><p>Your account can work on assigned FIRs. FIR registration requires an intake role.</p><Link className="mt-3 inline-block underline" href="/fir">Open FIR Register</Link></div>;
   }
   return (
