@@ -1827,6 +1827,73 @@ export default function AccountManagementPage() {
     );
   }
 
+  const renderAccountActions = (acc: (typeof accounts)[number], mobile = false) => (
+    <div className={cn("flex items-center gap-1.5", mobile ? "flex-wrap pt-2 border-t border-slate-100" : "justify-end whitespace-nowrap")}>
+      <button
+        type="button"
+        onClick={() => openEditAccountModal(acc, "details")}
+        className="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[10px] font-bold hover:bg-blue-100 transition-colors cursor-pointer"
+        title="Edit officer details"
+      >
+        Edit officer
+      </button>
+      <button
+        type="button"
+        onClick={() => openEditAccountModal(acc, "posting")}
+        className="px-2 py-1 rounded border border-slate-200 text-[10px] font-semibold hover:bg-slate-100 cursor-pointer"
+      >
+        Change posting
+      </button>
+      <details className="inline-block align-top text-left">
+        <summary className="cursor-pointer rounded border border-slate-200 px-2 py-1 text-[10px] font-semibold">
+          More actions
+        </summary>
+        <div className="mt-1 grid gap-1 rounded border border-slate-200 bg-white p-1 shadow-md z-10">
+          <button
+            type="button"
+            onClick={() => handleLoginAsOfficer(acc)}
+            className="px-2 py-1 bg-slate-900 text-white rounded text-[10px] font-bold hover:bg-slate-800 transition-colors shadow-2xs text-left cursor-pointer"
+            title="View system as this officer"
+          >
+            View As
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedAccount(acc);
+              setShowResetPinModal(true);
+            }}
+            className="px-2 py-1 border border-slate-200 text-slate-700 rounded text-[10px] font-semibold hover:bg-slate-100 transition-colors text-left cursor-pointer"
+            title="Reset Login PIN"
+          >
+            Reset PIN
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggleAccountStatus(acc)}
+            className="px-2 py-1 border border-slate-200 text-slate-600 rounded text-[10px] font-semibold hover:bg-slate-100 transition-colors text-left cursor-pointer"
+          >
+            {acc.status === "ACTIVE" ? "Deactivate" : "Activate"}
+          </button>
+          {isDeveloper && acc.pno !== "DEV-ADMIN" && acc.id !== "cms_developer_admin" && (
+            <button
+              type="button"
+              onClick={() => {
+                setAccountToDelete(acc);
+                setShowDeleteModal(true);
+              }}
+              className="px-2 py-1 bg-red-50 text-red-700 border border-red-200 rounded text-[10px] font-bold hover:bg-red-100 transition-colors inline-flex items-center gap-0.5 cursor-pointer"
+              title="Delete officer account"
+            >
+              <Trash2 className="w-3 h-3" />
+              Delete
+            </button>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+
   return (
     <div className="space-y-6 animate-in fade-in-50 pb-16">
       {/* Header */}
@@ -1871,7 +1938,7 @@ export default function AccountManagementPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 text-xs pb-px scrollbar-none">
+      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 text-xs pb-px">
         {[
           { key: "directory", label: "Officer Directory", count: accounts.length, icon: Users },
           { key: "special-allocations", label: "Extra Station Access", icon: BadgeCheck },
@@ -1886,7 +1953,7 @@ export default function AccountManagementPage() {
               type="button"
               onClick={() => setTab(t.key as AccountTab)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 font-semibold transition-all border-b-2 whitespace-nowrap cursor-pointer",
+                "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 font-semibold transition-all border-b-2 whitespace-nowrap cursor-pointer",
                 isActive
                   ? "border-[#1e3a8a] text-[#1e3a8a] bg-blue-50/50"
                   : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
@@ -1997,8 +2064,54 @@ export default function AccountManagementPage() {
             </div>
           </div>
 
-          {/* Directory Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          {/* Mobile Directory Cards */}
+          <div className="md:hidden space-y-2.5">
+            {filteredAccounts.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-400">
+                No officer accounts found matching your filters.
+              </div>
+            ) : (
+              filteredAccounts.map((acc) => (
+                <div key={acc.id} className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 break-words">{acc.fullName}</div>
+                      <div className="font-mono text-[11px] font-bold text-[#1e3a8a]">{acc.pno}</div>
+                    </div>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0",
+                        acc.status === "ACTIVE"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-slate-100 text-slate-600 border-slate-200"
+                      )}
+                    >
+                      {acc.status}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1e3a8a] border border-blue-200 font-bold text-[10px]">
+                      {acc.role}
+                    </span>
+                    <span className="text-[11px] text-slate-600">{acc.designation}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 space-y-0.5">
+                    <div className="font-medium text-slate-800">{acc.policeStation || acc.assignedUnitName}</div>
+                    <div className="text-[10px] text-slate-400">
+                      {acc.district} {acc.zone ? `• Zone: ${acc.zone}` : ""} • Belt: {acc.beltNumber || acc.pno}
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      📞 {acc.mobileNumber} • {acc.email || "No email"}
+                    </div>
+                  </div>
+                  {renderAccountActions(acc, true)}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Directory Table */}
+          <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold text-slate-600 uppercase">
@@ -2062,66 +2175,8 @@ export default function AccountManagementPage() {
                           {acc.status}
                         </span>
                       </td>
-                      <td className="p-3 text-right space-x-1 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openEditAccountModal(acc, "details")}
-                          className="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[10px] font-bold hover:bg-blue-100 transition-colors"
-                          title="Edit officer details"
-                        >
-                          Edit officer
-                        </button>
-                        <button type="button" onClick={() => openEditAccountModal(acc, "posting")}
-                          className="px-2 py-1 rounded border border-slate-200 text-[10px] font-semibold hover:bg-slate-100">
-                          Change posting
-                        </button>
-                        <details className="inline-block align-top text-left">
-                          <summary className="cursor-pointer rounded border border-slate-200 px-2 py-1 text-[10px] font-semibold">
-                            More actions
-                          </summary>
-                          <div className="mt-1 grid gap-1 rounded border border-slate-200 bg-white p-1">
-                            <button
-                              type="button"
-                              onClick={() => handleLoginAsOfficer(acc)}
-                              className="px-2 py-1 bg-slate-900 text-white rounded text-[10px] font-bold hover:bg-slate-800 transition-colors shadow-2xs"
-                              title="View system as this officer"
-                            >
-                              View As
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedAccount(acc);
-                                setShowResetPinModal(true);
-                              }}
-                              className="px-2 py-1 border border-slate-200 text-slate-700 rounded text-[10px] font-semibold hover:bg-slate-100 transition-colors"
-                              title="Reset Login PIN"
-                            >
-                              Reset PIN
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleAccountStatus(acc)}
-                              className="px-2 py-1 border border-slate-200 text-slate-600 rounded text-[10px] font-semibold hover:bg-slate-100 transition-colors"
-                            >
-                              {acc.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                            </button>
-                            {isDeveloper && acc.pno !== "DEV-ADMIN" && acc.id !== "cms_developer_admin" && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAccountToDelete(acc);
-                                  setShowDeleteModal(true);
-                                }}
-                                className="px-2 py-1 bg-red-50 text-red-700 border border-red-200 rounded text-[10px] font-bold hover:bg-red-100 transition-colors inline-flex items-center gap-0.5 cursor-pointer"
-                                title="Delete officer account"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                Delete
-                              </button>
-                            )}
-                          </div>
-                        </details>
+                      <td className="p-3 text-right">
+                        {renderAccountActions(acc, false)}
                       </td>
                     </tr>
                   ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
@@ -40,6 +40,9 @@ import { LegalActItem, LegalSectionItem } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 function ActsAndSectionsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -57,6 +60,12 @@ function ActsAndSectionsContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [sortOrder, setSortOrder] = useState<"A_TO_Z" | "Z_TO_A" | "YEAR_DESC" | "SECTIONS_DESC">("A_TO_Z");
   const [viewMode, setViewMode] = useState<"TABLE" | "CARDS">("TABLE");
+
+  useIsomorphicLayoutEffect(() => {
+    if (window.innerWidth < 768) {
+      setViewMode("CARDS");
+    }
+  }, []);
 
   // Upload Modal State (Simplified: Only File + Name, everything else auto-processed by AI)
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
@@ -819,9 +828,9 @@ function ActsAndSectionsContent() {
                     <td className="py-3 px-4 align-middle">
                       {act.keySections && act.keySections.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
-                          {act.keySections.slice(0, 4).map((sec) => (
+                          {act.keySections.slice(0, 4).map((sec, secIdx) => (
                             <button
-                              key={sec.sectionNumber}
+                              key={`${sec.sectionNumber}-${secIdx}`}
                               type="button"
                               onClick={() => {
                                 setActiveActModal(act);
@@ -1001,9 +1010,9 @@ function ActsAndSectionsContent() {
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
-                        {act.keySections.slice(0, 8).map((sec) => (
+                        {act.keySections.slice(0, 8).map((sec, secIdx) => (
                           <button
-                            key={sec.sectionNumber}
+                            key={`${sec.sectionNumber}-${secIdx}`}
                             type="button"
                             onClick={() => {
                               setActiveActModal(act);
@@ -1596,13 +1605,13 @@ function ActsAndSectionsContent() {
                           No verbatim sections matching &ldquo;{verbatimSearchQuery}&rdquo;.
                         </div>
                       ) : (
-                        verbatimFilteredSections.map((sec) => {
+                        verbatimFilteredSections.map((sec, secIdx) => {
                           const verbatimContent = getSectionVerbatimText(sec);
                           const isCopied = copiedSectionNumber === sec.sectionNumber;
 
                           return (
                             <div
-                              key={sec.sectionNumber}
+                              key={`${sec.sectionNumber}-${secIdx}`}
                               className="bg-white rounded-2xl border-2 border-slate-200 hover:border-amber-400 p-4 sm:p-5 shadow-xs space-y-3 transition-colors"
                             >
                               {/* Section Title Header */}
@@ -2048,8 +2057,8 @@ function ActsAndSectionsContent() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                              {standardFilteredSections.map((sec) => (
-                                <tr key={sec.sectionNumber} className="hover:bg-slate-50/60 transition-colors">
+                              {standardFilteredSections.map((sec, secIdx) => (
+                                <tr key={`${sec.sectionNumber}-${secIdx}`} className="hover:bg-slate-50/60 transition-colors">
                                   {/* 1. Section Number */}
                                   <td className="py-3 px-3 text-center align-top">
                                     <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 whitespace-nowrap">

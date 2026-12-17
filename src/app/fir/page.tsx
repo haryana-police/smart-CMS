@@ -183,9 +183,14 @@ function FIRRegisterPageContent() {
   );
   const [showAdvanceFilters, setShowAdvanceFilters] = useState<boolean>(() => readFirRegisterView().showAdvanceFilters === true);
   const [showDateFilter, setShowDateFilter] = useState<boolean>(() => readFirRegisterView().showDateFilter === true);
-  // Default to the table view everywhere; the card/list view stays available
-  // through the toggle but is never the initial state.
+  // Default to table view on desktop and card/list view on narrow mobile screens (< 768px).
   const [viewMode, setViewMode] = useState<"list" | "table">("table");
+
+  useIsomorphicLayoutEffect(() => {
+    if (window.innerWidth < 768) {
+      setViewMode("list");
+    }
+  }, []);
 
   const [statusCounts, setStatusCounts] = useState({
     all: 0,

@@ -523,40 +523,40 @@ export default function TADAPage() {
         </div>
 
         {/* Global Action Buttons */}
-        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full md:w-auto sm:justify-end">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full md:w-auto sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleNewBlankBill}
-            className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             title="Start completely empty form"
           >
             <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span className="truncate">{t("नया खाली प्रपत्र", "New Form")}</span>
+            <span>{t("नया खाली प्रपत्र", "New Form")}</span>
           </Button>
 
           <Button
             type="button"
             size="sm"
             onClick={() => handleSaveBill("DRAFT")}
-            className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t("सहेजें", "Save Draft")}</span>
+            <span>{t("सहेजें", "Save Draft")}</span>
           </Button>
 
           {/* Print Dropdown */}
-          <div className="relative w-full sm:w-auto" ref={printDropdownRef}>
+          <div className="relative flex-1 sm:flex-none" ref={printDropdownRef}>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setPrintDropdownOpen(!printDropdownOpen)}
-              className="w-full sm:w-auto justify-center px-2 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-              <span className="truncate">{t("प्रिंट / PDF", "Print / PDF")}</span>
+              <span>{t("प्रिंट / PDF", "Print / PDF")}</span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </Button>
 
@@ -631,14 +631,14 @@ export default function TADAPage() {
           <button
             type="button"
             onClick={() => setActiveTab("FORM2")}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer text-left leading-tight ${
               activeTab === "FORM2"
                 ? "bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] shrink-0">2</span>
-            <span className="truncate">{t("यात्रा विवरण दावा", "Journey Details Claim")}</span>
+            <span>{t("यात्रा विवरण दावा", "Journey Details")}</span>
           </button>
 
           <button
@@ -680,7 +680,7 @@ export default function TADAPage() {
       {activeTab === "FORM1" && (
         <Card className="no-print border-slate-200 bg-white shadow-xs">
           <CardContent className="p-4 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
                   {t('फॉर्म 1 — टूर प्रोग्राम', 'FORM 1 — TOUR PROGRAMME')}
@@ -693,9 +693,9 @@ export default function TADAPage() {
                 type="button"
                 size="sm"
                 onClick={() => handleTriggerPrint("FORM1")}
-                className="text-xs font-bold gap-1 bg-amber-600 hover:bg-amber-700 text-white"
+                className="text-xs font-bold gap-1 bg-amber-600 hover:bg-amber-700 text-white shrink-0 self-start sm:self-auto whitespace-nowrap"
               >
-                <Printer className="w-3 h-3" />
+                <Printer className="w-3 h-3 shrink-0" />
                 <span>Print Form 1</span>
               </Button>
             </div>

@@ -339,33 +339,33 @@ function SettingsPageContent() {
       </div>
 
       {/* Primary Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           type="button"
           onClick={() => setActiveTab("station")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "station"
               ? "bg-[#0b192c] text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
-          <Building2 className="w-4 h-4" />
+          <Building2 className="w-4 h-4 shrink-0" />
           <span>Station &amp; Organization</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("dropdowns")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "dropdowns"
               ? "bg-blue-600 text-white shadow-xs"
               : "text-slate-700 bg-blue-50/70 border border-blue-200 hover:bg-blue-100"
           }`}
         >
-          <ListFilter className="w-4 h-4 text-blue-500 group-hover:text-blue-600" />
+          <ListFilter className="w-4 h-4 shrink-0 text-blue-500 group-hover:text-blue-600" />
           <span className="font-extrabold">Dropdown Manager</span>
           <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
               activeTab === "dropdowns" ? "bg-white/20 text-white" : "bg-blue-200 text-blue-900 font-bold"
             }`}
           >
@@ -376,16 +376,16 @@ function SettingsPageContent() {
         <button
           type="button"
           onClick={() => setActiveTab("table-manager")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "table-manager"
               ? "bg-indigo-600 text-white shadow-xs"
               : "text-slate-700 bg-indigo-50/70 border border-indigo-200 hover:bg-indigo-100"
           }`}
         >
-          <Table className="w-4 h-4 text-indigo-500" />
+          <Table className="w-4 h-4 shrink-0 text-indigo-500" />
           <span className="font-extrabold">Table Manager</span>
           <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
               activeTab === "table-manager"
                 ? "bg-white/20 text-white"
                 : "bg-indigo-200 text-indigo-900 font-bold"
@@ -398,16 +398,16 @@ function SettingsPageContent() {
         <button
           type="button"
           onClick={() => setActiveTab("storage-optimization")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "storage-optimization"
               ? "bg-emerald-600 text-white shadow-xs"
               : "text-slate-700 bg-emerald-50/70 border border-emerald-200 hover:bg-emerald-100"
           }`}
         >
-          <HardDrive className="w-4 h-4 text-emerald-500" />
+          <HardDrive className="w-4 h-4 shrink-0 text-emerald-500" />
           <span className="font-extrabold">Storage Optimization</span>
           <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
               activeTab === "storage-optimization"
                 ? "bg-white/20 text-white"
                 : "bg-emerald-200 text-emerald-900 font-bold"
@@ -420,13 +420,13 @@ function SettingsPageContent() {
         <button
           type="button"
           onClick={() => setActiveTab("system")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "system"
               ? "bg-[#0b192c] text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
-          <Database className="w-4 h-4" />
+          <Database className="w-4 h-4 shrink-0" />
           <span>System &amp; Backup</span>
         </button>
       </div>

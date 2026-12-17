@@ -18,9 +18,7 @@ import {
   FileBarChart,
   Radio,
   Pencil,
-  BrainCircuit,
   Bot,
-  ExternalLink,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useModule } from "@/context/ModuleContext";
@@ -269,29 +267,7 @@ export default function PostLoginPortalPage() {
             </p>
           </Link>
         )}
-
-        {/* MODULE: AI INVESTIGATION (InvestiQ — Opens in New Tab via CMS SSO) */}
-        <a
-          href="/ai-investigation"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <BrainCircuit className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-              AI Investigation (InvestiQ)
-            </h3>
-          </div>
-          <p className="text-xs font-medium text-indigo-800/80 mt-4">
-            Knowledge Graph, Timeline &amp; Contradictions · Opens in New Tab (CMS SSO)
-          </p>
-        </a>
       </div>
-
       {/* Police Station Profile Info Strip */}
       <div className="hidden bg-white border border-slate-200/80 rounded-xl p-4 flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]">
         <div className="flex items-center gap-2">

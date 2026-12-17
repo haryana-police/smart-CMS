@@ -2939,14 +2939,14 @@ export default function RegisterComplaintPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-0 sm:pb-12">
       {/* Top Header & Navigation */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <div className="hidden w-8 h-8 rounded-lg bg-[#0b192c] text-white items-center justify-center font-bold text-xs shadow-xs">
               <FileCheck className="w-4 h-4 text-amber-400" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 truncate">{t("नागरिक शिकायत दर्ज करें", "Register Citizen Complaint")}</h1>
+              <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 leading-tight">{t("नागरिक शिकायत दर्ज करें", "Register Citizen Complaint")}</h1>
 
             </div>
           {/* Station auto-computed complaint number preview badge */}

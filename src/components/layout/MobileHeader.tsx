@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname } from "next/navigation";
-import { Shield, Bell, Menu, X, UserCog, BookOpen, FileText, ChevronDown, ArrowLeft, LayoutGrid, PlusCircle, Scale, ClipboardList, FileBarChart, FileCheck2, BookmarkCheck, ReceiptText, Home, Bot } from "lucide-react";
+import { Shield, Bell, Menu, X, BookOpen, FileText, ChevronDown, ArrowLeft, LayoutGrid, PlusCircle, Scale, ClipboardList, FileBarChart, FileCheck2, BookmarkCheck, ReceiptText, Home, Bot, BrainCircuit, ExternalLink, Building2, Users, Settings, HardDrive, MapPin } from "lucide-react";
 import { SupervisoryStationFilter } from "./SupervisoryStationFilter";
 import { useAuth } from "@/context/AuthContext";
 import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
@@ -211,7 +211,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               <p className="text-[10px] text-slate-400 font-mono mt-0.5">UPC: {sessionUser.pno}</p>
               {isViewAs && (
                 <p className="mt-1.5 text-[10px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-1">
-                  Opened under your own ID â€” {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.
+                  Opened under your own ID — {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.
                 </p>
               )}
             </div>
@@ -300,7 +300,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("UI Part A")}
+                    {t("FIR Register")}
                   </Link>
                   <Link
                     href="/fir/part-b"
@@ -445,7 +445,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("UI Part A")}
+                    {t("FIR Register")}
                   </Link>
                   <Link
                     href="/registrations"
@@ -490,36 +490,107 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("Audits & Inspection")}
                   </Link>
                   <Link
+                    href="/grievances"
+                    onClick={() => setDrawerOpen(false)}
+                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    {t("Helpdesk")}
+                  </Link>
+                  <Link
                     href="/tada"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-2 rounded-md text-xs font-medium text-amber-800 bg-amber-50/60 hover:bg-amber-100"
                   >
-                    {t("TA DA Form (à¤¯à¤¾à¤¤à¥à¤°à¤¾ à¤­à¤¤à¥à¤¤à¤¾ à¤ªà¥à¤°à¤ªà¤¤à¥à¤°)")}
+                    {t("TA DA Form (यात्रा भत्ता प्रपत्र)")}
                   </Link>
                 </>
               )}
 
-              {canOpenCrimeGpt && (
-                <Link
-                  href="/admin/crimegpt"
+              <div className="pt-2 border-t border-slate-200/80 my-2 space-y-1">
+                {canOpenCrimeGpt && (
+                  <Link
+                    href="/admin/crimegpt"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                  >
+                    <Bot className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                    <span>CrimeGPT</span>
+                  </Link>
+                )}
+                <a
+                  href="/ai-investigation"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                  className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-xs font-semibold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
                 >
-                  <Bot className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
-                  <span>CrimeGPT</span>
-                </Link>
-              )}
+                  <span className="flex items-center gap-2 min-w-0">
+                    <BrainCircuit className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                    <span className="truncate">{t("AI Investigation")}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-indigo-700 shrink-0">
+                    InvestiQ
+                    <ExternalLink className="w-3 h-3" />
+                  </span>
+                </a>
 
-              <div className="hidden sm:block pt-2 border-t border-slate-200/80 my-2"></div>
-              <button
-                onClick={() => {
-                  setDrawerOpen(false);
-                  window.dispatchEvent(new CustomEvent("cms-open-role-switcher"));
-                }}
-                className="hidden sm:flex w-full min-h-[44px] text-left px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 items-center gap-2"
-              >
-                <UserCog className="w-3.5 h-3.5 text-slate-500" /> {t("Switch Police Role")}
-              </button>
+                <Link
+                  href="/station-profile"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span>{t("Station Profile")}</span>
+                </Link>
+                <Link
+                  href="/users"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span>{t("Officer Directory")}</span>
+                </Link>
+              </div>
+
+              {isDeveloperAdmin && (
+                <div className="pt-2 border-t border-slate-200/80 my-2 space-y-1 pb-2">
+                  <div className="pb-0.5 text-[10px] uppercase font-semibold text-slate-400">
+                    {t("Administration")}
+                  </div>
+                  <Link
+                    href="/admin/locations"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>{t("Location Management")}</span>
+                  </Link>
+                  <Link
+                    href="/admin/accounts"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>{t("Account Management")}</span>
+                  </Link>
+                  <Link
+                    href="/admin/backups"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <HardDrive className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>{t("DB Backups")}</span>
+                  </Link>
+                  <Link
+                    href="/settings"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>{t("Settings")}</span>
+                  </Link>
+                </div>
+              )}
             </nav>
 
             <div className="p-3 border-t border-slate-200/80 bg-slate-50/60">

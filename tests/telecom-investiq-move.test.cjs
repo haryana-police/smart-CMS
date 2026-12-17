@@ -28,7 +28,7 @@ test('Telecom Evidence Analysis is removed from smart-CMS user navigation and mo
   const homePage = read('src/app/page.tsx');
   assert.doesNotMatch(homePage, /href="\/telecom"/, 'Home page must not have standalone Telecom card');
   assert.doesNotMatch(homePage, /<h3[^>]*>\s*Telecom Evidence\s*Analysis/, 'Home page must not render Telecom Evidence Analysis card');
-  assert.match(homePage, /<a[\s\S]*?href=["']\/ai-investigation["'][\s\S]*?target=["']_blank["']/, 'Home page AI Investigation link invariant preserved');
+  assert.doesNotMatch(homePage, /href=["']\/ai-investigation["']/, 'Home page must keep AI Investigation in Sidebar only');
 
   const topSwitcher = read('src/components/layout/TopBarModuleSwitcher.tsx');
   assert.doesNotMatch(topSwitcher, /href:\s*"\/telecom"/, 'TopBarModuleSwitcher must not list /telecom');

@@ -506,13 +506,15 @@ test('launch API route enforces auth/origin and UI entry points link to AI Inves
 
   for (const linkFile of [
     'src/components/layout/Sidebar.tsx',
-    'src/app/page.tsx',
     'src/app/fir-workspace/page.tsx',
   ]) {
     const content = fs.readFileSync(path.join(ROOT, linkFile), 'utf8');
     assert.match(content, /<a[\s\S]*?href=["']\/ai-investigation["']/, `${linkFile} must use direct <a href="/ai-investigation"> without Next <Link> hover prefetch`);
     assert.match(content, /target=["']_blank["']/, `${linkFile} must open AI Investigation in a new tab`);
   }
+
+  const homePageSrc = fs.readFileSync(path.join(ROOT, 'src', 'app', 'page.tsx'), 'utf8');
+  assert.doesNotMatch(homePageSrc, /href=["']\/ai-investigation["']/, 'Home module grid must not show AI Investigation card (keep in Sidebar only)');
 
   for (const actionFile of [
     'src/components/layout/TopBarModuleSwitcher.tsx',

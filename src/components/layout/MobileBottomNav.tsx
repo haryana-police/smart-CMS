@@ -25,6 +25,9 @@ import {
   ArrowRightLeft,
   Link2,
   X,
+  Radio,
+  Pencil,
+  AlertCircle,
 } from "lucide-react";
 import { cn, getTodayIsoIST } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -70,6 +73,9 @@ export function MobileBottomNav() {
   const isReports = pathname.startsWith("/reports");
   const isProsecution = pathname.startsWith("/prosecution");
   const isActs = pathname.startsWith("/acts-sections");
+  const isCyber = pathname.startsWith("/cyber-requests");
+  const isAudits = pathname.startsWith("/audits");
+  const isGrievances = pathname.startsWith("/grievances");
 
   const [gdCounts, setGdCounts] = React.useState<{ register: number | null; drafts: number | null }>({
     register: null,
@@ -200,7 +206,29 @@ export function MobileBottomNav() {
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];
 
-  // 8. Navigation items for Portal Home / Station / Settings
+  // 8. Navigation items for Cyber / Audits / Helpdesk
+  const cyberItems: MobileNavItem[] = [
+    { name: "Cyber Cell", href: "/cyber-requests", icon: Radio },
+    { name: "FIR", href: "/fir", icon: Scale },
+    { name: "Complaints", href: "/complaints", icon: FileText },
+    { name: "Modules", href: "/", icon: LayoutGrid },
+  ];
+
+  const auditItems: MobileNavItem[] = [
+    { name: "Audits", href: "/audits", icon: Pencil },
+    { name: "FIR", href: "/fir", icon: Scale },
+    { name: "Complaints", href: "/complaints", icon: FileText },
+    { name: "Modules", href: "/", icon: LayoutGrid },
+  ];
+
+  const grievanceItems: MobileNavItem[] = [
+    { name: "Helpdesk", href: "/grievances", icon: AlertCircle },
+    { name: "FIR", href: "/fir", icon: Scale },
+    { name: "Complaints", href: "/complaints", icon: FileText },
+    { name: "Modules", href: "/", icon: LayoutGrid },
+  ];
+
+  // 9. Navigation items for Portal Home / Station / Settings
   const portalItems: MobileNavItem[] = [
     { name: "Roznamcha", href: "/general-diary", icon: BookOpen },
     { name: "Complaints", href: "/complaints", icon: FileText },
@@ -223,6 +251,12 @@ export function MobileBottomNav() {
     ? prosecutionItems
     : isActs
     ? actsItems
+    : isCyber
+    ? cyberItems
+    : isAudits
+    ? auditItems
+    : isGrievances
+    ? grievanceItems
     : portalItems;
 
   const gridColsClass =
