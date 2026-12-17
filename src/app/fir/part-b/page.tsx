@@ -37,6 +37,8 @@ import {
   Plus,
   Edit3,
   Trash2,
+  Table2,
+  LayoutList,
 } from "lucide-react";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, ChallanMode, ChallanType } from "@/types";
@@ -110,6 +112,7 @@ function FIRPartBContent() {
   // Assigning an Investigating Officer is the SHO's own power (PPR 22.48/22.49).
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const [viewMode, setViewMode] = useState<"list" | "table">("table");
 
   const tabParam = searchParams.get("tab")?.toUpperCase();
   const initialTab: PartBTab =
@@ -415,7 +418,7 @@ function FIRPartBContent() {
   const currentConfig = TAB_CONFIGS[activeTab];
 
   return (
-    <div className="space-y-6 pb-16 max-w-[1600px] mx-auto px-3 sm:px-6">
+    <div className="space-y-4 sm:space-y-6 pb-16 max-w-[1600px] mx-auto px-0 sm:px-6">
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3">
           {/* 3 Tabs: Partial | Under checking | Re-open */}
@@ -485,23 +488,39 @@ function FIRPartBContent() {
             </button>
           </div>
 
-          {/* Search + Date Range Filter (From - To) */}
+          {/* Search + View Toggle + Date Range Filter (From - To) */}
           <div className="cms-fir-toolbar flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
-            <div className="relative flex-1 min-w-[180px] lg:max-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Part B FIRs..."
-                className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
-              />
+            <div className="flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 min-w-0 lg:max-w-[280px]">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Part B FIRs..."
+                  className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-800"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setViewMode((prev) => (prev === "list" ? "table" : "list"))}
+                aria-label={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+                title={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
+                className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-[#203c88] rounded-lg h-10 lg:h-8 w-10 lg:w-8 shadow-2xs shrink-0 transition-colors cursor-pointer"
+              >
+                {viewMode === "list" ? (
+                  <Table2 className="w-4 h-4" />
+                ) : (
+                  <LayoutList className="w-4 h-4" />
+                )}
+              </button>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
-                <div className="w-[128px]">
+            <div className="flex flex-nowrap items-center gap-1.5 w-full sm:w-auto min-w-0 shrink-0">
+              <div className="flex items-center gap-1 flex-1 min-w-0 sm:flex-initial">
+                <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
+                <div className="flex-1 min-w-0 sm:w-[128px] sm:flex-initial">
                   <DatePickerDDMMYYYY
                     size="sm"
                     value={dateFrom}
@@ -513,11 +532,11 @@ function FIRPartBContent() {
                 </div>
               </div>
 
-              <span className="text-slate-300 font-light">|</span>
+              <span className="text-slate-300 font-light shrink-0">|</span>
 
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">To:</span>
-                <div className="w-[128px]">
+              <div className="flex items-center gap-1 flex-1 min-w-0 sm:flex-initial">
+                <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
+                <div className="flex-1 min-w-0 sm:w-[128px] sm:flex-initial">
                   <DatePickerDDMMYYYY
                     size="sm"
                     value={dateTo}
@@ -538,7 +557,7 @@ function FIRPartBContent() {
                     setDateTo("");
                   }}
                   title="Clear date filter"
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-md transition-colors cursor-pointer"
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-md transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -565,10 +584,12 @@ function FIRPartBContent() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {/* Desktop Table View */}
-          <div className="cms-fir-table hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <table className="w-full text-left text-xs text-slate-700">
+        <div className="space-y-3 min-w-0">
+          {viewMode === "table" ? (
+          /* Table View (Default on Mobile & Desktop) */
+          <div className="cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4 w-16">Sr. No.</th>
@@ -789,10 +810,11 @@ function FIRPartBContent() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
-
-          {/* Mobile Card-Based View */}
-          <div className="lg:hidden space-y-3">
+          ) : (
+          /* Card-Based List View */
+          <div className="space-y-3">
             {paginatedTabFirs.map((fir) => {
               const latestChallan = fir.challanRecords?.[0];
               const reviewReport = approvedReport(fir);
@@ -901,14 +923,16 @@ function FIRPartBContent() {
               );
             })}
           </div>
+          )}
           {currentTabFirs.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-white px-4 py-3 rounded-xl border border-slate-200 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <span>Rows per page:</span>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 bg-white px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl border border-slate-200 text-[11px] sm:text-xs text-slate-600">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="sm:hidden">Rows:</span>
+                <span className="hidden sm:inline">Rows per page:</span>
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700"
+                  className="h-7 sm:h-auto rounded border border-slate-300 bg-white px-1.5 sm:px-2 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium text-slate-700"
                 >
                   <option value={50}>50</option>
                   <option value={100}>100</option>
@@ -916,27 +940,30 @@ function FIRPartBContent() {
                   <option value={300}>300</option>
                   <option value={500}>500</option>
                 </select>
-                <span className="ml-1">
-                  Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, currentTabFirs.length)} of {currentTabFirs.length}
+                <span className="whitespace-nowrap">
+                  <span className="hidden sm:inline">Showing </span>
+                  {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, currentTabFirs.length)} of {currentTabFirs.length}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
                 <button
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded border border-slate-300 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
                 >
-                  Previous
+                  <span className="sm:hidden">Prev</span>
+                  <span className="hidden sm:inline">Previous</span>
                 </button>
-                <span className="font-medium text-slate-700">
-                  Page {safePage} of {totalPages}
+                <span className="font-medium text-slate-700 whitespace-nowrap">
+                  <span className="sm:hidden">{safePage}/{totalPages}</span>
+                  <span className="hidden sm:inline">Page {safePage} of {totalPages}</span>
                 </span>
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded border border-slate-300 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>

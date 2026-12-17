@@ -231,7 +231,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Dynamic Page Content */}
-        <main className="cms-main flex-1 p-3 sm:p-6 w-full mx-auto min-w-0">{children}</main>
+        <main className="cms-main flex-1 px-1.5 py-2 sm:p-6 w-full mx-auto min-w-0">{children}</main>
 
         {/* Mobile Bottom Navigation */}
         <MobileBottomNav />

@@ -24,6 +24,7 @@ import {
 import { UidbFormData, DEFAULT_UIDB_FORM, UidbUploadedPhoto, InformantIdEntry } from "@/types/uidb";
 import { RegistrationService } from "@/services/registrationService";
 import { compressImage } from "@/utils/imageCompressor";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface UidbRegistrationModalProps {
   isOpen: boolean;
@@ -157,6 +158,7 @@ export function UidbRegistrationModal({
   onSave,
   onPrint,
 }: UidbRegistrationModalProps) {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState<UidbFormData>(() => {
     return {
       ...DEFAULT_UIDB_FORM,
@@ -405,7 +407,7 @@ export function UidbRegistrationModal({
         field: "gdNumber",
         tab: "general",
         label: "GD/SD/DD Number",
-        message: "GD/SD/DD Number अनिवार्य है (GD Number is required)",
+        message: t("GD/SD/DD Number अनिवार्य है", "GD Number is required"),
       });
     }
     if (!formData.bodyType) {
@@ -413,7 +415,7 @@ export function UidbRegistrationModal({
         field: "bodyType",
         tab: "general",
         label: "Body Type",
-        message: "Body Type अनिवार्य है (Identified/Unidentified is required)",
+        message: t("Body Type अनिवार्य है (Identified/Unidentified)", "Body Type (Identified/Unidentified) is required"),
       });
     }
     if (!formData.deathType) {
@@ -421,7 +423,7 @@ export function UidbRegistrationModal({
         field: "deathType",
         tab: "general",
         label: "Death Type",
-        message: "Death Type अनिवार्य है (Natural/Unnatural is required)",
+        message: t("Death Type अनिवार्य है (Natural/Unnatural)", "Death Type (Natural/Unnatural) is required"),
       });
     }
     if (!formData.inquestReportPreparedBy?.trim()) {
@@ -429,7 +431,7 @@ export function UidbRegistrationModal({
         field: "inquestReportPreparedBy",
         tab: "general",
         label: "Inquest report prepared by",
-        message: "Inquest report prepared by अनिवार्य है (Officer name is required)",
+        message: t("Inquest report prepared by अनिवार्य है", "Officer name is required for Inquest report prepared by"),
       });
     }
     if (!formData.caseType?.trim()) {
@@ -437,7 +439,7 @@ export function UidbRegistrationModal({
         field: "caseType",
         tab: "general",
         label: "Case Type",
-        message: "Case Type अनिवार्य है (Select Case Type)",
+        message: t("Case Type चुनना अनिवार्य है", "Case Type is required"),
       });
     }
     if (!formData.officerName?.trim()) {
@@ -445,7 +447,7 @@ export function UidbRegistrationModal({
         field: "officerName",
         tab: "general",
         label: "Investigation Officer",
-        message: "Investigation / Enquiry Officer अनिवार्य है",
+        message: t("Investigation / Enquiry Officer अनिवार्य है", "Investigation / Enquiry Officer is required"),
       });
     }
     if (!formData.sourceOfInformation?.trim()) {
@@ -453,7 +455,7 @@ export function UidbRegistrationModal({
         field: "sourceOfInformation",
         tab: "general",
         label: "Source of Information",
-        message: "Source of Information अनिवार्य है",
+        message: t("Source of Information अनिवार्य है", "Source of Information is required"),
       });
     }
     if (!formData.modeOfInformation?.trim()) {
@@ -461,7 +463,7 @@ export function UidbRegistrationModal({
         field: "modeOfInformation",
         tab: "general",
         label: "Mode of Information",
-        message: "Mode of Information अनिवार्य है",
+        message: t("Mode of Information अनिवार्य है", "Mode of Information is required"),
       });
     }
     if (!formData.placeWhereFound?.trim()) {
@@ -469,7 +471,7 @@ export function UidbRegistrationModal({
         field: "placeWhereFound",
         tab: "general",
         label: "Place where Death Occurred / Body was Found",
-        message: "Place where Body was Found अनिवार्य है (शव मिलने का स्थान)",
+        message: t("शव मिलने का स्थान अनिवार्य है", "Place where Body was Found is required"),
       });
     }
     if (!formData.distanceFromPsKm?.toString().trim()) {
@@ -477,7 +479,7 @@ export function UidbRegistrationModal({
         field: "distanceFromPsKm",
         tab: "general",
         label: "Distance from P.S (Km)",
-        message: "Distance from P.S अनिवार्य है",
+        message: t("थाने से दूरी अनिवार्य है", "Distance from P.S is required"),
       });
     }
     if (!formData.directionFromPs?.trim()) {
@@ -485,7 +487,7 @@ export function UidbRegistrationModal({
         field: "directionFromPs",
         tab: "general",
         label: "Direction from P.S",
-        message: "Direction from P.S अनिवार्य है",
+        message: t("थाने से दिशा अनिवार्य है", "Direction from P.S is required"),
       });
     }
 
@@ -496,7 +498,7 @@ export function UidbRegistrationModal({
         tab: "informant",
         subTab: "personal",
         label: "Informant First Name",
-        message: "Informant First Name अनिवार्य है (सूचनाकर्ता का नाम)",
+        message: t("सूचनाकर्ता का नाम अनिवार्य है", "Informant First Name is required"),
       });
     }
 
@@ -507,7 +509,7 @@ export function UidbRegistrationModal({
         tab: "deceased",
         subTab: "physical",
         label: "Gender",
-        message: "Gender of Deceased अनिवार्य है (मृतक का लिंग)",
+        message: t("मृतक का लिंग अनिवार्य है", "Gender of Deceased is required"),
       });
     }
 
@@ -518,7 +520,7 @@ export function UidbRegistrationModal({
         tab: "deadBody",
         subTab: "condition",
         label: "Condition of the Dead Body",
-        message: "Condition of the Dead Body अनिवार्य है (शव की स्थिति)",
+        message: t("शव की स्थिति अनिवार्य है", "Condition of the Dead Body is required"),
       });
     }
     if (!formData.detailOfInjuries?.trim()) {
@@ -527,7 +529,7 @@ export function UidbRegistrationModal({
         tab: "deadBody",
         subTab: "condition",
         label: "Detail of Injuries",
-        message: "Detail of Injuries on body अनिवार्य है (चोटों का विवरण)",
+        message: t("चोटों का विवरण अनिवार्य है", "Detail of Injuries on body is required"),
       });
     }
     if (!formData.photos || formData.photos.length === 0) {
@@ -536,7 +538,7 @@ export function UidbRegistrationModal({
         tab: "deadBody",
         subTab: "photos",
         label: "Upload Photo(s)",
-        message: "कम से कम 1 फोटोग्राफ अपलोड करना अनिवार्य है (Upload at least 1 Photo)",
+        message: t("कम से कम 1 फोटोग्राफ अपलोड करना अनिवार्य है", "Upload at least 1 Photo"),
       });
     }
 
@@ -546,7 +548,7 @@ export function UidbRegistrationModal({
         field: "identifierName",
         tab: "identifier",
         label: "Identifier Name",
-        message: "Identifier Name अनिवार्य है (पहचानकर्ता का नाम)",
+        message: t("पहचानकर्ता का नाम अनिवार्य है", "Identifier Name is required"),
       });
     }
 
@@ -556,7 +558,7 @@ export function UidbRegistrationModal({
         field: "samplesCollectedDnaFsl",
         tab: "unnatural",
         label: "DNA / FSL Samples Collected",
-        message: "Whether samples collected for DNA/FSL अनिवार्य है",
+        message: t("DNA/FSL सैंपल एकत्र किए गए या नहीं, यह बताना अनिवार्य है", "Whether samples collected for DNA/FSL is required"),
       });
     }
     if (!formData.isCustodialDowryDeath) {
@@ -564,7 +566,7 @@ export function UidbRegistrationModal({
         field: "isCustodialDowryDeath",
         tab: "unnatural",
         label: "Custodial / Dowry Death",
-        message: "Is It Custodial / Dowry Death अनिवार्य है",
+        message: t("हिरासत / दहेज मृत्यु का विवरण अनिवार्य है", "Is It Custodial / Dowry Death is required"),
       });
     }
 
@@ -602,34 +604,6 @@ export function UidbRegistrationModal({
   return (
     <div className="fixed z-50 bg-white inset-0 cms-form-overlay lg:top-14 flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
       <div className="w-full h-full flex flex-col overflow-hidden bg-white">
-        {/* Top Header */}
-        <div className="px-4 sm:px-6 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-              <ClipboardList className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-bold text-sm tracking-tight text-white flex items-center gap-2">
-                <span>Registration of Unidentified Dead Body (UIDB / UD)</span>
-                <span className="text-[10px] bg-slate-800 text-amber-400 px-2 py-0.5 rounded border border-amber-500/30 font-mono">
-                  I.I.F.-X • Sec 194 BNSS
-                </span>
-              </h2>
-              <p className="text-[10px] text-slate-400">
-                P.S. {formData.stationName} • Distt. {formData.district} • Form No: {formData.regNumber}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-white hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
         {/* Main 6 Tabs Bar */}
         <div className="flex items-center gap-1.5 bg-slate-100 px-4 sm:px-6 py-2 border-b border-slate-200 overflow-x-auto shrink-0 select-none">
           {[
@@ -679,11 +653,17 @@ export function UidbRegistrationModal({
               <div className="flex items-center gap-2 text-rose-900 font-bold text-xs sm:text-sm">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>
-                  कृपया अनिवार्य फ़ील्ड्स भरें — {errors.length} अनिवार्य फ़ील्ड्स खाली हैं (Mandatory Fields Blank)
+                  {t(
+                    `कृपया अनिवार्य फ़ील्ड्स भरें — ${errors.length} अनिवार्य फ़ील्ड्स खाली हैं`,
+                    `Please fill mandatory fields — ${errors.length} mandatory field(s) blank`
+                  )}
                 </span>
               </div>
               <p className="text-[11px] text-rose-700">
-                नीचे दी गई सूची में से किसी भी फ़ील्ड पर क्लिक करें, आप सीधे उसी फ़ॉर्म और टैब पर पहुँच जाएँगे:
+                {t(
+                  "नीचे दी गई सूची में से किसी भी फ़ील्ड पर क्लिक करें, आप सीधे उसी फ़ॉर्म और टैब पर पहुँच जाएँगे:",
+                  "Click any field in the list below to jump directly to that form tab:"
+                )}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {errors.map((err, i) => (
@@ -713,10 +693,6 @@ export function UidbRegistrationModal({
           {/* ========================================================================= */}
           {activeTab === "general" && (
             <div className="space-y-4">
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-2.5 text-[11px] text-amber-900">
-                <strong>नोट:</strong> * चिह्नित सभी फ़ील्ड्स अनिवार्य हैं। GD सं. खोजने हेतु मैग्निफाइंग ग्लास आइकन पर क्लिक करें।
-              </div>
-
               {/* GD Details & Body Type */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* GD Number with search icon */}
@@ -1039,9 +1015,9 @@ export function UidbRegistrationModal({
                     )}`}
                   >
                     <option value="">-- Select Mode --</option>
-                    <option value="By Phone">By Phone (दूरभाष द्वारा)</option>
-                    <option value="Written">Written (लिखित रूप में)</option>
-                    <option value="In Person">In Person (मौखिक / समक्ष आकर)</option>
+                    <option value="By Phone">{t("दूरभाष द्वारा", "By Phone")}</option>
+                    <option value="Written">{t("लिखित रूप में", "Written")}</option>
+                    <option value="In Person">{t("मौखिक / समक्ष आकर", "In Person")}</option>
                     <option value="Wireless">Wireless / PCR Call</option>
                     <option value="Email">Direct Email</option>
                   </select>
@@ -1070,7 +1046,7 @@ export function UidbRegistrationModal({
               {/* Sub-Panel: Place Where Body was Found Details */}
               <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
                 <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
-                  Place Where Body was Found Details (शव मिलने का स्थान विवरण)
+                  {t("शव मिलने का स्थान विवरण", "Place Where Body was Found Details")}
                 </h4>
 
                 <div>
@@ -1157,7 +1133,7 @@ export function UidbRegistrationModal({
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      District (पहले से भरा)
+                      {t("जिला (पहले से भरा)", "District (Pre-filled)")}
                     </label>
                     <input
                       type="text"
@@ -1171,7 +1147,7 @@ export function UidbRegistrationModal({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      State (पहले से भरा)
+                      {t("राज्य (पहले से भरा)", "State (Pre-filled)")}
                     </label>
                     <input
                       type="text"
@@ -1182,7 +1158,7 @@ export function UidbRegistrationModal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Police Station (पहले से भरा)
+                      {t("थाना (पहले से भरा)", "Police Station (Pre-filled)")}
                     </label>
                     <input
                       type="text"
@@ -1197,7 +1173,7 @@ export function UidbRegistrationModal({
               {/* Sub-Panel: Post Mortem Waiver Details */}
               <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-2.5">
                 <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
-                  Post Mortem Waiver Details (पोस्टमॉर्टम छूट सम्बन्धी विवरण)
+                  {t("पोस्टमॉर्टम छूट सम्बन्धी विवरण", "Post Mortem Waiver Details")}
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
@@ -1296,7 +1272,7 @@ export function UidbRegistrationModal({
                     {/* First Name with Autocomplete */}
                     <div className="relative">
                       <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                        First Name (सुझाव उपलब्ध) *
+                        {t("पहला नाम (सुझाव उपलब्ध) *", "First Name (Suggestions available) *")}
                       </label>
                       <input
                         type="text"
@@ -1384,8 +1360,8 @@ export function UidbRegistrationModal({
                         className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white"
                       >
                         <option value="Citizen">Citizen / Informant</option>
-                        <option value="Passersby">Passersby (राहगीर)</option>
-                        <option value="Relative">Relative (रिश्तेदार)</option>
+                        <option value="Passersby">{t("राहगीर", "Passersby")}</option>
+                        <option value="Relative">{t("रिश्तेदार", "Relative")}</option>
                         <option value="Doctor">Doctor / Hospital Staff</option>
                         <option value="Village Head">Sarpanch / Village Head</option>
                       </select>
@@ -1731,10 +1707,10 @@ export function UidbRegistrationModal({
                         onChange={(e) => updateField("bodyBuildType", e.target.value)}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white"
                       >
-                        <option value="Thin">Thin (पतला)</option>
-                        <option value="Medium">Medium (मध्यम)</option>
-                        <option value="Muscular">Muscular (गठीला)</option>
-                        <option value="Heavy">Heavy / Fat (भारी)</option>
+                        <option value="Thin">{t("पतला", "Thin")}</option>
+                        <option value="Medium">{t("मध्यम", "Medium")}</option>
+                        <option value="Muscular">{t("गठीला", "Muscular")}</option>
+                        <option value="Heavy">{t("भारी", "Heavy / Fat")}</option>
                       </select>
                     </div>
 
@@ -1747,10 +1723,10 @@ export function UidbRegistrationModal({
                         onChange={(e) => updateField("bodyComplexionType", e.target.value)}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white"
                       >
-                        <option value="Fair">Fair (गोरा)</option>
-                        <option value="Wheatish">Wheatish (गेहुंआ)</option>
-                        <option value="Shallow">Shallow (सांवला)</option>
-                        <option value="Dark">Dark (काला)</option>
+                        <option value="Fair">{t("गोरा", "Fair")}</option>
+                        <option value="Wheatish">{t("गेहुंआ", "Wheatish")}</option>
+                        <option value="Shallow">{t("सांवला", "Shallow")}</option>
+                        <option value="Dark">{t("काला", "Dark")}</option>
                       </select>
                     </div>
 
@@ -1764,10 +1740,10 @@ export function UidbRegistrationModal({
                         )}`}
                       >
                         <option value="">-- Select Gender --</option>
-                        <option value="Male">Male (पुरुष)</option>
-                        <option value="Female">Female (महिला)</option>
-                        <option value="Other">Other</option>
-                        <option value="Unknown">Unknown (अज्ञात)</option>
+                        <option value="Male">{t("पुरुष", "Male")}</option>
+                        <option value="Female">{t("महिला", "Female")}</option>
+                        <option value="Other">{t("अन्य", "Other")}</option>
+                        <option value="Unknown">{t("अज्ञात", "Unknown")}</option>
                       </select>
                       {getFieldError("gender") && (
                         <p className="text-[10px] text-rose-600 font-medium mt-1 flex items-center gap-1">
@@ -1780,7 +1756,7 @@ export function UidbRegistrationModal({
 
                   {/* Height Range From - To */}
                   <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 space-y-2">
-                    <span className="font-bold text-xs text-slate-900 block">Height Range (कद सीमा)</span>
+                    <span className="font-bold text-xs text-slate-900 block">{t("कद सीमा", "Height Range")}</span>
                     <div className="grid grid-cols-2 gap-4">
                       {/* From */}
                       <div>
@@ -1847,7 +1823,7 @@ export function UidbRegistrationModal({
                 <div className="space-y-4">
                   {/* Face group */}
                   <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/60">
-                    <span className="font-bold text-xs text-slate-800 block mb-2">Face (चेहरा)</span>
+                    <span className="font-bold text-xs text-slate-800 block mb-2">{t("चेहरा", "Face")}</span>
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
                       <div>
                         <label className="text-[10px] text-slate-500 block">Face Type</label>
@@ -1899,7 +1875,7 @@ export function UidbRegistrationModal({
 
                   {/* Eyes group */}
                   <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/60">
-                    <span className="font-bold text-xs text-slate-800 block mb-2">Eyes (आँखें)</span>
+                    <span className="font-bold text-xs text-slate-800 block mb-2">{t("आँखें", "Eyes")}</span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div>
                         <label className="text-[10px] text-slate-500 block">Eyes Color</label>
@@ -1944,7 +1920,7 @@ export function UidbRegistrationModal({
 
                   {/* Hair group */}
                   <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/60">
-                    <span className="font-bold text-xs text-slate-800 block mb-2">Hair (बाल)</span>
+                    <span className="font-bold text-xs text-slate-800 block mb-2">{t("बाल", "Hair")}</span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div>
                         <label className="text-[10px] text-slate-500 block">Hair Color</label>
@@ -2128,7 +2104,7 @@ export function UidbRegistrationModal({
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      Others (if any) — गहने, छल्ला या अन्य पहचान
+                      {t("अन्य (यदि कोई हो) — गहने, छल्ला या अन्य पहचान", "Others (if any) — jewellery, ring or other marks")}
                     </label>
                     <textarea
                       rows={2}
@@ -2465,13 +2441,17 @@ export function UidbRegistrationModal({
           {activeTab === "identifier" && formData.bodyType === "Identified" && (
             <div className="space-y-3">
               <div className="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg text-emerald-900 text-[11px]">
-                <strong>शव की पहचान विवरण:</strong> शव की पहचान करने वाले व्यक्ति का विवरण एवं पहचान सम्बन्धी बयान।
+                <strong>{t("शव की पहचान विवरण:", "Body Identification Details:")}</strong>{" "}
+                {t(
+                  "शव की पहचान करने वाले व्यक्ति का विवरण एवं पहचान सम्बन्धी बयान।",
+                  "Details of the person identifying the body and identification statement."
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Identifier Name (पहचानकर्ता का नाम) *
+                    {t("पहचानकर्ता का नाम *", "Identifier Name *")}
                   </label>
                   <input
                     type="text"
@@ -2517,7 +2497,7 @@ export function UidbRegistrationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Identifier Address (पता)
+                    {t("पहचानकर्ता का पता", "Identifier Address")}
                   </label>
                   <input
                     type="text"
@@ -2528,7 +2508,7 @@ export function UidbRegistrationModal({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Contact Phone (फ़ोन नंबर)
+                    {t("फ़ोन नंबर", "Contact Phone")}
                   </label>
                   <input
                     type="text"
@@ -2541,7 +2521,7 @@ export function UidbRegistrationModal({
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Basis of Identification / Statement (पहचान का आधार व बयान)
+                  {t("पहचान का आधार व बयान", "Basis of Identification / Statement")}
                 </label>
                 <textarea
                   rows={2}
@@ -2561,7 +2541,7 @@ export function UidbRegistrationModal({
             <div className="space-y-3.5">
               <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/60 space-y-3">
                 <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
-                  Inquest Observations (मौका मुलाहिजा एवं शरीर की स्थिति)
+                  {t("मौका मुलाहिजा एवं शरीर की स्थिति", "Inquest Observations")}
                 </h4>
 
                 <div>
@@ -2579,7 +2559,7 @@ export function UidbRegistrationModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      Position of limb (हाथ-पैरों की स्थिति)
+                      {t("हाथ-पैरों की स्थिति", "Position of limb")}
                     </label>
                     <input
                       type="text"
@@ -2591,7 +2571,7 @@ export function UidbRegistrationModal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      Position of eyes (आँखों की स्थिति)
+                      {t("आँखों की स्थिति", "Position of eyes")}
                     </label>
                     <input
                       type="text"
@@ -2603,7 +2583,7 @@ export function UidbRegistrationModal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      Position of mouth (मुँह की स्थिति)
+                      {t("मुँह की स्थिति", "Position of mouth")}
                     </label>
                     <input
                       type="text"

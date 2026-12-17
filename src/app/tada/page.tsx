@@ -20,7 +20,6 @@ import {
   ChevronDown,
   Building,
   User,
-  Shield,
   CreditCard,
   History,
   Copy,
@@ -507,15 +506,9 @@ export default function TADAPage() {
       <div className="no-print bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 shrink-0">
-              <ReceiptText className="w-5 h-5" />
-            </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {t("यात्रा भत्ता / TA बिल प्रपत्र", "Travelling Allowance / TA Bill")}
-                <span className="inline-block align-middle ml-2 text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-300">
-                  {t("हरियाणा सिविल सेवा नियमावली", "Haryana Civil Services Rules")}
-                </span>
+                {t("यात्रा भत्ता बिल", "Travelling Allowance Bill")}
               </h1>
 
             </div>
@@ -523,13 +516,13 @@ export default function TADAPage() {
         </div>
 
         {/* Global Action Buttons */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full md:w-auto sm:justify-end">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleNewBlankBill}
-            className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-initial justify-center px-3 text-xs font-bold gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             title="Start completely empty form"
           >
             <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
@@ -540,20 +533,20 @@ export default function TADAPage() {
             type="button"
             size="sm"
             onClick={() => handleSaveBill("DRAFT")}
-            className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-initial justify-center px-3 text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5 shrink-0" />
             <span>{t("सहेजें", "Save Draft")}</span>
           </Button>
 
           {/* Print Dropdown */}
-          <div className="relative flex-1 sm:flex-none" ref={printDropdownRef}>
+          <div className="relative basis-full sm:basis-auto" ref={printDropdownRef}>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setPrintDropdownOpen(!printDropdownOpen)}
-              className="w-full sm:w-auto justify-center px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto justify-center px-3 text-xs font-bold gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               <span>{t("प्रिंट / PDF", "Print / PDF")}</span>
@@ -670,36 +663,12 @@ export default function TADAPage() {
             </span>
           </button>
         </div>
-
-        <div className="text-[11px] font-semibold text-slate-500 px-2">
-          Officer: <strong className="text-slate-800">{userName}</strong>
-        </div>
       </div>
 
       {/* ===================== TAB 1: FORM 1 — TOUR PROGRAMME ===================== */}
       {activeTab === "FORM1" && (
-        <Card className="no-print border-slate-200 bg-white shadow-xs">
-          <CardContent className="p-4 sm:p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  {t('फॉर्म 1 — टूर प्रोग्राम', 'FORM 1 — TOUR PROGRAMME')}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {t('प्रस्थान, आगमन, ड्यूटी प्रयोजन एवं वाहन विवरण प्रविष्टि', 'Departure, Arrival, Duty Purpose & Vehicle Details Entry')}
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleTriggerPrint("FORM1")}
-                className="text-xs font-bold gap-1 bg-amber-600 hover:bg-amber-700 text-white shrink-0 self-start sm:self-auto whitespace-nowrap"
-              >
-                <Printer className="w-3 h-3 shrink-0" />
-                <span>Print Form 1</span>
-              </Button>
-            </div>
-
+        <Card className="no-print border-slate-200 bg-white shadow-xs max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+          <CardContent className="p-0 sm:p-6 space-y-4 sm:space-y-6">
             {/* A. Top Details Grid */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -1137,8 +1106,8 @@ export default function TADAPage() {
 
       {/* ===================== TAB 2: FORM 2 — JOURNEY DETAILS CLAIM ===================== */}
       {activeTab === "FORM2" && (
-        <Card className="no-print border-slate-200 bg-white shadow-xs">
-          <CardContent className="p-4 sm:p-6 space-y-6">
+        <Card className="no-print border-slate-200 bg-white shadow-xs max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+          <CardContent className="p-0 sm:p-6 space-y-4 sm:space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -1158,16 +1127,6 @@ export default function TADAPage() {
                 >
                   <Copy className="w-3.5 h-3.5 text-blue-600" />
                   <span>{t("टूर प्रोग्राम से यात्रा जोड़ें", "Import from Tour Programme")}</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => handleTriggerPrint("FORM2")}
-                  className="text-xs font-bold gap-1 bg-emerald-700 hover:bg-emerald-800 text-white"
-                >
-                  <Printer className="w-3 h-3" />
-                  <span>Print Form 2 (Landscape)</span>
                 </Button>
               </div>
             </div>
@@ -1815,27 +1774,8 @@ export default function TADAPage() {
 
       {/* ===================== TAB 3: FORM 3 — TA BILL MAIN PAGE (RULE 77) ===================== */}
       {activeTab === "FORM3" && (
-        <Card className="no-print border-slate-200 bg-white shadow-xs">
-          <CardContent className="p-4 sm:p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  FORM 3 — TRAVELLING ALLOWANCE BILL / CLAIM: MAIN PAGE (Rule 77)
-                </h2>
-
-              </div>
-
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleTriggerPrint("FORM3")}
-                className="text-xs font-bold gap-1 bg-blue-700 hover:bg-blue-800 text-white"
-              >
-                <Printer className="w-3 h-3" />
-                <span>Print Form 3 (Rule 77)</span>
-              </Button>
-            </div>
-
+        <Card className="no-print border-slate-200 bg-white shadow-xs max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+          <CardContent className="p-0 sm:p-6 space-y-4 sm:space-y-6">
             {/* A. Bill Details & Establishment */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t('बिल विवरण', 'A. Bill Details')}</h3>
@@ -2597,22 +2537,6 @@ export default function TADAPage() {
               </div>
             )}
 
-            {/* Officer Confidentiality / Isolation Info */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-blue-600 shrink-0" />
-                <span>
-                  <strong>{t("गोपनीय एवं सुरक्षित:", "Confidential & Secure:")}</strong>{" "}
-                  {t("आप", "You are logged in as")}{" "}
-                  <strong>{currentUser?.name || userName}</strong> (UPC: {currentUser?.pno || "N/A"}){" "}
-                  {t("के रूप में लॉग-इन हैं। केवल आपके TA/DA दावे यहाँ प्रदर्शित हैं।", "— only your TA/DA claims are displayed here.")}
-                </span>
-              </div>
-              <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-md border border-blue-200">
-                {t("हर माह 01 तारीख ऑटो-सिंक सक्रिय", "Monthly 1st Auto-Sync Active")}
-              </span>
-            </div>
-
             {/* Header with Title and Action Buttons */}
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
@@ -2721,16 +2645,6 @@ export default function TADAPage() {
                     )}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => handleManualSync()}
-                  disabled={isSyncingGd}
-                  className="text-xs font-bold gap-1.5 bg-blue-700 hover:bg-blue-800 text-white"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t("अभी GD से TA/DA बिल जनरेट करें", "Generate TA/DA Bill from GD Now")}</span>
-                </Button>
               </div>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">

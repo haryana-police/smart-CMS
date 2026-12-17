@@ -1505,14 +1505,7 @@ function EnquiryDraftsContent() {
                 <span>Back to Complaint Profile</span>
               </Button>
             </Link>
-          ) : (
-            <Link href="/enquiry-workspace">
-              <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300 h-8 cursor-pointer">
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Enquiry Workspace</span>
-              </Button>
-            </Link>
-          )
+          ) : null
         }
       />
 
