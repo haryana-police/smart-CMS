@@ -10,6 +10,7 @@ import {
   type AppealRegisterRow, type Values,
 } from "@/lib/iifVii";
 import { DataTable, buttonStyle, displayDate, inputStyle, message, primaryStyle, request } from "./CourtFormControls";
+import { useAuth } from "@/context/AuthContext";
 
 const endpoint = "/api/prosecution/iif-vii";
 const addressColumns = ["S.No.", "Address Type", "Address", "District", "State", "Country"];
@@ -308,6 +309,26 @@ export function IifViiWorkspace() {
   const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+
+  async function deleteAppeal(firId: string, appealId: string, appealNo: string) {
+    if (!isDevAdmin) return;
+    if (!window.confirm(`Developer Admin: delete appeal ${appealNo}?\n\nA 24-hour backup is kept and the action is logged.`)) return;
+    try {
+      const response = await fetch(
+        `/api/dev-admin/prosecution?kind=iif-vii&firId=${encodeURIComponent(firId)}&appealId=${encodeURIComponent(appealId)}`,
+        { method: "DELETE" }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "Delete failed.");
+      setNotice(`Appeal ${appealNo} deleted. Backup kept for 24 hours.`);
+      setReload(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Delete failed.");
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -400,7 +421,14 @@ export function IifViiWorkspace() {
             rows={register.filter(row => matches(row, [row.appealNo, row.court, row.appealType, ...row.outcomes])).map(row => [
               row.number, row.station, row.caseNo, row.court, row.appealNo, displayDate(row.appealDate), row.appealType,
               row.outcomes.join(", "), displayDate(row.updatedAt), row.updatedBy,
-              <button key="open" type="button" className={buttonStyle} disabled={opening} onClick={() => void open(row.id, row.appealId)}>Open</button>,
+              <span key="actions" className="flex flex-wrap gap-2">
+                <button type="button" className={buttonStyle} disabled={opening} onClick={() => void open(row.id, row.appealId)}>Open</button>
+                {isDevAdmin && (
+                  <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100" onClick={() => void deleteAppeal(row.id, row.appealId, row.appealNo)}>
+                    Delete
+                  </button>
+                )}
+              </span>,
             ])} />
         ) : (
           <DataTable columns={["S.No.", "FIR No.", "Court Case No.", "Registration Date", "Case Type", "Police Station", "Action"]}

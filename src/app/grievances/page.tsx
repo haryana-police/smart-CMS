@@ -91,6 +91,14 @@ export default function GrievancesPage() {
   const [resolutionRemarks, setResolutionRemarks] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
+  // Developer Admin edit / delete override
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editCategory, setEditCategory] = useState("TECHNICAL");
+  const [editPriority, setEditPriority] = useState("MEDIUM");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   const loadGrievances = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -229,6 +237,62 @@ export default function GrievancesPage() {
   };
 
   const selected = grievances.find((g) => g.id === selectedId) || null;
+
+  const startEdit = () => {
+    if (!selected) return;
+    setEditTitle(selected.title);
+    setEditDescription(selected.description);
+    setEditCategory(selected.category || "TECHNICAL");
+    setEditPriority(selected.priority || "MEDIUM");
+    setEditing(true);
+  };
+
+  const handleEditSave = async () => {
+    if (!selected || !editTitle.trim() || !editDescription.trim()) return;
+    setActionBusy(true);
+    try {
+      const res = await fetch(`/api/grievances/${selected.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: editTitle.trim(),
+          description: editDescription.trim(),
+          category: editCategory,
+          priority: editPriority,
+        }),
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || "Failed to update grievance");
+      setEditing(false);
+      await loadGrievances();
+    } catch (err: any) {
+      alert(err.message || "Failed to update grievance");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selected) return;
+    if (
+      !window.confirm(
+        `Developer Admin: delete grievance ${selected.ticketNumber}?\n\nIts comments are deleted too. A 24-hour backup is kept and the action is logged.`
+      )
+    )
+      return;
+    setDeleteBusy(true);
+    try {
+      const res = await fetch(`/api/grievances/${selected.id}`, { method: "DELETE" });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || "Failed to delete grievance");
+      setSelectedId(null);
+      await loadGrievances();
+    } catch (err: any) {
+      alert(err.message || "Failed to delete grievance");
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
       <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
@@ -528,6 +592,20 @@ export default function GrievancesPage() {
                         <XCircle className="w-3.5 h-3.5" />
                         Cancel
                       </button>
+                      <button
+                        disabled={actionBusy || editing}
+                        onClick={startEdit}
+                        className="px-2.5 py-1 text-xs font-semibold bg-amber-500 text-white rounded-md hover:bg-amber-600 disabled:opacity-50"
+                      >
+                        Edit ticket
+                      </button>
+                      <button
+                        disabled={actionBusy || deleteBusy}
+                        onClick={handleDelete}
+                        className="px-2.5 py-1 text-xs font-semibold bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50"
+                      >
+                        {deleteBusy ? "Deleting…" : "Delete ticket"}
+                      </button>
                     </div>
                   </div>
                 )}
@@ -575,6 +653,77 @@ export default function GrievancesPage() {
             )}
           </div>
         </div>
+
+        {editing && selected && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit grievance"
+            className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+          >
+            <div className="bg-white rounded-xl p-5 space-y-3 max-w-lg w-full shadow-xl">
+              <h2 className="text-sm font-bold text-slate-900">
+                Edit {selected.ticketNumber}
+              </h2>
+              <input
+                aria-label="Grievance title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+              <textarea
+                aria-label="Grievance description"
+                rows={4}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+              <div className="flex gap-2">
+                <select
+                  aria-label="Grievance category"
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                >
+                  {["TECHNICAL", "DATA_CORRECTION", "ACCESS_ISSUE", "FEATURE_REQUEST", "OTHER"].map(
+                    (value) => (
+                      <option key={value}>{value}</option>
+                    )
+                  )}
+                </select>
+                <select
+                  aria-label="Grievance priority"
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value)}
+                  className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                >
+                  {["LOW", "MEDIUM", "HIGH", "URGENT"].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Developer Admin edit. The previous row is backed up for 24 hours in
+                prisma/backup/dev-admin and the change is logged.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  disabled={actionBusy}
+                  onClick={handleEditSave}
+                  className="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                >
+                  Save changes
+                </button>
+                <button
+                  onClick={() => setEditing(false)}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
   );
 }

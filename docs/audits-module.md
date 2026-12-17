@@ -23,7 +23,14 @@ Dates are normalized to IST calendar dates. Missing dates do not match bounded d
 
 ## Audit metadata
 
-`prisma/audits/` is ignored by Git. It contains atomic, append-only JSON events for definitions, requirements, reply links, reviews, exports and inspection sessions. No API overwrites/deletes finalized snapshots. Back up this directory with the deployment's existing private runtime stores.
+`prisma/audits/` is ignored by Git. It contains atomic, append-only JSON events for definitions, requirements, reply links, reviews, exports and inspection sessions. No normal user API overwrites or deletes finalized snapshots; the sole exception is the Developer Admin override described below. Back up this directory with the deployment's existing private runtime stores.
+
+### Developer Admin override (SUPER_ADMIN / `cms_developer_admin`)
+
+- `DELETE /api/audits?id=<eventId>` removes one metadata event; deleting an inspection event removes that run's whole event chain. `PATCH /api/audits` edits an event's name and selected data fields (for example a requirement reference). Both are restricted to `isDeveloperAdmin` and rejected for everyone else.
+- An event that newer audit activity still references (an inspection `previousId`, a `linkReply` requirement id, or an inspection `runId`) is refused with HTTP 409 until the newer events are deleted first.
+- Every override copies the previous event to `prisma/backup/dev-admin/AuditEvent/<id>.json` for 24 hours and appends a line to `prisma/backup/dev-admin/audit.log` before the live row changes. Restore inside that window by writing the backup back with the same event id.
+- The Audits UI shows **Edit** / **Delete** on Saved Audits and Audit History rows for the developer admin, and **Delete source record** on complaint/FIR/GD/scrutiny rows (delegated to `DELETE /api/dev-admin/row`).
 
 Inspection sessions capture filtered counts, record IDs/statuses and findings at creation. Progression: Draft → Running → Review Pending → Finalized → Closed. Later transitions preserve the captured snapshot, use an expected event ID, and take a per-session lock. Create another inspection to capture newer operational data. Finalization records the logged-in reviewer; it is not a cryptographic signature.
 

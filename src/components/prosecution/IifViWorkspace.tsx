@@ -6,6 +6,7 @@ import { DataTable, inputStyle, buttonStyle, primaryStyle, displayDate, message,
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ClipboardList, FileCheck2, ListFilter, Save, Scale, Search } from "lucide-react";
 import { formGroups, requiredField, uploadFields, visibleField, type Attachment, type Entry, type Field, type Group, type IifViRecord, type IifViStage, type Values } from "@/lib/iifVi";
+import { useAuth } from "@/context/AuthContext";
 
 type FirSummary = { id: string; number: string; date: string; station: string; district: string; year: number };
 type FirDetail = FirSummary & {
@@ -279,6 +280,26 @@ export function IifViWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reload, setReload] = useState(0);
+  const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+
+  async function deleteIifVi(firId: string, number: string) {
+    if (!isDevAdmin) return;
+    if (!window.confirm(`Developer Admin: delete saved IIF-VI record for ${number}?\n\nA 24-hour backup is kept and the action is logged.`)) return;
+    try {
+      const response = await fetch(
+        `/api/dev-admin/prosecution?kind=iif-vi&firId=${encodeURIComponent(firId)}`,
+        { method: "DELETE" }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "Delete failed.");
+      setNotice(`IIF-VI record for ${number} deleted. Backup kept for 24 hours.`);
+      setReload(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Delete failed.");
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -364,7 +385,14 @@ export function IifViWorkspace() {
             rows={(filtered as RegisterRow[]).map(row => [
               row.number, row.station, row.caseNo, row.court, String(row.hearingCount), row.finalSaved ? "Filed" : "Pending",
               displayDate(row.judgmentDate), row.outcome, displayDate(row.updatedAt), row.updatedBy,
-              <button type="button" key="open" className={buttonStyle} disabled={opening} onClick={() => void openFir(row.id, row.finalSaved ? "final" : row.hearingCount ? "trial" : "assign")}>Open</button>,
+              <span key="actions" className="flex flex-wrap gap-2">
+                <button type="button" className={buttonStyle} disabled={opening} onClick={() => void openFir(row.id, row.finalSaved ? "final" : row.hearingCount ? "trial" : "assign")}>Open</button>
+                {isDevAdmin && (
+                  <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100" onClick={() => void deleteIifVi(row.id, row.number)}>
+                    Delete
+                  </button>
+                )}
+              </span>,
             ])} />
         ) : (
           <div className="flex flex-wrap items-end gap-3">

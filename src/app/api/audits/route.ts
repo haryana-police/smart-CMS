@@ -4,38 +4,93 @@ import { auditColumns, auditSources, auditDate, filterAudit, summarizeAudit } fr
 import { advanceInspection, appendAudit, auditMetadata, auditSupervisor, loadAuditRows, recordReplyRequirement } from '@/services/auditRepository';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { readRuntimeJson, removeRuntimeJson } from '@/lib/runtimeJsonStore';
+import { removeRuntimeJson, writeRuntimeJson } from '@/lib/runtimeJsonStore';
+import { isDeveloperAdmin } from '@/lib/developerAdmin';
 
 export const runtime='nodejs';
 
 /**
- * Developer Admin: delete one audit metadata event (review / reply / requirement
- * / inspection). The event file is backed up for 24 hours under
- * prisma/backup/dev-admin/AuditEvent before it is removed from the live store.
+ * Developer Admin override for audit metadata events (saved definitions,
+ * requirements, reply links, reviews, inspections, exports).
+ *
+ * The store stays append-only for every normal user; this override is the single
+ * deliberate exception. Each event is copied to
+ * prisma/backup/dev-admin/AuditEvent for 24 hours and every action appends a
+ * line to prisma/backup/dev-admin/audit.log before the live row changes.
  */
+const eventFile = (id: string) => path.join(process.cwd(), 'prisma', 'audits', `${id}.json`);
+const backupRoot = () => path.join(process.cwd(), 'prisma', 'backup', 'dev-admin');
+async function backupAuditEvent(event: { id: string }, action: string, by?: string) {
+  const dir = path.join(backupRoot(), 'AuditEvent');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, `${event.id}.json`), JSON.stringify({ at: Date.now(), action, by, event }), 'utf8');
+  await fs.appendFile(
+    path.join(backupRoot(), 'audit.log'),
+    JSON.stringify({ at: new Date().toISOString(), action, id: event.id, by }) + '\n',
+    'utf8'
+  );
+}
 export async function DELETE(req: Request) {
   const user = await apiAccess(req);
   if (user instanceof Response) return user;
-  if (!(user.role === 'SUPER_ADMIN' || user.id === 'cms_developer_admin')) {
-    return Response.json({ error: 'Developer Admin only.' }, { status: 403 });
-  }
+  if (!isDeveloperAdmin(user)) return Response.json({ error: 'Developer Admin only.' }, { status: 403 });
   const id = new URL(req.url).searchParams.get('id') || '';
   if (!/^[a-f0-9-]+$/i.test(id)) return Response.json({ error: 'Valid event id required.' }, { status: 400 });
 
-  const file = path.join(process.cwd(), 'prisma', 'audits', `${id}.json`);
-  const event = await readRuntimeJson<Record<string, unknown>>(file).catch(() => null);
-  if (!event) return Response.json({ error: 'Audit event not found.' }, { status: 404 });
+  const events = await auditMetadata();
+  const target = events.find(event => event.id === id);
+  if (!target) return Response.json({ error: 'Audit event not found.' }, { status: 404 });
+  // An inspection run is a chain of events (previousId); delete the whole run.
+  const runId = target.action === 'inspection' ? String(target.data.runId || target.id) : '';
+  const chain = runId
+    ? events.filter(event => event.action === 'inspection' && (event.id === runId || event.data.runId === runId))
+    : [target];
+  const deleting = new Set(chain.map(event => event.id));
+  const referenced = events.filter(event => !deleting.has(event.id) && (
+    deleting.has(String(event.data.previousId)) ||
+    deleting.has(String(event.data.requirementId)) ||
+    (event.action === 'inspection' && deleting.has(String(event.data.runId)))
+  ));
+  if (referenced.length) {
+    return Response.json(
+      { error: 'Newer audit activity still references this record. Delete the later inspection/requirement events first.' },
+      { status: 409 }
+    );
+  }
+  for (const event of chain) await backupAuditEvent(event, 'delete-audit-event', user.id);
+  for (const event of chain) await removeRuntimeJson(eventFile(event.id));
+  return Response.json({ ok: true, deleted: chain.length, restoreWindowHours: 24 });
+}
 
-  const backupDir = path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'AuditEvent');
-  await fs.mkdir(backupDir, { recursive: true });
-  await fs.writeFile(path.join(backupDir, `${id}.json`), JSON.stringify({ at: Date.now(), row: event }), 'utf8');
-  await removeRuntimeJson(file);
-  await fs.appendFile(
-    path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'audit.log'),
-    JSON.stringify({ at: new Date().toISOString(), action: 'delete-audit-event', id, by: user.id }) + '\n',
-    'utf8'
-  );
-  return Response.json({ ok: true, restoreWindowHours: 24 });
+const patchSchema = z.object({
+  id: z.string().regex(/^[a-f0-9-]+$/i),
+  name: z.string().trim().min(1).max(150).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
+});
+/** Developer Admin: edit an audit metadata event (name and selected data fields). */
+export async function PATCH(req: Request) {
+  const user = await apiAccess(req);
+  if (user instanceof Response) return user;
+  if (!isDeveloperAdmin(user)) return Response.json({ error: 'Developer Admin only.' }, { status: 403 });
+  try {
+    const input = patchSchema.parse(await req.json());
+    if (input.name === undefined && input.data === undefined) {
+      return Response.json({ error: 'Nothing to update.' }, { status: 400 });
+    }
+    const event = (await auditMetadata()).find(item => item.id === input.id);
+    if (!event) return Response.json({ error: 'Audit event not found.' }, { status: 404 });
+    const next = {
+      ...event,
+      name: input.name ?? event.name,
+      data: { ...event.data, ...(input.data || {}), editedAt: new Date().toISOString(), editedBy: user.id },
+    };
+    await backupAuditEvent(event, 'edit-audit-event', user.id);
+    await writeRuntimeJson(eventFile(event.id), next);
+    return Response.json({ event: next });
+  } catch (error) {
+    const invalid = error instanceof z.ZodError || (typeof error === 'object' && error !== null && (error as { name?: string }).name === 'SyntaxError');
+    return Response.json({ error: invalid ? 'Invalid audit edit request.' : 'Audit record could not be updated.' }, { status: invalid ? 400 : 503 });
+  }
 }
 const filterSchema=z.preprocess(value=>value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([,v])=>v!=='')):value,z.object({
   source:z.enum(['all',...auditSources]).default('all'),search:z.string().max(200).optional(),

@@ -31,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { UniversalEvidenceRecord } from "@/types/evidence";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
+import { useAuth } from "@/context/AuthContext";
 
 interface CaseEvidenceDataModalProps {
   record: UniversalEvidenceRecord | null;
@@ -57,6 +58,18 @@ export function CaseEvidenceDataModal({
   const [isCompressing, setIsCompressing] = useState(false);
   const [verificationNotes, setVerificationNotes] = useState("");
   const [successToast, setSuccessToast] = useState<string | null>(null);
+  const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const [editingMetadata, setEditingMetadata] = useState(false);
+  const [savingMetadata, setSavingMetadata] = useState(false);
+  const [deletingEvidence, setDeletingEvidence] = useState(false);
+  const [metadataForm, setMetadataForm] = useState({
+    verifiedDocumentTitle: "",
+    documentCategory: "",
+    documentSubCategory: "",
+    caseNumber: "",
+  });
 
   // Editable fields for human verification
   const [editComplainantName, setEditComplainantName] = useState(
@@ -76,6 +89,52 @@ export function CaseEvidenceDataModal({
   );
 
   if (!record) return null;
+
+  const startMetadataEdit = () => {
+    setMetadataForm({
+      verifiedDocumentTitle: record.structuredData?.verifiedDocumentTitle || "",
+      documentCategory: record.structuredData?.documentCategory || "",
+      documentSubCategory: record.structuredData?.documentSubCategory || "",
+      caseNumber: record.caseNumber || "",
+    });
+    setEditingMetadata(true);
+  };
+
+  const handleMetadataSave = async () => {
+    if (savingMetadata) return;
+    setSavingMetadata(true);
+    try {
+      const updated = await universalEvidenceService.updateMetadataAsDeveloper(
+        record.id,
+        metadataForm
+      );
+      onUpdated?.(updated);
+      setEditingMetadata(false);
+      setSuccessToast("Evidence metadata updated (Developer Admin).");
+      setTimeout(() => setSuccessToast(null), 3500);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Metadata update failed.");
+    } finally {
+      setSavingMetadata(false);
+    }
+  };
+
+  const handleEvidenceDelete = async () => {
+    if (
+      !window.confirm(
+        `Developer Admin: delete evidence metadata "${record.rawDocument?.fileName || record.id}"?\n\nThe record is removed for every user. A 24-hour backup is kept and the action is logged.`
+      )
+    )
+      return;
+    setDeletingEvidence(true);
+    try {
+      await universalEvidenceService.deleteAsDeveloper(record.id);
+      onClose();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Delete failed.");
+      setDeletingEvidence(false);
+    }
+  };
 
   const handleCopyHash = () => {
     if (record.rawDocument.sha256Hash) {
@@ -233,6 +292,33 @@ export function CaseEvidenceDataModal({
                 <Eye className="w-3.5 h-3.5 text-blue-600" />
                 <span>Original File</span>
               </Button>
+            )}
+            {isDevAdmin && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={startMetadataEdit}
+                  className="text-xs font-semibold gap-1.5 cursor-pointer text-amber-800 border-amber-300 hover:bg-amber-50"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Edit metadata</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleEvidenceDelete}
+                  disabled={deletingEvidence}
+                  className="text-xs font-semibold gap-1.5 cursor-pointer text-red-700 border-red-300 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {deletingEvidence ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                  )}
+                  <span>{deletingEvidence ? "Deleting…" : "Delete"}</span>
+                </Button>
+              </>
             )}
             <button
               onClick={onClose}
@@ -817,6 +903,81 @@ export function CaseEvidenceDataModal({
           </div>
         </div>
       </div>
+      {editingMetadata && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit evidence metadata"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70"
+        >
+          <div className="bg-white rounded-xl p-5 space-y-3 w-full max-w-lg shadow-xl">
+            <h2 className="text-sm font-bold text-slate-900">Edit evidence metadata — Developer Admin</h2>
+            <label className="block text-xs font-semibold text-slate-600">
+              Document title
+              <input
+                aria-label="Evidence document title"
+                value={metadataForm.verifiedDocumentTitle}
+                onChange={(e) =>
+                  setMetadataForm((prev) => ({ ...prev, verifiedDocumentTitle: e.target.value }))
+                }
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-slate-600">
+                Category
+                <input
+                  aria-label="Evidence category"
+                  value={metadataForm.documentCategory}
+                  onChange={(e) =>
+                    setMetadataForm((prev) => ({ ...prev, documentCategory: e.target.value }))
+                  }
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Sub-category
+                <input
+                  aria-label="Evidence sub-category"
+                  value={metadataForm.documentSubCategory}
+                  onChange={(e) =>
+                    setMetadataForm((prev) => ({ ...prev, documentSubCategory: e.target.value }))
+                  }
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+            </div>
+            <label className="block text-xs font-semibold text-slate-600">
+              Case number
+              <input
+                aria-label="Evidence case number"
+                value={metadataForm.caseNumber}
+                onChange={(e) =>
+                  setMetadataForm((prev) => ({ ...prev, caseNumber: e.target.value }))
+                }
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <p className="text-[11px] text-slate-500">
+              Owner, case binding, file and hashes stay unchanged. The edit is recorded in the
+              evidence audit trail.
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleMetadataSave} disabled={savingMetadata} className="text-xs">
+                {savingMetadata ? "Saving…" : "Save metadata"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditingMetadata(false)}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

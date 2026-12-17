@@ -5,6 +5,7 @@ import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from 
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
 import { DevFirEditModal, type DevFirSection } from "@/components/fir/DevFirEditModal";
+import { RenumberRecordModal } from "@/components/dev-admin/RenumberRecordModal";
 import { FinalReportSoReview } from "@/components/fir/FinalReportSoReview";
 import { SendReportToSoModal, type SupervisoryStatusOption } from "@/components/complaints/SendReportToSoModal";
 
@@ -252,6 +253,7 @@ export default function FIRProfilePage() {
   // Developer Admin inline editing (every field of the FIR profile).
   const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const [devEditSection, setDevEditSection] = useState<DevFirSection | null>(null);
+  const [renumberOpen, setRenumberOpen] = useState(false);
 
   useEffect(() => {
     const paramTab = searchParams.get("tab");
@@ -1333,6 +1335,33 @@ export default function FIRProfilePage() {
     }
   };
 
+  /**
+   * Developer Admin: regenerate a generated document from the current FIR data.
+   * Uploaded files are never replaced; only CMS-generated proformas are rebuilt.
+   */
+  const handleRegenerateDocument = async (doc: FIRDocumentItem) => {
+    if (!isDevAdmin) return;
+    // IIF-II is rebuilt by the Crime Details form itself: reopen it prefilled and
+    // let the normal save write a fresh HTML snapshot for the current FIR.
+    if (isCrimeDetailsDocument(doc)) {
+      if (!window.confirm(`Regenerate the IIF-II Crime Details proforma from the current FIR data?\n\nThe form opens prefilled; save it to write a fresh document. The existing file is kept.`)) return;
+      setIsCrimeDetailsOpen(true);
+      return;
+    }
+    if (!isGeneratedIif1Document(doc)) {
+      alert("Regeneration is available for the generated IIF-I and IIF-II proformas. Uploaded files, final reports and complaint reports keep their own review workflow and are not rebuilt automatically.");
+      return;
+    }
+    if (!window.confirm(`Regenerate ${doc.fileName || "IIF-I"} from the current FIR data?\n\nThe stored entry is kept and a fresh A4 PDF is generated.`)) return;
+    let el = document.getElementById("cms-doc-preview-iif1");
+    if (!el) {
+      setDocPreviewItem({ ...doc });
+      el = await waitForElement("cms-doc-preview-iif1", 3000);
+    }
+    if (el) await downloadA4ElementAsPdf(el, (doc.fileName || "IIF-I").replace(/\.pdf$/i, ""));
+    else alert("The IIF-I proforma could not be rendered. Open the preview first and retry.");
+  };
+
   const handleDeleteDocument = async (docId: string) => {
     if (!fir) return;
     if (confirm("Are you sure you want to delete this document from the FIR docket?")) {
@@ -1804,6 +1833,17 @@ export default function FIRProfilePage() {
           onSaved={(patch) => setFir((prev) => (prev ? ({ ...prev, ...patch } as FIRItem) : prev))}
         />
       )}
+      {isDevAdmin && renumberOpen && fir && (
+        <RenumberRecordModal
+          module="FIR"
+          id={fir.id}
+          currentNumber={fir.firNumber}
+          onClose={() => setRenumberOpen(false)}
+          onRenumbered={(next) =>
+            setFir((prev) => (prev ? ({ ...prev, firNumber: next } as FIRItem) : prev))
+          }
+        />
+      )}
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
@@ -1856,6 +1896,16 @@ export default function FIRProfilePage() {
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Edit FIR</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRenumberOpen(true)}
+                className="h-9 border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                title="Developer Admin: preview and change the FIR number"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Re-number</span>
               </Button>
               <Button
                 size="sm"
@@ -3196,6 +3246,19 @@ export default function FIRProfilePage() {
                                 <Download className="w-3.5 h-3.5 text-slate-600" />
                                 <span>Download</span>
                               </a>
+
+                              {/* Regenerate (Developer Admin) */}
+                              {isDevAdmin && (isGeneratedIif1Document(doc) || isCrimeDetailsDocument(doc)) && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRegenerateDocument(doc)}
+                                  className="inline-flex w-[96px] items-center justify-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                                  title="Developer Admin: rebuild this generated document from the current FIR data"
+                                >
+                                  <RefreshCw className="w-3.5 h-3.5 text-amber-700" />
+                                  <span>Regenerate</span>
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>

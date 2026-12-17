@@ -17,6 +17,8 @@ const TABLES: Record<string, { idColumn: string; payloadColumn?: string; label: 
   FirCaseDiary: { idColumn: "id", payloadColumn: "payload", label: "Case Diary" },
   GDRecord: { idColumn: "id", label: "GD Entry" },
   GeneralDiaryEntry: { idColumn: "id", label: "GD Entry (legacy)" },
+  Grievance: { idColumn: "id", label: "Grievance" },
+  GrievanceComment: { idColumn: "id", label: "Grievance Comment" },
 };
 
 const BACKUP_ROOT = path.join(process.cwd(), "prisma", "backup", "dev-admin");

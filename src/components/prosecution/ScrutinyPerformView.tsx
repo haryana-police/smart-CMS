@@ -19,6 +19,7 @@ import {
 import { printA4Element } from "@/utils/printElement";
 import { ScrutinyPdfForm } from './ScrutinyPdfForm';
 import type { PdfScrutinyRecord } from '@/services/scrutinyRepository';
+import { useAuth } from "@/context/AuthContext";
 
 export interface ScrutinyPerformViewProps {
   searchTerm: string;
@@ -35,6 +36,9 @@ export function ScrutinyPerformView({
 }: ScrutinyPerformViewProps) {
   const [records, setRecords] = useState<ScrutinyPerformaRecord[]>([]);
   const [viewingRecord, setViewingRecord] = useState<ScrutinyPerformaRecord | null>(null);
+  const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
 
   // Form state
   const availableFirs = ProsecutionService.getAvailableFirs();
@@ -60,6 +64,19 @@ export function ScrutinyPerformView({
     if (confirm("Delete this scrutiny record?")) {
       try { await ProsecutionService.deleteScrutinyRecord(id); await loadData(); }
       catch (error) { setLoadError(error instanceof Error ? error.message : 'Delete failed.'); }
+    }
+  };
+
+  const handleDeveloperDelete = async (id: string, scrutinyNumber: string) => {
+    if (!isDevAdmin) return;
+    if (!confirm(`Developer Admin: delete scrutiny ${scrutinyNumber} for every user?\n\nA 24-hour backup is kept and the action is logged.`)) return;
+    try {
+      const response = await fetch(`/api/dev-admin/prosecution?kind=scrutiny&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "Delete failed.");
+      await loadData();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Delete failed.");
     }
   };
 
@@ -160,6 +177,15 @@ export function ScrutinyPerformView({
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
+                      {isDevAdmin && (
+                        <button
+                          onClick={() => handleDeveloperDelete(r.id, r.scrutinyNumber)}
+                          className="px-1.5 rounded border border-rose-300 bg-rose-50 text-[10px] font-bold text-rose-700 hover:bg-rose-100"
+                          title="Developer Admin: delete any officer's scrutiny record (24h backup)"
+                        >
+                          Dev delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))

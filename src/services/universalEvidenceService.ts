@@ -400,6 +400,77 @@ export const universalEvidenceService = {
   },
 
   /**
+   * Developer Admin override: correct evidence metadata on any officer's record.
+   * The server keeps the original owner and appends an audit entry.
+   */
+  async updateMetadataAsDeveloper(
+    recordIdOrFileId: string,
+    patch: {
+      verifiedDocumentTitle?: string;
+      documentCategory?: string;
+      documentSubCategory?: string;
+      caseNumber?: string;
+    }
+  ): Promise<UniversalEvidenceRecord> {
+    const records = loadLocalCache();
+    const record = records.find(
+      (r) => r.id === recordIdOrFileId || r.fileId === recordIdOrFileId
+    );
+    if (!record) throw new Error("Evidence record not found");
+    const response = await checkedEvidenceRequest("/api/evidence/store", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: record.id,
+        updates: {
+          ...(patch.caseNumber !== undefined ? { caseNumber: patch.caseNumber } : {}),
+          structuredData: {
+            ...record.structuredData,
+            ...(patch.verifiedDocumentTitle !== undefined
+              ? { verifiedDocumentTitle: patch.verifiedDocumentTitle }
+              : {}),
+            ...(patch.documentCategory !== undefined
+              ? { documentCategory: patch.documentCategory }
+              : {}),
+            ...(patch.documentSubCategory !== undefined
+              ? { documentSubCategory: patch.documentSubCategory }
+              : {}),
+          } as UniversalEvidenceRecord["structuredData"],
+        },
+        auditEntry: {
+          action: "DEV_ADMIN_METADATA_EDIT",
+          performedBy: "Developer Admin",
+          performedByRole: "SUPER_ADMIN",
+          details: `Developer Admin corrected evidence metadata (${Object.keys(patch).join(", ")})`,
+          timestamp: new Date().toISOString(),
+        },
+      }),
+    });
+    const data = await response.json();
+    const updated = data.record as UniversalEvidenceRecord;
+    persistLocalCache(records.map((r) => (r.id === updated.id ? updated : r)));
+    return updated;
+  },
+
+  /**
+   * Developer Admin override: delete any officer's evidence metadata record.
+   */
+  async deleteAsDeveloper(recordIdOrFileId: string): Promise<boolean> {
+    const records = loadLocalCache();
+    const record = records.find(
+      (r) => r.id === recordIdOrFileId || r.fileId === recordIdOrFileId
+    );
+    await checkedEvidenceRequest(
+      `/api/evidence/store?id=${encodeURIComponent(record?.id || recordIdOrFileId)}`,
+      { method: "DELETE" }
+    );
+    persistLocalCache(
+      records.filter((r) => r.id !== (record?.id || recordIdOrFileId) && r.fileId !== recordIdOrFileId)
+    );
+    return true;
+  },
+
+  /**
    * Fetches system-wide storage optimization metrics and file records
    */
   async getStorageOptimizationStats(): Promise<{
@@ -473,4 +544,3 @@ export const universalEvidenceService = {
     return null;
   },
 };
-

@@ -70,6 +70,7 @@ import {
   LayoutList,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { RenumberRecordModal } from "@/components/dev-admin/RenumberRecordModal";
 import { ComplaintService } from "@/services/complaintService";
 import { complaintAutoFillService } from "@/services/complaintAutoFillService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -346,6 +347,9 @@ export default function ComplaintProfilePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currentUser } = useAuth();
+  const isDevAdmin =
+    currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const [renumberOpen, setRenumberOpen] = useState(false);
   const complaintId = Array.isArray(params?.id) ? params.id[0] : (params?.id as string);
 
   const [complaint, setComplaint] = useState<ComplaintItem | null>(null);
@@ -2459,6 +2463,17 @@ export default function ComplaintProfilePage() {
 
   return (
     <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-5">
+      {isDevAdmin && renumberOpen && complaint && (
+        <RenumberRecordModal
+          module="COMPLAINT"
+          id={complaint.id}
+          currentNumber={complaint.complaintNumber}
+          onClose={() => setRenumberOpen(false)}
+          onRenumbered={(next) =>
+            setComplaint((prev) => (prev ? ({ ...prev, complaintNumber: next } as ComplaintItem) : prev))
+          }
+        />
+      )}
       {/* Top Header & Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 bg-white p-2 sm:p-4 rounded-xl border border-slate-200 shadow-2xs">
         <div className="flex flex-row items-center justify-between sm:justify-start flex-wrap sm:flex-nowrap gap-1.5 sm:gap-3 w-full">
@@ -2482,6 +2497,16 @@ export default function ComplaintProfilePage() {
               <span className="font-mono text-[11px] sm:text-xs font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 sm:px-2 rounded border border-blue-200">
                 {complaint.complaintNumber}
               </span>
+              {isDevAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setRenumberOpen(true)}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-1.5 py-0.5 rounded hover:bg-amber-100"
+                  title="Developer Admin: preview and change the complaint number"
+                >
+                  Re-number
+                </button>
+              )}
               <StatusBadge status={getMainComplaintStatus(complaint)} />
             </div>
           </div>

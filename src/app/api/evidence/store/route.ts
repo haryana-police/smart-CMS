@@ -6,6 +6,9 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { authorizedAnalysisFir, refreshCaseAnalysis } from "@/services/caseAnalysisService";
 import type { UserSession } from "@/types";
 import { UniversalEvidenceRecord } from "@/types/evidence";
+import { isDeveloperAdmin } from "@/lib/developerAdmin";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export const maxDuration = 180;
 
@@ -212,12 +215,13 @@ export async function PUT(req: NextRequest) {
 
     const current = store[idx];
     if (!await canAccessEvidenceCase(apiUser, {module:current.module, caseId:current.caseId || updates?.caseId})) return Response.json({error:'Case access denied.'},{status:403});
-    if (evidenceOwner(current) !== apiUser.id) return Response.json({error:"Evidence belongs to another officer"},{status:403});
+    const developerEdit = isDeveloperAdmin(apiUser);
+    if (!developerEdit && evidenceOwner(current) !== apiUser.id) return Response.json({error:"Evidence belongs to another officer"},{status:403});
     if(current.caseId && updates?.caseId && updates.caseId !== current.caseId)return Response.json({error:"Evidence is already bound to another case."},{status:409});
     const updated: UniversalEvidenceRecord = {
       ...current,
       ...updates,
-      id:current.id,fileId:current.fileId,module:current.module,caseId:current.caseId || updates?.caseId,ownerId:apiUser.id,rawDocument:current.rawDocument,
+      id:current.id,fileId:current.fileId,module:current.module,caseId:current.caseId || updates?.caseId,ownerId:developerEdit ? evidenceOwner(current) : apiUser.id,rawDocument:current.rawDocument,
       updatedAt: new Date().toISOString(),
       auditTrail: auditEntry ? [...(current.auditTrail || []), {...auditEntry,performedBy:apiUser.name,performedByRole:apiUser.role,timestamp:new Date().toISOString()}] : current.auditTrail,
     };
@@ -250,13 +254,26 @@ export async function DELETE(req: NextRequest) {
     const originalStore = store;
     const initialCount = store.length;
 
-    const matches = store.filter(record => evidenceOwner(record) === apiUser.id && (
+    const developerDelete = isDeveloperAdmin(apiUser);
+    const matches = store.filter(record => (developerDelete || evidenceOwner(record) === apiUser.id) && (
       id ? record.id === id : fileId ? record.fileId === fileId || record.id === fileId : record.caseId === caseId
     ));
     for (const record of matches) {
       if (!await canAccessEvidenceCase(apiUser, record)) {
         return Response.json({error:'Case access denied.'},{status:403});
       }
+    }
+    if (developerDelete && matches.length) {
+      const dir = path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'EvidenceStore');
+      await fs.mkdir(dir, { recursive: true });
+      for (const record of matches) {
+        await fs.writeFile(path.join(dir, `${record.id}.json`), JSON.stringify({ at: Date.now(), row: record }), 'utf8');
+      }
+      await fs.appendFile(
+        path.join(process.cwd(), 'prisma', 'backup', 'dev-admin', 'audit.log'),
+        JSON.stringify({ at: new Date().toISOString(), action: 'delete-evidence-metadata', table: 'UniversalEvidenceRecord', ids: matches.map(record => record.id), by: apiUser.id }) + '\n',
+        'utf8'
+      );
     }
     const removed = new Set(matches);
     store = store.filter(record => !removed.has(record));

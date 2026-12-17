@@ -25,6 +25,13 @@ import { formatDate, formatDateTime } from "@/lib/utils";
 import { cleanGdNarrative } from "@/services/generalDiaryService";
 import { printA4Element, downloadA4ElementAsPdf } from "@/utils/printElement";
 
+function toLocalDateTimeInput(value?: string, epoch?: number) {
+  const date = epoch ? new Date(epoch) : value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 interface GDRecordModalProps {
   record: GeneralDiaryRecord | null;
   isOpen: boolean;
@@ -44,6 +51,17 @@ export function GDRecordModal({
 }: GDRecordModalProps) {
   const printRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [form, setForm] = React.useState({
+    subject: "",
+    narrative: "",
+    typeDisplay: "",
+    typeDisplayHi: "",
+    category: "",
+    officerName: "",
+    entryDateTime: "",
+  });
   const { isHindi } = useLanguage();
   const { currentUser } = useAuth();
   const isDevAdmin =
@@ -70,6 +88,41 @@ export function GDRecordModal({
       setIsDownloading(false);
     }
   }, [record, isDownloading]);
+
+  const startEdit = React.useCallback(() => {
+    if (!record) return;
+    setForm({
+      subject: record.subject || "",
+      narrative: record.narrative || "",
+      typeDisplay: record.typeDisplay || "",
+      typeDisplayHi: record.typeDisplayHi || "",
+      category: String(record.category || ""),
+      officerName: record.actualAuthor?.name || "",
+      entryDateTime: toLocalDateTimeInput(record.activityDateTime, record._sortEntryMs),
+    });
+    setEditing(true);
+  }, [record]);
+
+  const handleSaveEdit = React.useCallback(async () => {
+    if (!record || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/dev-admin/gd", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: record.id, ...form }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "Save failed.");
+      setEditing(false);
+      onClose();
+      window.location.reload();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Save failed.");
+    } finally {
+      setSaving(false);
+    }
+  }, [record, saving, form, onClose]);
 
   React.useEffect(() => {
     if (isOpen && autoPrint && record) {
@@ -115,6 +168,7 @@ export function GDRecordModal({
   }, [record.activityDateTime]);
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-xs overflow-y-auto animate-in fade-in-50"
       role="dialog"
@@ -540,6 +594,17 @@ export function GDRecordModal({
                 type="button"
                 variant="outline"
                 size="sm"
+                onClick={startEdit}
+                className="text-xs font-bold text-amber-800 border-amber-300 bg-white hover:bg-amber-50 cursor-pointer"
+              >
+                Edit fields (Developer)
+              </Button>
+            )}
+            {isDevAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
                 onClick={async () => {
                   if (!window.confirm(`Delete GD ${record.gdNumber}? A 24-hour backup will be kept.`)) return;
                   const response = await fetch(
@@ -564,5 +629,99 @@ export function GDRecordModal({
         </div>
       </div>
     </div>
+    {editing && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit General Diary entry"
+        className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-xs overflow-y-auto"
+      >
+        <div className="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-2xl p-4 sm:p-5 space-y-3 max-h-[92vh] overflow-y-auto">
+          <h2 className="text-sm font-bold text-slate-900">
+            Edit GD {record.gdNumber} — Developer Admin
+          </h2>
+          <label className="block text-xs font-semibold text-slate-600">
+            Subject
+            <input
+              aria-label="GD subject"
+              value={form.subject}
+              onChange={(e) => setForm((prev) => ({ ...prev, subject: e.target.value }))}
+              className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-600">
+            Narrative / details
+            <textarea
+              aria-label="GD narrative"
+              rows={5}
+              value={form.narrative}
+              onChange={(e) => setForm((prev) => ({ ...prev, narrative: e.target.value }))}
+              className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-slate-600">
+              Type (English)
+              <input
+                aria-label="GD type"
+                value={form.typeDisplay}
+                onChange={(e) => setForm((prev) => ({ ...prev, typeDisplay: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Type (Hindi)
+              <input
+                aria-label="GD type Hindi"
+                value={form.typeDisplayHi}
+                onChange={(e) => setForm((prev) => ({ ...prev, typeDisplayHi: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Category
+              <input
+                aria-label="GD category"
+                value={form.category}
+                onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Officer
+              <input
+                aria-label="GD officer"
+                value={form.officerName}
+                onChange={(e) => setForm((prev) => ({ ...prev, officerName: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+              Activity date &amp; time
+              <input
+                aria-label="GD activity date and time"
+                type="datetime-local"
+                value={form.entryDateTime}
+                onChange={(e) => setForm((prev) => ({ ...prev, entryDateTime: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            GD number, day sequence and station stay unchanged. The previous row is backed up for 24
+            hours in prisma/backup/dev-admin and the edit is logged.
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" onClick={handleSaveEdit} disabled={saving} className="text-xs">
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)} className="text-xs">
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

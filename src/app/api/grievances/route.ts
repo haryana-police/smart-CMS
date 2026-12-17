@@ -2,31 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiAccess } from "@/lib/apiSecurity";
 import { prisma } from "@/lib/prisma";
-
-const DEVELOPER_USERNAMES = new Set(
-  String(process.env.DEVELOPER_USERNAMES || "developer")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-);
-
-export function isDeveloperUser(user: {
-  id?: string;
-  role?: string;
-  username?: string;
-  name?: string;
-}): boolean {
-  const role = (user.role || "").trim().toUpperCase();
-  const username = (user.username || "").trim().toLowerCase();
-  const name = (user.name || "").trim().toLowerCase();
-  const id = (user.id || "").trim().toLowerCase();
-  return (
-    role === "DEVELOPER" ||
-    DEVELOPER_USERNAMES.has(username) ||
-    name === "developer admin" ||
-    id.includes("developer")
-  );
-}
+import { isDeveloperUser } from "@/lib/grievanceAccess";
 
 const attachmentSchema = z.object({
   name: z.string().max(255),
