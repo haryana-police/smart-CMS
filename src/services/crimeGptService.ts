@@ -14,10 +14,11 @@ export interface CrimeGptResult {
   truncated: boolean;
   cannotAnswer: boolean;
   model: string;
+  followUps?: string[];
 }
 
-const MAX_ROWS = 100;
-const PREVIEW_ROWS = 50;
+export const MAX_ROWS = 100;
+export const PREVIEW_ROWS = 50;
 
 const FORBIDDEN_SQL_PATTERN =
   /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|REPLACE|GRANT|REVOKE|COPY|EXECUTE|EXEC|CALL|DO|MERGE|VACUUM|ANALYZE|REINDEX|CLUSTER|LOCK|COMMENT|SET\s+ROLE|SET\s+SESSION|PG_SLEEP|PG_READ_FILE|PG_READ_BINARY_FILE|PG_LS_DIR|PG_STAT_FILE|LO_IMPORT|LO_EXPORT|DBLINK)\b/i;
@@ -99,15 +100,35 @@ export function isCrimeGptConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
+const PER_MODEL_TIMEOUT_MS = 20_000;
+const STICKY_MODEL_TTL_MS = 5 * 60 * 1000;
+let stickyHealthyModel: { name: string; expiresAt: number } | null = null;
+
 export function getCrimeGptModelCandidates(): string[] {
   const configured = process.env.CMS_CRIMEGPT_MODEL?.trim() || process.env.CMS_GEMINI_MODEL?.trim();
   return [
     configured,
-    'gemini-3.5-flash',
     'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
     'gemini-3.8-flash',
     'gemini-flash-latest',
   ].filter((m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx);
+}
+
+function getOrderedModelCandidates(): string[] {
+  const base = getCrimeGptModelCandidates();
+  if (stickyHealthyModel && Date.now() < stickyHealthyModel.expiresAt) {
+    return [stickyHealthyModel.name, ...base.filter((m) => m !== stickyHealthyModel?.name)];
+  }
+  return base;
+}
+
+function isTransientFetchError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === 'TimeoutError' || err.name === 'AbortError' || err.name === 'TypeError') {
+    return true;
+  }
+  return /timeout|aborted|network|fetch failed|econnreset|etimedout/i.test(err.message);
 }
 
 async function callGemini(params: {
@@ -121,7 +142,7 @@ async function callGemini(params: {
     throw new Error('GEMINI_API_KEY is not configured in .env.local.');
   }
 
-  const candidates = getCrimeGptModelCandidates();
+  const candidates = getOrderedModelCandidates();
   const payload = {
     systemInstruction: { parts: [{ text: params.system }] },
     contents: [{ role: 'user', parts: [{ text: params.userPrompt }] }],
@@ -149,46 +170,65 @@ async function callGemini(params: {
   let lastErrorText = '';
 
   for (const model of candidates) {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(45000),
-        body: JSON.stringify(payload),
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
+          body: JSON.stringify(payload),
+        }
+      );
+
+      lastStatus = response.status;
+      if (response.ok) {
+        const body = await response.json();
+        const candidate = body.candidates?.[0];
+        const text = candidate?.content?.parts
+          ?.map((part: { text?: string; thought?: boolean }) => (part.thought ? '' : part.text ?? ''))
+          .join('')
+          .trim();
+
+        if (!text) {
+          throw new Error('Gemini returned an empty response.');
+        }
+        stickyHealthyModel = { name: model, expiresAt: Date.now() + STICKY_MODEL_TTL_MS };
+        return {
+          text: params.json ? text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim() : text,
+          model,
+        };
       }
-    );
 
-    lastStatus = response.status;
-    if (response.ok) {
-      const body = await response.json();
-      const candidate = body.candidates?.[0];
-      const text = candidate?.content?.parts
-        ?.map((part: { text?: string; thought?: boolean }) => (part.thought ? '' : part.text ?? ''))
-        .join('')
-        .trim();
-
-      if (!text) {
-        throw new Error('Gemini returned an empty response.');
+      if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
+      lastErrorText = await response.text().catch(() => '');
+      if ([404, 429, 500, 502, 503, 504].includes(response.status)) {
+        continue;
       }
-      return {
-        text: params.json ? text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim() : text,
-        model,
-      };
+      break;
+    } catch (err) {
+      if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
+      if (isTransientFetchError(err)) {
+        lastStatus = lastStatus || 504;
+        lastErrorText = err instanceof Error ? err.message : 'Request timed out';
+        continue;
+      }
+      throw err;
     }
-
-    lastErrorText = await response.text().catch(() => '');
-    if (response.status === 404 || response.status === 429 || response.status === 503) {
-      continue;
-    }
-    break;
   }
 
-  throw new Error(`Gemini request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`);
+  if (lastStatus === 503 || lastStatus === 504) {
+    throw new Error(
+      `Gemini AI service is currently slow or overloaded (HTTP ${lastStatus}). Please try again in a few seconds.`
+    );
+  }
+  throw new Error(
+    `Gemini request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`
+  );
 }
 
 export function validateReadOnlySql(rawSql: string): string {
@@ -253,6 +293,59 @@ async function executeReadOnlyQuery(sql: string): Promise<{
     rowCount: rows.length,
     truncated,
   };
+}
+
+export async function rerunCrimeGptQuery(sql: string): Promise<{
+  sql: string;
+  rowCount: number;
+  rows: Record<string, unknown>[];
+  truncated: boolean;
+}> {
+  const safeSql = validateReadOnlySql(sql);
+  const queryResult = await executeReadOnlyQuery(safeSql);
+  return {
+    sql: safeSql,
+    rowCount: queryResult.rowCount,
+    rows: queryResult.rows.slice(0, PREVIEW_ROWS),
+    truncated: queryResult.truncated,
+  };
+}
+
+const FOLLOW_UP_RULES: Array<{ test: RegExp; prompt: string }> = [
+  { test: /\bFIR\b/i, prompt: 'Station-wise Part B vs Under Investigation count dikhao' },
+  { test: /policeStation|station/i, prompt: 'Kis police station mein sabse zyada pending FIRs hain?' },
+  { test: /status|PART_B|UNDER_INVESTIGATION/i, prompt: 'Month-wise FIR registration summary dikhao' },
+  { test: /\bUser\b|role|SHO|\bIO\b|Investigating/i, prompt: 'Kis IO par sabse zyada active FIRs assigned hain?' },
+  { test: /Telecom|Cyber|CDR/i, prompt: 'Station-wise Telecom & Cyber requests status dikhao' },
+];
+
+export function suggestCrimeGptFollowUps(
+  question: string,
+  sql: string | null,
+  rows: Record<string, unknown>[]
+): string[] {
+  const colKeys = rows[0] ? Object.keys(rows[0]).join(' ') : '';
+  const haystack = `${question} ${sql ?? ''} ${colKeys}`;
+  const seen = new Set<string>();
+  const normalizedQ = question.trim().toLowerCase();
+
+  for (const rule of FOLLOW_UP_RULES) {
+    if (rule.test.test(haystack) && rule.prompt.toLowerCase() !== normalizedQ) {
+      seen.add(rule.prompt);
+    }
+    if (seen.size >= 3) break;
+  }
+
+  for (const fallback of [
+    'Last 10 registered FIRs status ke saath dikhao',
+    'Database mein role-wise active users count batao',
+    'Part B mein kitni FIRs hain aur kis station ki hain?',
+  ]) {
+    if (seen.size >= 3) break;
+    if (fallback.toLowerCase() !== normalizedQ) seen.add(fallback);
+  }
+
+  return Array.from(seen).slice(0, 3);
 }
 
 async function getLiveTableCounts(): Promise<string> {
@@ -420,13 +513,16 @@ ${JSON.stringify(queryResult.rows)}`;
     maxTokens: 4096,
   });
 
+  const validatedSql = validateReadOnlySql(executedSql);
+  const previewRows = queryResult.rows.slice(0, PREVIEW_ROWS);
   return {
     answer: finalRes.text,
-    sql: validateReadOnlySql(executedSql),
+    sql: validatedSql,
     rowCount: queryResult.rowCount,
-    rows: queryResult.rows.slice(0, PREVIEW_ROWS),
+    rows: previewRows,
     truncated: queryResult.truncated,
     cannotAnswer: false,
     model: finalRes.model,
+    followUps: suggestCrimeGptFollowUps(trimmed, validatedSql, previewRows),
   };
 }
