@@ -1,5 +1,6 @@
 // High-fidelity HTML & Print Generators for Haryana Police Official Legal Documents & Enquiry Reports
 import { PoliceReportFormData, NoticeFormData, DynamicDocumentSection } from "@/types";
+import { safeImageSrc } from "@/lib/imageUtils";
 
 const BASE_DOC_STYLES = `
   @page {
@@ -1032,7 +1033,7 @@ export function generateNoticeDocumentHtml(
     }
     .photo-box {
       width: 110px;
-      height: 125px;
+      height: 135px;
       border: 1.5px solid #000;
       display: flex;
       align-items: center;
@@ -1041,7 +1042,9 @@ export function generateNoticeDocumentHtml(
       font-size: 9pt;
       font-weight: bold;
       line-height: 1.3;
-      padding: 4px;
+      padding: 0;
+      overflow: hidden;
+      flex-shrink: 0;
     }
     .page-break {
       page-break-after: always;
@@ -1371,7 +1374,11 @@ export function generateNoticeDocumentHtml(
         बनाम: <span class="fill">${formData.vsName || formData.noticeeName || "................................................................................................"}</span>
       </div>
       <div class="photo-box">
-        फोटोग्राफ आरोपी
+        ${
+          safeImageSrc(formData.photoUrl)
+            ? `<img src="${safeImageSrc(formData.photoUrl)}" alt="Accused Photo" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
+            : `<span style="padding: 4px;">फोटोग्राफ आरोपी</span>`
+        }
       </div>
     </div>
 

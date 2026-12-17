@@ -15,35 +15,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { escapeHtml, getTodayIsoIST, getDateDaysAgoIsoIST } from "@/lib/utils";
+import { getTodayIsoIST, getDateDaysAgoIsoIST } from "@/lib/utils";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import { GeneralDiaryRecord } from "@/types/generalDiary";
-import { toDDMMYYYY, parseGDActivityDateTime } from "@/lib/gdDateTime";
-import { printHtmlContent, downloadHtmlAsPdf } from "@/utils/printElement";
+import { printHtmlContent } from "@/utils/printElement";
+import {
+  buildGdRegisterHtml,
+  downloadGdRegisterPdf,
+  formatGdHeaderDate,
+  groupGdRecordsByDate,
+} from "@/lib/gdRegisterPdf";
 
 interface GDPrintModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** Optional initial date filter (yyyy-mm-dd); defaults to empty so all days show */
   initialDate?: string;
-}
-
-function formatHeaderDate(iso: string): string {
-  try {
-    const parts = iso.split("-");
-    if (parts.length === 3) {
-      const y = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10) - 1;
-      const d = parseInt(parts[2], 10);
-      const dt = new Date(y, m, d);
-      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-      const dayIdx = dt.getDay();
-      return `${toDDMMYYYY(iso)} (${dayNames[dayIdx]})`;
-    }
-    return toDDMMYYYY(iso);
-  } catch {
-    return toDDMMYYYY(iso);
-  }
 }
 
 // Print & Download friendly General Diary Register (All Days, Latest to Oldest, Date Wise Filter)
@@ -125,153 +112,17 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
   }, [records, searchFilter]);
 
   // Group records by date (YYYY-MM-DD), sorted DESCENDING (latest date at top down to oldest)
-  const groupedData = useMemo(() => {
-    const groups: Record<string, GeneralDiaryRecord[]> = {};
-
-    filteredRecords.forEach((rec) => {
-      const dateISO =
-        (rec as any)._sortGdDate ||
-        parseGDActivityDateTime(rec.activityDateTime || "").dateISO ||
-        "Unknown";
-
-      if (!groups[dateISO]) {
-        groups[dateISO] = [];
-      }
-      groups[dateISO].push(rec);
-    });
-
-    // Sort date keys in descending order (latest day at the top)
-    const sortedDateKeys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
-
-    // Inside each day, sort entries chronologically by sequencePerDay ascending (1, 2, 3...)
-    sortedDateKeys.forEach((key) => {
-      groups[key].sort((a, b) => (a.sequencePerDay || 0) - (b.sequencePerDay || 0));
-    });
-
-    return { sortedDateKeys, groups };
-  }, [filteredRecords]);
+  const groupedData = useMemo(() => groupGdRecordsByDate(filteredRecords), [filteredRecords]);
 
   if (!isOpen) return null;
 
-  const generateRegisterHtml = () => {
-    const policeStation = records[0]?.policeStation || "PS City Panipat";
-    const district = records[0]?.district || "Panipat";
-    const dateRangeLabel =
-      startDate && endDate
-        ? `${toDDMMYYYY(startDate)} to ${toDDMMYYYY(endDate)}`
-        : startDate
-        ? `From ${toDDMMYYYY(startDate)}`
-        : endDate
-        ? `Until ${toDDMMYYYY(endDate)}`
-        : "Complete Register (All Days)";
-
-    let sectionsHtml = "";
-
-    groupedData.sortedDateKeys.forEach((dateKey) => {
-      const dayRecords = groupedData.groups[dateKey];
-      const headerDateStr = formatHeaderDate(dateKey);
-
-      let rowsHtml = "";
-      dayRecords.forEach((rec) => {
-        const timePart = rec.activityDateTime.includes(" ")
-          ? rec.activityDateTime.split(" ").slice(1).join(" ")
-          : "—";
-
-        rowsHtml += `
-          <tr>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; font-family: monospace; text-align: center;">
-              ${escapeHtml(rec.sequencePerDay || 1)}
-              <div style="font-size: 9px; color: #64748b; font-weight: normal; white-space: nowrap;">${escapeHtml(rec.gdNumber)}</div>
-            </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-family: monospace; white-space: nowrap;">
-              ${escapeHtml(timePart)}
-            </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: 600;">
-              ${escapeHtml(rec.typeDisplay)}
-            </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px;">
-              <strong>${escapeHtml(rec.entryForOfficer?.name || "Station Staff")}</strong>
-              <div style="font-size: 10px; color: #475569;">${escapeHtml(rec.entryForOfficer?.rank || "Officer")} • ${escapeHtml(rec.entryForOfficer?.beltNumber || "Station Staff")}</div>
-            </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
-              ${escapeHtml(rec.subject)}
-            </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; line-height: 1.45; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
-              ${escapeHtml(cleanGdNarrative(rec.narrative))}
-            </td>
-          </tr>
-        `;
-      });
-
-      sectionsHtml += `
-        <div class="gd-day-section" style="margin-top: 24px; page-break-inside: avoid;">
-          <div style="background-color: #f1f5f9; color: #0f172a; border: 1.5px solid #475569; border-bottom: 2px solid #0f172a; padding: 7px 12px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-            <span>Date: <strong style="color: #1e3a8a; font-family: monospace; font-size: 13px; margin-left: 4px;">${escapeHtml(headerDateStr)}</strong></span>
-            <span style="color: #334155; font-size: 11.5px; font-weight: 600;">Entries: ${dayRecords.length}</span>
-          </div>
-          <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px; margin-top: 0px;">
-            <colgroup>
-              <col style="width: 12%;" />
-              <col style="width: 9%;" />
-              <col style="width: 14%;" />
-              <col style="width: 16%;" />
-              <col style="width: 17%;" />
-              <col style="width: 32%;" />
-            </colgroup>
-            <thead>
-              <tr style="background-color: #f1f5f9; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px;">
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: center;">GD No.</th>
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: left;">Time</th>
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: left;">Type</th>
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: left;">Officer</th>
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: left;">Subject</th>
-                <th style="border: 1px solid #475569; padding: 6px 8px; text-align: left;">Brief Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-        </div>
-      `;
+  const generateRegisterHtml = () =>
+    buildGdRegisterHtml({
+      records: filteredRecords,
+      startDate,
+      endDate,
+      fallbackStation: records[0]?.policeStation || "PS City Panipat",
     });
-
-    const fullHtml = `<!DOCTYPE html>
-<html lang="hi">
-<head>
-  <meta charset="UTF-8">
-  <title></title>
-  <style>
-    @page { size: A4 portrait; margin: 8mm 10mm; }
-    html { margin: 0; padding: 0; width: 100%; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; width: 100%; background: #fff; }
-    .header { text-align: center; border-bottom: 2px solid #0b192c; padding-bottom: 10px; margin-bottom: 15px; width: 100%; }
-    .header h1 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: bold; color: #0b192c; }
-    .header h2 { margin: 4px 0; font-size: 14px; font-weight: 600; color: #0f172a; }
-    .header p { margin: 2px 0; font-size: 11px; color: #475569; font-family: monospace; }
-    .footer-signatures { margin-top: 35px; padding-top: 15px; border-top: 1px solid #94a3b8; display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; width: 100%; }
-    @media print {
-      .noprint { display: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>GENERAL DIARY REGISTER NO. II</h1>
-    <h2>${escapeHtml(policeStation)}, District ${escapeHtml(district)}</h2>
-    <p>Range: ${escapeHtml(dateRangeLabel)} • Total Entries: ${filteredRecords.length} • Generated on: ${escapeHtml(new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))}</p>
-  </div>
-  ${sectionsHtml}
-  <div class="footer-signatures gd-day-section">
-    <div>Prepared by (MHC / DO): ____________________</div>
-    <div style="text-align: center;">Checked by (SI / Reader): ____________________</div>
-    <div style="text-align: right;">SHO / In-Charge: ____________________</div>
-  </div>
-</body>
-</html>`;
-
-    return { fullHtml, policeStation, dateRangeLabel };
-  };
 
   const handlePrint = () => {
     const { fullHtml } = generateRegisterHtml();
@@ -282,13 +133,12 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
     if (downloading) return;
     try {
       setDownloading(true);
-      const { fullHtml } = generateRegisterHtml();
-      const safeStart = startDate ? startDate.replace(/[^0-9-]/g, "") : "all";
-      const safeEnd = endDate ? endDate.replace(/[^0-9-]/g, "") : "latest";
-      await downloadHtmlAsPdf(
-        fullHtml,
-        `GD_Register_${safeStart}_to_${safeEnd}.pdf`
-      );
+      await downloadGdRegisterPdf({
+        records: filteredRecords,
+        startDate,
+        endDate,
+        fallbackStation: records[0]?.policeStation || "PS City Panipat",
+      });
     } catch (err) {
       console.error("GD Register PDF download failed:", err);
     } finally {
@@ -512,7 +362,7 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
             // Render Day Sections: Latest day at top down to oldest day
             groupedData.sortedDateKeys.map((dateKey) => {
               const dayRecords = groupedData.groups[dateKey];
-              const headerDateStr = formatHeaderDate(dateKey);
+              const headerDateStr = formatGdHeaderDate(dateKey);
 
               return (
                 <div

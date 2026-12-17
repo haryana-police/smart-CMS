@@ -2,7 +2,13 @@ export const iifViStages = ["assign", "trial", "final"] as const;
 export type IifViStage = (typeof iifViStages)[number];
 export type Values = Record<string, string>;
 export type Entry = { values: Values; tables: Record<string, Values[]> };
-export type Attachment = { name: string; data?: string };
+export type Attachment = {
+  name: string;
+  data?: string;
+  fileType?: string;
+  fileSubType?: string;
+  description?: string;
+};
 export type StageRecord = {
   entries: Entry[];
   attachments: Record<string, Attachment>;
@@ -95,7 +101,7 @@ export const formGroups: Record<IifViStage, Group[]> = {
       field("Name of Judge", "text", true), field("Court Strictures", "area"), field("Judgment Date", "date", true),
       choice("Nature of Disposal For Case", ["Acquittal", "Conviction", "Discharged", "Proceeding Dropped", "Quashed"], true),
       field("Court Remarks", "area", true), choice("Case Type", courtCases, true), field("Reason of Acquittal"),
-      choice("Appeal Preferred", yesNo), ...fields("Appeal Period", "Appeal by"),
+      choice("Appeal Preferred", yesNo), field("Appeal Period"), choice("Appeal by", ["ACCUSED", "COMPLAINANT", "OTHERS", "STATE"], false, true),
     ]),
     table("Public Prosecutors", [field("Public Prosecutor Name", "text", true)]),
   ],

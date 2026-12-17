@@ -57,6 +57,7 @@ import { GDRecordModal } from "@/components/general-diary/GDRecordModal";
 import { GDVerificationModal } from "@/components/general-diary/GDVerificationModal";
 import { TableManagerService, ManagedColumn } from "@/services/tableManagerService";
 import { GDPrintModal } from "@/components/general-diary/GDPrintModal";
+import { downloadGdRegisterPdf } from "@/lib/gdRegisterPdf";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { toDDMMYYYY, parseGDActivityDateTimeToMs, getGdRecordRemainingTime, isGdRecordExpired } from "@/lib/gdDateTime";
 
@@ -352,6 +353,8 @@ function GeneralDiaryContent() {
   const [inspectAutoPrint, setInspectAutoPrint] = useState(false);
   const [printDailyRegisterOpen, setPrintDailyRegisterOpen] = useState(false);
   const [selectedPrintDate, setSelectedPrintDate] = useState<string>("");
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Document Modal State
   const [docModalRecord, setDocModalRecord] = useState<GeneralDiaryRecord | null>(null);
@@ -372,15 +375,7 @@ function GeneralDiaryContent() {
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Fetch entries (strictly filters by selectedDate for the Register)
-  const fetchEntries = async () => {
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    setLoading(true);
-    setFetchError(null);
-
+  const buildGdFilter = (): GDSearchFilter => {
     const filter: GDSearchFilter = {
       keyword: debouncedKeyword.trim() || undefined,
       typeCode: typeFilter !== "ALL" ? typeFilter : undefined,
@@ -398,6 +393,19 @@ function GeneralDiaryContent() {
       // Tab shows both auto-suggestions and saved drafts
       filter.status = "SUGGESTED,DRAFT";
     }
+    return filter;
+  };
+
+  // Fetch entries (strictly filters by selectedDate for the Register)
+  const fetchEntries = async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setLoading(true);
+    setFetchError(null);
+
+    const filter = buildGdFilter();
 
     try {
       const res = await GeneralDiaryService.getPaginatedEntries(filter, page, pageSize, controller.signal);
@@ -815,6 +823,35 @@ function GeneralDiaryContent() {
     );
   };
 
+  const handleExportDateRangePdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    setExportNotice(null);
+    try {
+      const filter = buildGdFilter();
+      const res = await GeneralDiaryService.getPaginatedEntries(filter, 1, 2000);
+      if (!res.records || res.records.length === 0) {
+        setExportNotice("No General Diary entries found for the selected date range.");
+        return;
+      }
+      await downloadGdRegisterPdf({
+        records: res.records,
+        startDate: dateFrom || undefined,
+        endDate: dateTo || undefined,
+        fallbackStation: filter.policeStation || currentUser?.stationName || "PS City Panipat",
+        title:
+          activeTab === "SUGGESTIONS_DRAFTS"
+            ? "GENERAL DIARY — SUGGESTIONS & DRAFTS"
+            : "GENERAL DIARY REGISTER NO. II",
+      });
+    } catch (err) {
+      console.error("Failed to export General Diary PDF:", err);
+      setExportNotice("Failed to export PDF for the selected date range. Please try again.");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   function openRecordPreview(record: GeneralDiaryRecord) {
     if (record.status === "SUGGESTED" || record.status === "DRAFT") {
       router.push(`/general-diary/new?editDraft=${record.id}`);
@@ -1041,6 +1078,20 @@ function GeneralDiaryContent() {
       {successFlash && (
         <div className="p-4 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl flex items-center gap-2.5 text-xs sm:text-sm font-semibold animate-in fade-in-50">
           <span>{successFlash}</span>
+        </div>
+      )}
+
+      {exportNotice && (
+        <div role="status" className="p-3 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+          <span>{exportNotice}</span>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            aria-label="Dismiss notice"
+            className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -1284,6 +1335,20 @@ function GeneralDiaryContent() {
               />
             </div>
           </div>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={exportingPdf}
+            onClick={handleExportDateRangePdf}
+            title="Export PDF for selected date range"
+            className="h-8 px-2.5 sm:px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap"
+          >
+            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{exportingPdf ? "Exporting..." : "Export PDF"}</span>
+            <span className="sm:hidden">{exportingPdf ? "..." : "PDF"}</span>
+          </Button>
 
           {activeTab === "REGISTER" && (
             <button

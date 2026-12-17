@@ -2120,10 +2120,24 @@ function ArrestDocsContent() {
         doc.open();
         doc.write(html);
         doc.close();
-        setTimeout(() => {
-          iframe?.contentWindow?.focus();
-          iframe?.contentWindow?.print();
-        }, 400);
+        const imgs = Array.from(doc.images || []);
+        const waitForImages = Promise.all(
+          imgs.map(img =>
+            img.complete
+              ? (typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve())
+              : new Promise<void>(resolve => {
+                  img.onload = () => resolve();
+                  img.onerror = () => resolve();
+                })
+          )
+        );
+        const fallbackTimer = new Promise<void>(resolve => setTimeout(resolve, 1200));
+        void Promise.race([waitForImages, fallbackTimer]).then(() => {
+          setTimeout(() => {
+            iframe?.contentWindow?.focus();
+            iframe?.contentWindow?.print();
+          }, 100);
+        });
         return;
       }
     }

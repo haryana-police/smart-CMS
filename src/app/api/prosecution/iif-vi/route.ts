@@ -7,7 +7,7 @@ import { apiAccess } from "@/lib/apiSecurity";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
 import { formGroups, iifViStages, requiredField, uploadFields, visibleField, type Entry, type Field, type IifViRecord, type StageRecord, type Values } from "@/lib/iifVi";
 import { iifViRecordPath as storePath, readIifViRecord as readRecord } from "@/services/iifViRepository";
-import { readFirRecords } from "@/services/firRepository";
+import { readFirRecordById, readFirRecordsCached } from "@/services/firRepository";
 import type { FIRItem } from "@/types";
 
 export const runtime = "nodejs";
@@ -16,6 +16,9 @@ const valuesSchema = z.record(z.string().max(120), z.string().trim().max(4000));
 const attachmentSchema = z.object({
   name: z.string().trim().min(1).max(240),
   data: z.string().max(7_000_000).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
+  fileType: z.string().trim().max(80).optional(),
+  fileSubType: z.string().trim().max(80).optional(),
+  description: z.string().trim().max(200).optional(),
 });
 const inputSchema = z.object({
   firId: z.string().min(1).max(200),
@@ -29,9 +32,12 @@ const inputSchema = z.object({
 });
 
 function caseSummary(fir: FIRItem) {
+  const challan = fir.challanRecords?.findLast(row => row.submittedToCourt) || fir.challanRecords?.at(-1);
   return {
     id: fir.id, number: fir.firNumber, date: fir.firDate, station: fir.policeStation,
     district: fir.district, year: fir.firYear,
+    caseNo: challan?.challanNumber || "",
+    courtName: challan?.courtName || "",
   };
 }
 
@@ -77,7 +83,12 @@ function withoutFileContents(record: IifViRecord | null) {
     const saved = record[stage];
     if (saved) detail[stage] = {
       ...saved,
-      attachments: Object.fromEntries(Object.entries(saved.attachments).map(([field, { name }]) => [field, { name }])),
+      attachments: Object.fromEntries(
+        Object.entries(saved.attachments).map(([field, { name, fileType, fileSubType, description }]) => [
+          field,
+          { name, ...(fileType ? { fileType } : {}), ...(fileSubType ? { fileSubType } : {}), ...(description ? { description } : {}) },
+        ])
+      ),
     };
   }
   return detail;
@@ -117,11 +128,10 @@ export async function GET(req: Request) {
   if (user instanceof Response) return user;
   const params = new URL(req.url).searchParams;
   try {
-    const firs = (await readFirRecords()).filter(fir => isFirVisibleToUser(user, fir));
     const firId = params.get("firId");
     if (firId) {
-      const fir = firs.find(row => row.id === firId);
-      if (!fir) return Response.json({ error: "FIR not found." }, { status: 404 });
+      const fir = await readFirRecordById(firId);
+      if (!fir || !isFirVisibleToUser(user, fir)) return Response.json({ error: "FIR not found." }, { status: 404 });
       const record = await readRecord(storePath(firId));
       if (params.has("attachment")) {
         const stage = z.enum(iifViStages).safeParse(params.get("stage"));
@@ -140,10 +150,17 @@ export async function GET(req: Request) {
       return Response.json({ fir: describeCase(fir), record: withoutFileContents(record) });
     }
 
-    const register = [];
+    const firs = (await readFirRecordsCached()).filter(fir => isFirVisibleToUser(user, fir));
+    const register: unknown[] = [];
     if (params.has("register")) {
-      for (const fir of firs) {
-        const record = await readRecord(storePath(fir.id));
+      const iifViDir = process.env.CMS_IIF_VI_STORE_DIR || path.join(process.cwd(), "prisma", "iif-vi");
+      const existingFiles = new Set(await fs.readdir(iifViDir).catch(() => [] as string[]));
+      const loaded = await Promise.all(
+        firs
+          .filter(fir => existingFiles.has(path.basename(storePath(fir.id))))
+          .map(async fir => ({ fir, record: await readRecord(storePath(fir.id)) }))
+      );
+      for (const { fir, record } of loaded) {
         if (!record) continue;
         const assignment = record.assign?.entries[0]?.values;
         const final = record.final?.entries[0]?.values;
@@ -156,7 +173,7 @@ export async function GET(req: Request) {
           updatedAt: latest?.updatedAt || "", updatedBy: latest?.updatedBy || "",
         });
       }
-      register.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      (register as { updatedAt: string }[]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     }
     return Response.json({ firs: firs.map(caseSummary), register });
   } catch (error) {
@@ -186,7 +203,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const fir = (await readFirRecords()).find(row => row.id === firId);
+    const fir = await readFirRecordById(firId);
     if (!fir || !isFirVisibleToUser(user, fir)) return Response.json({ error: "FIR not found." }, { status: 404 });
     const file = storePath(firId);
     await fs.mkdir(path.dirname(file), { recursive: true });

@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Upload, X } from "lucide-react";
 import { ArrestDocsFormData, ArrestWitnessItem, JamaTalashiItem } from "@/app/fir-workspace/arrest-docs/page";
 import { FIRItem } from "@/types";
+import { compressPassportImage, safeImageSrc } from "@/lib/imageUtils";
 
 export interface ArrestMemoForm268Props {
   formData: ArrestDocsFormData;
@@ -1064,34 +1065,50 @@ export const ArrestMemoForm268: React.FC<ArrestMemoForm268Props> = ({
           </div>
 
           {/* Bordered Photograph Box */}
-          <div className="w-28 h-36 border-2 border-slate-800 flex flex-col items-center justify-center text-center p-1.5 shrink-0 bg-slate-50 relative group">
-            {formData.photoUrl ? (
-              <img
-                src={formData.photoUrl}
-                alt={isHi ? "आरोपी फोटोग्राफ" : "Accused Photo"}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="space-y-1">
-                <span className="text-[11px] font-bold text-slate-800 block">
-                  {isHi ? "फोटोग्राफ आरोपी" : "Accused Photo"}
-                </span>
-                <span className="text-[9px] text-slate-500 block">(Passport Size)</span>
-              </div>
-            )}
+          <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <div className="w-28 h-36 border-2 border-slate-800 flex flex-col items-center justify-center text-center bg-slate-50 relative group overflow-hidden">
+              {formData.photoUrl ? (
+                <img
+                  src={formData.photoUrl}
+                  alt={isHi ? "आरोपी फोटोग्राफ" : "Accused Photo"}
+                  className="w-full h-full object-cover block"
+                />
+              ) : (
+                <div className="space-y-1 p-1.5">
+                  <span className="text-[11px] font-bold text-slate-800 block">
+                    {isHi ? "फोटोग्राफ आरोपी" : "Accused Photo"}
+                  </span>
+                  <span className="text-[9px] text-slate-500 block">(Passport Size)</span>
+                </div>
+              )}
+              {!readOnly && formData.photoUrl && (
+                <button
+                  type="button"
+                  title={isHi ? "फोटो हटाएँ" : "Remove Photo"}
+                  aria-label={isHi ? "फोटो हटाएँ" : "Remove Photo"}
+                  onClick={() => onChangeField("photoUrl", "")}
+                  className="no-print absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
             {!readOnly && (
-              <label className="no-print absolute inset-0 bg-black/40 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
-                {isHi ? "फोटो बदलें" : "Change Photo"}
+              <label className="no-print inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-800 cursor-pointer shadow-2xs">
+                <Upload className="w-3 h-3" />
+                {formData.photoUrl
+                  ? isHi ? "फोटो बदलें" : "Change Photo"
+                  : isHi ? "फोटो अपलोड" : "Upload Photo"}
                 <input
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = "";
                     if (file) {
-                      const reader = new FileReader();
-                      reader.onload = (evt) => onChangeField("photoUrl", evt.target?.result as string);
-                      reader.readAsDataURL(file);
+                      const compressed = await compressPassportImage(file);
+                      onChangeField("photoUrl", compressed);
                     }
                   }}
                 />
@@ -1815,6 +1832,9 @@ export function generateArrestMemo4PageHtml(
       font-size: 9pt;
       font-weight: bold;
       background: #fafafa;
+      padding: 0;
+      overflow: hidden;
+      flex-shrink: 0;
     }
     @media print {
       body {
@@ -2222,9 +2242,9 @@ export function generateArrestMemo4PageHtml(
       </div>
       <div class="photo-box">
         ${
-          formData.photoUrl
-            ? `<img src="${formData.photoUrl}" style="width: 100%; height: 100%; object-fit: cover;" />`
-            : safeVal(isHi ? "फोटोग्राफ आरोपी" : "Accused Photo")
+          safeImageSrc(formData.photoUrl)
+            ? `<img src="${safeImageSrc(formData.photoUrl)}" alt="Accused Photo" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
+            : `<span style="padding: 4px;">${safeVal(isHi ? "फोटोग्राफ आरोपी" : "Accused Photo")}</span>`
         }
       </div>
     </div>

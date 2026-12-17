@@ -3,17 +3,14 @@
 import { useLanguage } from "@/context/LanguageContext";
 
 import { DataTable, inputStyle, buttonStyle, primaryStyle, displayDate, message, request } from "./CourtFormControls";
+import { IifViFinalForm, type FinalFormFirDetail } from "./IifViFinalForm";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { ClipboardList, FileCheck2, ListFilter, Save, Scale, Search } from "lucide-react";
+import { ArrowLeft, ClipboardList, FileCheck2, ListFilter, RotateCw, Save, Scale, Search } from "lucide-react";
 import { formGroups, requiredField, uploadFields, visibleField, type Attachment, type Entry, type Field, type Group, type IifViRecord, type IifViStage, type Values } from "@/lib/iifVi";
 import { useAuth } from "@/context/AuthContext";
 
-type FirSummary = { id: string; number: string; date: string; station: string; district: string; year: number };
-type FirDetail = FirSummary & {
-  complainant: string; chargeSheetNo: string; chargeSheetDate: string; courtName: string; io: string;
-  accused: { name: string; relativeName: string; age: string; alias: string; address: string; phone: string }[];
-  tables: Record<string, Values[]>;
-};
+type FirSummary = { id: string; number: string; date: string; station: string; district: string; year: number; caseNo?: string; courtName?: string };
+type FirDetail = FinalFormFirDetail;
 type RegisterRow = FirSummary & {
   caseNo: string; court: string; hearingCount: number; finalSaved: boolean;
   judgmentDate: string; outcome: string; updatedAt: string; updatedBy: string;
@@ -270,9 +267,12 @@ export function IifViWorkspace() {
   const [register, setRegister] = useState<RegisterRow[]>([]);
   const [details, setDetails] = useState<Details | null>(null);
   const [editorVersion, setEditorVersion] = useState(0);
+  const [searchBy, setSearchBy] = useState<"fir" | "case">("fir");
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [appliedFilter, setAppliedFilter] = useState<{ searchBy: "fir" | "case"; query: string; from: string; to: string }>({ searchBy: "fir", query: "", from: "", to: "" });
+  const [searched, setSearched] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -347,13 +347,42 @@ export function IifViWorkspace() {
     }
   }
 
+  function closeFir() {
+    if (opening || saving || (dirty && !window.confirm("Leave this case and discard unsaved changes?"))) return;
+    setDetails(null);
+    setDirty(false);
+    setError("");
+    setNotice("");
+  }
+
   const source = panel === "register" ? register : firs;
-  const text = query.trim().toLowerCase();
+  const text = appliedFilter.query.trim().toLowerCase();
   const filtered = source.filter(row => {
     const saved = "court" in row ? row as RegisterRow : undefined;
-    return [row.number, row.station, row.district, saved?.court, saved?.caseNo].some(value => value?.toLowerCase().includes(text))
-      && (!from || row.date >= from) && (!to || row.date <= to);
+    const summary = row as FirSummary;
+    const caseNo = saved?.caseNo || summary.caseNo || "";
+    const court = saved?.court || summary.courtName || "";
+    const matchesText = !text || (
+      appliedFilter.searchBy === "case"
+        ? [caseNo, court].some(v => v?.toLowerCase().includes(text))
+        : [row.number, row.station, row.district, caseNo, court].some(v => v?.toLowerCase().includes(text))
+    );
+    return matchesText && (!appliedFilter.from || row.date >= appliedFilter.from) && (!appliedFilter.to || row.date <= appliedFilter.to);
   });
+  const visibleRows = filtered.slice(0, 50);
+
+  function applySearch() {
+    setAppliedFilter({ searchBy, query, from, to });
+    setSearched(true);
+  }
+
+  function clearSearch() {
+    setQuery("");
+    setFrom("");
+    setTo("");
+    setAppliedFilter({ searchBy, query: "", from: "", to: "" });
+    setSearched(false);
+  }
 
   return (
     <main className="mx-auto max-w-7xl space-y-5 p-4 text-slate-900 sm:p-6 lg:p-8">
@@ -369,50 +398,153 @@ export function IifViWorkspace() {
           </button>
         ))}
       </nav>
-      <section aria-label={panel === "register" ? "Filter register" : "Find FIR"} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
-            <span className="flex items-center gap-2"><Search size={15} />{t(panel === "register" ? "Search register" : "Search FIR")}</span>
-            <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)} placeholder={panel === "register" ? "FIR number, court, or police station" : "FIR number or police station"} />
-          </label>
-          <label className="space-y-1 text-sm font-medium">FIR date from<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-          <label className="space-y-1 text-sm font-medium">FIR date to<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
-          <button type="button" className={buttonStyle} onClick={() => { setQuery(""); setFrom(""); setTo(""); }}>Clear filters</button>
-        </div>
-        {listLoading ? <p role="status" className="text-sm text-slate-600">Loading {panel === "register" ? "register" : "FIRs"}…</p> : panel === "register" ? (
-          <DataTable columns={["FIR No.", "Police Station", "Court Case No.", "Court Name", "Hearings", "Final Form", "Judgment Date", "Disposal", "Updated", "Updated By", "Actions"]}
-            empty="No saved IIF-VI records match the filters."
-            rows={(filtered as RegisterRow[]).map(row => [
-              row.number, row.station, row.caseNo, row.court, String(row.hearingCount), row.finalSaved ? "Filed" : "Pending",
-              displayDate(row.judgmentDate), row.outcome, displayDate(row.updatedAt), row.updatedBy,
-              <span key="actions" className="flex flex-wrap gap-2">
-                <button type="button" className={buttonStyle} disabled={opening} onClick={() => void openFir(row.id, row.finalSaved ? "final" : row.hearingCount ? "trial" : "assign")}>Open</button>
-                {isDevAdmin && (
-                  <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100" onClick={() => void deleteIifVi(row.id, row.number)}>
-                    Delete
-                  </button>
-                )}
-              </span>,
-            ])} />
-        ) : (
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="block min-w-48 flex-1 space-y-1 text-sm font-medium">{t("Select FIR")}
-              <select className={inputStyle} value={filtered.some(row => row.id === details?.fir.id) ? details?.fir.id : ""} disabled={opening || saving}
-                onChange={event => { if (event.target.value) void openFir(event.target.value); }}>
-                <option value="" disabled>{t(filtered.length ? "Select a FIR" : "No matching FIRs")}</option>
-                {filtered.map(row => <option key={row.id} value={row.id}>{row.number} · {row.station} · {row.district}</option>)}
-              </select>
+      {!details ? (
+        <section aria-label={panel === "register" ? "Filter register" : "Find FIR"} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Select:</span>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="iif6SearchBy" checked={searchBy === "fir"} onChange={() => setSearchBy("fir")} />
+              FIR / Petty Case No.
             </label>
-            {details && <button type="button" className={buttonStyle} disabled={opening || saving} onClick={() => void openFir(details.fir.id)}>Reload FIR</button>}
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="iif6SearchBy" checked={searchBy === "case"} onChange={() => setSearchBy("case")} />
+              Court Case No.
+            </label>
           </div>
-        )}
-      </section>
-      {opening && <p role="status" className="text-sm text-slate-600">Opening FIR…</p>}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
+              <span className="flex items-center gap-2"><Search size={15} />{searchBy === "case" ? "Court Case No." : t(panel === "register" ? "Search register" : "FIR / Petty Case No.")}</span>
+              <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)}
+                onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }}
+                placeholder={searchBy === "case" ? "Enter Court Case No. or Court Name" : "Enter FIR number, police station, or case no."} />
+            </label>
+            <label className="space-y-1 text-sm font-medium">Date From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+            <label className="space-y-1 text-sm font-medium">Date To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+            <button type="button" className={primaryStyle} onClick={applySearch}><Search size={15} />Search</button>
+            <button type="button" className={buttonStyle} onClick={clearSearch}>Clear</button>
+          </div>
+          {listLoading ? <p role="status" className="text-sm text-slate-600">Loading {panel === "register" ? "register" : "FIRs"}…</p> : panel === "register" ? (
+            <DataTable columns={["S.No.", "FIR / Petty Case No.", "Court Case No.", "Police Station", "Court Name", "Hearings", "Final Form", "Judgment Date", "Disposal Type", "Updated", "Actions"]}
+              empty="No saved IIF-VI records match the filters."
+              rows={(visibleRows as RegisterRow[]).map((row, idx) => [
+                idx + 1,
+                row.number,
+                row.caseNo ? (
+                  <button key="case" type="button" className="font-semibold text-blue-800 hover:underline cursor-pointer" disabled={opening}
+                    onClick={() => void openFir(row.id)}>
+                    {row.caseNo}
+                  </button>
+                ) : "—",
+                row.station, row.court || "—", String(row.hearingCount), row.finalSaved ? "Filed" : "Pending",
+                displayDate(row.judgmentDate), row.outcome || "—", displayDate(row.updatedAt),
+                <span key="actions" className="flex flex-wrap gap-2">
+                  <button type="button" className={buttonStyle} disabled={opening}
+                    onClick={() => void openFir(row.id, row.finalSaved ? undefined : row.hearingCount ? "trial" : "assign")}>
+                    {row.finalSaved ? "View Details" : "Open"}
+                  </button>
+                  {isDevAdmin && (
+                    <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100" onClick={() => void deleteIifVi(row.id, row.number)}>
+                      Delete
+                    </button>
+                  )}
+                </span>,
+              ])} />
+          ) : !searched ? (
+            <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+              Enter FIR / Petty Case No., Court Case No., or Date Range and click <strong>Search</strong> to load matching cases.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <DataTable
+                columns={["S.No.", "FIR / Petty Case No.", "FIR Date", "Police Station", "District", "Court Case No.", "Court Name", "Action"]}
+                empty="No matching FIRs found."
+                rows={(visibleRows as FirSummary[]).map((row, idx) => [
+                  idx + 1,
+                  <button key="fir" type="button" className="font-semibold text-blue-800 hover:underline cursor-pointer" disabled={opening || saving}
+                    onClick={() => void openFir(row.id)}>
+                    {row.number}
+                  </button>,
+                  displayDate(row.date),
+                  row.station,
+                  row.district,
+                  row.caseNo ? (
+                    <button key="case" type="button" className="font-semibold text-blue-800 hover:underline cursor-pointer" disabled={opening || saving}
+                      onClick={() => void openFir(row.id)}>
+                      {row.caseNo}
+                    </button>
+                  ) : "—",
+                  row.courtName || "—",
+                  <button key="open" type="button" className={buttonStyle} disabled={opening || saving}
+                    onClick={() => void openFir(row.id)}>
+                    Select
+                  </button>,
+                ])}
+              />
+              {filtered.length > 50 && (
+                <p className="text-xs text-slate-500">Showing first 50 of {filtered.length} matching FIRs — refine your search above to narrow down.</p>
+              )}
+            </div>
+          )}
+        </section>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
+          <div className="text-sm font-semibold text-slate-800">
+            Selected Case: <span className="text-[#203c88]">{details.fir.number}</span>
+            <span className="mx-2 text-slate-300">|</span>
+            <span className="font-normal text-slate-600">{details.fir.station}, {details.fir.district}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" className={buttonStyle} disabled={opening || saving} onClick={closeFir}>
+              <ArrowLeft size={14} /> Back to Search
+            </button>
+            <button type="button" className={buttonStyle} disabled={opening || saving} onClick={() => void openFir(details.fir.id)}>
+              <RotateCw size={14} /> Reload Case
+            </button>
+          </div>
+        </div>
+      )}
+      {opening && <p role="status" className="text-sm text-slate-600">Opening case details…</p>}
       {error && <div role="alert" className="flex items-center gap-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
         {error}<button type="button" className={buttonStyle} onClick={() => { setError(""); setListLoading(true); setReload(value => value + 1); }}>Reload list</button>
       </div>}
       {notice && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">{notice}</p>}
-      {panel !== "register" && details && (
+      {panel === "register" && details && (
+        <IifViFinalForm
+          key={`view-${details.fir.id}-${editorVersion}`}
+          endpoint={endpoint}
+          fir={details.fir}
+          record={details.record}
+          readOnly={true}
+          saving={saving || opening}
+          setSaving={setSaving}
+          setDirty={setDirty}
+          onSaved={record => setDetails({ ...details, record })}
+          onSwitchToEdit={() => setPanel("final")}
+        />
+      )}
+      {panel === "final" && details && (
+        <IifViFinalForm
+          key={`final-${details.fir.id}-${editorVersion}`}
+          endpoint={endpoint}
+          fir={details.fir}
+          record={details.record}
+          readOnly={false}
+          saving={saving || opening}
+          setSaving={setSaving}
+          setDirty={setDirty}
+          onSaved={record => {
+            setDetails({ ...details, record });
+            setNotice(`Court Disposal Form saved for ${details.fir.number}.`);
+            setReload(v => v + 1);
+          }}
+          onGoToAssign={() => setPanel("assign")}
+          onReturnToSearch={() => {
+            setDetails(null);
+            setNotice("");
+          }}
+        />
+      )}
+      {(panel === "assign" || panel === "trial") && details && (
         <Editor key={`${details.fir.id}-${panel}-${editorVersion}`} stage={panel} details={details} setDirty={setDirty} saving={saving || opening} setSaving={setSaving}
           onSave={(record, label) => { setDetails({ ...details, record }); setNotice(`${label} saved for ${details.fir.number}.`); }} />
       )}
