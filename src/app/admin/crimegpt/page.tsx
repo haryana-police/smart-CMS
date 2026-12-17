@@ -18,6 +18,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { canUseCrimeGpt } from "@/lib/crimeGptAccess";
 import { cn } from "@/lib/utils";
 
 interface ChatMessage {
@@ -44,10 +45,7 @@ const SAMPLE_QUESTIONS = [
 export default function CrimeGptPage() {
   const { sessionUser, currentUser, isViewAs, switching: authLoading } = useAuth();
   const isDeveloper =
-    (sessionUser?.id === "cms_developer_admin" ||
-      sessionUser?.role === "SUPER_ADMIN" ||
-      currentUser?.role === "SUPER_ADMIN") &&
-    !isViewAs;
+    (canUseCrimeGpt(sessionUser) || canUseCrimeGpt(currentUser)) && !isViewAs;
 
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [, setModels] = useState<string[]>([]);
@@ -163,9 +161,9 @@ export default function CrimeGptPage() {
         <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center mx-auto">
           <ShieldAlert className="w-6 h-6" />
         </div>
-        <h1 className="text-lg font-bold text-slate-900">Developer Access Required</h1>
+        <h1 className="text-lg font-bold text-slate-900">Restricted Access</h1>
         <p className="text-sm text-slate-600">
-          CrimeGPT is strictly restricted to Developer Administrator login.
+          CrimeGPT is available to the SP, ASP and Developer Administrator login only.
         </p>
         <Link
           href="/"

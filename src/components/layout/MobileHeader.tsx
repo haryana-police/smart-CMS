@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState } from "react";
@@ -18,6 +18,7 @@ import { TopBarPersonaSwitcher } from "./TopBarPersonaSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { cn } from "@/lib/utils";
+import { canUseCrimeGpt } from "@/lib/crimeGptAccess";
 
 function formatMobileRankBadge(rank?: string | null): string {
   if (!rank) return "OFF";
@@ -64,6 +65,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
     currentUser?.role === "SUPER_ADMIN" ||
     currentUser?.role === "ASP";
   const isDeveloperAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const canOpenCrimeGpt = canUseCrimeGpt(currentUser);
   const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
 
   return (
@@ -497,7 +499,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </>
               )}
 
-              {isDeveloperAdmin && (
+              {canOpenCrimeGpt && (
                 <Link
                   href="/admin/crimegpt"
                   onClick={() => setDrawerOpen(false)}

@@ -5,13 +5,10 @@ import {
   getCrimeGptModelCandidates,
   isCrimeGptConfigured,
 } from '@/services/crimeGptService';
+import { canUseCrimeGpt } from '@/lib/crimeGptAccess';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-function isDeveloperAdmin(user: { id?: string; role?: string }): boolean {
-  return user.id === 'cms_developer_admin' || user.role === 'SUPER_ADMIN';
-}
 
 const requestSchema = z.object({
   question: z.string().trim().min(1, 'Question is required.').max(2000),
@@ -29,8 +26,8 @@ const requestSchema = z.object({
 export async function GET(req: Request) {
   const actor = await apiAccess(req);
   if (actor instanceof Response) return actor;
-  if (!isDeveloperAdmin(actor)) {
-    return forbidden('Developer Administrator access required for CrimeGPT.');
+  if (!canUseCrimeGpt(actor)) {
+    return forbidden('CrimeGPT is available to the SP, ASP and Developer Administrator only.');
   }
 
   return Response.json(
@@ -45,8 +42,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const actor = await apiAccess(req);
   if (actor instanceof Response) return actor;
-  if (!isDeveloperAdmin(actor)) {
-    return forbidden('Developer Administrator access required for CrimeGPT.');
+  if (!canUseCrimeGpt(actor)) {
+    return forbidden('CrimeGPT is available to the SP, ASP and Developer Administrator only.');
   }
 
   if (!isCrimeGptConfigured()) {

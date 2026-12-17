@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import {
   Radio,
   Pencil,
   BrainCircuit,
+  Bot,
   ExternalLink,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +29,7 @@ import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { RegistrationService } from "@/services/registrationService";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
+import { canUseCrimeGpt } from "@/lib/crimeGptAccess";
 import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { Button } from "@/components/ui/button";
 
@@ -246,34 +248,47 @@ export default function PostLoginPortalPage() {
             Authorized Records &amp; Compliance
           </p>
         </Link>
-      </div>
 
-      {/* Linked App: AI Investigation (InvestiQ — Opens in New Tab via CMS SSO) */}
-      <div className="pt-1 w-full max-w-7xl">
+        {/* MODULE: CRIMEGPT (AI database assistant — SP, ASP and Developer Administrator) */}
+        {canUseCrimeGpt(currentUser) && (
+          <Link
+            href="/admin/crimegpt"
+            style={{ borderRadius: "24px" }}
+            className="cms-module-card cursor-pointer bg-violet-50/95 rounded-3xl border border-violet-300 hover:border-violet-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl shrink-0 bg-violet-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <Bot className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                CrimeGPT
+              </h3>
+            </div>
+            <p className="text-xs font-medium text-violet-800/80 mt-4">
+              AI Database Assistant · SP, ASP &amp; Developer
+            </p>
+          </Link>
+        )}
+
+        {/* MODULE: AI INVESTIGATION (InvestiQ — Opens in New Tab via CMS SSO) */}
         <a
           href="/ai-investigation"
           target="_blank"
           rel="noopener noreferrer"
           style={{ borderRadius: "24px" }}
-          className="w-full cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-5 sm:p-6 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left"
+          className="cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
         >
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-xl shrink-0 bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               <BrainCircuit className="w-6 h-6" />
             </div>
-            <div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-                AI Investigation (InvestiQ)
-              </h3>
-              <p className="text-xs font-medium text-indigo-800/80 mt-1">
-                Knowledge Graph, Timeline, Telecom Evidence Analysis &amp; Contradictions · Opens in New Tab (CMS SSO)
-              </p>
-            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              AI Investigation (InvestiQ)
+            </h3>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 bg-white px-3.5 py-2 rounded-xl border border-indigo-200 shadow-2xs shrink-0 self-start sm:self-center">
-            <span>Open InvestiQ</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </span>
+          <p className="text-xs font-medium text-indigo-800/80 mt-4">
+            Knowledge Graph, Timeline &amp; Contradictions · Opens in New Tab (CMS SSO)
+          </p>
         </a>
       </div>
 

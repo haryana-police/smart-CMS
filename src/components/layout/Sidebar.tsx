@@ -44,6 +44,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
+import { canUseCrimeGpt } from "@/lib/crimeGptAccess";
 
 interface NavItem {
   name: string;
@@ -77,6 +78,8 @@ export function Sidebar() {
 
   const isDeveloperAdmin =
     (sessionUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN") && !isViewAs;
+  const canOpenCrimeGpt =
+    (canUseCrimeGpt(sessionUser) || canUseCrimeGpt(currentUser)) && !isViewAs;
 
   // State for hover-to-expand and optional lock pin
   const [isHovered, setIsHovered] = useState(false);
@@ -707,7 +710,7 @@ export function Sidebar() {
         )}
 
         {/* DEVELOPER ONLY: CRIMEGPT AI DATABASE ASSISTANT */}
-        {isDeveloperAdmin && (
+        {canOpenCrimeGpt && (
           <div className="space-y-1">
             <Link
               href="/admin/crimegpt"
