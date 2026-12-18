@@ -1078,8 +1078,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">📝 Editor</span>
-            <span className="hidden md:inline">📝 Document Editor</span>
+            <span className="md:hidden">Editor</span>
+            <span className="hidden md:inline">Document Editor</span>
           </button>
           <button
             type="button"
@@ -1093,8 +1093,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">📁 Templates ({templatesList.length})</span>
-            <span className="hidden md:inline">📁 My Templates ({templatesList.length})</span>
+            <span className="md:hidden">Templates ({templatesList.length})</span>
+            <span className="hidden md:inline">My Templates ({templatesList.length})</span>
           </button>
           <button
             type="button"
@@ -1108,8 +1108,8 @@ function TemplateDraftBuilderContent() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span className="md:hidden">📄 Drafts ({draftsList.length})</span>
-            <span className="hidden md:inline">📄 My Drafts ({draftsList.length})</span>
+            <span className="md:hidden">Drafts ({draftsList.length})</span>
+            <span className="hidden md:inline">My Drafts ({draftsList.length})</span>
           </button>
         </div>
       </div>
@@ -1819,17 +1819,6 @@ function TemplateDraftBuilderContent() {
                 <Bookmark className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-slate-800">No templates created yet</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Create your first template to reuse documents across Field Enquiry, Notices, and Case Reports.
-              </p>
-              <Button
-                type="button"
-                onClick={handleCreateNewBlank}
-                className="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Create Template</span>
-              </Button>
             </div>
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">

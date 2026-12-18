@@ -25,7 +25,8 @@ import PartBWorkspace from "@/components/fir/PartBWorkspace";
 type UiTab = "part-a" | "part-b";
 type SortKey = "firNumber" | "firDate" | "policeStation" | "status";
 
-const PAGE_SIZE = 25;
+const DEFAULT_PAGE_SIZE = 200;
+const PAGE_SIZE_OPTIONS = [50, 100, 200, 300, 500];
 
 const PART_B_STATES = new Set(["PART_B_PARTIAL", "PART_B_UNDER_CHECKING", "PART_B_REOPEN"]);
 
@@ -59,6 +60,7 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
   const [records, setRecords] = useState<FIRItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sortKey, setSortKey] = useState<SortKey>("firDate");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
@@ -105,9 +107,9 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
     });
   }, [records, query, sortKey, sortDirection]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pageCount);
-  const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const rows = filtered.slice((current - 1) * pageSize, current * pageSize);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -247,27 +249,50 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
         </div>
       )}
 
-      {filtered.length > PAGE_SIZE && (
-        <div className="flex items-center justify-between border-t border-slate-100 p-3 text-xs">
-          <button
-            type="button"
-            disabled={current <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <span className="text-slate-500">
-            Page {current} / {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={current >= pageCount}
-            onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold disabled:opacity-50"
-          >
-            Next
-          </button>
+      {filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Rows per page:</span>
+            <select
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+              aria-label="Rows per page"
+              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span className="ml-2">
+              Showing {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, filtered.length)} of {filtered.length}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={current <= 1}
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="font-medium text-slate-700">
+              Page {current} of {pageCount}
+            </span>
+            <button
+              type="button"
+              disabled={current >= pageCount}
+              onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -288,12 +313,12 @@ function UiContent() {
     <main className="mx-auto max-w-7xl space-y-2">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            {t("UI")}
-            <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-sm font-semibold text-slate-700">
-              {t(tab === "part-a" ? "Part A" : "Part B")}
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-black tracking-tight text-slate-900">UI</h1>
+            <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
+              {tab === "part-a" ? "Part A" : "Part B"}
             </span>
-          </h1>
+          </div>
           {/* Part B renders its sub-tabs into this slot (see PartBWorkspace). */}
           <div id="partb-chips-slot" className="flex items-center gap-2" />
         </div>

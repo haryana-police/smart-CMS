@@ -596,11 +596,11 @@ function FIRPartBContent() {
 
           <div className="cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[1240px] table-fixed text-left text-xs text-slate-700">
+              <table className="w-full min-w-[960px] text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200">
                 <tr>
                   <th
-                    className="w-[12%] px-4 py-3 cursor-pointer select-none hover:text-slate-900 transition-colors"
+                    className="px-4 py-3 cursor-pointer select-none hover:text-slate-900 transition-colors whitespace-nowrap"
                     onClick={() => setFirDateSort((prev) => (prev === "asc" ? "desc" : "asc"))}
                     title="Click to sort by FIR Date (Ascending / Descending)"
                   >
@@ -611,19 +611,16 @@ function FIRPartBContent() {
                       </span>
                     </span>
                   </th>
-                  <th className="w-[13%] px-4 py-3">Station</th>
-                  <th className="w-[15%] px-4 py-3">Complainant / Accused</th>
-                  <th className="w-[15%] px-4 py-3">Acts &amp; Sections</th>
-                  <th className="w-[15%] px-4 py-3">Challan / Order Details</th>
-                  <th className="w-[14%] px-4 py-3">Assigned IO</th>
-                  <th className="w-[16%] px-4 py-3 text-right whitespace-nowrap">Contextual Action</th>
+                  <th className="px-4 py-3">Station</th>
+                  <th className="px-4 py-3">Complainant / Accused</th>
+                  <th className="px-4 py-3">Acts &amp; Sections</th>
+                  <th className="px-4 py-3">Assigned IO</th>
+                  <th className="w-px px-3 py-3 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedTabFirs.map((fir, index) => {
-                  const latestChallan = fir.challanRecords?.[0];
                   const reviewReport = approvedReport(fir);
-                  const latestReopen = fir.reopenHistory?.[0];
 
                   return (
                     <tr
@@ -670,52 +667,6 @@ function FIRPartBContent() {
                           firNumber={fir.firNumber}
                           className="line-clamp-2"
                         />
-                      </td>
-
-                      <td className="px-4 py-3 align-top">
-                        {activeTab === "UNDER_CHECKING" && reviewReport && <p className="text-xs font-semibold">SHO approved · CHI pending · {reviewReport.dispatchNo}</p>}
-                    {activeTab === "UNDER_CHECKING" && !reviewReport && latestChallan && (
-                          <div>
-                            <span className="font-mono font-bold text-slate-900">
-                              {latestChallan.challanNumber}
-                            </span>
-                            <span className={`ml-1.5 text-[10px] px-1.5 py-0.2 rounded font-bold border ${
-                              latestChallan.challanMode === "COMPLETE"
-                                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                                : "bg-blue-50 text-blue-800 border-blue-300"
-                            }`}>
-                              {latestChallan.challanMode} Mode
-                            </span>
-                            <span className="block text-[10px] text-slate-500">
-                              Issued: {latestChallan.issuedAt} ({latestChallan.challanType})
-                            </span>
-                          </div>
-                        )}
-
-                        {activeTab === "PARTIAL" && latestChallan && (
-                          <div>
-                            <span className="font-mono text-xs font-semibold text-slate-800">
-                              {latestChallan.challanNumber}
-                            </span>
-                            <span className="ml-1 text-[10px] px-1 rounded bg-blue-100 text-blue-900 font-bold border border-blue-200">
-                              Partial Submitted
-                            </span>
-                            <span className="block text-[10px] text-slate-500">
-                              Court: {latestChallan.courtName} ({latestChallan.courtSubmittedAt || "Submitted"})
-                            </span>
-                          </div>
-                        )}
-
-                        {activeTab === "REOPEN" && (
-                          <div>
-                        <span className="text-[11px] font-semibold text-purple-900 block truncate max-w-[230px]">
-                              {latestReopen?.reason || "Court Order for Further Investigation"}
-                            </span>
-                            <span className="text-[10px] text-slate-500 block">
-                              Order: {latestReopen?.orderNumber || "Direct Order"} ({latestReopen?.orderDate || latestReopen?.reopenedAt || "Recent"})
-                            </span>
-                          </div>
-                        )}
                       </td>
 
                       <td className="px-4 py-3 align-top">

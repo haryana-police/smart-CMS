@@ -358,9 +358,16 @@ function NewGDEntryContent() {
   const adjustTextareaHeight = () => {
     const el = narrativeTextareaRef.current;
     if (!el) return;
+    // Preserve the page scroll position. Setting height to "auto" momentarily
+    // collapses the textarea (and the document), which makes the browser clamp
+    // scrollY back to 0 — the "page jumps to the top" symptom on long briefs.
+    const scrollY = window.scrollY;
     el.style.height = "auto";
     const newHeight = Math.max(130, el.scrollHeight + 4);
     el.style.height = `${newHeight}px`;
+    if (Math.abs(window.scrollY - scrollY) > 1) {
+      window.scrollTo(0, scrollY);
+    }
   };
 
   useEffect(() => {

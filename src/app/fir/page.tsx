@@ -1407,9 +1407,9 @@ function FIRRegisterPageContent() {
       {showAdvanceFilters && (
         <div className="cms-fir-toolbar flex flex-col gap-2 animate-in fade-in-50 duration-200">
           {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Dates + Tools */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-3">
+          <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-center justify-between gap-2 lg:gap-3">
             {/* Search + Mobile Date Toggle & Refresh */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 lg:min-w-[260px]">
               <div className="relative flex-1 min-w-0 lg:max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -1461,7 +1461,7 @@ function FIRRegisterPageContent() {
             {/* Desktop Inline Date Range Search: From - To */}
             <div className="hidden lg:flex items-center gap-1.5 shrink-0">
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">From:</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">From:</span>
                 <div className="w-[128px]">
                   <DatePickerDDMMYYYY
                     size="sm"
@@ -1477,7 +1477,7 @@ function FIRRegisterPageContent() {
               <span className="text-slate-300 font-light">|</span>
 
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">To:</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">To:</span>
                 <div className="w-[128px]">
                   <DatePickerDDMMYYYY
                     size="sm"
