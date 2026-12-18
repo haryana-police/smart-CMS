@@ -76,7 +76,7 @@ export function SupervisoryStationFilter() {
         type="button"
         aria-label="Select Police Station"
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1 font-semibold text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 tracking-tight hover:bg-slate-100 focus:outline-none focus:ring-1 focus:ring-[#203c88] max-w-[230px]"
+        className="min-h-[36px] flex items-center gap-1 font-semibold text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 tracking-tight hover:bg-slate-100 focus:outline-none focus:ring-1 focus:ring-[#203c88] max-w-[230px]"
         title="Police stations to show (multi-select)"
       >
         <span className="truncate">{label}</span>

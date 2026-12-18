@@ -99,7 +99,7 @@ function SidebarContent({
           type="button"
           disabled={busy}
           onClick={onNewChat}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" />
           New Chat
@@ -112,7 +112,7 @@ function SidebarContent({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search saved chats..."
-            className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 placeholder:text-slate-400"
+            className="w-full !min-h-[44px] sm:!min-h-[40px] pl-8 pr-2.5 py-2 sm:py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 placeholder:text-slate-400"
           />
         </div>
       </div>
@@ -179,7 +179,7 @@ function SidebarContent({
                     <button
                       type="button"
                       onClick={() => onSelectSession(session.id)}
-                      className="flex-1 min-w-0 text-left cursor-pointer"
+                      className="flex-1 min-w-0 min-h-[44px] sm:min-h-0 flex flex-col justify-center text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-1">
                         {session.pinned && (
@@ -208,31 +208,31 @@ function SidebarContent({
                         type="button"
                         onClick={() => onTogglePin(session.id, !session.pinned)}
                         className={cn(
-                          "p-1 rounded hover:bg-slate-200/70 cursor-pointer",
+                          "min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-1.5 sm:p-1 rounded hover:bg-slate-200/70 cursor-pointer flex items-center justify-center",
                           session.pinned ? "text-amber-600" : "text-slate-400 hover:text-slate-700"
                         )}
                         title={session.pinned ? "Unpin chat" : "Pin chat"}
                         aria-label={session.pinned ? "Unpin chat" : "Pin chat"}
                       >
-                        {session.pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
+                        {session.pinned ? <PinOff className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> : <Pin className="w-3.5 h-3.5 sm:w-3 sm:h-3" />}
                       </button>
                       <button
                         type="button"
                         onClick={() => startEditing(session)}
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-1.5 sm:p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer flex items-center justify-center"
                         title="Rename chat"
                         aria-label="Rename chat"
                       >
-                        <Pencil className="w-3 h-3" />
+                        <Pencil className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onRequestDelete(session)}
-                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-1.5 sm:p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer flex items-center justify-center"
                         title="Delete chat"
                         aria-label="Delete chat"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                     </div>
                   </div>
@@ -284,7 +284,7 @@ export function CrimeGptSessionSidebar(props: CrimeGptSessionSidebarProps) {
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
                 aria-label="Close chats drawer"
               >
                 <X className="w-4 h-4" />

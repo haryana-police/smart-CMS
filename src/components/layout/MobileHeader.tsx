@@ -504,7 +504,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/admin/crimegpt"
                     onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                    className="min-h-[44px] flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
                   >
                     <Bot className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
                     <span>CrimeGPT</span>
