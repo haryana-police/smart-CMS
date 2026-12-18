@@ -20,11 +20,16 @@ import {
   RefreshCw,
   Printer,
   Save,
+  ArrowLeft,
 } from "lucide-react";
 import { UidbFormData, DEFAULT_UIDB_FORM, UidbUploadedPhoto, InformantIdEntry } from "@/types/uidb";
 import { RegistrationService } from "@/services/registrationService";
 import { compressImage } from "@/utils/imageCompressor";
 import { useLanguage } from "@/context/LanguageContext";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
+import { GeneralDiaryService } from "@/services/generalDiaryService";
+import type { GeneralDiaryRecord } from "@/types/generalDiary";
+import { useAuth } from "@/context/AuthContext";
 
 interface UidbRegistrationModalProps {
   isOpen: boolean;
@@ -82,20 +87,63 @@ const CASE_TYPE_OPTIONS = [
 ];
 
 const SOURCE_OF_INFO_OPTIONS = [
-  "Citizen/General Public",
+  "ACS (H)",
+  "ADGP (HR&Lit)",
+  "ADGP L&O",
+  "Anonymos/Informer/Tip/Source Report",
+  "AWBI",
+  "CBI",
+  "Chief Secrectary (H)",
+  "CID (H)",
   "Citizen Service Center",
-  "Cognizance by Police",
+  "Citizen/General Public",
+  "CM Office",
   "Court",
+  "CPs",
+  "CVO (P) Haryana",
+  "DC Office",
+  "DCPs",
   "DGP Office",
-  "Direct Email",
-  "Higher Offices",
-  "Home Ministry Office",
-  "IG Office",
-  "Informer",
+  "Haryana Gau Seva Ayog",
+  "Haryana Human Right Commission",
+  "Haryana Minority Commission",
+  "Haryana SC/ST Commission",
+  "Haryana SCPCR",
+  "Haryana Women Commission",
+  "HSEnB",
+  "HSNCB (H)",
+  "IB",
+  "IGP L&O",
+  "LOKAYUKTA (H)",
+  "MEA (GOI)",
+  "MHA (GOI)",
+  "Ministers-Speaker (Center/State)",
+  "MP/MLA",
   "National Human Rights Commission",
   "National Minority Commission",
-  "National SC/ST Commission",
+  "National SC / ST Commission",
   "National Women Commission",
+  "NCPCR",
+  "NCSK",
+  "NIA",
+  "Office of Army and Paramilitary",
+  "Other Govt. Offices",
+  "Other Police Stations",
+  "Other State DGP",
+  "Others",
+  "Police Control Room",
+  "President Office",
+  "Prime minister office",
+  "PRISON (H)",
+  "Range Office - ADGP/IGP",
+  "Samadhan Parakoshth",
+  "SCB (H)",
+  "SP Office",
+  "SP/L&O",
+  "SP/WS",
+  "SPCA",
+  "Suo-Moto (Newspaper/Social Media/Internet etc)",
+  "SV&ACB (H)",
 ];
 
 const DIRECTION_OPTIONS = [
@@ -159,13 +207,27 @@ export function UidbRegistrationModal({
   onPrint,
 }: UidbRegistrationModalProps) {
   const { t } = useLanguage();
+  const { currentUser } = useAuth();
   const [formData, setFormData] = useState<UidbFormData>(() => {
     return {
       ...DEFAULT_UIDB_FORM,
+      district: currentUser?.district || DEFAULT_UIDB_FORM.district,
+      stationName: currentUser?.stationName || DEFAULT_UIDB_FORM.stationName,
       ...initialData,
       id: initialData?.id || `uidb_${Date.now()}`,
     };
   });
+
+  useEffect(() => {
+    if (!isOpen || initialData) return;
+    if (currentUser?.district || currentUser?.stationName) {
+      setFormData((prev) => ({
+        ...prev,
+        district: currentUser.district || prev.district,
+        stationName: currentUser.stationName || prev.stationName,
+      }));
+    }
+  }, [isOpen, initialData, currentUser?.district, currentUser?.stationName]);
 
   // Active main tab
   const [activeTab, setActiveTab] = useState<
@@ -195,7 +257,66 @@ export function UidbRegistrationModal({
 
   // GD Search Popup state
   const [gdSearchModalOpen, setGdSearchModalOpen] = useState(false);
-  const [selectedGdRow, setSelectedGdRow] = useState<string>("007");
+  const [selectedGdRow, setSelectedGdRow] = useState<string>("");
+  const [gdEntries, setGdEntries] = useState<GeneralDiaryRecord[]>([]);
+  const [gdLoading, setGdLoading] = useState(false);
+  const [gdSearchNo, setGdSearchNo] = useState("");
+  const [gdSearchType, setGdSearchType] = useState("");
+  const [gdSearchFrom, setGdSearchFrom] = useState("");
+  const [gdSearchTo, setGdSearchTo] = useState("");
+  const [gdSearchOfficer, setGdSearchOfficer] = useState("");
+
+  useEffect(() => {
+    if (!gdSearchModalOpen) return;
+    let cancelled = false;
+    const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    setGdSearchNo(formData.gdNumber || "");
+    setGdSearchFrom(todayIst);
+    setGdSearchTo(todayIst);
+    setGdLoading(true);
+    GeneralDiaryService.getEntries({
+      policeStation: currentUser?.stationName || undefined,
+    })
+      .then((rows) => {
+        if (cancelled) return;
+        setGdEntries(rows);
+        if (rows.length > 0) setSelectedGdRow(rows[0].id);
+      })
+      .catch(() => {
+        if (!cancelled) setGdEntries([]);
+      })
+      .finally(() => {
+        if (!cancelled) setGdLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gdSearchModalOpen, currentUser?.stationName]);
+
+  const filteredGdEntries = gdEntries.filter((row) => {
+    const q = gdSearchNo.trim().toLowerCase();
+    if (q) {
+      const gdNum = String(row.gdNumber || "").toLowerCase();
+      const seq = String(row.sequencePerDay ?? "");
+      const normalizedNum = gdNum.replace(/^0+/, "");
+      const normalizedQ = q.replace(/^0+/, "");
+      if (
+        !gdNum.includes(q) &&
+        !(normalizedQ && normalizedNum.includes(normalizedQ)) &&
+        seq !== normalizedQ
+      ) {
+        return false;
+      }
+    }
+    if (gdSearchType && row.typeDisplay !== gdSearchType) return false;
+    if (gdSearchOfficer && row.entryForOfficer?.name !== gdSearchOfficer) return false;
+    const rawDate = (row.activityDateTime || row.officialCreationTimestamp || "").slice(0, 10);
+    const dmy = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const rowDate = dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : rawDate;
+    if (gdSearchFrom && rowDate && rowDate < gdSearchFrom) return false;
+    if (gdSearchTo && rowDate && rowDate > gdSearchTo) return false;
+    return true;
+  });
 
   // Photo Upload Popup state
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
@@ -302,8 +423,10 @@ export function UidbRegistrationModal({
         permanentStreet: prev.presentStreet,
         permanentColony: prev.presentColony,
         permanentCity: prev.presentCity,
+        permanentTehsil: prev.presentTehsil,
         permanentCountry: prev.presentCountry,
         permanentState: prev.presentState,
+        permanentPincode: prev.presentPincode,
         permanentDistrict: prev.presentDistrict,
         permanentPoliceStation: prev.presentPoliceStation,
       }));
@@ -382,13 +505,16 @@ export function UidbRegistrationModal({
 
   // GD Select submit
   const handleSelectGdSubmit = () => {
-    const gd = SAMPLE_GD_RECORDS.find((g) => g.gdNo === selectedGdRow);
+    const gd = gdEntries.find((g) => g.id === selectedGdRow);
     if (gd) {
+      const shortGdNo = gd.sequencePerDay
+        ? String(gd.sequencePerDay).padStart(3, "0")
+        : gd.gdNumber.split("-").pop() || gd.gdNumber;
       setFormData((prev) => ({
         ...prev,
-        gdNumber: gd.gdNo,
-        gdDateTime: gd.dateTime,
-        briefOfIncident: gd.brief,
+        gdNumber: shortGdNo,
+        gdDateTime: gd.activityDateTime || gd.officialCreationTimestamp || prev.gdDateTime,
+        briefOfIncident: gd.narrative || gd.subject || prev.briefOfIncident,
       }));
       if (hasSubmitted) {
         setErrors((prev) => prev.filter((err) => err.field !== "gdNumber"));
@@ -601,11 +727,107 @@ export function UidbRegistrationModal({
     onSave(formData);
   };
 
+  const renderSplitDateTime = (
+    field: "gdDateTime" | "dateTimeOfDeath" | "dateTimeOfInformation" | "dateTimeWhenFound",
+    pickerId: string,
+    dateTitle: string,
+    timeLabel: string
+  ) => {
+    const raw = (formData[field] || "").trim();
+    const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+    const dmyMatch = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})\s*(.*)$/);
+    const datePart = isoMatch ? isoMatch[1] : dmyMatch ? `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}` : "";
+    let timePart = isoMatch ? isoMatch[2] : dmyMatch ? dmyMatch[4] : raw;
+    const ampm = timePart.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (ampm) {
+      let hh = Number(ampm[1]);
+      const mm = ampm[2];
+      const mer = ampm[3].toUpperCase();
+      if (mer === "PM" && hh < 12) hh += 12;
+      if (mer === "AM" && hh === 12) hh = 0;
+      timePart = `${String(hh).padStart(2, "0")}:${mm}`;
+    }
+
+    const setParts = (nextDate: string, nextTime: string) => {
+      const combined = [nextDate.trim(), nextTime.trim()].filter(Boolean).join(" ");
+      updateField(field, combined);
+    };
+
+    const handleTimeType = (val: string) => {
+      const digits = val.replace(/\D/g, "").slice(0, 4);
+      let formatted = digits;
+      if (digits.length >= 3) {
+        const hh = Math.min(23, Number(digits.slice(0, 2))).toString().padStart(2, "0");
+        const mm =
+          digits.length === 4
+            ? Math.min(59, Number(digits.slice(2, 4))).toString().padStart(2, "0")
+            : digits.slice(2);
+        formatted = `${hh}:${mm}`;
+      }
+      setParts(datePart, formatted);
+    };
+
+    return (
+      <div className="grid grid-cols-[1.35fr_0.85fr] items-start gap-1.5">
+        <DatePickerDDMMYYYY
+          size="sm"
+          value={datePart}
+          onValueChange={(val) => setParts(val, timePart)}
+          title={dateTitle}
+          className="bg-white border-slate-300"
+        />
+        <div className="relative flex items-center">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={5}
+            value={timePart}
+            onChange={(e) => handleTimeType(e.target.value)}
+            placeholder="HH:mm"
+            aria-label={timeLabel}
+            className="w-full px-2 py-1.5 pr-6 border border-slate-300 rounded-md text-xs font-mono bg-white"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById(pickerId) as HTMLInputElement | null;
+              if (el?.showPicker) el.showPicker();
+              else el?.click();
+            }}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer flex items-center"
+            title={t("घड़ी से समय चुनें (24 घंटे)", "Pick time from clock (24h)")}
+            aria-label={t("घड़ी से समय चुनें (24 घंटे)", "Pick time from clock (24h)")}
+          >
+            <Clock className="w-3.5 h-3.5" />
+          </button>
+          <input
+            id={pickerId}
+            type="time"
+            tabIndex={-1}
+            value={/^\d{2}:\d{2}$/.test(timePart) ? timePart : ""}
+            onChange={(e) => setParts(datePart, e.target.value)}
+            className="sr-only"
+          />
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="fixed z-50 bg-white inset-0 cms-form-overlay lg:top-14 flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
       <div className="w-full h-full flex flex-col overflow-hidden bg-white">
         {/* Main 6 Tabs Bar */}
         <div className="flex items-center gap-1.5 bg-slate-100 px-4 sm:px-6 py-2 border-b border-slate-200 overflow-x-auto shrink-0 select-none">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 hover:text-slate-900 shrink-0 cursor-pointer transition-colors"
+            title={t("वापस जाएं", "Back to Registrations")}
+            aria-label={t("वापस जाएं", "Back to Registrations")}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{t("वापस", "Back")}</span>
+          </button>
           {[
             { id: "general", label: "1. General Information" },
             { id: "informant", label: "2. Informant Information" },
@@ -614,7 +836,7 @@ export function UidbRegistrationModal({
             ...(formData.bodyType === "Identified"
               ? [{ id: "identifier", label: "5. Identifier Details" }]
               : []),
-            { id: "unnatural", label: "6. Unnatural Death Details" },
+            { id: "unnatural", label: `${formData.bodyType === "Identified" ? "6" : "5"}. Unnatural Death Details` },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             const tabErrorCount = errors.filter((e) => e.tab === tab.id).length;
@@ -732,13 +954,12 @@ export function UidbRegistrationModal({
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     GD/SD/DD Date &amp; Time
                   </label>
-                  <input
-                    type="text"
-                    value={formData.gdDateTime}
-                    onChange={(e) => updateField("gdDateTime", e.target.value)}
-                    placeholder="YYYY-MM-DD HH:mm"
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
-                  />
+                  {renderSplitDateTime(
+                    "gdDateTime",
+                    "uidb-gd-time-picker",
+                    t("GD/SD/DD तिथि (DD/MM/YYYY)", "GD/SD/DD Date (DD/MM/YYYY)"),
+                    t("GD/SD/DD समय (24 घंटे)", "GD/SD/DD Time (24h)")
+                  )}
                 </div>
 
                 {/* Body Type Radio */}
@@ -951,28 +1172,26 @@ export function UidbRegistrationModal({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Date &amp; Time of Death
+                    {t("मृत्यु की तिथि एवं समय", "Date & Time of Death")}
                   </label>
-                  <input
-                    type="text"
-                    value={formData.dateTimeOfDeath || ""}
-                    onChange={(e) => updateField("dateTimeOfDeath", e.target.value)}
-                    placeholder="YYYY-MM-DD HH:mm"
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
-                  />
+                  {renderSplitDateTime(
+                    "dateTimeOfDeath",
+                    "uidb-death-time-picker",
+                    t("मृत्यु की तिथि (DD/MM/YYYY)", "Date of Death (DD/MM/YYYY)"),
+                    t("मृत्यु का समय (24 घंटे)", "Time of Death (24h)")
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Date &amp; Time of Information
+                    {t("सूचना की तिथि एवं समय", "Date & Time of Information")}
                   </label>
-                  <input
-                    type="text"
-                    value={formData.dateTimeOfInformation || ""}
-                    onChange={(e) => updateField("dateTimeOfInformation", e.target.value)}
-                    placeholder="YYYY-MM-DD HH:mm"
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
-                  />
+                  {renderSplitDateTime(
+                    "dateTimeOfInformation",
+                    "uidb-info-time-picker",
+                    t("सूचना की तिथि (DD/MM/YYYY)", "Date of Information (DD/MM/YYYY)"),
+                    t("सूचना का समय (24 घंटे)", "Time of Information (24h)")
+                  )}
                 </div>
               </div>
 
@@ -1015,11 +1234,17 @@ export function UidbRegistrationModal({
                     )}`}
                   >
                     <option value="">-- Select Mode --</option>
-                    <option value="By Phone">{t("दूरभाष द्वारा", "By Phone")}</option>
-                    <option value="Written">{t("लिखित रूप में", "Written")}</option>
-                    <option value="In Person">{t("मौखिक / समक्ष आकर", "In Person")}</option>
-                    <option value="Wireless">Wireless / PCR Call</option>
-                    <option value="Email">Direct Email</option>
+                    <option value="By Email">By Email</option>
+                    <option value="By official Dak">By official Dak</option>
+                    <option value="By Registered Post/Courier">By Registered Post/Courier</option>
+                    <option value="By Simple Post">By Simple Post</option>
+                    <option value="By SMS">By SMS</option>
+                    <option value="By Speed Post">By Speed Post</option>
+                    <option value="CM Window">CM Window</option>
+                    <option value="In-Person/By Hand">In-Person/By Hand</option>
+                    <option value="Suo-Moto (Newspaper/Social Media/Internet etc)">Suo-Moto (Newspaper/Social Media/Internet etc)</option>
+                    <option value="Telephone/Mobile call">Telephone/Mobile call</option>
+                    <option value="Wireless">Wireless</option>
                   </select>
                   {getFieldError("modeOfInformation") && (
                     <p className="text-[11px] text-rose-600 font-medium mt-1 flex items-center gap-1">
@@ -1044,8 +1269,8 @@ export function UidbRegistrationModal({
               </div>
 
               {/* Sub-Panel: Place Where Body was Found Details */}
-              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
-                <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+              <div className="border border-rose-200 rounded-lg p-3 bg-rose-50/70 space-y-3">
+                <h4 className="font-bold text-xs text-slate-900 border-b border-rose-200 pb-1">
                   {t("शव मिलने का स्थान विवरण", "Place Where Body was Found Details")}
                 </h4>
 
@@ -1070,22 +1295,21 @@ export function UidbRegistrationModal({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div>
+                <div className="grid grid-cols-2 sm:grid-cols-[1.55fr_0.95fr_1.15fr_0.85fr] gap-2.5">
+                  <div className="col-span-2 sm:col-span-1">
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Date &amp; Time when Found
+                      {t("शव मिलने की तिथि एवं समय", "Date & Time when Found")}
                     </label>
-                    <input
-                      type="text"
-                      value={formData.dateTimeWhenFound || ""}
-                      onChange={(e) => updateField("dateTimeWhenFound", e.target.value)}
-                      placeholder="YYYY-MM-DD HH:mm"
-                      className="w-full px-2 py-1.5 border border-slate-300 rounded-md text-xs bg-white font-mono"
-                    />
+                    {renderSplitDateTime(
+                      "dateTimeWhenFound",
+                      "uidb-found-time-picker",
+                      t("शव मिलने की तिथि (DD/MM/YYYY)", "Date when Found (DD/MM/YYYY)"),
+                      t("शव मिलने का समय (24 घंटे)", "Time when Found (24h)")
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1 whitespace-nowrap">
                       Distance from P.S. (Km) *
                     </label>
                     <input
@@ -1093,7 +1317,7 @@ export function UidbRegistrationModal({
                       value={formData.distanceFromPsKm}
                       onChange={(e) => updateField("distanceFromPsKm", e.target.value)}
                       placeholder="e.g. 4"
-                      className={`w-full px-2 py-1.5 border rounded-md text-xs bg-white font-mono ${inputErrorClass(
+                      className={`w-full h-8 px-2 py-1 border rounded-md text-xs bg-white font-mono ${inputErrorClass(
                         "distanceFromPsKm"
                       )}`}
                     />
@@ -1105,14 +1329,14 @@ export function UidbRegistrationModal({
                     )}
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1 whitespace-nowrap">
                       Direction from P.S. *
                     </label>
                     <select
                       value={formData.directionFromPs}
                       onChange={(e) => updateField("directionFromPs", e.target.value)}
-                      className={`w-full px-2 py-1.5 border rounded-md text-xs bg-white ${inputErrorClass(
+                      className={`w-full h-8 px-2 py-1 border rounded-md text-xs bg-white ${inputErrorClass(
                         "directionFromPs"
                       )}`}
                     >
@@ -1231,31 +1455,12 @@ export function UidbRegistrationModal({
           {/* TAB 2: INFORMANT INFORMATION                                             */}
           {/* ========================================================================= */}
           {activeTab === "informant" && (
-            <div className="space-y-3.5">
-              {/* Informant 3 Subtabs */}
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                {[
-                  { id: "personal", label: "Personal" },
-                  { id: "address", label: "Address" },
-                  { id: "other", label: "Other Information" },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setInformantSubTab(st.id as any)}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                      informantSubTab === st.id
-                        ? "bg-slate-800 text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Subtab: Personal */}
-              {informantSubTab === "personal" && (
+            <div className="space-y-4">
+              {/* Section 1: Personal Details */}
+              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
+                <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                  {t("व्यक्तिगत विवरण", "Personal Details")}
+                </h4>
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
@@ -1272,7 +1477,7 @@ export function UidbRegistrationModal({
                     {/* First Name with Autocomplete */}
                     <div className="relative">
                       <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                        {t("पहला नाम (सुझाव उपलब्ध) *", "First Name (Suggestions available) *")}
+                        {t("पहला नाम *", "First Name *")}
                       </label>
                       <input
                         type="text"
@@ -1414,16 +1619,18 @@ export function UidbRegistrationModal({
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Subtab: Address */}
-              {informantSubTab === "address" && (
+              {/* Section 2: Address Details */}
+              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
+                <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                  {t("पता विवरण", "Address Details")}
+                </h4>
                 <div className="space-y-4">
                   {/* Present Address */}
                   <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 space-y-2.5">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1">
                       <span className="font-bold text-xs text-slate-900">Present Address</span>
-                      <span className="text-[10px] text-slate-500">Present address Yes / No</span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1465,7 +1672,7 @@ export function UidbRegistrationModal({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                       <div>
                         <label className="block text-[10px] text-slate-600 mb-0.5">Tehsil / Block</label>
                         <input
@@ -1543,7 +1750,7 @@ export function UidbRegistrationModal({
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] text-slate-600 mb-0.5">Colony/Locality</label>
+                        <label className="block text-[10px] text-slate-600 mb-0.5">Colony/Locality/Area</label>
                         <input
                           type="text"
                           value={formData.permanentColony || ""}
@@ -1560,13 +1767,62 @@ export function UidbRegistrationModal({
                           className="w-full px-2 py-1 border border-slate-300 rounded"
                         />
                       </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 mb-0.5">Tehsil / Block</label>
+                        <input
+                          type="text"
+                          value={formData.permanentTehsil || ""}
+                          onChange={(e) => updateField("permanentTehsil", e.target.value)}
+                          className="w-full px-2 py-1 border border-slate-300 rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 mb-0.5">Country</label>
+                        <select
+                          value={formData.permanentCountry || "INDIA"}
+                          onChange={(e) => updateField("permanentCountry", e.target.value)}
+                          className="w-full px-2 py-1 border border-slate-300 rounded bg-white"
+                        >
+                          <option value="INDIA">INDIA</option>
+                          <option value="NEPAL">NEPAL</option>
+                          <option value="OTHER">OTHER</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 mb-0.5">State</label>
+                        <select
+                          value={formData.permanentState || "HARYANA"}
+                          onChange={(e) => updateField("permanentState", e.target.value)}
+                          className="w-full px-2 py-1 border border-slate-300 rounded bg-white"
+                        >
+                          <option value="HARYANA">HARYANA</option>
+                          <option value="PUNJAB">PUNJAB</option>
+                          <option value="DELHI">DELHI</option>
+                          <option value="UTTAR PRADESH">UTTAR PRADESH</option>
+                          <option value="RAJASTHAN">RAJASTHAN</option>
+                          <option value="HIMACHAL PRADESH">HIMACHAL PRADESH</option>
+                          <option value="OTHER">OTHER</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 mb-0.5">Pincode</label>
+                        <input
+                          type="text"
+                          value={formData.permanentPincode || ""}
+                          onChange={(e) => updateField("permanentPincode", e.target.value)}
+                          className="w-full px-2 py-1 border border-slate-300 rounded font-mono"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Subtab: Other Information */}
-              {informantSubTab === "other" && (
+              {/* Section 3: Other Information & ID Proofs */}
+              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
+                <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                  {t("अन्य विवरण एवं पहचान पत्र", "Other Information & ID Proofs")}
+                </h4>
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -1662,7 +1918,7 @@ export function UidbRegistrationModal({
                     </table>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -2124,30 +2380,8 @@ export function UidbRegistrationModal({
           {/* ========================================================================= */}
           {activeTab === "deadBody" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                {[
-                  { id: "condition", label: "Physical Condition & Injuries" },
-                  { id: "age", label: "Age Panel" },
-                  { id: "photos", label: `Upload Photo(s) (${formData.photos.length}) *` },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setDeadBodySubTab(st.id as any)}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                      deadBodySubTab === st.id
-                        ? "bg-slate-800 text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Subtab: Physical Condition */}
-              {deadBodySubTab === "condition" && (
-                <div className="space-y-3">
+              {/* Section 1: Physical Condition & Injuries */}
+              <div className="space-y-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       Condition of the Dead Body *
@@ -2201,6 +2435,47 @@ export function UidbRegistrationModal({
                           <span>{getFieldError("detailOfInjuries")}</span>
                         </p>
                       )}
+                    </div>
+                  </div>
+
+                  {/* Type of Stain & Detail of Stain */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        {t("दाग का प्रकार", "Type of Stain")}
+                      </label>
+                      <select
+                        value={formData.typeOfStain || ""}
+                        onChange={(e) => updateField("typeOfStain", e.target.value)}
+                        className="w-full h-8 px-2 py-1 border border-slate-300 rounded-md text-xs bg-white"
+                      >
+                        <option value="">Select</option>
+                        <option value="Blood(Clotted)">Blood(Clotted)</option>
+                        <option value="Blood(Liquid)">Blood(Liquid)</option>
+                        <option value="Excreta">Excreta</option>
+                        <option value="No Stain Found">No Stain Found</option>
+                        <option value="Other">Other</option>
+                        <option value="Saliva">Saliva</option>
+                        <option value="Seminal">Seminal</option>
+                        <option value="Vomit">Vomit</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        {t("दाग का विवरण", "Detail of stain")}
+                      </label>
+                      <textarea
+                        rows={1}
+                        value={formData.detailOfStain || ""}
+                        onChange={(e) => updateField("detailOfStain", e.target.value)}
+                        onInput={(e) => {
+                          const el = e.currentTarget;
+                          el.style.height = "auto";
+                          el.style.height = `${el.scrollHeight}px`;
+                        }}
+                        placeholder={t("दाग का विवरण लिखें...", "Enter detail of stain...")}
+                        className="w-full min-h-[32px] px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white overflow-hidden resize-none"
+                      />
                     </div>
                   </div>
 
@@ -2282,11 +2557,9 @@ export function UidbRegistrationModal({
                     </div>
                   </div>
                 </div>
-              )}
 
-              {/* Subtab: Age Panel */}
-              {deadBodySubTab === "age" && (
-                <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 space-y-3">
+              {/* Section 2: Age Panel */}
+              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-1">
                     <span className="font-bold text-xs text-slate-900">Age Panel</span>
                     <button
@@ -2359,18 +2632,16 @@ export function UidbRegistrationModal({
                     </div>
                   </div>
                 </div>
-              )}
 
-              {/* Subtab: Photos Upload */}
-              {deadBodySubTab === "photos" && (
-                <div className="space-y-3">
+              {/* Section 3: Upload Photo(s) */}
+              <div className="space-y-3">
                   <div className={`flex items-center justify-between p-2.5 bg-slate-50 border rounded-lg ${formData.photos && formData.photos.length > 0 ? "border-slate-200" : inputErrorClass("photos")}`}>
                     <div>
                       <span className="font-bold text-xs text-slate-800 block">
                         Upload Photo(s) * (Front View, Lateral View, Top View)
                       </span>
                       <span className="text-[10px] text-slate-500">
-                        Allowed: jpg, jpeg, gif • Individual Max: 1024 KB • Total: 5012 KB
+                        Allowed: jpg, jpeg, gif • Individual Max: 2 MB • Total: 10 MB
                       </span>
                       {getFieldError("photos") && (
                         <p className="text-[11px] text-rose-600 font-medium mt-1 flex items-center gap-1">
@@ -2382,10 +2653,9 @@ export function UidbRegistrationModal({
                     <button
                       type="button"
                       onClick={() => setPhotoModalOpen(true)}
-                      className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:bg-slate-800 shrink-0"
+                      className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold cursor-pointer hover:bg-slate-800 shrink-0"
                     >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>+ Upload Photo</span>
+                      <span>Upload Photo</span>
                     </button>
                   </div>
 
@@ -2431,7 +2701,6 @@ export function UidbRegistrationModal({
                     </table>
                   </div>
                 </div>
-              )}
             </div>
           )}
 
@@ -2689,10 +2958,7 @@ export function UidbRegistrationModal({
           </div>
 
           {/* Form Actions Footer */}
-          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200 flex items-center justify-between shrink-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
-            <span className="text-[11px] text-slate-400">
-              * Click Submit to review confirmation and generate official I.I.F.-X Slip.
-            </span>
+          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200 flex items-center justify-end shrink-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
             {draftNotice && (
               <span className="ml-auto mr-3 text-[11px] font-semibold text-emerald-700">
                 {draftNotice}
@@ -2700,43 +2966,75 @@ export function UidbRegistrationModal({
             )}
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
-              >
-                Close
-              </button>
+              {(() => {
+                const tabOrder: Array<typeof activeTab> = [
+                  "general",
+                  "informant",
+                  "deceased",
+                  "deadBody",
+                  ...(formData.bodyType === "Identified" ? (["identifier"] as const) : []),
+                  "unnatural",
+                ];
+                const currentIdx = tabOrder.indexOf(activeTab);
+                const prevTab = currentIdx > 0 ? tabOrder[currentIdx - 1] : null;
+                const nextTab = currentIdx >= 0 && currentIdx < tabOrder.length - 1 ? tabOrder[currentIdx + 1] : null;
 
-              {activeTab === "unnatural" ? (
-                <>
-                  {onPrint && (
+                return activeTab === "unnatural" ? (
+                  <>
+                    {prevTab && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(prevTab)}
+                        className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
+                      >
+                        {t("पिछला", "Previous")}
+                      </button>
+                    )}
+                    {onPrint && (
+                      <button
+                        type="button"
+                        onClick={() => onPrint(formData)}
+                        className="px-4 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        Print
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className="px-5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-xs cursor-pointer"
+                    >
+                      Submit
+                    </button>
+                  </>
+                ) : (
+                  <>
                     <button
                       type="button"
-                      onClick={() => onPrint(formData)}
-                      className="px-4 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold flex items-center gap-1.5 cursor-pointer"
+                      onClick={handleSaveDraft}
+                      className="px-4 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold cursor-pointer"
                     >
-                      <Printer className="w-3.5 h-3.5" />
-                      Print
+                      Save Draft
                     </button>
-                  )}
-                  <button
-                    type="submit"
-                    className="px-5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-xs cursor-pointer"
-                  >
-                    Submit
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSaveDraft}
-                  className="px-4 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  Save Draft
-                </button>
-              )}
+                    <button
+                      type="button"
+                      disabled={!prevTab}
+                      onClick={() => prevTab && setActiveTab(prevTab)}
+                      className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {t("पिछला", "Previous")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!nextTab}
+                      onClick={() => nextTab && setActiveTab(nextTab)}
+                      className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {t("अगला", "Next")}
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </form>
@@ -2745,9 +3043,9 @@ export function UidbRegistrationModal({
         {/* GD SEARCH POPUP MODAL                                                     */}
         {/* ========================================================================= */}
         {gdSearchModalOpen && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-2xs">
-            <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
-              <div className="p-3 bg-slate-900 text-white flex items-center justify-between">
+          <div className="fixed inset-0 z-60 bg-white flex flex-col overflow-hidden animate-in fade-in-50 text-xs">
+            <div className="w-full h-full flex flex-col overflow-hidden bg-white">
+              <div className="px-4 sm:px-6 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
                 <span className="font-bold text-xs">Search &amp; View General Diary</span>
                 <button
                   type="button"
@@ -2762,41 +3060,71 @@ export function UidbRegistrationModal({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">GD/SD/DD Number</label>
-                    <input type="text" placeholder="e.g. 007" className="w-full px-2 py-1 border rounded bg-white" />
+                    <input
+                      type="text"
+                      value={gdSearchNo}
+                      onChange={(e) => setGdSearchNo(e.target.value)}
+                      placeholder="e.g. 2 or 007"
+                      className="w-full px-2 py-1 border rounded bg-white"
+                    />
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">General Diary Type</label>
-                    <select className="w-full px-2 py-1 border rounded bg-white">
-                      <option>UIDB/Identified Dead Body</option>
-                      <option>General Information</option>
-                      <option>Patrol Departure</option>
+                    <select
+                      value={gdSearchType}
+                      onChange={(e) => setGdSearchType(e.target.value)}
+                      className="w-full px-2 py-1 border rounded bg-white"
+                    >
+                      <option value="">All Types</option>
+                      {[...new Set(gdEntries.map((r) => r.typeDisplay).filter(Boolean))].map((type) => (
+                        <option key={type} value={type}>{type}</option>
+                      ))}
                     </select>
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">Date Range From</label>
-                    <input type="date" max={new Date().toISOString().split("T")[0]} defaultValue="2019-04-20" className="w-full px-2 py-1 border rounded bg-white" />
+                    <input
+                      type="date"
+                      max={new Date().toISOString().split("T")[0]}
+                      value={gdSearchFrom}
+                      onChange={(e) => setGdSearchFrom(e.target.value)}
+                      className="w-full px-2 py-1 border rounded bg-white"
+                    />
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">Date Range To</label>
-                    <input type="date" max={new Date().toISOString().split("T")[0]} defaultValue="2019-04-25" className="w-full px-2 py-1 border rounded bg-white" />
+                    <input
+                      type="date"
+                      max={new Date().toISOString().split("T")[0]}
+                      value={gdSearchTo}
+                      onChange={(e) => setGdSearchTo(e.target.value)}
+                      className="w-full px-2 py-1 border rounded bg-white"
+                    />
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">Entry for (Officer)</label>
-                    <select className="w-full px-2 py-1 border rounded bg-white">
-                      <option>All Officers</option>
-                      <option>Lalit Kumar (Inspector)</option>
+                    <select
+                      value={gdSearchOfficer}
+                      onChange={(e) => setGdSearchOfficer(e.target.value)}
+                      className="w-full px-2 py-1 border rounded bg-white"
+                    >
+                      <option value="">All Officers</option>
+                      {[...new Set(gdEntries.map((r) => r.entryForOfficer?.name).filter(Boolean))].map((off) => (
+                        <option key={off} value={off}>{off}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="flex items-end gap-1">
                     <button
                       type="button"
-                      className="px-3 py-1 bg-slate-900 text-white rounded font-medium text-xs cursor-pointer"
-                    >
-                      Search
-                    </button>
-                    <button
-                      type="button"
-                      className="px-2 py-1 bg-slate-200 text-slate-700 rounded text-xs cursor-pointer"
+                      onClick={() => {
+                        setGdSearchNo("");
+                        setGdSearchType("");
+                        setGdSearchFrom("");
+                        setGdSearchTo("");
+                        setGdSearchOfficer("");
+                      }}
+                      className="px-3 py-1 bg-slate-200 text-slate-700 rounded text-xs cursor-pointer"
                     >
                       Clear
                     </button>
@@ -2804,40 +3132,58 @@ export function UidbRegistrationModal({
                 </div>
 
                 {/* Table */}
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <div className="border border-slate-200 rounded-lg overflow-hidden flex-1 overflow-y-auto">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                    <thead className="bg-slate-100 text-slate-600 text-[10px] font-semibold sticky top-0">
                       <tr>
                         <th className="py-1.5 px-2 text-center w-10">Select</th>
                         <th className="py-1.5 px-2">GD No</th>
                         <th className="py-1.5 px-2">Type</th>
+                        <th className="py-1.5 px-2">Entry for Officer</th>
                         <th className="py-1.5 px-2">Date Time</th>
                         <th className="py-1.5 px-2">Subject / Brief</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {SAMPLE_GD_RECORDS.map((row) => (
-                        <tr
-                          key={row.gdNo}
-                          onClick={() => setSelectedGdRow(row.gdNo)}
-                          className={`hover:bg-slate-50 cursor-pointer ${
-                            selectedGdRow === row.gdNo ? "bg-amber-50" : ""
-                          }`}
-                        >
-                          <td className="py-1.5 px-2 text-center">
-                            <input
-                              type="radio"
-                              name="gdSelect"
-                              checked={selectedGdRow === row.gdNo}
-                              onChange={() => setSelectedGdRow(row.gdNo)}
-                            />
+                      {gdLoading ? (
+                        <tr>
+                          <td colSpan={6} className="py-4 text-center text-slate-500">
+                            Loading General Diary entries...
                           </td>
-                          <td className="py-1.5 px-2 font-mono font-bold text-slate-900">{row.gdNo}</td>
-                          <td className="py-1.5 px-2 text-slate-600">{row.gdType}</td>
-                          <td className="py-1.5 px-2 font-mono text-slate-500 text-[11px]">{row.dateTime}</td>
-                          <td className="py-1.5 px-2 text-slate-800 line-clamp-1">{row.subject}</td>
                         </tr>
-                      ))}
+                      ) : filteredGdEntries.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-4 text-center text-slate-500">
+                            No General Diary entries found.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredGdEntries.map((row) => (
+                          <tr
+                            key={row.id}
+                            onClick={() => setSelectedGdRow(row.id)}
+                            className={`hover:bg-slate-50 cursor-pointer ${
+                              selectedGdRow === row.id ? "bg-amber-50" : ""
+                            }`}
+                          >
+                            <td className="py-1.5 px-2 text-center">
+                              <input
+                                type="radio"
+                                name="gdSelect"
+                                checked={selectedGdRow === row.id}
+                                onChange={() => setSelectedGdRow(row.id)}
+                              />
+                            </td>
+                            <td className="py-1.5 px-2 font-mono font-bold text-slate-900">{row.gdNumber}</td>
+                            <td className="py-1.5 px-2 text-slate-600">{row.typeDisplay}</td>
+                            <td className="py-1.5 px-2 text-slate-700">{row.entryForOfficer?.name || "—"}</td>
+                            <td className="py-1.5 px-2 font-mono text-slate-500 text-[11px]">
+                              {row.activityDateTime || row.officialCreationTimestamp?.slice(0, 16).replace("T", " ")}
+                            </td>
+                            <td className="py-1.5 px-2 text-slate-800 line-clamp-1">{row.subject || row.narrative}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -2936,7 +3282,7 @@ export function UidbRegistrationModal({
                     className="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800"
                   />
                   <span className="text-[10px] text-slate-400 block mt-1">
-                    Allowed: jpg, jpeg, gif • Max 1024 KB
+                    Allowed: jpg, jpeg, gif • Max 2 MB
                   </span>
                 </div>
 

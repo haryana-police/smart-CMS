@@ -964,53 +964,10 @@ function RegistrationsContent() {
               ? "No Missing Cattle records found"
               : "No Lost Property records found"}
           </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {searchQuery
-              ? "No entries match your search query."
-              : `Click the register button to add a new ${
-                  activeTab === "UIDB"
-                    ? "UIDB / UD"
-                    : activeTab === "MISSING_PERSON"
-                    ? "Missing Person"
-                    : activeTab === "MISSING_CATTLE"
-                    ? "Missing Cattle"
-                    : "Lost Property"
-                } entry.`}
-          </p>
-          {canRegister && (
-          <button
-            type="button"
-            onClick={() => {
-              if (activeTab === "UIDB") {
-                setUidbEditData(null);
-                setIsUidbModalOpen(true);
-              } else if (activeTab === "MISSING_PERSON") {
-                setMissingPersonEditRecord(null);
-                setIsMissingPersonModalOpen(true);
-              } else if (activeTab === "LOST_PROPERTY") {
-                setLostPropertyEditRecord(null);
-                setIsLostPropertyModalOpen(true);
-              } else if (activeTab === "NCR") {
-                router.push("/registrations/ncr/new");
-              } else {
-                handleOpenAddModal(activeTab);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>
-              {activeTab === "UIDB"
-                ? "Register UIDB / UD"
-                : activeTab === "MISSING_PERSON"
-                ? "Register Missing Person"
-                : activeTab === "MISSING_CATTLE"
-                ? "Register Missing Cattle"
-                : activeTab === "NCR"
-                ? "Register NCR"
-                : "Register Lost Property"}
-            </span>
-          </button>
+          {searchQuery && (
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              No entries match your search query.
+            </p>
           )}
         </div>
       ) : (

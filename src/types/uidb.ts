@@ -79,8 +79,10 @@ export interface UidbFormData {
   permanentStreet?: string;
   permanentColony?: string;
   permanentCity?: string;
+  permanentTehsil?: string;
   permanentCountry?: string;
   permanentState?: string;
+  permanentPincode?: string;
   permanentDistrict?: string;
   permanentPoliceStation?: string;
 
