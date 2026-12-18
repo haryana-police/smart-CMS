@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/context/LanguageContext";
 
-import { DataTable, inputStyle, buttonStyle, primaryStyle, displayDate, message, request } from "./CourtFormControls";
+import { ComboboxControl, DataTable, SelectControl, inputStyle, buttonStyle, primaryStyle, displayDate, message, request } from "./CourtFormControls";
 import { IifViFinalForm, type FinalFormFirDetail } from "./IifViFinalForm";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ArrowLeft, ClipboardList, FileCheck2, ListFilter, RotateCw, Save, Scale, Search } from "lucide-react";
@@ -29,7 +29,7 @@ function FieldList({ fields, values, fir, onChange }: { fields: Field[]; values:
   const { t } = useLanguage();
   const prefix = useId();
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {fields.filter(field => visibleField(field, values)).map((field, index) => {
         const { label, kind, options, custom } = field;
         const id = `${prefix}-${index}`;
@@ -39,17 +39,29 @@ function FieldList({ fields, values, fir, onChange }: { fields: Field[]; values:
           onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange(label, event.target.value),
         };
         return (
-          <label key={label} htmlFor={id} className={`block space-y-1 text-sm font-medium text-slate-700 ${kind === "area" ? "sm:col-span-2" : ""}`}>
+          <label key={label} htmlFor={id} className={`block min-w-0 space-y-1 text-base sm:text-[15px] font-medium text-slate-700 ${kind === "area" ? "sm:col-span-2" : ""}`}>
             <span>{t(label)}{requiredField(field, values) && <span className="ml-1 text-red-700">*</span>}</span>
             {options && !custom ? (
-              <select {...props}><option value="">{t("Select")}</option>{options.map(option => <option key={option} value={option}>{t(option)}</option>)}</select>
-            ) : kind === "area" ? <textarea {...props} rows={3} maxLength={4000} /> : (
-              <>
-                <input {...props} type={kind || "text"} min={kind === "number" ? 0 : undefined}
-                  step={kind === "number" ? (label.endsWith("(Rs.)") ? "0.01" : "1") : undefined}
-                  maxLength={4000} list={suggestions.length ? `${id}-options` : undefined} />
-                {suggestions.length > 0 && <datalist id={`${id}-options`}>{suggestions.map(option => <option key={option} value={option} />)}</datalist>}
-              </>
+              <SelectControl
+                id={id}
+                value={values[label] || ""}
+                placeholder={t("Select")}
+                required={requiredField(field, values)}
+                options={options.map((option) => ({ value: option, label: t(option) }))}
+                onChange={(nextVal) => onChange(label, nextVal)}
+              />
+            ) : kind === "area" ? <textarea {...props} rows={3} maxLength={4000} /> : suggestions.length > 0 && (!kind || kind === "text") ? (
+              <ComboboxControl
+                id={id}
+                value={values[label] || ""}
+                required={requiredField(field, values)}
+                options={suggestions}
+                onChange={(nextVal) => onChange(label, nextVal)}
+              />
+            ) : (
+              <input {...props} type={kind || "text"} min={kind === "number" ? 0 : undefined}
+                step={kind === "number" ? (label.endsWith("(Rs.)") ? "0.01" : "1") : undefined}
+                maxLength={4000} />
             )}
           </label>
         );
@@ -60,6 +72,7 @@ function FieldList({ fields, values, fir, onChange }: { fields: Field[]; values:
 
 function TableGroup({ group, rows, fir, onChange }: { group: Group; rows: Values[]; fir: FirDetail; onChange: (rows: Values[]) => void }) {
   const [editing, setEditing] = useState<number | null>(null);
+  const [rowError, setRowError] = useState("");
   const columns = group.columns || group.fields.map(field => field.label);
   function setValue(index: number, label: string, value: string) {
     const person = label === "Accused Name" ? fir.accused.find(item => item.name === value) : undefined;
@@ -75,9 +88,12 @@ function TableGroup({ group, rows, fir, onChange }: { group: Group; rows: Values
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section className="min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <h3 className="font-semibold text-slate-900">{group.title}</h3>
-      <DataTable columns={["S.No.", ...columns, ...(group.source ? [] : ["Actions"])]} empty="No rows"
+      <DataTable
+        mobileCards={group.table === "Occurrence" || group.table === "Property Seized"}
+        columns={["S.No.", ...columns, ...(group.source ? [] : ["Actions"])]}
+        empty="No rows"
         rows={rows.map((row, index) => [index + 1, ...columns.map(column => row[column]), ...(!group.source ? [
           <div key="actions" className="flex gap-2">
             <button type="button" className={buttonStyle} onClick={() => setEditing(index)}>Edit</button>
@@ -89,8 +105,20 @@ function TableGroup({ group, rows, fir, onChange }: { group: Group; rows: Values
         ] : [])])} />
       {editing !== null && rows[editing] && (
         <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-          <FieldList fields={group.fields} values={rows[editing]} fir={fir} onChange={(label, value) => setValue(editing, label, value)} />
-          <button type="button" className={buttonStyle} onClick={() => setEditing(null)}>Done editing row</button>
+          <FieldList fields={group.fields} values={rows[editing]} fir={fir} onChange={(label, value) => { setRowError(""); setValue(editing, label, value); }} />
+          {rowError && <p role="alert" className="rounded-md bg-red-50 p-2.5 text-sm text-red-800">{rowError}</p>}
+          <button type="button" className={buttonStyle} onClick={() => {
+            const current = rows[editing];
+            for (const field of group.fields) {
+              if (!visibleField(field, current)) continue;
+              if (requiredField(field, current) && !(current[field.label] || "").trim()) {
+                setRowError(`Enter ${field.label}.`);
+                return;
+              }
+            }
+            setRowError("");
+            setEditing(null);
+          }}>Save</button>
         </div>
       )}
       {!group.source && <button type="button" className={buttonStyle} disabled={rows.length >= 100}
@@ -110,25 +138,44 @@ function newEntry(stage: IifViStage, fir: FirDetail): Entry {
   return { values: {}, tables: {} };
 }
 
+function InfoCard({ title, items }: { title: string; items: [string, React.ReactNode][] }) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
+      <h3 className="text-base font-bold text-slate-900 pb-2.5 mb-1 sm:mb-3 border-b border-slate-200/80">
+        {title}
+      </h3>
+      <dl className="grid grid-cols-1 divide-y divide-slate-200/80 sm:grid-cols-2 sm:gap-4 sm:divide-y-0 lg:grid-cols-4">
+        {items.map(([label, value]) => (
+          <div key={label} className="py-2.5 first:pt-2 last:pb-0 sm:py-0 sm:first:pt-0">
+            <dt className="text-sm font-bold text-slate-900">{label}</dt>
+            <dd className="mt-1 break-words text-base font-medium text-[#203c88]">{value || "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function CaseHeader({ stage, fir, record }: { stage: IifViStage; fir: FirDetail; record: IifViRecord | null }) {
   const assignment = record?.assign?.entries[0]?.values;
-  const header = [
+  const header: [string, React.ReactNode][] = [
     ["FIR No.", fir.number], ["FIR Date", displayDate(fir.date)], ["Police Station", fir.station], ["District", fir.district], ["Year", fir.year],
     ["Complainant Name", fir.complainant], ["Charge Sheet No.", assignment?.["Charge Sheet No."] || fir.chargeSheetNo],
     ["Charge Sheet Date", displayDate(fir.chargeSheetDate)],
-    ...(stage === "assign" ? [] : [
-      ["Court Type", assignment?.["Court Type"]], ["Court Name", assignment?.["Court Name"]],
-      ["Court Case No.", assignment?.["Court Case No."]], ["Date of Framing Charges", displayDate(assignment?.["Date of Framing Charges"] || "")],
-      ...(stage === "trial" ? [["Case Type", record?.final?.entries[0]?.values["Case Type"] || assignment?.["Case Type"]]] : []),
-    ]),
+    ...(stage === "assign"
+      ? ([] as [string, React.ReactNode][])
+      : ([
+          ["Court Type", assignment?.["Court Type"]],
+          ["Court Name", assignment?.["Court Name"]],
+          ["Court Case No.", assignment?.["Court Case No."]],
+          ["Date of Framing Charges", displayDate(assignment?.["Date of Framing Charges"] || "")],
+          ...(stage === "trial"
+            ? ([["Case Type", record?.final?.entries[0]?.values["Case Type"] || assignment?.["Case Type"]]] as [string, React.ReactNode][])
+            : ([] as [string, React.ReactNode][])),
+        ] as [string, React.ReactNode][])),
   ];
-  return (
-    <dl className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-      {header.map(([label, value]) => (
-        <div key={label}><dt className="text-xs font-semibold text-slate-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd></div>
-      ))}
-    </dl>
-  );
+  const cardTitle = stage === "assign" ? "FIR Details" : "Case & Court Details";
+  return <InfoCard title={cardTitle} items={header} />;
 }
 
 function Editor({ stage, details, onSave, setDirty, saving, setSaving }: {
@@ -153,6 +200,35 @@ function Editor({ stage, details, onSave, setDirty, saving, setSaving }: {
     event.preventDefault();
     if (saving) return;
     setError("");
+    for (const targetEntry of entries) {
+      for (const group of formGroups[stage]) {
+        if (group.table) {
+          if (group.source) continue;
+          const rows = targetEntry.tables[group.table] || [];
+          if (group.table === "Accused Trial Details" && !rows.length) {
+            setError(`Add at least one row to ${group.title}.`);
+            return;
+          }
+          for (const row of rows) {
+            for (const field of group.fields) {
+              if (!visibleField(field, row)) continue;
+              if (requiredField(field, row) && !(row[field.label] || "").trim()) {
+                setError(`Enter ${field.label} in ${group.title}.`);
+                return;
+              }
+            }
+          }
+          continue;
+        }
+        for (const field of group.fields) {
+          if (!visibleField(field, targetEntry.values)) continue;
+          if (requiredField(field, targetEntry.values) && !(targetEntry.values[field.label] || "").trim()) {
+            setError(`Enter ${field.label}.`);
+            return;
+          }
+        }
+      }
+    }
     setSaving(true);
     try {
       const attachments: Record<string, Attachment | null> = {};
@@ -181,50 +257,101 @@ function Editor({ stage, details, onSave, setDirty, saving, setSaving }: {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <CaseHeader stage={stage} fir={fir} record={record} />
       {stage !== "assign" && !record?.assign ? (
         <p className="rounded-md border border-slate-200 bg-white p-4 text-sm">Save Assign Court for this FIR to open {stage === "trial" ? "Trial Details" : "Final Form"}.</p>
       ) : (
-        <form onSubmit={save}>
-          <fieldset disabled={saving} className="space-y-4">
+        <form onSubmit={save} className="min-w-0">
+          <fieldset disabled={saving} className="min-w-0 space-y-4">
             {stage === "trial" && (
-              <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-4">
-                <label className="space-y-1 text-sm font-medium">Hearing
-                  <select className={inputStyle} value={index} onChange={event => setIndex(Number(event.target.value))}>
-                    {entries.map((item, i) => <option key={i} value={i}>Hearing {i + 1}{item.values["Date of Hearing"] ? ` · ${displayDate(item.values["Date of Hearing"])}` : ""}</option>)}
-                  </select>
-                </label>
-                <button type="button" className={buttonStyle} disabled={entries.length >= 100}
-                  onClick={() => { setEntries([...entries, newEntry(stage, fir)]); setIndex(entries.length); setDirty(true); }}>Add hearing</button>
-                {entries.length > 1 && index >= (saved?.entries.length || 0) && (
-                  <button type="button" className={buttonStyle}
-                    onClick={() => { setEntries(entries.filter((_, i) => i !== index)); setIndex(index - 1); setDirty(true); }}>Remove unsaved hearing</button>
-                )}
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <div className="min-w-0 text-sm font-semibold text-slate-800">
+                  {index >= (saved?.entries.length || 0) ? (
+                    <span className="text-[#203c88]">
+                      Adding New Hearing (Hearing {index + 1})
+                    </span>
+                  ) : (
+                    <span>
+                      Editing Hearing {index + 1}
+                      {entry.values["Date of Hearing"] ? (
+                        <span className="ml-1.5 font-normal text-slate-600">
+                          · {displayDate(entry.values["Date of Hearing"])}
+                        </span>
+                      ) : null}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    className={primaryStyle}
+                    disabled={entries.length >= 100}
+                    onClick={() => {
+                      setEntries([...entries, newEntry(stage, fir)]);
+                      setIndex(entries.length);
+                      setDirty(true);
+                    }}
+                  >
+                    + Add Hearing
+                  </button>
+                  {entries.length > 1 && index >= (saved?.entries.length || 0) && (
+                    <button
+                      type="button"
+                      className={buttonStyle}
+                      onClick={() => {
+                        setEntries(entries.filter((_, i) => i !== index));
+                        setIndex(Math.max(0, index - 1));
+                        setDirty(true);
+                      }}
+                    >
+                      Cancel New Hearing
+                    </button>
+                  )}
+                </div>
               </div>
             )}
             {stage === "assign" && saved && (
-              <DataTable columns={["S.No.", "Charge Sheet No.", "Case No.", "Court Type", "Court Name", "Date of Framing Charges"]}
-                rows={saved.entries.map(({ values }, i) => [i + 1, values["Charge Sheet No."], values["Court Case No."], values["Court Type"], values["Court Name"], displayDate(values["Date of Framing Charges"] || "")])}
-                empty="No court assignment saved." />
+              saved.entries.length === 0 ? (
+                <p className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+                  No court assignment saved.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {saved.entries.map(({ values }, i) => (
+                    <InfoCard
+                      key={i}
+                      title={saved.entries.length > 1 ? `Saved Court Assignment #${i + 1}` : "Saved Court Assignment"}
+                      items={[
+                        ["S.No.", i + 1],
+                        ["Charge Sheet No.", values["Charge Sheet No."]],
+                        ["Case No.", values["Court Case No."]],
+                        ["Court Type", values["Court Type"]],
+                        ["Court Name", values["Court Name"]],
+                        ["Date of Framing Charges", displayDate(values["Date of Framing Charges"] || "")],
+                      ]}
+                    />
+                  ))}
+                </div>
+              )
             )}
             {formGroups[stage].map(group => group.table ? (
               <TableGroup key={`${index}-${group.title}`} group={group} fir={fir}
                 rows={(group.source ? fir.tables[group.table] : entry.tables[group.table]) || []}
                 onChange={rows => updateEntry({ ...entry, tables: { ...entry.tables, [group.table!]: rows } })} />
             ) : (
-              <section key={group.title} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+              <section key={group.title} className="min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
                 <h3 className="font-semibold">{t(group.title)}</h3>
                 <FieldList fields={group.fields} fir={fir} values={entry.values}
                   onChange={(label, value) => updateEntry({ ...entry, values: { ...entry.values, [label]: value } })} />
               </section>
             ))}
             {uploadFields[stage].length > 0 && (
-              <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2">
+              <section className="grid min-w-0 gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2">
                 {uploadFields[stage].map(label => {
                   const attachment = uploads[label] === undefined ? saved?.attachments[label] : null;
                   return (
-                    <div key={label} className="space-y-2">
+                    <div key={label} className="min-w-0 space-y-2">
                       <label className="block space-y-1 text-sm font-medium">
                         <span>{t(label)}{label === "Court Disposal Form" && <span className="ml-1 text-red-700">*</span>}</span>
                         <input key={saved?.updatedAt || "new"} className={inputStyle} type="file" onChange={event => {
@@ -252,7 +379,32 @@ function Editor({ stage, details, onSave, setDirty, saving, setSaving }: {
               </section>
             )}
             {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            <button type="submit" className={primaryStyle}><Save size={16} />{saving ? "Saving…" : `Save ${panels.find(panel => panel.id === stage)!.label}`}</button>
+            <button type="submit" className={primaryStyle}><Save size={16} />{saving ? "Saving…" : stage === "trial" ? "Save Hearing" : `Save ${panels.find(panel => panel.id === stage)!.label}`}</button>
+            {stage === "trial" && (
+              <section className="min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+                <h3 className="font-semibold text-slate-900">Saved Hearings ({saved?.entries.length || 0})</h3>
+                <DataTable
+                  mobileCards
+                  columns={["S.No.", "Date of Hearing", "Other Details", "Trial Status", "Next Date of Hearing", "Actions"]}
+                  rows={(saved?.entries || []).map((item, i) => [
+                    i + 1,
+                    displayDate(item.values["Date of Hearing"] || ""),
+                    item.values["Other Details"] || "—",
+                    item.values["Trial Status"] || "—",
+                    displayDate(item.values["Next Date of Hearing"] || ""),
+                    <button
+                      key="edit"
+                      type="button"
+                      className={i === index ? primaryStyle : buttonStyle}
+                      onClick={() => setIndex(i)}
+                    >
+                      {i === index ? "Editing" : "Edit"}
+                    </button>,
+                  ])}
+                  empty="No hearings saved yet. Fill the hearing details above and click Save Hearing."
+                />
+              </section>
+            )}
           </fieldset>
         </form>
       )}
@@ -385,21 +537,33 @@ export function IifViWorkspace() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 text-slate-900 sm:p-6 lg:p-8">
-      <header className="flex items-center gap-3 border-b border-slate-200 pb-4">
-        <ClipboardList size={36} className="rounded-md bg-[#203c88] p-2 text-white" />
-        <h1 className="text-2xl font-bold text-[#203c88]">Court Case Disposal Form (IIF-VI)</h1>
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-5 overflow-x-clip p-2 text-slate-900 sm:p-6 lg:p-8">
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <ClipboardList size={36} className="shrink-0 rounded-md bg-[#203c88] p-2 text-white" />
+          <h1 className="min-w-0 break-words text-2xl font-bold text-[#203c88]">Court Case Disposal Form (IIF-VI)</h1>
+        </div>
+        {details && (
+          <div className="flex shrink-0 items-center gap-2 ml-auto">
+            <button type="button" className={`${buttonStyle} inline-flex items-center gap-1.5 whitespace-nowrap`} disabled={opening || saving} onClick={closeFir}>
+              <ArrowLeft size={15} className="shrink-0" /><span>Back to Search</span>
+            </button>
+            <button type="button" className={`${buttonStyle} inline-flex items-center gap-1.5 whitespace-nowrap`} disabled={opening || saving} onClick={() => void openFir(details.fir.id)}>
+              <RotateCw size={15} className="shrink-0" /><span>Reload Case</span>
+            </button>
+          </div>
+        )}
       </header>
-      <nav aria-label="IIF-VI panels" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <nav aria-label="IIF-VI panels" className="grid min-w-0 grid-cols-2 gap-2 border-b border-slate-200 pb-3 sm:flex sm:flex-wrap">
         {panels.map(({ id, label, icon: Icon }) => (
           <button type="button" key={id} aria-pressed={panel === id} disabled={opening || saving}
-            className={panel === id ? primaryStyle : `inline-flex items-center gap-2 ${buttonStyle}`} onClick={() => selectPanel(id)}>
+            className={`${panel === id ? primaryStyle : `inline-flex items-center gap-2 ${buttonStyle}`} w-full justify-center whitespace-nowrap sm:w-auto`} onClick={() => selectPanel(id)}>
             <Icon size={16} />{t(label)}
           </button>
         ))}
       </nav>
       {!details ? (
-        <section aria-label={panel === "register" ? "Filter register" : "Find FIR"} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+        <section aria-label={panel === "register" ? "Filter register" : "Find FIR"} className="min-w-0 w-full max-w-full space-y-3 rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Select:</span>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -411,15 +575,15 @@ export function IifViWorkspace() {
               Court Case No.
             </label>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
-              <span className="flex items-center gap-2"><Search size={15} />{searchBy === "case" ? "Court Case No." : t(panel === "register" ? "Search register" : "FIR / Petty Case No.")}</span>
+          <div className="flex min-w-0 flex-wrap items-end gap-3">
+            <label className="w-full min-w-0 sm:min-w-48 sm:flex-1 space-y-1 text-sm font-medium">
+              <span className="flex items-center gap-2"><Search size={15} className="shrink-0" />{searchBy === "case" ? "Court Case No." : t(panel === "register" ? "Search register" : "FIR / Petty Case No.")}</span>
               <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)}
                 onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }}
                 placeholder={searchBy === "case" ? "Enter Court Case No. or Court Name" : "Enter FIR number, police station, or case no."} />
             </label>
-            <label className="space-y-1 text-sm font-medium">Date From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-            <label className="space-y-1 text-sm font-medium">Date To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
             <button type="button" className={primaryStyle} onClick={applySearch}><Search size={15} />Search</button>
             <button type="button" className={buttonStyle} onClick={clearSearch}>Clear</button>
           </div>
@@ -449,12 +613,8 @@ export function IifViWorkspace() {
                   )}
                 </span>,
               ])} />
-          ) : !searched ? (
-            <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-              Enter FIR / Petty Case No., Court Case No., or Date Range and click <strong>Search</strong> to load matching cases.
-            </p>
-          ) : (
-            <div className="space-y-2">
+          ) : !searched ? null : (
+            <div className="min-w-0 space-y-2">
               <DataTable
                 columns={["S.No.", "FIR / Petty Case No.", "FIR Date", "Police Station", "District", "Court Case No.", "Court Name", "Action"]}
                 empty="No matching FIRs found."
@@ -487,19 +647,12 @@ export function IifViWorkspace() {
           )}
         </section>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
-          <div className="text-sm font-semibold text-slate-800">
+        <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-slate-200 bg-white px-4 py-3">
+          <div className="truncate text-base sm:text-lg font-bold text-slate-800">
             Selected Case: <span className="text-[#203c88]">{details.fir.number}</span>
-            <span className="mx-2 text-slate-300">|</span>
-            <span className="font-normal text-slate-600">{details.fir.station}, {details.fir.district}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" className={buttonStyle} disabled={opening || saving} onClick={closeFir}>
-              <ArrowLeft size={14} /> Back to Search
-            </button>
-            <button type="button" className={buttonStyle} disabled={opening || saving} onClick={() => void openFir(details.fir.id)}>
-              <RotateCw size={14} /> Reload Case
-            </button>
+          <div className="truncate text-sm sm:text-base font-medium text-slate-600">
+            {details.fir.station}, {details.fir.district}
           </div>
         </div>
       )}

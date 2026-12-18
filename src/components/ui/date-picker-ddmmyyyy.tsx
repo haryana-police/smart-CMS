@@ -116,9 +116,16 @@ export function DatePickerDDMMYYYY({
     }
   };
 
+  const normalizeIso = (raw?: string): string | undefined => {
+    if (!raw) return undefined;
+    if (raw.includes("/")) return ddmmyyyyToIso(raw) || undefined;
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return ddmmyyyyToIso(raw.slice(0, 10)) || undefined;
+    return undefined;
+  };
+
   const todayIso = React.useMemo(() => getTodayIso(), []);
-  const isoMin = min ? (min.includes("/") ? ddmmyyyyToIso(min) : min) : undefined;
-  const userIsoMax = max ? (max.includes("/") ? ddmmyyyyToIso(max) : max) : undefined;
+  const isoMin = normalizeIso(min);
+  const userIsoMax = normalizeIso(max);
   const isoMax = allowFutureDates
     ? userIsoMax
     : userIsoMax && userIsoMax < todayIso
@@ -201,7 +208,7 @@ export function DatePickerDDMMYYYY({
     }
   };
 
-  const currentIso = ddmmyyyyToIso(displayText) || (value ? (value.includes("/") ? ddmmyyyyToIso(value) : value) : "");
+  const currentIso = ddmmyyyyToIso(displayText) || normalizeIso(value) || "";
   const trimmedDisplay = displayText.trim();
   const [rawDay, rawMonth] = trimmedDisplay.split("/");
   const hasImpossiblePart =

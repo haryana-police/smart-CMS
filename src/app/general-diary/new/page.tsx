@@ -58,11 +58,19 @@ import { CmsAgentService } from "@/services/agent/cmsAgentService";
 import {
   formatGDDateKey,
   formatGDTimeDisplay24,
-  to12HourParts,
-  from12HourParts,
   parseGDActivityDateTime,
   toDDMMYYYY,
 } from "@/lib/gdDateTime";
+
+function parse24HourParts(hhmm24: string): { hour: number; minute: number } {
+  const [hs, ms] = (hhmm24 || "").split(":");
+  const h = Number.parseInt(hs || "0", 10);
+  const m = Number.parseInt(ms || "0", 10);
+  return {
+    hour: Number.isFinite(h) ? Math.min(23, Math.max(0, h)) : 0,
+    minute: Number.isFinite(m) ? Math.min(59, Math.max(0, m)) : 0,
+  };
+}
 
 // Strict officer ranking priority hierarchy:
 // 1. Inspector / SHO (Priority 50)
@@ -217,10 +225,9 @@ function NewGDEntryContent() {
   const [activityDate, setActivityDate] = useState(() => formatGDDateKey(new Date())); // yyyy-mm-dd
   const [activityDateDisplay, setActivityDateDisplay] = useState(() => toDDMMYYYY(formatGDDateKey(new Date()))); // DD/MM/YYYY format
   const hiddenDateInputRef = useRef<HTMLInputElement>(null);
-  const initialTimeParts = useMemo(() => to12HourParts(formatGDTimeDisplay24(new Date())), []);
+  const initialTimeParts = useMemo(() => parse24HourParts(formatGDTimeDisplay24(new Date())), []);
   const [hourSel, setHourSel] = useState(initialTimeParts.hour);
   const [minuteSel, setMinuteSel] = useState(initialTimeParts.minute);
-  const [ampmSel, setAmpmSel] = useState<"AM" | "PM">(initialTimeParts.ampm);
   const serverNowRef = useRef<{ dateISO: string; time24: string } | null>(null);
   const suppressAutoTemplateRef = useRef(false);
 
@@ -511,10 +518,9 @@ function NewGDEntryContent() {
         const dateISO = n.serverDateISO || formatGDDateKey(new Date());
         const time24 = n.serverTime24 || n.serverTimeDisplay || formatGDTimeDisplay24(new Date());
         setActivityDate(dateISO);
-        const p = to12HourParts(time24);
+        const p = parse24HourParts(time24);
         setHourSel(p.hour);
         setMinuteSel(p.minute);
-        setAmpmSel(p.ampm);
         serverNowRef.current = { dateISO, time24 };
       })
       .catch(() => {});
@@ -704,10 +710,9 @@ function NewGDEntryContent() {
       // Restore the draft's stored activity date/time into the pickers
       const dt = parseGDActivityDateTime(draft.activityDateTime || "");
       setActivityDate(dt.dateISO);
-      const tp = to12HourParts(dt.time24);
+      const tp = parse24HourParts(dt.time24);
       setHourSel(tp.hour);
       setMinuteSel(tp.minute);
-      setAmpmSel(tp.ampm);
       if (draft.entryForOfficer?.name) {
         setDraftOfficer(draft.entryForOfficer);
         const match = stationOfficers.find(
@@ -921,17 +926,15 @@ function NewGDEntryContent() {
     const sn = serverNowRef.current;
     if (sn) {
       setActivityDate(sn.dateISO);
-      const p = to12HourParts(sn.time24);
+      const p = parse24HourParts(sn.time24);
       setHourSel(p.hour);
       setMinuteSel(p.minute);
-      setAmpmSel(p.ampm);
     } else {
       const todayISO = formatGDDateKey(new Date());
       setActivityDate(todayISO);
-      const p = to12HourParts(formatGDTimeDisplay24(new Date()));
+      const p = parse24HourParts(formatGDTimeDisplay24(new Date()));
       setHourSel(p.hour);
       setMinuteSel(p.minute);
-      setAmpmSel(p.ampm);
     }
     setError(null);
     setSuccessMessage(null);
@@ -1092,10 +1095,10 @@ function NewGDEntryContent() {
     };
   }, [stationOfficers, selectedType, currentOfficer.name]);
 
-  // 24-hour key from the 12-hour picker parts
+  // 24-hour key from the 24-hour picker parts
   const activityTime24 = useMemo(
-    () => from12HourParts(hourSel, minuteSel, ampmSel),
-    [hourSel, minuteSel, ampmSel]
+    () => `${String(hourSel).padStart(2, "0")}:${String(minuteSel).padStart(2, "0")}`,
+    [hourSel, minuteSel]
   );
 
   const todayISO = useMemo(() => formatGDDateKey(new Date()), []);
@@ -1246,13 +1249,15 @@ function NewGDEntryContent() {
                     title="Activity Date (DD/MM/YYYY)"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-1 max-[399px]:gap-0.5">
+                <div className="grid grid-cols-2 gap-1 max-[399px]:gap-0.5">
                   <select
                     value={hourSel}
                     onChange={(e) => setHourSel(Number(e.target.value))}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
+                    aria-label="Hour (24-hour)"
+                    title="Hour (00-23)"
+                    className="w-full px-1.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
                   >
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+                    {Array.from({ length: 24 }, (_, i) => i).map((h) => (
                       <option key={h} value={h}>
                         {String(h).padStart(2, "0")}
                       </option>
@@ -1261,21 +1266,15 @@ function NewGDEntryContent() {
                   <select
                     value={minuteSel}
                     onChange={(e) => setMinuteSel(Number(e.target.value))}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
+                    aria-label="Minute"
+                    title="Minute (00-59)"
+                    className="w-full px-1.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
                   >
                     {Array.from({ length: 60 }, (_, i) => i).map((m) => (
                       <option key={m} value={m}>
                         {String(m).padStart(2, "0")}
                       </option>
                     ))}
-                  </select>
-                  <select
-                    value={ampmSel}
-                    onChange={(e) => setAmpmSel(e.target.value as "AM" | "PM")}
-                    className="w-full px-1 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
-                  >
-                    <option value="AM">AM</option>
-                    <option value="PM">PM</option>
                   </select>
                 </div>
               </div>

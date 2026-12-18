@@ -9,7 +9,7 @@ import {
   type AccusedOutcome, type Appeal, type AppealAttachment, type AppealCase, type AppealableFir, type AppealField,
   type AppealRegisterRow, type Values,
 } from "@/lib/iifVii";
-import { DataTable, buttonStyle, displayDate, inputStyle, message, primaryStyle, request } from "./CourtFormControls";
+import { ComboboxControl, DataTable, SelectControl, buttonStyle, displayDate, inputStyle, message, primaryStyle, request } from "./CourtFormControls";
 import { useAuth } from "@/context/AuthContext";
 
 const endpoint = "/api/prosecution/iif-vii";
@@ -25,7 +25,7 @@ type Details = { fir: AppealCase; appeals: Appeal[] };
 function Section({ title, children, required }: { title: string; children: ReactNode; required?: boolean }) {
   const { t } = useLanguage();
   return (
-    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
       <h2 className="font-semibold text-slate-900">{t(title)}{required && <span className="ml-1 text-red-700">*</span>}</h2>
       {children}
     </section>
@@ -74,14 +74,14 @@ function Fields({ schema, values, change, disabled }: {
   const { t } = useLanguage();
   const prefix = useId();
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {schema.map(({ label, displayLabel, required, kind, options, custom }, i) => {
         const id = `${prefix}-${i}`;
         const title = <>{t(displayLabel || label)}{required && <span className="ml-1 text-red-700">*</span>}</>;
         const value = values[label] || "";
         const props = { id, value, disabled, className: inputStyle, "aria-required": required };
         if (kind === "radio") return (
-          <fieldset key={label} disabled={disabled} className="space-y-2 text-sm font-medium text-slate-700">
+          <fieldset key={label} disabled={disabled} className="min-w-0 space-y-2 text-sm font-medium text-slate-700">
             <legend>{title}</legend>
             <div className="flex flex-wrap gap-4">
               {options?.map(option => <label key={option} className="flex items-center gap-2">
@@ -91,16 +91,32 @@ function Fields({ schema, values, change, disabled }: {
           </fieldset>
         );
         return (
-          <label key={label} htmlFor={id} className={`block space-y-1 text-sm font-medium text-slate-700 ${kind === "area" ? "sm:col-span-2" : ""}`}>
+          <label key={label} htmlFor={id} className={`block min-w-0 space-y-1 text-base sm:text-[15px] font-medium text-slate-700 ${kind === "area" ? "sm:col-span-2" : ""}`}>
             <span>{title}</span>
-            {options && !custom ? <select {...props} onChange={event => change(label, event.target.value)}>
-              <option value="">{t("Select")}</option>{options.map(option => <option key={option} value={option}>{t(option)}</option>)}
-            </select> : kind === "area" ? <textarea {...props} rows={3} maxLength={4000} onChange={event => change(label, event.target.value)} /> : <>
+            {options && !custom ? (
+              <SelectControl
+                id={id}
+                value={value}
+                disabled={disabled}
+                required={required}
+                placeholder={t("Select")}
+                options={options.map((option) => ({ value: option, label: t(option) }))}
+                onChange={(nextVal) => change(label, nextVal)}
+              />
+            ) : kind === "area" ? <textarea {...props} rows={3} maxLength={4000} onChange={event => change(label, event.target.value)} /> : options && !kind ? (
+              <ComboboxControl
+                id={id}
+                value={value}
+                disabled={disabled}
+                required={required}
+                options={options}
+                onChange={(nextVal) => change(label, nextVal)}
+              />
+            ) : (
               <input {...props} type={kind || "text"} maxLength={kind ? undefined : 4000}
                 min={kind === "number" ? 0 : undefined} step={label.endsWith("(₹)") ? "0.01" : undefined}
-                list={options ? id + "-options" : undefined} onChange={event => change(label, event.target.value)} />
-              {options && <datalist id={id + "-options"}>{options.map(option => <option key={option} value={option} />)}</datalist>}
-            </>}
+                onChange={event => change(label, event.target.value)} />
+            )}
           </label>
         );
       })}
@@ -202,7 +218,7 @@ function Attachments({ files, change, firId, appealId, readOnly }: {
             <p><strong>Allowed File Type:</strong> {fileFormats.join(", ")}</p>
             <p><strong>Individual File Size:</strong> 1024 KB &nbsp;|&nbsp; <strong>Total File Size:</strong> 5012 KB</p>
           </div>
-          <fieldset disabled={adding} className="space-y-3">
+          <fieldset disabled={adding} className="min-w-0 space-y-3">
             <Fields schema={[
               { label: "File Type", options: fileTypes, required: true },
               { label: "File Sub Type", options: subtypeOptions, custom: !subtypeOptions, required: true },
@@ -257,6 +273,7 @@ function AccusedDetails({ fir, outcomes, change, readOnly }: {
   const [selected, setSelected] = useState("");
   const [draft, setDraft] = useState<AccusedOutcome | null>(null);
   const [savedBanner, setSavedBanner] = useState("");
+  const [modalError, setModalError] = useState("");
   const people = [...fir.accused, ...outcomes.filter(row => !fir.accused.some(person => person.id === row.personId)).map(row => ({
     id: row.personId, name: row.values["First Name"] || "Previously recorded accused",
     relativeName: row.values["Relative’s Name"] || "", relation: row.values["Relationship Type"] || "",
@@ -269,6 +286,7 @@ function AccusedDetails({ fir, outcomes, change, readOnly }: {
   function openModal(id: string) {
     setSelected(id);
     setSavedBanner("");
+    setModalError("");
     const existing = outcomes.find(row => row.personId === id);
     if (existing) {
       setDraft(structuredClone(existing));
@@ -294,6 +312,13 @@ function AccusedDetails({ fir, outcomes, change, readOnly }: {
 
   function saveModal() {
     if (!draft) return;
+    setModalError("");
+    for (const field of [...identityFields, ...baseOutcomeFields]) {
+      if (field.required && !(draft.values[field.label] || "").trim()) {
+        setModalError(`Enter ${field.displayLabel || field.label}.`);
+        return;
+      }
+    }
     if (!window.confirm("Are you sure you want to Save this Record?")) return;
     const exists = outcomes.some(row => row.personId === draft.personId);
     change(exists ? outcomes.map(row => row.personId === draft.personId ? draft : row) : [...outcomes, draft]);
@@ -303,6 +328,7 @@ function AccusedDetails({ fir, outcomes, change, readOnly }: {
   }
 
   function closeModal() {
+    setModalError("");
     setSelected("");
     setDraft(null);
   }
@@ -343,6 +369,7 @@ function AccusedDetails({ fir, outcomes, change, readOnly }: {
               change={compensation => setDraft({ ...draft, compensation })} />
             <EditableRows title="Acts & Section" columns={actColumns} rows={draft.acts} disabled={readOnly}
               change={acts => setDraft({ ...draft, acts })} />
+            {modalError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{modalError}</p>}
             <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3">
               {!readOnly && outcomes.some(row => row.personId === person.id) ? (
                 <button type="button" className={buttonStyle} onClick={() => {
@@ -385,8 +412,22 @@ function AppealEditor({ fir, initial, readOnly, dirty, busy, saved, onClose }: {
 
   async function saveAppeal(isSubmit: boolean) {
     if (saving || locked) return;
-    if (isSubmit && !window.confirm("Are you sure you want to save this appeal?")) return;
     setError("");
+    for (const field of [{ label: "Court Case No.", required: true }, ...appealFields]) {
+      if (field.required && !(values[field.label] || "").trim()) {
+        setError(`Enter ${field.label}.`);
+        return;
+      }
+    }
+    if (!accused.length) {
+      setError("Save Result of Appeal Detail for at least one accused before saving.");
+      return;
+    }
+    if (!attachments.length) {
+      setError("Upload at least one file before saving.");
+      return;
+    }
+    if (isSubmit && !window.confirm("Are you sure you want to save this appeal?")) return;
     setSaving(true);
     busy(true);
     try {
@@ -435,7 +476,7 @@ function AppealEditor({ fir, initial, readOnly, dirty, busy, saved, onClose }: {
   ];
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="min-w-0">
       <div className="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
         <div className="flex items-center justify-between">
           <div>
@@ -449,12 +490,12 @@ function AppealEditor({ fir, initial, readOnly, dirty, busy, saved, onClose }: {
           </div>
         </div>
       </div>
-      <fieldset disabled={saving} className="space-y-4">
+      <fieldset disabled={saving} className="min-w-0 space-y-4">
         <Section title="Case Information">
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {header.map(([label, value]) => <div key={label} className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-slate-900">{value || "—"}</dd>
+          <dl className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {header.map(([label, value]) => <div key={label} className="min-w-0 rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <dt className="text-sm font-semibold text-slate-600">{label}</dt>
+              <dd className="mt-1 break-words text-base font-semibold text-[#203c88]">{value || "—"}</dd>
             </div>)}
           </dl>
         </Section>
@@ -497,6 +538,8 @@ export function IifViiWorkspace() {
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [appliedFilter, setAppliedFilter] = useState<{ caseKind: "FIR" | "Petty Case"; query: string; from: string; to: string }>({ caseKind: "FIR", query: "", from: "", to: "" });
+  const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(true);
   const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -576,13 +619,10 @@ export function IifViiWorkspace() {
 
   function applySearch() {
     setError("");
-    setQuery(current => current.trim());
-  }
-
-  function refreshList() {
-    setError("");
-    setLoading(true);
-    setReload(value => value + 1);
+    const trimmed = query.trim();
+    setQuery(trimmed);
+    setAppliedFilter({ caseKind, query: trimmed, from, to });
+    setSearched(true);
   }
 
   function clearFilters() {
@@ -590,39 +630,45 @@ export function IifViiWorkspace() {
     setQuery("");
     setFrom("");
     setTo("");
+    setAppliedFilter({ caseKind: "FIR", query: "", from: "", to: "" });
+    setSearched(false);
   }
 
-  const text = query.trim().toLowerCase();
-  function matches(row: AppealableFir, extra: string[] = []) {
-    const kindMatches = (row.caseKind || "FIR") === caseKind;
+  function matches(
+    row: AppealableFir,
+    filter: { caseKind: "FIR" | "Petty Case"; query: string; from: string; to: string },
+    extra: string[] = []
+  ) {
+    const kindMatches = (row.caseKind || "FIR") === filter.caseKind;
+    const text = filter.query.trim().toLowerCase();
     const textMatches = !text || [row.number, row.caseNo, row.station, row.district, ...extra].some(value => (value || "").toLowerCase().includes(text));
     const rowDate = (row.date || "").slice(0, 10);
-    const dateMatches = (!from || rowDate >= from) && (!to || rowDate <= to);
+    const dateMatches = (!filter.from || rowDate >= filter.from) && (!filter.to || rowDate <= filter.to);
     return kindMatches && textMatches && dateMatches;
   }
 
-  const filteredRegister = panel === "view" ? register.filter(row => matches(row, [row.appealNo, row.court, row.appealType, ...row.outcomes])) : [];
-  const filteredFirs = panel === "add" ? firs.filter(row => matches(row)) : [];
+  const filteredRegister = panel === "view" ? register.filter(row => matches(row, { caseKind, query, from, to }, [row.appealNo, row.court, row.appealType, ...row.outcomes])) : [];
+  const filteredFirs = panel === "add" && searched ? firs.filter(row => matches(row, appliedFilter)) : [];
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 text-slate-900 sm:p-6 lg:p-8">
-      <header className="flex items-center gap-3 border-b border-slate-200 pb-4 print:hidden">
-        <ClipboardList size={36} className="rounded-md bg-[#203c88] p-2 text-white" />
-        <div>
-          <h1 className="text-2xl font-bold text-[#203c88]">Result of Appeal Form (IIF-VII)</h1>
-          <p className="text-xs text-slate-500">
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-5 overflow-x-clip p-2 text-slate-900 sm:p-6 lg:p-8">
+      <header className="flex min-w-0 items-center gap-3 border-b border-slate-200 pb-4 print:hidden">
+        <ClipboardList size={36} className="shrink-0 rounded-md bg-[#203c88] p-2 text-white" />
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold text-[#203c88]">Result of Appeal Form (IIF-VII)</h1>
+          <p className="break-words text-sm text-slate-500">
             Prosecution &gt; Result of Appeal Form (IIF-VII) &gt; {panel === "add" ? "Add Result of Appeal Details" : "Search & View Result of Appeal Details"}
           </p>
         </div>
       </header>
-      <nav aria-label="IIF-VII panels" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 print:hidden">
+      <nav aria-label="IIF-VII panels" className="grid min-w-0 grid-cols-2 gap-2 border-b border-slate-200 pb-3 sm:flex sm:flex-wrap print:hidden">
         <button type="button" aria-pressed={panel === "add"} disabled={opening || saving}
-          className={panel === "add" ? primaryStyle : buttonStyle} onClick={() => switchPanel("add")}>
-          <FileCheck2 size={16} className="mr-1 inline" />Add Result of Appeal Details
+          className={`${panel === "add" ? primaryStyle : buttonStyle} inline-flex w-full min-w-0 items-center justify-center gap-1.5 !px-2.5 !text-xs sm:!px-4 sm:!text-[15px] sm:w-auto text-center leading-tight`} onClick={() => switchPanel("add")}>
+          <FileCheck2 size={15} className="shrink-0" /><span>Add Result of Appeal Details</span>
         </button>
         <button type="button" aria-pressed={panel === "view"} disabled={opening || saving}
-          className={panel === "view" ? primaryStyle : buttonStyle} onClick={() => switchPanel("view")}>
-          <ListFilter size={16} className="mr-1 inline" />{t("Search & View Result of Appeal Details")}
+          className={`${panel === "view" ? primaryStyle : buttonStyle} inline-flex w-full min-w-0 items-center justify-center gap-1.5 !px-2.5 !text-xs sm:!px-3 sm:!text-[15px] sm:w-auto text-center leading-tight`} onClick={() => switchPanel("view")}>
+          <ListFilter size={15} className="shrink-0" /><span>{t("Search & View")}</span>
         </button>
       </nav>
       {!details && (
@@ -637,22 +683,21 @@ export function IifViiWorkspace() {
                 </label>
               ))}
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
-                <span className="flex items-center gap-2"><Search size={15} />FIR / Petty Case No.</span>
+            <div className="flex min-w-0 flex-wrap items-end gap-3">
+              <label className="w-full min-w-0 sm:min-w-48 sm:flex-1 space-y-1 text-sm font-medium">
+                <span className="flex items-center gap-2"><Search size={15} className="shrink-0" />FIR / Petty Case No.</span>
                 <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)}
                   onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }}
                   placeholder={panel === "view" ? "FIR / Petty Case No., appeal no., or court" : "FIR / Petty Case No., court case no., or police station"} />
               </label>
-              <label className="space-y-1 text-sm font-medium">Date Range From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-              <label className="space-y-1 text-sm font-medium">To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+              <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date Range From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+              <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
               <button type="button" className={primaryStyle} onClick={applySearch}><Search size={15} />Search</button>
               <button type="button" className={buttonStyle} onClick={clearFilters}>Clear</button>
-              <button type="button" className={buttonStyle} onClick={refreshList} disabled={loading}>Refresh</button>
             </div>
           </div>
           {loading ? <p role="status" className="text-sm text-slate-600">Loading…</p> : panel === "view" ? (
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <DataTable columns={["S.No.", "FIR / Petty Case No.", "Court Case No.", "Registration Date", "Case Type", "Disposal Type", "Disposal Date", "Result of Appeal", "Appeal No."]}
                 empty="No Record Found"
                 rows={filteredRegister.slice(0, 50).map((row, index) => [
@@ -673,8 +718,8 @@ export function IifViiWorkspace() {
                 <p className="text-xs text-slate-500">Showing first 50 of {filteredRegister.length} matching records — refine your search above to narrow down.</p>
               )}
             </div>
-          ) : (
-            <div className="space-y-2">
+          ) : !searched ? null : (
+            <div className="min-w-0 space-y-2">
               <DataTable columns={["S.No.", "FIR / Petty Case No.", "Court Case No.", "Registration Date", "Case Type", "Police Station", "Action"]}
                 empty="No Record Found"
                 rows={filteredFirs.slice(0, 50).map((row, index) => [
@@ -697,26 +742,27 @@ export function IifViiWorkspace() {
       {opening && <p role="status" className="text-sm">Opening record…</p>}
       {notice && <p role="status" className="rounded-md border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900">{notice}</p>}
       {details && (
-        <fieldset disabled={opening || saving} className="space-y-4">
+        <fieldset disabled={opening || saving} className="min-w-0 space-y-4">
           {panel === "add" && details.appeals.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 print:hidden">
-              <label className="flex-1 max-w-xl space-y-1 text-sm font-medium">
+              <div className="min-w-0 flex-1 max-w-xl space-y-1 text-sm font-medium">
                 <span>Appeals for {details.fir.number}</span>
-                <select className={inputStyle} value={appeal?.id || ""} onChange={event => {
-                  if (dirty && !window.confirm("Discard unsaved changes and switch appeals?")) return;
-                  setAppeal(details.appeals.find(row => row.id === event.target.value));
-                  setEditorKey(key => key + 1);
-                  setDirty(false);
-                  setNotice("");
-                }}>
-                  <option value="">New Appeal</option>
-                  {details.appeals.map(row => (
-                    <option key={row.id} value={row.id}>
-                      {row.values["Appeal No."]} · {displayDate(row.values["Appeal Date"])} {row.submitted ? `(Submitted${row.requestNo ? ` - ${row.requestNo}` : ""})` : "(Draft)"}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <SelectControl
+                  value={appeal?.id || ""}
+                  placeholder="New Appeal"
+                  options={details.appeals.map((row) => ({
+                    value: row.id,
+                    label: `${row.values["Appeal No."]} · ${displayDate(row.values["Appeal Date"])} ${row.submitted ? `(Submitted${row.requestNo ? ` - ${row.requestNo}` : ""})` : "(Draft)"}`,
+                  }))}
+                  onChange={(nextVal) => {
+                    if (dirty && !window.confirm("Discard unsaved changes and switch appeals?")) return;
+                    setAppeal(details.appeals.find((row) => row.id === nextVal));
+                    setEditorKey((key) => key + 1);
+                    setDirty(false);
+                    setNotice("");
+                  }}
+                />
+              </div>
             </div>
           )}
           <AppealEditor key={editorKey} fir={details.fir} initial={appeal} readOnly={panel === "view"} dirty={setDirty} busy={setSaving}

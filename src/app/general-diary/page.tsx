@@ -565,12 +565,30 @@ function GeneralDiaryContent() {
   // Reset Filters
   const handleResetFilters = () => {
     setKeyword("");
+    setDebouncedKeyword("");
     setTypeFilter("ALL");
     setTypeSearchQuery("");
     setTypeDropdownOpen(false);
     setDateFrom(todayISO);
     setDateTo(todayISO);
     setOfficerQuery("");
+    setDebouncedOfficerQuery("");
+    setColumnSearch({});
+    setActiveSearchCol(null);
+    setPage(1);
+  };
+
+  // Clear all filters including date range to show all entries
+  const handleClearAllAndShowAll = () => {
+    setKeyword("");
+    setDebouncedKeyword("");
+    setTypeFilter("ALL");
+    setTypeSearchQuery("");
+    setTypeDropdownOpen(false);
+    setDateFrom("");
+    setDateTo("");
+    setOfficerQuery("");
+    setDebouncedOfficerQuery("");
     setColumnSearch({});
     setActiveSearchCol(null);
     setPage(1);
@@ -1295,76 +1313,79 @@ function GeneralDiaryContent() {
           )}
         </div>
 
-        {/* 3. Entry Date Range — From & To */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex min-w-0 items-center gap-1 sm:gap-2 lg:justify-self-start w-full lg:w-auto">
-          <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
-            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px] max-[399px]:[&_input]:text-[12px]! max-[399px]:[&_input]:pr-6! max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
-              <DatePickerDDMMYYYY
-                size="sm"
-                value={dateFrom}
-                max={dateTo || todayISO}
-                onValueChange={(val) => {
-                  setDateFrom(val);
-                  setPage(1);
-                }}
-                placeholder="DD/MM/YYYY"
-                title="Date From (DD/MM/YYYY)"
-                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!pl-2 max-sm:!pr-8 max-sm:!text-[14px] max-sm:!font-mono max-sm:!tracking-normal"
-              />
+        {/* 3. Entry Date Range — From & To (+ Export PDF & View Toggle) */}
+        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex flex-col sm:flex-row min-w-0 sm:items-center gap-2 lg:justify-self-start w-full lg:w-auto">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
+              <div className="flex-1 min-w-0 sm:w-[130px] lg:flex-none lg:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+                <DatePickerDDMMYYYY
+                  size="sm"
+                  value={dateFrom}
+                  max={dateTo || todayISO}
+                  onValueChange={(val) => {
+                    setDateFrom(val);
+                    setPage(1);
+                  }}
+                  placeholder="DD/MM/YYYY"
+                  title="Date From (DD/MM/YYYY)"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
+                />
+              </div>
+            </div>
+
+            <span className="hidden sm:inline text-slate-400 font-medium px-0.5 shrink-0">|</span>
+
+            <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
+              <div className="flex-1 min-w-0 sm:w-[130px] lg:flex-none lg:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+                <DatePickerDDMMYYYY
+                  size="sm"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  max={todayISO}
+                  onValueChange={(val) => {
+                    setDateTo(val);
+                    setPage(1);
+                  }}
+                  placeholder="DD/MM/YYYY"
+                  title="Date To (DD/MM/YYYY)"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
+                />
+              </div>
             </div>
           </div>
 
-          <span className="hidden sm:inline text-slate-400 font-medium px-0.5 shrink-0">|</span>
-
-          <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
-            <div className="flex-1 min-w-0 lg:flex-none lg:w-[130px] max-[399px]:[&_input]:text-[12px]! max-[399px]:[&_input]:pr-6! max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
-              <DatePickerDDMMYYYY
-                size="sm"
-                value={dateTo}
-                min={dateFrom || undefined}
-                max={todayISO}
-                onValueChange={(val) => {
-                  setDateTo(val);
-                  setPage(1);
-                }}
-                placeholder="DD/MM/YYYY"
-                title="Date To (DD/MM/YYYY)"
-                className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!pl-2 max-sm:!pr-8 max-sm:!text-[14px] max-sm:!font-mono max-sm:!tracking-normal"
-              />
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={exportingPdf}
-            onClick={handleExportDateRangePdf}
-            title="Export PDF for selected date range"
-            className="h-8 px-2.5 sm:px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap"
-          >
-            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{exportingPdf ? "Exporting..." : "Export PDF"}</span>
-            <span className="sm:hidden">{exportingPdf ? "..." : "PDF"}</span>
-          </Button>
-
-          {activeTab === "REGISTER" && (
-            <button
+          <div className="flex items-center justify-end sm:justify-start gap-2 w-full sm:w-auto shrink-0">
+            <Button
               type="button"
-              onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
-              title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-              aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-              className="lg:hidden w-8 h-8 max-[399px]:w-7 max-[399px]:h-7 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
+              variant="primary"
+              size="sm"
+              disabled={exportingPdf}
+              onClick={handleExportDateRangePdf}
+              title="Export PDF for selected date range"
+              className="h-8 px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap"
             >
-              {mobileRegisterView === "list" ? (
-                <Table2 className="w-4 h-4" />
-              ) : (
-                <List className="w-4 h-4" />
-              )}
-            </button>
-          )}
+              {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+              <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
+            </Button>
+
+            {activeTab === "REGISTER" && (
+              <button
+                type="button"
+                onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
+                title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+                aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
+                className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
+              >
+                {mobileRegisterView === "list" ? (
+                  <Table2 className="w-4 h-4" />
+                ) : (
+                  <List className="w-4 h-4" />
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1431,11 +1452,7 @@ function GeneralDiaryContent() {
                   title="No matching GD entries found"
                   description="Clear your search or column filter to view all entries."
                   actionLabel="Clear Filter & Show All"
-                  onAction={() => {
-                    setColumnSearch({});
-                    setActiveSearchCol(null);
-                    setKeyword("");
-                  }}
+                  onAction={handleClearAllAndShowAll}
                 />
               )}
             </div>
@@ -1514,11 +1531,7 @@ function GeneralDiaryContent() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            setColumnSearch({});
-                            setActiveSearchCol(null);
-                            setKeyword("");
-                          }}
+                          onClick={handleClearAllAndShowAll}
                           className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold cursor-pointer transition-colors"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />

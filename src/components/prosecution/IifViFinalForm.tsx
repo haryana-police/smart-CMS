@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Save, Upload } from "lucide-react";
-import { buttonStyle, DataTable, displayDate, inputStyle, message, primaryStyle, request } from "./CourtFormControls";
+import { buttonStyle, DataTable, displayDate, inputStyle, message, primaryStyle, request, SelectControl } from "./CourtFormControls";
 import { IifViAccusedDisposalPanel, type AccusedSummary } from "./IifViAccusedDisposalPanel";
 import { IifViFileUploadModal, type StagedUpload } from "./IifViFileUploadModal";
 import { formGroups, uploadFields, visibleField, type Attachment, type Entry, type IifViRecord, type Values } from "@/lib/iifVi";
@@ -322,7 +322,7 @@ export function IifViFinalForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-[#203c88]">
@@ -336,9 +336,9 @@ export function IifViFinalForm({
       </div>
 
       {/* 10-Field Case Header matching CCTNS */}
-      <dl className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         {headerFields.map(([label, val]) => (
-          <div key={label}>
+          <div key={label} className="min-w-0">
             <dt className="text-xs font-semibold text-slate-500">{label}</dt>
             <dd className="mt-0.5 break-words text-sm font-medium text-slate-900">{val || "—"}</dd>
           </div>
@@ -347,7 +347,7 @@ export function IifViFinalForm({
 
       {/* Inline Court Assignment when not yet assigned */}
       {!readOnly && !record?.assign && (
-        <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/50 p-4">
+        <section className="min-w-0 space-y-3 rounded-lg border border-amber-200 bg-amber-50/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-semibold text-[#203c88]">Court Assignment Details</h3>
@@ -357,19 +357,24 @@ export function IifViFinalForm({
               <button type="button" className={buttonStyle} onClick={onGoToAssign}>Open Full Assign Court Tab</button>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {["Court Type", "Court Name", "Court Case No.", "Date of Submission in Court", "Date of Framing Charges", "Charge Sheet No."].map(label => {
               const f = assignSectionFields.find(item => item.label === label);
               if (!f) return null;
               const val = assignValues[label] || "";
               return (
-                <label key={label} className="block space-y-1 text-sm font-medium text-slate-700">
+                <label key={label} className="block min-w-0 space-y-1 text-sm font-medium text-slate-700">
                   <span>{label}{f.required && <span className="ml-1 text-red-700">*</span>}</span>
                   {f.options ? (
-                    <select className={inputStyle} value={val} onChange={e => { setAssignValues(p => ({ ...p, [label]: e.target.value })); setDirty(true); }}>
-                      <option value="">Select</option>
-                      {f.options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                    </select>
+                    <SelectControl
+                      value={val}
+                      options={f.options}
+                      required={f.required}
+                      onChange={(nextVal) => {
+                        setAssignValues((p) => ({ ...p, [label]: nextVal }));
+                        setDirty(true);
+                      }}
+                    />
                   ) : (
                     <input className={inputStyle} type={f.kind || "text"} value={val} onChange={e => { setAssignValues(p => ({ ...p, [label]: e.target.value })); setDirty(true); }} />
                   )}
@@ -468,10 +473,10 @@ export function IifViFinalForm({
       </section>
 
       {/* Step 2: Court Disposal Information + Inline Public Prosecutor */}
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+      <section className="min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4">
         <h3 className="font-semibold text-[#203c88]">Disposal Details</h3>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {judgmentFields
             .filter(f => visibleField(f, entry.values))
             .map(f => {
@@ -498,14 +503,16 @@ export function IifViFinalForm({
                 );
               }
               return (
-                <label key={f.label} className={`block space-y-1 text-sm font-medium text-slate-700 ${f.kind === "area" ? "sm:col-span-2" : ""}`}>
+                <label key={f.label} className={`block min-w-0 space-y-1 text-sm font-medium text-slate-700 ${f.kind === "area" ? "sm:col-span-2" : ""}`}>
                   <span>{f.label}{f.required && <span className="ml-1 text-red-700">*</span>}</span>
                   {f.options ? (
-                    <select className={inputStyle} disabled={readOnly} value={val} onChange={e => updateValues(f.label, e.target.value)}>
-                      <option value="">Select</option>
-                      {f.options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                      {val && !f.options.includes(val) && <option value={val}>{val}</option>}
-                    </select>
+                    <SelectControl
+                      value={val}
+                      disabled={readOnly}
+                      required={f.required}
+                      options={val && !f.options.includes(val) ? [...f.options, val] : f.options}
+                      onChange={(nextVal) => updateValues(f.label, nextVal)}
+                    />
                   ) : f.kind === "area" ? (
                     <textarea className={inputStyle} rows={2} disabled={readOnly} maxLength={4000} value={val} onChange={e => updateValues(f.label, e.target.value)} />
                   ) : (
