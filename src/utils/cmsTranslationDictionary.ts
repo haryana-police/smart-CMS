@@ -50,6 +50,7 @@ export const CMS_DICTIONARY: Record<string, string> = {
   "Part B": "भाग B",
   "UI Part A": "UI भाग A",
   "UI Part B": "UI भाग B",
+  "UI": "UI",
   "FIR Module": "एफ.आई.आर. मॉड्यूल",
   "Investigation Workspace": "अनुसंधान कार्यक्षेत्र",
   "AI Investigation": "AI अनुसंधान",

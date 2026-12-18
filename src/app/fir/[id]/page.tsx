@@ -459,7 +459,7 @@ export default function FIRProfilePage() {
         setIsReopenModalOpen(false);
         setFir(updated);
         alert(`Case ${updated.firNumber} moved to 'FIR Part B → Re-open' workspace.`);
-        router.push("/fir/part-b?tab=REOPEN");
+        router.push("/fir/ui?section=part-b&tab=REOPEN");
       }
     } catch (err: any) {
       alert(`Error: ${err.message || "Unable to reopen case."}`);
@@ -1803,11 +1803,11 @@ export default function FIRProfilePage() {
     const tabParam = searchParams.get("partBTab");
     const validTabs = new Set(["PARTIAL", "UNDER_CHECKING", "REOPEN"]);
     if (fromParam === "part-b") {
-      return tabParam && validTabs.has(tabParam) ? `/fir/part-b?tab=${tabParam}` : "/fir/part-b";
+      return tabParam && validTabs.has(tabParam) ? `/fir/ui?section=part-b&tab=${tabParam}` : "/fir/ui?section=part-b";
     }
-    if (fir?.trackingState === "PART_B_PARTIAL") return "/fir/part-b?tab=PARTIAL";
-    if (fir?.trackingState === "PART_B_UNDER_CHECKING") return "/fir/part-b?tab=UNDER_CHECKING";
-    if (fir?.trackingState === "PART_B_REOPEN") return "/fir/part-b?tab=REOPEN";
+    if (fir?.trackingState === "PART_B_PARTIAL") return "/fir/ui?section=part-b&tab=PARTIAL";
+    if (fir?.trackingState === "PART_B_UNDER_CHECKING") return "/fir/ui?section=part-b&tab=UNDER_CHECKING";
+    if (fir?.trackingState === "PART_B_REOPEN") return "/fir/ui?section=part-b&tab=REOPEN";
     return "/fir";
   })();
 
@@ -1852,7 +1852,7 @@ export default function FIRProfilePage() {
               variant="ghost"
               size="sm"
               className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
-              title={backHref.startsWith("/fir/part-b") ? "Back to FIR Part B" : "Back to FIR Register"}
+              title={backHref.startsWith("/fir/ui") ? "Back to UI" : "Back to FIR Register"}
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>

@@ -34,6 +34,32 @@ let updated = 0;
 let inserted = 0;
 let skipped = 0;
 
+// Station names arrive both as display names and as legacy `p_s` codes, so two
+// spellings are the same register when they share a distinctive name token.
+const GENERIC_STATION_TOKENS = new Set(["ps", "police", "station", "dst", "district", "har", "haryana", "pnp", "panipat", "kurukshetra", "gurugram", "rewari"]);
+const stationTokens = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token && !GENERIC_STATION_TOKENS.has(token));
+function stationFingerprint(value) {
+  const text = String(value || "").toLowerCase();
+  if (!text.trim()) return "";
+  if (text.includes("chandni")) return "CBG";
+  if (text.includes("cyber") || text.includes("cyb")) return "CYB";
+  if (text.includes("industrial") || text.includes("sector 29") || text.includes("sector-29") || text.includes("ind29") || text.includes("s29")) return "S29";
+  if (text.includes("model town")) return "MTN";
+  if (text.includes("women")) return "WMN";
+  if (text.includes("thanesar")) return "THN";
+  if (text.includes("sector 14") || text.includes("sector-14") || text.includes("s14")) return "S14";
+  return stationTokens(text).sort().join(" ");
+}
+const sameStation = (left, right) => {
+  const a = stationFingerprint(left);
+  const b = stationFingerprint(right);
+  return Boolean(a) && a === b;
+};
+
 // The FirRecord columns are plain (the snapshot restore fills them from the
 // payload), so a seed row must carry them too — otherwise the FIR shows up with
 // a blank station and never appears in any station register.
@@ -56,21 +82,45 @@ for (const record of seed) {
   const payload = normalizeFirPayload(record.payload || {});
   const firNumber = payload.firNumber || record.registrationNumber || "";
   const policeStation = payload.policeStation || record.policeStation || "";
+  const year = String(
+    payload.firYear || (/\/(\d{4})\s*$/.exec(String(firNumber)) || [])[1] || ""
+  ).trim();
 
   const byId = await prisma.firRecord.findUnique({
     where: { id: record.id },
     select: { id: true, position: true, payload: true },
   });
 
-  const existing =
-    byId ||
-    (
-      await prisma.$queryRaw`
+  // Match by id first, then by number at the same station. Station spelling may
+  // differ between imports ("PS Chandni Bagh Panipat" vs the legacy p_s code), so
+  // candidates are compared by their distinctive name tokens.
+  const candidates = byId || !firNumber
+    ? []
+    : await prisma.$queryRaw`
         SELECT id, "position", payload FROM "FirRecord"
          WHERE payload->>'firNumber' = ${firNumber}
-           AND payload->>'policeStation' = ${policeStation}
-         LIMIT 1`
-    )[0];
+           AND (${year} = '' OR COALESCE(payload->>'firYear','') = ${year})`;
+  const byNumber =
+    byId ? null : candidates.find(row => sameStation(row.payload?.policeStation, policeStation)) || null;
+
+  const existing =
+    byId ||
+    byNumber;
+
+  // The same number already sits at this station under another spelling that this
+  // seed cannot merge safely. Inserting would create the duplicate-number pair we
+  // had to clean up, so refuse instead. A number at a genuinely different station
+  // is a different register and stays allowed.
+  if (!existing) {
+    const collision = candidates[0];
+    if (collision && sameStation(collision.payload?.policeStation, policeStation)) {
+      skipped += 1;
+      console.log(
+        `  skip   ${record.id} (${firNumber}) — number already used by ${collision.id} at ${collision.payload?.policeStation}`
+      );
+      continue;
+    }
+  }
 
   if (existing) {
     const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));

@@ -16,6 +16,32 @@ import { applyRenumbering } from "./fir-number-repair-lib.mjs";
 
 const stationKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+// Display names and legacy `p_s` codes describe the same register when they share
+// a distinctive station-name token ("chandni", "cyber", ...).
+const GENERIC_STATION_TOKENS = new Set(["ps", "police", "station", "dst", "district", "har", "haryana", "pnp", "panipat", "kurukshetra", "gurugram", "rewari"]);
+const stationTokens = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token && !GENERIC_STATION_TOKENS.has(token));
+const stationFingerprint = (value) => {
+  const text = String(value || "").toLowerCase();
+  if (!text.trim()) return "";
+  if (text.includes("chandni")) return "CBG";
+  if (text.includes("cyber") || text.includes("cyb")) return "CYB";
+  if (text.includes("industrial") || text.includes("sector 29") || text.includes("sector-29") || text.includes("ind29") || text.includes("s29")) return "S29";
+  if (text.includes("model town")) return "MTN";
+  if (text.includes("women")) return "WMN";
+  if (text.includes("thanesar")) return "THN";
+  if (text.includes("sector 14") || text.includes("sector-14") || text.includes("s14")) return "S14";
+  return stationTokens(text).sort().join(" ");
+};
+const sameStation = (left, right) => {
+  const a = stationFingerprint(left);
+  const b = stationFingerprint(right);
+  return Boolean(a) && a === b;
+};
+
 export function columnsFromPayload(payload) {
   const firNumber = String(payload.firNumber || "").trim();
   const yearMatch = firNumber.match(/\/(\d{4})$/);
@@ -181,6 +207,21 @@ async function loadWithin(db, seed, { apply, log, label }) {
         summary.numbers.push(`${firNumber} merged`);
         log(`  update ${existing.id} (${firNumber}) — kept existing assignment/documents`);
         continue;
+      }
+
+      // The number already belongs to another row whose station is spelled
+      // differently (legacy p_s codes vs display names). Inserting would create
+      // the duplicate-number pair this loader exists to avoid — refuse instead.
+      const collisions = await db.$queryRaw`
+        SELECT id, payload->>'policeStation' AS station FROM "FirRecord"
+         WHERE payload->>'firNumber' = ${firNumber}
+           AND COALESCE(payload->>'firYear','') = ${String(group.year)}`;
+      const collision = collisions.find((row) => sameStation(row.station, policeStation));
+      if (collision) {
+        throw new Error(
+          `${firNumber} already exists as ${collision.id} at ${collision.station || "(unknown station)"}; ` +
+          `refusing to insert a duplicate for ${record.id}.`,
+        );
       }
 
       if (apply) {

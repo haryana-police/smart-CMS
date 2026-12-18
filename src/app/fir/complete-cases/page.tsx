@@ -218,7 +218,7 @@ function CompleteCasesContent() {
         loadFirs();
         alert(`Case ${updated.firNumber} moved to 'FIR Part B → Re-open' workspace.`);
         // Navigate to Part B Re-open tab
-        router.push("/fir/part-b?tab=REOPEN");
+        router.push("/fir/ui?section=part-b&tab=REOPEN");
       }
     } catch (err: any) {
       alert(`⚠️ त्रुटि: ${err.message || "केस पुनः खोलने में समस्या आई"}`);

@@ -13,7 +13,6 @@ import {
   LogOut,
   ChevronRight,
   ChevronDown,
-  CheckCircle2,
   Pin,
   PinOff,
   FileCheck2,
@@ -52,6 +51,8 @@ interface NavItem {
   icon: React.ElementType;
   badge?: string;
   badgeColor?: string;
+  /** Optional third level (e.g. FIR Register → UI → Part A / Part B). */
+  children?: NavItem[];
 }
 
 const prosecutionNavItems: NavItem[] = [
@@ -164,6 +165,9 @@ export function Sidebar() {
     }));
   };
 
+  // Third-level groups (e.g. UI → Part A / Part B) stay collapsed until the
+  // parent tab is clicked; a group auto-opens when one of its children is active.
+  const [openSubGroups, setOpenSubGroups] = useState<Record<string, boolean>>({});
   const [managementOpen, setManagementOpen] = useState(isManagementPath);
   const [stationInfoOpen, setStationInfoOpen] = useState(pathname === "/station-profile" || pathname === "/users");
   const [locationsOpen, setLocationsOpen] = useState(isLocationsPath);
@@ -180,48 +184,63 @@ export function Sidebar() {
     AUDITS: { item: "hover:bg-slate-100 hover:text-slate-900", icon: "group-hover:text-slate-700" },
   };
 
-  // Helper to render nested sub-items
+  // Query-aware active check shared by every sub-item (supports tab, subtab and
+  // the UI page's section=part-a|part-b parameter).
+  const isHrefActive = (href: string): boolean => {
+    if (href.includes("?")) {
+      const [itemPath, itemQuery] = href.split("?");
+      if (pathname !== itemPath) return false;
+      const params = new URLSearchParams(itemQuery);
+      for (const key of ["tab", "subtab", "section"] as const) {
+        const wanted = params.get(key);
+        if (wanted && searchParams.get(key) !== wanted) return false;
+      }
+      return true;
+    }
+    if (pathname !== href) return false;
+    if (href === "/reports") {
+      // The console's default section (and the legacy explicit param) is Crime SITREP.
+      const tab = searchParams.get("tab");
+      return !tab || tab === "crime_sitrep" || tab === "CrimeSITREP_District";
+    }
+    if (href === "/fir/ui") {
+      const section = searchParams.get("section");
+      return !section || section === "part-a";
+    }
+    if (
+      href === "/prosecution" ||
+      href === "/general-diary" ||
+      href === "/audits" ||
+      href === "/cyber-requests"
+    ) {
+      return !searchParams.get("tab");
+    }
+    return true;
+  };
+
+  // Helper to render nested sub-items (optionally with a third level).
   const renderSubItem = (item: NavItem, moduleId?: string) => {
     const Icon = item.icon;
-    let isActive = false;
-    if (item.href.includes("?")) {
-      const [itemPath, itemQuery] = item.href.split("?");
-      const params = new URLSearchParams(itemQuery);
-      const itemTab = params.get("tab");
-      const itemSubtab = params.get("subtab");
-      const currentTab = searchParams.get("tab");
-      const currentSubtab = searchParams.get("subtab");
+    const hasChildren = Boolean(item.children?.length);
+    const childActive = hasChildren ? item.children!.some((child) => isHrefActive(child.href)) : false;
+    const isActive = hasChildren ? !childActive && isHrefActive(item.href) : isHrefActive(item.href);
+    const groupKey = item.name + item.href;
+    // Collapsed by default: the UI tab itself opens its Part A / Part B sub-tabs.
+    const groupOpen = openSubGroups[groupKey] ?? false;
 
-      if (pathname === itemPath) {
-        if (itemSubtab) {
-          isActive = currentTab === itemTab && currentSubtab === itemSubtab;
-        } else if (itemTab) {
-          isActive = currentTab === itemTab;
-        }
-      }
-    } else {
-      if (pathname === item.href) {
-        if (item.href === "/reports") {
-          // The console's default section (and the legacy explicit param) is Crime SITREP.
-          const tab = searchParams.get("tab");
-          isActive = !tab || tab === "crime_sitrep" || tab === "CrimeSITREP_District";
-        } else if (
-          item.href === "/prosecution" ||
-          item.href === "/general-diary" ||
-          item.href === "/audits" ||
-          item.href === "/cyber-requests"
-        ) {
-          isActive = !searchParams.get("tab");
-        } else {
-          isActive = true;
-        }
-      }
-    }
-
-    return (
+    const link = (
       <Link
         key={item.name + item.href}
         href={item.href}
+        aria-expanded={hasChildren && isExpanded ? groupOpen : undefined}
+        onClick={
+          hasChildren
+            ? () => {
+                if (!isExpanded) setIsPinned(true);
+                setOpenSubGroups((prev) => ({ ...prev, [groupKey]: !(prev[groupKey] ?? false) }));
+              }
+            : undefined
+        }
         aria-current={isActive ? "page" : undefined}
         title={!isExpanded ? t(item.name) : undefined}
         className={cn(
@@ -241,6 +260,11 @@ export function Sidebar() {
           />
           {isExpanded && <span className="truncate">{t(item.name)}</span>}
         </div>
+        {isExpanded && hasChildren && (
+          groupOpen
+            ? <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 ml-1", isActive ? "text-white/80" : "text-slate-400")} />
+            : <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 ml-1", isActive ? "text-white/80" : "text-slate-400")} />
+        )}
         {isExpanded && item.badge && (
           <span
             className={cn(
@@ -254,6 +278,18 @@ export function Sidebar() {
           </span>
         )}
       </Link>
+    );
+
+    if (!hasChildren) return link;
+    return (
+      <div key={item.name + item.href} className="space-y-0.5">
+        {link}
+        {isExpanded && groupOpen && (
+          <div className="ml-2 space-y-0.5 border-l border-slate-200/90 pl-2.5 pt-0.5">
+            {item.children!.map((child) => renderSubItem(child, moduleId))}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -356,9 +392,16 @@ export function Sidebar() {
 
   // FIR NAVIGATION ITEMS (Complete Parity with Complaints module)
   const firNavItems: NavItem[] = [
-    { name: "UI Part A", href: "/fir", icon: Scale },
-    { name: "UI Part B", href: "/fir/part-b", icon: FileCheck2 },
-    { name: "Complete cases", href: "/fir/complete-cases", icon: CheckCircle2 },
+    { name: "FIR Register", href: "/fir", icon: Scale },
+    {
+      name: "UI",
+      href: "/fir/ui",
+      icon: FileCheck2,
+      children: [
+        { name: "Part A", href: "/fir/ui", icon: FileCheck2 },
+        { name: "Part B", href: "/fir/ui?section=part-b", icon: FileCheck2 },
+      ],
+    },
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
   ];
 

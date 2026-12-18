@@ -21,7 +21,6 @@ import {
   FileCheck2,
   ReceiptText,
   Sparkles,
-  CheckCircle2,
   ArrowRightLeft,
   Link2,
   X,
@@ -142,12 +141,11 @@ export function MobileBottomNav() {
 
   // 1. Navigation items strictly for FIR Module
   const firItems: MobileNavItem[] = [
-    { name: "UI Part A", hiName: "UI भाग A", href: "/fir", icon: Scale },
-    { name: "UI Part B", hiName: "UI भाग B", href: "/fir/part-b", icon: FileCheck2 },
+    { name: "FIR Register", hiName: "FIR रजिस्टर", href: "/fir", icon: Scale },
+    { name: "UI", hiName: "UI", href: "/fir/ui", icon: FileCheck2 },
     ...(canRegisterFir(currentUser?.role)
       ? [{ name: "Register FIR", hiName: "नई FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),
-    { name: "Complete", hiName: "पूर्ण मामले", href: "/fir/complete-cases", icon: CheckCircle2 },
     { name: "Modules", hiName: "मॉड्यूल", href: "/", icon: LayoutGrid },
   ];
 

@@ -303,18 +303,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     {t("FIR Register")}
                   </Link>
                   <Link
-                    href="/fir/part-b"
+                    href="/fir/ui"
                     onClick={() => setDrawerOpen(false)}
                     className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("UI Part B")}
-                  </Link>
-                  <Link
-                    href="/fir/complete-cases"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Complete cases")}
+                    {t("UI")}
                   </Link>
                   {canRegisterFir(currentUser?.role) && (
                     <Link

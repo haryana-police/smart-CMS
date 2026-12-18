@@ -6,6 +6,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { FIRItem, UserSession } from '@/types';
 import { canManageLegacyChallan, canRegisterFir, firSequenceNumber, firYearOf, isFirVisibleToUser, resolveNewFirNumber, stationMatches } from '@/lib/firIntegrity';
+import { dedupeFirRecords } from '@/lib/firDuplicates';
 import { officerAssignmentMatches, type AssignmentReleaseMeta, type AssignmentReleaseResult } from '@/lib/officerAssignment';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -63,7 +64,20 @@ function canonicalFirRecord(record: FIRItem): FIRItem {
 
 export async function readFirRecords(db?: Prisma.TransactionClient):Promise<FIRItem[]> {
   // This mutable runtime store is provisioned/backed up separately, never bundled as source.
-  try{const data=await readCaseRecords<FIRItem>('firs',file(),db);if(!Array.isArray(data))throw new Error('Invalid FIR store.');const locations = await readMasterLocationReferences(db); return data.map(record => canonicalFirRecord(locations.caseRecord(record, 'name')));}
+  try{
+    const data=await readCaseRecords<FIRItem>('firs',file(),db);
+    if(!Array.isArray(data))throw new Error('Invalid FIR store.');
+    const locations = await readMasterLocationReferences(db);
+    const mapped = data.map(record => canonicalFirRecord(locations.caseRecord(record, 'name')));
+    // One physical register row per number: a duplicate import must never show up
+    // twice in Part A/Part B or inflate counts. The losing row is only hidden from
+    // readers; the Dev Admin register tools still list it by id.
+    const { records, removed } = dedupeFirRecords(mapped);
+    if (removed.length) {
+      console.warn(`FIR register: hid ${removed.length} duplicate FIR number row(s): ${removed.map(record => `${record.firNumber} (${record.id})`).join(", ")}`);
+    }
+    return records;
+  }
   catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return [];throw error;}
 }
 
