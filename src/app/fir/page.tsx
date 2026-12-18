@@ -187,7 +187,7 @@ function FIRRegisterPageContent() {
   const [showAdvanceFilters, setShowAdvanceFilters] = useState<boolean>(() => readFirRegisterView().showAdvanceFilters === true);
   const [showDateFilter, setShowDateFilter] = useState<boolean>(() => readFirRegisterView().showDateFilter === true);
   // Always use table view across all viewports.
-  const [viewMode] = useState<"list" | "table">("table");
+  const [viewMode, setViewMode] = useState<"list" | "table">("table");
 
   useIsomorphicLayoutEffect(() => {
     if (window.innerWidth < 768) {

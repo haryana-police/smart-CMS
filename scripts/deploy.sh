@@ -37,7 +37,7 @@ sudo docker compose run --rm --no-deps -T cms sh -ec '
 '
 
 echo "== restart"
-if ! sudo docker compose up -d --wait --wait-timeout 120 cms; then
+if ! sudo docker compose up -d --force-recreate --wait --wait-timeout 120 cms; then
   sudo docker compose logs --tail=80 cms
   exit 1
 fi
