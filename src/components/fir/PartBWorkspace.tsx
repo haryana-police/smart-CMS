@@ -501,7 +501,7 @@ function FIRPartBContent() {
   );
   const toolsBlock = (
           <div className="cms-fir-toolbar flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 lg:justify-end min-w-0 w-full lg:w-auto">
-            <div className="flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 min-w-0 lg:max-w-[280px]">
+            <div className="flex items-center gap-1.5 w-full max-[440px]:pr-[100px] sm:w-auto sm:flex-1 min-w-0 lg:max-w-[280px]">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -600,7 +600,7 @@ function FIRPartBContent() {
       ) : (
         <div className="space-y-3 min-w-0">
           {/* Mobile Part B Cards (< md) */}
-          <div className="md:hidden space-y-2.5">
+          <div className="hidden space-y-2.5">
             {paginatedTabFirs.map((fir) => {
               const reviewReport = approvedReport(fir);
               return (
@@ -686,7 +686,7 @@ function FIRPartBContent() {
             })}
           </div>
 
-          <div className="hidden md:block cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="block cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[960px] text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200">

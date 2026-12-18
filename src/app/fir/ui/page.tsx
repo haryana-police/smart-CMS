@@ -138,7 +138,7 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
       ) : (
         <>
           {/* Mobile Cards (< md) */}
-          <div className="md:hidden space-y-2.5">
+          <div className="hidden space-y-2.5">
             {rows.map((fir) => (
               <div key={fir.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -193,7 +193,7 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
             ))}
           </div>
 
-          <div className="hidden md:block cms-fir-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+          <div className="block cms-fir-table overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
             <div className="overflow-x-auto">
           <table className="w-full min-w-[1240px] table-fixed border-collapse text-left text-xs">
             <thead>
@@ -374,21 +374,44 @@ function UiContent() {
   const tab: UiTab = requested === "part-b" ? "part-b" : "part-a";
 
   return (
-    <div className="mx-auto max-w-7xl space-y-3 min-w-0">
+    <div className="min-[441px]:max-[765px]:relative mx-auto max-w-7xl space-y-3 min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2">
             <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
               {t("FIR वर्कफ़्लो", "FIR Workflow")}
             </h1>
-            <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
+            <span className="hidden lg:inline-block rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
               {tab === "part-a" ? "Part A" : "Part B"}
             </span>
+          </div>
+          {/* Sub-tabs switcher for < 1024px (when sidebar is hidden) */}
+          <div className="flex lg:hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+            <Link
+              href="/fir/ui?section=part-a"
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                tab === "part-a"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Part A
+            </Link>
+            <Link
+              href="/fir/ui?section=part-b"
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                tab === "part-b"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Part B
+            </Link>
           </div>
           {/* Part B renders its sub-tabs into this slot (see PartBWorkspace). */}
           <div id="partb-chips-slot" className="flex flex-wrap items-center gap-2" />
         </div>
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+        <div className="max-[440px]:relative flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           {tab === "part-a" && (
             <label className="relative block w-full sm:w-80">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -405,7 +428,7 @@ function UiContent() {
           <div id="partb-tools-slot" className="flex flex-1 flex-wrap items-center justify-end gap-2" />
           <Link
             href="/fir"
-            className="inline-flex min-h-[40px] sm:min-h-0 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[40px] sm:min-h-0 max-[440px]:absolute max-[440px]:top-0 max-[440px]:right-0 max-[440px]:h-10 min-[441px]:max-[765px]:absolute min-[441px]:max-[765px]:top-0 min-[441px]:max-[765px]:right-0 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
           >
             FIR Register
           </Link>

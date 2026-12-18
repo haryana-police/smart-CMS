@@ -2462,7 +2462,7 @@ export default function ComplaintProfilePage() {
   }
 
   return (
-    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-5">
+    <div className="p-1.5 min-[1030px]:px-3 min-[1030px]:py-2.5 w-full max-w-none mx-auto space-y-2.5 min-[1030px]:space-y-3">
       {isDevAdmin && renumberOpen && complaint && (
         <RenumberRecordModal
           module="COMPLAINT"
@@ -2842,6 +2842,9 @@ export default function ComplaintProfilePage() {
           {[
             { key: "overview", label: t("अवलोकन", "Overview"), icon: Eye, count: null },
             { key: "documents", label: t("दस्तावेज़", "Documents"), icon: UploadCloud, count: combinedDocuments.length },
+            { key: "reports", label: t("रिपोर्ट्स", "Reports"), icon: FileCheck2, count: complaint.reports?.length || 0 },
+            { key: "history", label: t("इतिहास", "History"), icon: HistoryIcon, count: combinedHistory.length },
+            { key: "links", label: t("लिंक", "Links"), icon: Link2, count: complaint.isCrossComplaint || complaint.linkedComplaintNumber ? 1 : 0 },
             {
               key: "legal_assistant",
               label: t("विधिक सहायक", "Legal Assistant"),
@@ -2854,9 +2857,6 @@ export default function ComplaintProfilePage() {
               icon: Sparkles,
               count: complaint.investigationSummary ? 1 : null,
             },
-            { key: "links", label: t("लिंक", "Links"), icon: Link2, count: complaint.isCrossComplaint || complaint.linkedComplaintNumber ? 1 : 0 },
-            { key: "reports", label: t("रिपोर्ट्स", "Reports"), icon: FileCheck2, count: complaint.reports?.length || 0 },
-            { key: "history", label: t("इतिहास", "History"), icon: HistoryIcon, count: combinedHistory.length },
             ...(canViewConfidentialDossier
               ? [
                   {
@@ -3392,8 +3392,8 @@ export default function ComplaintProfilePage() {
 
             {combinedDocuments && combinedDocuments.length > 0 ? (
               <Card className="border-slate-200 shadow-xs overflow-hidden">
-                {/* Mobile Card View (< md) */}
-                <div className="md:hidden divide-y divide-slate-100">
+                {/* Mobile Card View (< md) - hidden so table format shows on all viewports */}
+                <div className="hidden divide-y divide-slate-100">
                   {combinedDocuments.map((doc) => {
                     const cat = detectCategory(doc.fileName, doc.fileCategory);
                     const cleanDocId = doc.id?.replace(/^(?:att_|doc_|doc_att_)/, "");
@@ -3532,8 +3532,8 @@ export default function ComplaintProfilePage() {
                   })}
                 </div>
 
-                {/* Desktop Table View (>= md) */}
-                <div className="hidden md:block overflow-x-auto">
+                {/* Table View (all viewports) */}
+                <div className="block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                       <tr>
@@ -3859,9 +3859,22 @@ export default function ComplaintProfilePage() {
                 </h3>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap">
-                {/* View Mode Toggle: Table / Cards */}
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-2xs">
+              <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
+                {/* View Mode Toggle: a single icon button on phones, Table / Cards pills from sm up */}
+                <button
+                  type="button"
+                  onClick={() => setReportsViewMode((mode) => (mode === "table" ? "cards" : "table"))}
+                  aria-label={reportsViewMode === "table" ? "Switch to card view" : "Switch to table view"}
+                  title={reportsViewMode === "table" ? "Switch to card view" : "Switch to table view"}
+                  className="sm:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
+                >
+                  {reportsViewMode === "table" ? (
+                    <LayoutList className="w-4 h-4 text-slate-600" />
+                  ) : (
+                    <Table className="w-4 h-4 text-blue-600" />
+                  )}
+                </button>
+                <div className="hidden sm:inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-2xs">
                   <button
                     type="button"
                     onClick={() => setReportsViewMode("table")}
@@ -3895,11 +3908,12 @@ export default function ComplaintProfilePage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setUploadReportModalOpen(true)}
-                    className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold border-slate-300 text-slate-800 bg-slate-50 hover:bg-slate-100 cursor-pointer shadow-2xs"
+                    aria-label="Upload report"
+                    title="Upload report"
+                    className="h-11 w-11 shrink-0 px-0 sm:h-auto sm:w-auto sm:px-3 sm:py-2 sm:min-h-9 gap-1.5 text-xs font-semibold border-slate-300 text-slate-800 bg-slate-50 hover:bg-slate-100 cursor-pointer shadow-2xs"
                   >
                     <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
                     <span className="hidden sm:inline">{t("रिपोर्ट अपलोड करें", "Upload Report")}</span>
-                    <span className="sm:hidden">{t("अपलोड", "Upload")}</span>
                   </Button>
                 )}
 
@@ -3910,7 +3924,7 @@ export default function ComplaintProfilePage() {
                         variant="primary"
                         size="sm"
                         onClick={() => handleNavigateToReportDraft("JAMINI_LAND_DISPUTE")}
-                        className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-bold bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-none cursor-pointer"
+                        className="h-11 sm:h-auto sm:min-h-9 px-2 sm:px-3 sm:py-2 gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-bold bg-[#0b192c] hover:bg-slate-900 text-white rounded-r-none cursor-pointer whitespace-nowrap"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                         <span>{t("रिपोर्ट तैयार करें", "Generate Report")}</span>
@@ -3918,7 +3932,7 @@ export default function ComplaintProfilePage() {
                       <button
                         type="button"
                         onClick={() => setGenerateReportDropdownOpen(!generateReportDropdownOpen)}
-                        className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-2 sm:px-2 sm:py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white border-l border-slate-700 rounded-r-lg transition-colors cursor-pointer flex items-center justify-center"
+                        className="h-11 min-w-[36px] sm:h-auto sm:min-h-0 sm:min-w-0 px-2 sm:px-2 sm:py-1.5 bg-[#0b192c] hover:bg-slate-900 text-white border-l border-slate-700 rounded-r-lg transition-colors cursor-pointer flex items-center justify-center"
                         title="Select Recommendation Report Type"
                         aria-label="Select Recommendation Report Type"
                       >

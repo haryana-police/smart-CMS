@@ -1386,7 +1386,7 @@ function NoticeTemplatesContent() {
         <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0 max-[700px]:contents">
             {/* Template Selector Custom Dropdown */}
-            <div className="relative flex items-center gap-1.5" ref={templateDropdownRef}>
+            <div className="relative flex items-center gap-1.5 min-w-0 w-full sm:w-auto" ref={templateDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap">
                 <FileText className="w-3.5 h-3.5 text-blue-600" />
                 <span>Template:</span>
@@ -1403,7 +1403,7 @@ function NoticeTemplatesContent() {
                     setTemplateDropdownOpen(false);
                   }
                 }}
-                className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[220px] max-w-[340px] shadow-2xs text-left cursor-pointer"
+                className="flex items-center justify-between gap-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 flex-1 sm:flex-initial sm:min-w-[220px] max-w-full sm:max-w-[340px] shadow-2xs text-left cursor-pointer"
                 title="Select Police Template"
                 role="combobox"
                 aria-label="Select Police Template"

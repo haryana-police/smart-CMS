@@ -313,7 +313,7 @@ export function ComplaintAnalysisHeader({
                   <option value="">-- Select Person (Required) --</option>
                   {analysisReport.identifiedPersons.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} — {p.role} [{p.source}]
+                      {p.name} — {p.role}
                     </option>
                   ))}
                 </select>

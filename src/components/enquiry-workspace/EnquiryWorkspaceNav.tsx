@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { FileCheck2, ScrollText, Sparkles, ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { DocumentLanguageToggle } from "./DocumentLanguageToggle";
 
@@ -41,52 +41,48 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
         <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-4 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
           <Link
             href={`/enquiry-workspace/templates${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
+            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isTemplates
                 ? "text-purple-950 bg-white md:bg-purple-50 border border-purple-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
             }`}
           >
-            <ScrollText className={`w-3.5 h-3.5 shrink-0 ${isTemplates ? "text-purple-700" : "text-purple-600"}`} />
             <span className="md:hidden truncate max-w-full">{isHindi ? "नोटिस" : "Notices"}</span>
             <span className="hidden md:inline">{isHindi ? "सूचना-पत्र जनरेटर" : "Notice Generator"}</span>
           </Link>
 
           <Link
             href={`/enquiry-workspace/drafts${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
+            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isDrafts
                 ? "text-amber-950 bg-white md:bg-amber-50 border border-amber-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
             }`}
           >
-            <FileCheck2 className={`w-3.5 h-3.5 shrink-0 ${isDrafts ? "text-amber-700" : "text-amber-600"}`} />
             <span className="md:hidden truncate max-w-full">{isHindi ? "प्रारूप" : "Drafts"}</span>
             <span className="hidden md:inline">{isHindi ? "जांच रिपोर्ट (Drafts)" : "Draft Enquiry Reports"}</span>
           </Link>
 
           <Link
             href={`/enquiry-workspace/ncr${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
+            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isNcr
                 ? "text-emerald-950 bg-white md:bg-emerald-50 border border-emerald-300 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
             }`}
           >
-            <FileText className={`w-3.5 h-3.5 shrink-0 ${isNcr ? "text-emerald-700" : "text-emerald-600"}`} />
             <span className="md:hidden truncate max-w-full">{isHindi ? "NCR" : "NCR 174"}</span>
             <span className="hidden md:inline">{isHindi ? "असंज्ञेय रपट (NCR)" : "NCR u/s 174 BNSS"}</span>
           </Link>
 
           <Link
             href={`/enquiry-workspace/builder${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[9.5px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
+            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
               isBuilder
                 ? "text-blue-950 bg-white md:bg-blue-50 border border-blue-300 shadow-2xs font-black"
                 : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
             }`}
           >
-            <Sparkles className={`w-3.5 h-3.5 shrink-0 ${isBuilder ? "text-blue-700" : "text-blue-600"}`} />
             <span className="md:hidden truncate max-w-full">{isHindi ? "टेम्पलेट" : "Template"}</span>
             <span className="hidden md:inline">{isHindi ? "टेम्पलेट बिल्डर" : "Generate Report Template"}</span>
           </Link>

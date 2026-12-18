@@ -1497,11 +1497,12 @@ function ComplaintListContent() {
             />
           </button>
 
-          {/* Quick Refresh Button */}
+          {/* Quick Refresh Button (441px+) */}
           <button
             type="button"
             onClick={fetchComplaints}
-            className="flex h-8 px-2.5 sm:px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer"
+            aria-label="Refresh Complaints Register"
+            className="hidden min-[441px]:flex h-8 px-2.5 sm:px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -1511,6 +1512,16 @@ function ComplaintListContent() {
 
         {/* Top Right Actions: Single High-Contrast Primary Button + Plain Secondary Buttons */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Quick Refresh Icon Button (<= 440px, inline with Transfer & Link/Delink) */}
+          <button
+            type="button"
+            onClick={fetchComplaints}
+            aria-label="Refresh Complaints Register"
+            className="hidden max-[440px]:flex h-8 w-8 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg items-center justify-center shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+            title="Refresh Complaints Register"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+          </button>
           {/* Primary High-Contrast Action Button (hidden on mobile; bottom nav has Register Complaint) */}
           {canRegisterComplaint && <Link href="/complaints/register" className="hidden sm:inline-flex">
             <Button

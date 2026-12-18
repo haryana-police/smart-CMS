@@ -186,12 +186,11 @@ function FIRRegisterPageContent() {
   );
   const [showAdvanceFilters, setShowAdvanceFilters] = useState<boolean>(() => readFirRegisterView().showAdvanceFilters === true);
   const [showDateFilter, setShowDateFilter] = useState<boolean>(() => readFirRegisterView().showDateFilter === true);
-  // Default to table view on desktop and card/list view on narrow mobile screens (< 768px).
-  const [viewMode, setViewMode] = useState<"list" | "table">("table");
+  // Always use table view across all viewports.
+  const [viewMode] = useState<"list" | "table">("table");
 
   useIsomorphicLayoutEffect(() => {
     if (window.innerWidth < 768) {
-      setViewMode("list");
       const savedSize = Number(readFirRegisterView().pageSize);
       if (!savedSize) {
         setPageSize(25);
@@ -1394,21 +1393,6 @@ function FIRRegisterPageContent() {
             }`}
           />
         </Button>
-
-        {/* View Mode Switch Button: List <-> Table */}
-        <button
-          type="button"
-          onClick={() => setViewMode((prev) => (prev === "list" ? "table" : "list"))}
-          aria-label={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
-          title={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
-          className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-[#203c88] rounded-lg h-10 w-10 sm:h-9 sm:w-9 min-h-[40px] sm:min-h-[36px] shadow-2xs shrink-0 transition-colors cursor-pointer"
-        >
-          {viewMode === "list" ? (
-            <Table2 className="w-4 h-4" />
-          ) : (
-            <LayoutList className="w-4 h-4" />
-          )}
-        </button>
         </div>
       </div>
 

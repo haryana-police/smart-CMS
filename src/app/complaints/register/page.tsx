@@ -2937,7 +2937,7 @@ export default function RegisterComplaintPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-0 sm:pb-12">
+    <div className="max-w-5xl mx-auto space-y-3 min-[1030px]:space-y-6 pb-0 sm:pb-12">
       {/* Top Header & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="min-w-0">
@@ -2966,11 +2966,12 @@ export default function RegisterComplaintPage() {
           <button
             type="button"
             onClick={() => handleClearForm(false)}
-            className="min-h-[44px] sm:min-h-0 px-2.5 sm:px-3 py-1 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+            aria-label={t("फ़ॉर्म साफ़ करें", "Clear Form")}
+            className="min-h-[44px] sm:min-h-0 max-[1029px]:min-h-0 max-[1029px]:h-8 max-[1029px]:w-8 max-[1029px]:p-0 max-[1029px]:justify-center px-2.5 sm:px-3 py-1 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             title="Reset and clear all form fields to blank"
           >
-            <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-600 shrink-0" />
-            <span>{t("फ़ॉर्म साफ़ करें", "Clear Form")}</span>
+            <RotateCcw className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+            <span className="max-[1029px]:hidden">{t("फ़ॉर्म साफ़ करें", "Clear Form")}</span>
           </button>
           <Link href="/complaints" className="hidden sm:inline-flex">
             <Button variant="outline" size="sm" className="text-xs">
@@ -3135,8 +3136,8 @@ export default function RegisterComplaintPage() {
       )}
 
 
-      <Card className="border-0 shadow-none bg-transparent sm:border sm:border-slate-200 sm:bg-white sm:shadow-xs">
-        <CardContent className="p-0 sm:p-7">
+      <Card className="border-0 shadow-none bg-transparent min-[1030px]:border min-[1030px]:border-slate-200 min-[1030px]:bg-white min-[1030px]:shadow-xs">
+        <CardContent className="p-0 min-[1030px]:p-7">
           <form
             onSubmit={handleInitiateRegister}
             onKeyDown={(e) => {
@@ -3250,8 +3251,8 @@ export default function RegisterComplaintPage() {
                   </div>
 
                   {/* (a) Name, Relation, Relative Name, Age, Gender (All Mandatory) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                    <div className="sm:col-span-5">
+                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
+                    <div className="col-span-2 sm:col-span-9 min-[1030px]:col-span-5">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="text-xs font-semibold text-slate-700 leading-none">
                           {t("शिकायतकर्ता का पूरा नाम *", "Complainant Full Name *")}
@@ -3288,7 +3289,7 @@ export default function RegisterComplaintPage() {
                       )}
                     </div>
 
-                    <div className="sm:col-span-1">
+                    <div className="col-span-2 sm:col-span-3 min-[1030px]:col-span-1">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="block text-xs font-semibold text-slate-700 truncate leading-none" title="Relation (Optional)">
                           Relation
@@ -3315,7 +3316,7 @@ export default function RegisterComplaintPage() {
                       </select>
                     </div>
 
-                    <div className="sm:col-span-4">
+                    <div className="col-span-2 sm:col-span-6 min-[1030px]:col-span-4">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="text-xs font-semibold text-slate-700 leading-none truncate" title="Relative Name">
                           Relative Name {comp.relationType ? `(${comp.relationType})` : ""}
@@ -3347,7 +3348,7 @@ export default function RegisterComplaintPage() {
                       />
                     </div>
 
-                    <div className="sm:col-span-1">
+                    <div className="sm:col-span-3 min-[1030px]:col-span-1">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="block text-xs font-semibold text-slate-700 truncate leading-none" title="Age (Years, Optional)">
                           Age
@@ -3407,7 +3408,7 @@ export default function RegisterComplaintPage() {
                       )}
                     </div>
 
-                    <div className="sm:col-span-1">
+                    <div className="sm:col-span-3 min-[1030px]:col-span-1">
                       <div className="flex items-center justify-between h-5 mb-1">
                         <label className="block text-xs font-semibold text-slate-700 leading-none">
                           Gender
