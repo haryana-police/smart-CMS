@@ -3,9 +3,9 @@
 import { useLanguage } from "@/context/LanguageContext";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { ClipboardList, FileCheck2, ListFilter, Save, Search } from "lucide-react";
+import { ClipboardList, FileCheck2, ListFilter, Printer, Save, Search, Upload, X } from "lucide-react";
 import {
-  appealFields, fileFormats, fileTypes, identityFields, maxFileSize, maxTotalSize, outcomeFields, reportSubtypes,
+  appealFields, fileFormats, fileSubtypesByType, fileTypes, identityFields, maxFileSize, maxTotalSize, outcomeFields,
   type AccusedOutcome, type Appeal, type AppealAttachment, type AppealCase, type AppealableFir, type AppealField,
   type AppealRegisterRow, type Values,
 } from "@/lib/iifVii";
@@ -16,6 +16,10 @@ const endpoint = "/api/prosecution/iif-vii";
 const addressColumns = ["S.No.", "Address Type", "Address", "District", "State", "Country"];
 const compensationColumns = ["Payable By", "Payable To", "Amount (₹)"];
 const actColumns = ["Act", "Sections"];
+const periodLabels = new Set([
+  "Imprisonment Period (Years)", "Imprisonment Period (Months)", "Imprisonment Period (Days)",
+  "Bond Period (Years)", "Bond Period (Months)", "Bond Period (Days)",
+]);
 type Details = { fir: AppealCase; appeals: Appeal[] };
 
 function Section({ title, children, required }: { title: string; children: ReactNode; required?: boolean }) {
@@ -28,18 +32,56 @@ function Section({ title, children, required }: { title: string; children: React
   );
 }
 
-function Fields({ schema, values, change }: { schema: AppealField[]; values: Values; change: (label: string, value: string) => void }) {
+function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-xl ${wide ? "max-w-5xl" : "max-w-2xl"}`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-[#203c88] px-4 py-3 text-white">
+          <h3 className="text-base font-semibold">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close modal" className="rounded p-1 hover:bg-white/15"><X size={18} /></button>
+        </div>
+        <div className="space-y-4 p-4 sm:p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function PeriodGroup({ title, prefix, values, change, disabled }: {
+  title: string; prefix: string; values: Values; change: (label: string, value: string) => void; disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-1 text-sm font-medium text-slate-700">
+      <span>{title}</span>
+      <div className="grid grid-cols-3 gap-2">
+        {(["Years", "Months", "Days"] as const).map(unit => {
+          const label = `${prefix} (${unit})`;
+          return (
+            <label key={unit} className="block space-y-0.5 text-xs text-slate-600">
+              <span>{unit === "Years" ? "Year" : unit === "Months" ? "Month" : "Day"}</span>
+              <input type="number" min={0} disabled={disabled} className={inputStyle} value={values[label] || ""}
+                onChange={event => change(label, event.target.value)} />
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Fields({ schema, values, change, disabled }: {
+  schema: AppealField[]; values: Values; change: (label: string, value: string) => void; disabled?: boolean;
+}) {
   const { t } = useLanguage();
   const prefix = useId();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {schema.map(({ label, required, kind, options, custom }, i) => {
+      {schema.map(({ label, displayLabel, required, kind, options, custom }, i) => {
         const id = `${prefix}-${i}`;
-        const title = <>{t(label)}{required && <span className="ml-1 text-red-700">*</span>}</>;
+        const title = <>{t(displayLabel || label)}{required && <span className="ml-1 text-red-700">*</span>}</>;
         const value = values[label] || "";
-        const props = { id, value, className: inputStyle, "aria-required": required };
+        const props = { id, value, disabled, className: inputStyle, "aria-required": required };
         if (kind === "radio") return (
-          <fieldset key={label} className="space-y-2 text-sm font-medium text-slate-700">
+          <fieldset key={label} disabled={disabled} className="space-y-2 text-sm font-medium text-slate-700">
             <legend>{title}</legend>
             <div className="flex flex-wrap gap-4">
               {options?.map(option => <label key={option} className="flex items-center gap-2">
@@ -66,27 +108,37 @@ function Fields({ schema, values, change }: { schema: AppealField[]; values: Val
   );
 }
 
-function EditableRows({ title, columns, rows, change }: { title: string; columns: string[]; rows: Values[]; change: (rows: Values[]) => void }) {
+function EditableRows({ title, columns, rows, change, disabled }: {
+  title: string; columns: string[]; rows: Values[]; change: (rows: Values[]) => void; disabled?: boolean;
+}) {
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">{title}</h3>
-      <DataTable columns={["S.No.", ...columns, "Remove"]} empty="No rows added."
-        rows={rows.map((row, index) => [
-          index + 1, ...columns.map(column => <input key={column} className={inputStyle} aria-label={`${title} row ${index + 1} ${column}`}
-            value={row[column] || ""} type={column.endsWith("(₹)") ? "number" : "text"} min={column.endsWith("(₹)") ? 0 : undefined}
-            step={column.endsWith("(₹)") ? "0.01" : undefined} onChange={event => {
-              const value = event.target.value;
-              change(rows.map((item, i) => i === index ? { ...item, [column]: value } : item));
-            }} />),
-          <button type="button" key="remove" className={buttonStyle} onClick={() => change(rows.filter((_, i) => index !== i))}>Remove</button>,
-        ])} />
-      <button type="button" className={buttonStyle} disabled={rows.length >= 100} onClick={() => change([...rows, {}])}>Add row</button>
+      <DataTable columns={disabled ? ["S.No.", ...columns] : ["S.No.", ...columns, "Remove"]} empty="No rows added."
+        rows={rows.map((row, index) => {
+          const cells: ReactNode[] = [
+            index + 1,
+            ...columns.map(column => disabled ? (row[column] || "—") : (
+              <input key={column} className={inputStyle} aria-label={`${title} row ${index + 1} ${column}`}
+                value={row[column] || ""} type={column.endsWith("(₹)") ? "number" : "text"} min={column.endsWith("(₹)") ? 0 : undefined}
+                step={column.endsWith("(₹)") ? "0.01" : undefined} onChange={event => {
+                  const value = event.target.value;
+                  change(rows.map((item, i) => i === index ? { ...item, [column]: value } : item));
+                }} />
+            )),
+          ];
+          if (!disabled) {
+            cells.push(<button type="button" key="remove" className={buttonStyle} onClick={() => change(rows.filter((_, i) => index !== i))}>Remove</button>);
+          }
+          return cells;
+        })} />
+      {!disabled && <button type="button" className={buttonStyle} disabled={rows.length >= 100} onClick={() => change([...rows, {}])}>Add row</button>}
     </div>
   );
 }
 
-function Attachments({ files, change, firId, appealId }: {
-  files: AppealAttachment[]; change: (files: AppealAttachment[]) => void; firId: string; appealId?: string;
+function Attachments({ files, change, firId, appealId, readOnly }: {
+  files: AppealAttachment[]; change: (files: AppealAttachment[]) => void; firId: string; appealId?: string; readOnly?: boolean;
 }) {
   const [fileType, setFileType] = useState("");
   const [subtype, setSubtype] = useState("");
@@ -95,7 +147,7 @@ function Attachments({ files, change, firId, appealId }: {
   const [fileKey, setFileKey] = useState(0);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   async function add() {
     if (!file || !fileType || !subtype.trim()) {
@@ -103,11 +155,11 @@ function Attachments({ files, change, firId, appealId }: {
       return;
     }
     if (!file.size || file.size > maxFileSize || file.name.length > 240 || !fileFormats.includes(file.name.split(".").at(-1)?.toLowerCase() || "")) {
-      setError("Choose a supported file up to 200 KB.");
+      setError("Choose a supported file up to 1,024 KB.");
       return;
     }
     if (files.reduce((total, item) => total + item.size, file.size) > maxTotalSize) {
-      setError("Attachments exceed 1,024 KB in total.");
+      setError("Attachments exceed 5,012 KB in total.");
       return;
     }
     setAdding(true);
@@ -118,6 +170,8 @@ function Attachments({ files, change, firId, appealId }: {
       change([...files, { id: crypto.randomUUID(), name: file.name, size: file.size, fileType, subtype: subtype.trim(), description, data: btoa(chunks.join("")) }]);
       setFileKey(key => key + 1);
       setFile(null);
+      setFileType("");
+      setSubtype("");
       setDescription("");
       setError("");
     } catch (error) {
@@ -127,126 +181,218 @@ function Attachments({ files, change, firId, appealId }: {
     }
   }
 
+  function closeModal() {
+    if ((file || description) && !window.confirm("Do you want to close?")) return;
+    setModalOpen(false);
+    setError("");
+  }
+
+  const subtypeOptions = fileType ? fileSubtypesByType[fileType] : undefined;
+
   return (
-    <Section title="File Upload" required>
-      <button type="button" className={buttonStyle} onClick={() => setVisible(!visible)} disabled={adding}>{visible ? "Close upload" : "Upload file"}</button>
-      {visible && <fieldset disabled={adding} className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-        <p className="text-sm text-slate-600">200 KB per file. 1,024 KB total.</p>
-        <Fields schema={[
-          { label: "File Type", options: fileTypes, required: true },
-          { label: "File Subtype", options: fileType === "Report" ? reportSubtypes : undefined, required: true },
-        ]} values={{ "File Type": fileType, "File Subtype": subtype }}
-          change={(label, value) => {
-            if (label === "File Type") { setFileType(value); setSubtype(""); } else setSubtype(value);
-          }} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm font-medium">Choose File
-            <input key={fileKey} type="file" accept={fileFormats.map(format => "." + format).join(",")} className={inputStyle}
-              onChange={event => setFile(event.target.files?.[0] || null)} />
-          </label>
-          <label className="space-y-1 text-sm font-medium">File Description
-            <input className={inputStyle} value={description} maxLength={100} onChange={event => setDescription(event.target.value)} />
-            <span className="text-xs text-slate-500">{100 - description.length} characters remaining</span>
-          </label>
-        </div>
-        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-        <button type="button" className={buttonStyle} onClick={() => void add()}>{adding ? "Reading file…" : "Add attachment"}</button>
-      </fieldset>}
-      <DataTable columns={["File Name", "File Type", "File Subtype", "File Description", "Remove"]} empty="No files attached."
-        rows={files.map(item => [
-          appealId && !item.data ? <a key="file" className="text-blue-800 underline"
-            href={`${endpoint}?${new URLSearchParams({ firId, appealId, attachment: item.id })}`}>{item.name}</a> : item.name,
-          item.fileType, item.subtype, item.description,
-          <button type="button" key="remove" className={buttonStyle} disabled={adding} onClick={() => change(files.filter(file => file.id !== item.id))}>Remove</button>,
-        ])} />
+    <Section title="File Upload" required={!readOnly}>
+      {!readOnly && (
+        <button type="button" className={buttonStyle} onClick={() => setModalOpen(true)} disabled={adding}>
+          <Upload size={15} className="mr-1.5 inline" />File Upload
+        </button>
+      )}
+      {modalOpen && !readOnly && (
+        <Modal title="File Upload" onClose={closeModal}>
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
+            <p><strong>Allowed File Type:</strong> {fileFormats.join(", ")}</p>
+            <p><strong>Individual File Size:</strong> 1024 KB &nbsp;|&nbsp; <strong>Total File Size:</strong> 5012 KB</p>
+          </div>
+          <fieldset disabled={adding} className="space-y-3">
+            <Fields schema={[
+              { label: "File Type", options: fileTypes, required: true },
+              { label: "File Sub Type", options: subtypeOptions, custom: !subtypeOptions, required: true },
+            ]} values={{ "File Type": fileType, "File Sub Type": subtype }}
+              change={(label, value) => {
+                if (label === "File Type") { setFileType(value); setSubtype(""); } else setSubtype(value);
+              }} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-sm font-medium">File Upload <span className="text-red-700">*</span>
+                <input key={fileKey} type="file" accept={fileFormats.map(format => "." + format).join(",")} className={inputStyle}
+                  onChange={event => setFile(event.target.files?.[0] || null)} />
+              </label>
+              <label className="space-y-1 text-sm font-medium">File Description
+                <input className={inputStyle} value={description} maxLength={100} onChange={event => setDescription(event.target.value)} />
+                <span className="text-xs text-slate-500">Character Remaining: {100 - description.length}</span>
+              </label>
+            </div>
+            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+              <button type="button" className={primaryStyle} onClick={() => void add()}>{adding ? "Uploading…" : "Upload"}</button>
+              <button type="button" className={buttonStyle} onClick={closeModal}>Close</button>
+            </div>
+          </fieldset>
+          <DataTable columns={["S.No.", "File Name", "File Type", "File Sub Type", "File Description", "Delete"]} empty="No files uploaded yet."
+            rows={files.map((item, idx) => [
+              idx + 1, item.name, item.fileType, item.subtype, item.description,
+              <button type="button" key="remove" className={buttonStyle} disabled={adding} onClick={() => change(files.filter(f => f.id !== item.id))}>Delete</button>,
+            ])} />
+        </Modal>
+      )}
+      <DataTable columns={readOnly ? ["S.No.", "File Name", "File Type", "File Sub Type", "File Description"] : ["S.No.", "File Name", "File Type", "File Sub Type", "File Description", "Delete"]}
+        empty="No files attached."
+        rows={files.map((item, idx) => {
+          const row: ReactNode[] = [
+            idx + 1,
+            appealId && !item.data ? <a key="file" className="text-blue-800 underline"
+              href={`${endpoint}?${new URLSearchParams({ firId, appealId, attachment: item.id })}`}>{item.name}</a> : item.name,
+            item.fileType, item.subtype, item.description,
+          ];
+          if (!readOnly) {
+            row.push(<button type="button" key="remove" className={buttonStyle} disabled={adding} onClick={() => change(files.filter(f => f.id !== item.id))}>Delete</button>);
+          }
+          return row;
+        })} />
     </Section>
   );
 }
 
-function AccusedDetails({ fir, outcomes, change }: {
-  fir: AppealCase; outcomes: AccusedOutcome[]; change: (rows: AccusedOutcome[]) => void;
+function AccusedDetails({ fir, outcomes, change, readOnly }: {
+  fir: AppealCase; outcomes: AccusedOutcome[]; change: (rows: AccusedOutcome[]) => void; readOnly?: boolean;
 }) {
   const [selected, setSelected] = useState("");
+  const [draft, setDraft] = useState<AccusedOutcome | null>(null);
+  const [savedBanner, setSavedBanner] = useState("");
   const people = [...fir.accused, ...outcomes.filter(row => !fir.accused.some(person => person.id === row.personId)).map(row => ({
     id: row.personId, name: row.values["First Name"] || "Previously recorded accused",
-    relativeName: row.values["Relative’s Name"] || "", relation: row.values["Relationship Type"] || "", currentAddress: "", permanentAddress: "",
+    relativeName: row.values["Relative’s Name"] || "", relation: row.values["Relationship Type"] || "",
+    currentAddress: "", permanentAddress: "", district: fir.district || "", state: "HARYANA", country: "INDIA",
   }))];
-  const person = people.find(person => person.id === selected);
-  const outcome = outcomes.find(row => row.personId === selected);
+  const person = people.find(p => p.id === selected);
   const selectName = useId();
+  const baseOutcomeFields = outcomeFields.filter(field => !periodLabels.has(field.label));
 
-  function select(id: string) {
+  function openModal(id: string) {
     setSelected(id);
-    if (outcomes.some(row => row.personId === id)) return;
-    const person = people.find(row => row.id === id);
-    if (!person) return;
-    change([...outcomes, {
-      personId: id, values: { "First Name": person.name, "Relationship Type": person.relation, "Relative’s Name": person.relativeName },
-      compensation: [], acts: fir.acts.filter(row => row.Sections),
-    }]);
+    setSavedBanner("");
+    const existing = outcomes.find(row => row.personId === id);
+    if (existing) {
+      setDraft(structuredClone(existing));
+      return;
+    }
+    const found = people.find(p => p.id === id);
+    if (!found) return;
+    setDraft({
+      personId: id,
+      values: {
+        "First Name": found.name,
+        "Relationship Type": found.relation,
+        "Relative’s Name": found.relativeName,
+        "UID / Other Identification": ("uid" in found ? found.uid : "") || "",
+        NPR: ("npr" in found ? found.npr : "") || "",
+        "Nature of Disposal": fir.decisionType || "",
+        "Public Prosecutor’s Name": fir.publicProsecutor || "",
+      },
+      compensation: [],
+      acts: fir.acts.filter(row => row.Sections),
+    });
   }
 
-  function update(next: AccusedOutcome) {
-    change(outcomes.map(row => row.personId === selected ? next : row));
+  function saveModal() {
+    if (!draft) return;
+    if (!window.confirm("Are you sure you want to Save this Record?")) return;
+    const exists = outcomes.some(row => row.personId === draft.personId);
+    change(exists ? outcomes.map(row => row.personId === draft.personId ? draft : row) : [...outcomes, draft]);
+    setSavedBanner("Details have been submitted successfully (details submitted will be unmodifiable after final appeal submission).");
+    setSelected("");
+    setDraft(null);
+  }
+
+  function closeModal() {
+    setSelected("");
+    setDraft(null);
   }
 
   return (
-    <Section title="Appeal Outcome Details">
-      <DataTable columns={["S.No.", "Select", "Accused Name", "Relationship Type", "Relative’s Name", "Current Address", "Permanent Address", "Appeal Outcome"]}
+    <Section title="Result of Appeal Detail">
+      {savedBanner && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">{savedBanner}</p>}
+      <DataTable columns={["S.No.", "Select", "Accused Name", "Relation Type", "Relative Name", "Present Address", "Permanent Address", "Result of Appeal"]}
         empty="No accused are linked to this FIR."
-        rows={people.map((person, index) => [
+        rows={people.map((p, index) => [
           index + 1,
-          <input key="select" type="radio" aria-label={`Edit appeal outcome for ${person.name}`} name={selectName} checked={selected === person.id}
-            onChange={() => select(person.id)} />,
-          person.name, person.relation, person.relativeName, person.currentAddress, person.permanentAddress,
-          outcomes.find(row => row.personId === person.id)?.values["Appeal Outcome"],
+          <input key="select" type="radio" aria-label={`View or edit appeal outcome for ${p.name}`} name={selectName} checked={selected === p.id}
+            onChange={() => openModal(p.id)} />,
+          p.name, p.relation, p.relativeName, p.currentAddress, p.permanentAddress,
+          outcomes.find(row => row.personId === p.id)?.values["Appeal Outcome"],
         ])} />
-      {person && outcome && <div className="space-y-5 rounded-md border border-slate-200 bg-slate-50 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">{person.name}</h3>
-          <div className="flex gap-2">
-            <button type="button" className={buttonStyle} onClick={() => {
-              change(outcomes.filter(row => row.personId !== person.id));
-              setSelected("");
-            }}>Remove outcome</button>
-            <button type="button" className={buttonStyle} onClick={() => setSelected("")}>Done editing</button>
+      {person && draft && (
+        <Modal title="Appeal Details" onClose={closeModal} wide>
+          <div className="space-y-4">
+            <h4 className="text-sm font-semibold text-slate-800 border-b border-slate-200 pb-1">Accused Name and Address</h4>
+            <Fields schema={identityFields} values={draft.values} disabled={readOnly}
+              change={(label, value) => setDraft({ ...draft, values: { ...draft.values, [label]: value } })} />
+            <DataTable columns={addressColumns} empty="No addresses on the FIR."
+              rows={[
+                [1, "Residential Present Address", person.currentAddress, person.district || "", person.state || "HARYANA", person.country || "INDIA"],
+                [2, "Residential Permanent Address", person.permanentAddress, person.district || "", person.state || "HARYANA", person.country || "INDIA"],
+              ]} />
+            <h4 className="text-sm font-semibold text-slate-800 border-b border-slate-200 pb-1">Disposal &amp; Punishment Details</h4>
+            <Fields schema={baseOutcomeFields} values={draft.values} disabled={readOnly}
+              change={(label, value) => setDraft({ ...draft, values: { ...draft.values, [label]: value } })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <PeriodGroup title="Period of Detention/Care" prefix="Imprisonment Period" values={draft.values} disabled={readOnly}
+                change={(label, value) => setDraft({ ...draft, values: { ...draft.values, [label]: value } })} />
+              <PeriodGroup title="Period of Bond" prefix="Bond Period" values={draft.values} disabled={readOnly}
+                change={(label, value) => setDraft({ ...draft, values: { ...draft.values, [label]: value } })} />
+            </div>
+            <EditableRows title="Compensation Details" columns={compensationColumns} rows={draft.compensation} disabled={readOnly}
+              change={compensation => setDraft({ ...draft, compensation })} />
+            <EditableRows title="Acts & Section" columns={actColumns} rows={draft.acts} disabled={readOnly}
+              change={acts => setDraft({ ...draft, acts })} />
+            <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3">
+              {!readOnly && outcomes.some(row => row.personId === person.id) ? (
+                <button type="button" className={buttonStyle} onClick={() => {
+                  change(outcomes.filter(row => row.personId !== person.id));
+                  closeModal();
+                }}>Remove outcome</button>
+              ) : <span />}
+              <div className="flex gap-2">
+                {!readOnly && <button type="button" className={primaryStyle} onClick={saveModal}>Save</button>}
+                <button type="button" className={buttonStyle} onClick={closeModal}>Close</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <Fields schema={identityFields} values={outcome.values} change={(label, value) => update({ ...outcome, values: { ...outcome.values, [label]: value } })} />
-        <DataTable columns={addressColumns} empty="No addresses on the FIR."
-          rows={[[1, "Current Residential Address", person.currentAddress, "", "", ""], [2, "Permanent Residential Address", person.permanentAddress, "", "", ""]]} />
-        <Fields schema={outcomeFields} values={outcome.values} change={(label, value) => update({ ...outcome, values: { ...outcome.values, [label]: value } })} />
-        <EditableRows title="Compensation Details" columns={compensationColumns} rows={outcome.compensation} change={compensation => update({ ...outcome, compensation })} />
-        <EditableRows title="Acts and Sections" columns={actColumns} rows={outcome.acts} change={acts => update({ ...outcome, acts })} />
-      </div>}
+        </Modal>
+      )}
     </Section>
   );
 }
 
-function AppealEditor({ fir, initial, dirty, busy, saved }: {
-  fir: AppealCase; initial?: Appeal; dirty: (dirty: boolean) => void;
-  busy: (saving: boolean) => void; saved: (appeal: Appeal) => void;
+function AppealEditor({ fir, initial, readOnly, dirty, busy, saved, onClose }: {
+  fir: AppealCase; initial?: Appeal; readOnly?: boolean; dirty: (dirty: boolean) => void;
+  busy: (saving: boolean) => void; saved: (appeal: Appeal) => void; onClose: () => void;
 }) {
-  const { t } = useLanguage();
   const [record, setRecord] = useState(initial);
   const [values, setValues] = useState<Values>(() => initial?.values || {
-    "Court Case No.": fir.caseNo, "Court Name": fir.court, "Court Type": fir.courtType, "Appellant Party": "State",
+    "Court Case No.": fir.caseNo || "",
+    "Court Name": fir.court || "",
+    "Court Type": fir.courtType || "",
+    "Appellant Party": "State",
+    "Judgment Date": fir.decisionDate ? fir.decisionDate.slice(0, 10) : "",
+    "Judge’s Name": fir.judgeName || "",
+    "Court Strictures": fir.courtStrictures || "",
   });
   const [accused, setAccused] = useState<AccusedOutcome[]>(initial?.accused || []);
   const [attachments, setAttachments] = useState<AppealAttachment[]>(initial?.attachments || []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
+  const locked = Boolean(readOnly || record?.submitted);
+
+  async function saveAppeal(isSubmit: boolean) {
+    if (saving || locked) return;
+    if (isSubmit && !window.confirm("Are you sure you want to save this appeal?")) return;
     setError("");
     setSaving(true);
     busy(true);
     try {
       const { appeal } = await request<{ appeal: Appeal }>(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firId: fir.id, id: record?.id, revision: record?.revision, values, accused, attachments }),
+        body: JSON.stringify({ firId: fir.id, id: record?.id, revision: record?.revision, submitted: isSubmit, values, accused, attachments }),
       });
       setRecord(appeal);
       setValues(appeal.values);
@@ -262,30 +408,78 @@ function AppealEditor({ fir, initial, dirty, busy, saved }: {
     }
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void saveAppeal(true);
+  }
+
+  function clearForm() {
+    if (!window.confirm("Clear all entered appeal details?")) return;
+    setValues({
+      "Court Case No.": fir.caseNo || "",
+      "Court Name": fir.court || "",
+      "Court Type": fir.courtType || "",
+      "Appellant Party": "State",
+      "Judgment Date": fir.decisionDate ? fir.decisionDate.slice(0, 10) : "",
+      "Judge’s Name": fir.judgeName || "",
+      "Court Strictures": fir.courtStrictures || "",
+    });
+    setAccused([]);
+    setAttachments([]);
+    dirty(false);
+  }
+
   const header = [
-    ["FIR No.", fir.number], ["Registration Date", displayDate(fir.date)], ["Police Station", fir.station],
-    ["Court Case No.", values["Court Case No."]], ["Decision Date", displayDate(fir.decisionDate)], ["Decision Type", fir.decisionType],
-    ["Charge Sheet No.", fir.chargeSheet], ["Charge Sheet Date", displayDate(fir.chargeSheetDate)],
+    ["FIR / Petty Case No.", fir.number], ["Disposal Date", displayDate(fir.decisionDate)], ["Disposal Type", fir.decisionType],
+    ["Charge Sheet No.", fir.chargeSheet], ["Court Case No.", values["Court Case No."]], ["Charge Sheet Date", displayDate(fir.chargeSheetDate)],
   ];
+
   return (
     <form onSubmit={submit}>
+      <div className="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Haryana Police · CCTNS</p>
+            <h2 className="text-lg font-bold text-slate-900">Result of Appeal Form (IIF-VII)</h2>
+          </div>
+          <div className="text-right text-xs text-slate-700">
+            {record?.requestNo && <p><strong>Request No.:</strong> {record.requestNo}</p>}
+            <p><strong>FIR No.:</strong> {fir.number}</p>
+            <p><strong>Police Station:</strong> {fir.station}</p>
+          </div>
+        </div>
+      </div>
       <fieldset disabled={saving} className="space-y-4">
         <Section title="Case Information">
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {header.map(([label, value]) => <div key={label}>
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {header.map(([label, value]) => <div key={label} className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
               <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-              <dd className="mt-1 text-sm font-medium">{value || "—"}</dd>
+              <dd className="mt-0.5 text-sm font-medium text-slate-900">{value || "—"}</dd>
             </div>)}
           </dl>
         </Section>
-        <Section title="Court Appeal Form">
-          <Fields schema={[{ label: "Court Case No.", required: true }, ...appealFields]} values={values}
+        <Section title="Appeal Details">
+          <Fields schema={[{ label: "Court Case No.", required: true }, ...appealFields]} values={values} disabled={locked}
             change={(label, value) => { setValues(current => ({ ...current, [label]: value })); dirty(true); }} />
         </Section>
-        <Attachments firId={fir.id} appealId={record?.id} files={attachments} change={files => { setAttachments(files); dirty(true); }} />
-        <AccusedDetails fir={fir} outcomes={accused} change={rows => { setAccused(rows); dirty(true); }} />
+        <Attachments firId={fir.id} appealId={record?.id} files={attachments} readOnly={locked}
+          change={files => { setAttachments(files); dirty(true); }} />
+        <AccusedDetails fir={fir} outcomes={accused} readOnly={locked}
+          change={rows => { setAccused(rows); dirty(true); }} />
         {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        <button type="submit" className={primaryStyle}><Save size={16} />{t(saving ? "Saving…" : "Save IIF-VII")}</button>
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          {!locked && (
+            <>
+              <button type="submit" className={primaryStyle}><Save size={16} />{saving ? "Submitting…" : "Submit"}</button>
+              <button type="button" className={buttonStyle} onClick={() => void saveAppeal(false)}>{saving ? "Saving…" : "Save Draft"}</button>
+              <button type="button" className={buttonStyle} onClick={clearForm}>Clear</button>
+            </>
+          )}
+          {locked && (
+            <button type="button" className={primaryStyle} onClick={() => window.print()}><Printer size={16} />Print</button>
+          )}
+          <button type="button" className={buttonStyle} onClick={onClose}>Close</button>
+        </div>
       </fieldset>
     </form>
   );
@@ -293,12 +487,13 @@ function AppealEditor({ fir, initial, dirty, busy, saved }: {
 
 export function IifViiWorkspace() {
   const { t } = useLanguage();
-  const [panel, setPanel] = useState<"form" | "register">("form");
+  const [panel, setPanel] = useState<"add" | "view">("add");
   const [firs, setFirs] = useState<AppealableFir[]>([]);
   const [register, setRegister] = useState<AppealRegisterRow[]>([]);
   const [details, setDetails] = useState<Details | null>(null);
   const [appeal, setAppeal] = useState<Appeal>();
   const [editorKey, setEditorKey] = useState(0);
+  const [caseKind, setCaseKind] = useState<"FIR" | "Petty Case">("FIR");
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -333,7 +528,7 @@ export function IifViiWorkspace() {
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    const load = panel === "register"
+    const load = panel === "view"
       ? request<{ register: AppealRegisterRow[] }>(endpoint + "?register=1", options).then(result => setRegister(result.register))
       : request<{ firs: AppealableFir[] }>(endpoint, options).then(result => setFirs(result.firs));
     load.catch(error => { if (!controller.signal.aborted) setError(message(error)); })
@@ -348,11 +543,13 @@ export function IifViiWorkspace() {
     return () => window.removeEventListener("beforeunload", handle);
   }, [dirty]);
 
-  function switchPanel(next: "form" | "register") {
+  function switchPanel(next: "add" | "view") {
     if (next === panel || (dirty && !window.confirm("Discard unsaved changes and switch panels?"))) return;
     setDirty(false);
     setNotice("");
     setError("");
+    setDetails(null);
+    setAppeal(undefined);
     setLoading(true);
     setPanel(next);
   }
@@ -364,13 +561,12 @@ export function IifViiWorkspace() {
     setNotice("");
     try {
       const result = await request<Details>(`${endpoint}?${new URLSearchParams({ firId })}`);
-      const record = result.appeals.find(item => item.id === appealId);
+      const record = appealId ? result.appeals.find(item => item.id === appealId) : undefined;
       if (appealId && !record) throw new Error("Appeal not found.");
       setDetails(result);
       setAppeal(record);
       setEditorKey(key => key + 1);
       setDirty(false);
-      if (panel !== "form") { setLoading(true); setPanel("form"); }
     } catch (error) {
       setError(message(error));
     } finally {
@@ -378,85 +574,165 @@ export function IifViiWorkspace() {
     }
   }
 
-  function selectSaved(next?: Appeal) {
-    if (dirty && !window.confirm("Discard unsaved changes and switch appeals?")) return;
-    setAppeal(next);
-    setEditorKey(key => key + 1);
-    setDirty(false);
-    setNotice("");
+  function applySearch() {
+    setError("");
+    setQuery(current => current.trim());
+  }
+
+  function refreshList() {
+    setError("");
+    setLoading(true);
+    setReload(value => value + 1);
+  }
+
+  function clearFilters() {
+    setCaseKind("FIR");
+    setQuery("");
+    setFrom("");
+    setTo("");
   }
 
   const text = query.trim().toLowerCase();
   function matches(row: AppealableFir, extra: string[] = []) {
-    return [row.number, row.caseNo, row.station, row.district, ...extra].some(value => value.toLowerCase().includes(text))
-      && (!from || row.date >= from) && (!to || row.date <= to);
+    const kindMatches = (row.caseKind || "FIR") === caseKind;
+    const textMatches = !text || [row.number, row.caseNo, row.station, row.district, ...extra].some(value => (value || "").toLowerCase().includes(text));
+    const rowDate = (row.date || "").slice(0, 10);
+    const dateMatches = (!from || rowDate >= from) && (!to || rowDate <= to);
+    return kindMatches && textMatches && dateMatches;
   }
+
+  const filteredRegister = panel === "view" ? register.filter(row => matches(row, [row.appealNo, row.court, row.appealType, ...row.outcomes])) : [];
+  const filteredFirs = panel === "add" ? firs.filter(row => matches(row)) : [];
 
   return (
     <main className="mx-auto max-w-7xl space-y-5 p-4 text-slate-900 sm:p-6 lg:p-8">
-      <header className="flex items-center gap-3 border-b border-slate-200 pb-4">
+      <header className="flex items-center gap-3 border-b border-slate-200 pb-4 print:hidden">
         <ClipboardList size={36} className="rounded-md bg-[#203c88] p-2 text-white" />
-        <h1 className="text-2xl font-bold text-[#203c88]">Result of Appeal Form (IIF-VII)</h1>
-      </header>
-      <nav aria-label="IIF-VII panels" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        <button type="button" aria-pressed={panel === "form"} disabled={opening || saving}
-          className={panel === "form" ? primaryStyle : buttonStyle} onClick={() => switchPanel("form")}><FileCheck2 size={16} className="mr-1 inline" />IIF-VII</button>
-        <button type="button" aria-pressed={panel === "register"} disabled={opening || saving}
-          className={panel === "register" ? primaryStyle : buttonStyle} onClick={() => switchPanel("register")}><ListFilter size={16} className="mr-1 inline" />{t("Register")}</button>
-      </nav>
-      <Section title={panel === "register" ? "Court Appeal Register" : "Find FIR"}>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
-            <span className="flex items-center gap-2"><Search size={15} />{t(panel === "register" ? "Search register" : "Search FIR")}</span>
-            <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)}
-              placeholder={t(panel === "register" ? "FIR, appeal number, or court" : "FIR number, court case number, or police station")} />
-          </label>
-          <label className="space-y-1 text-sm font-medium">FIR Date From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-          <label className="space-y-1 text-sm font-medium">FIR Date To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
-          <button type="button" className={buttonStyle} onClick={() => { setQuery(""); setFrom(""); setTo(""); }}>Clear filters</button>
+        <div>
+          <h1 className="text-2xl font-bold text-[#203c88]">Result of Appeal Form (IIF-VII)</h1>
+          <p className="text-xs text-slate-500">
+            Prosecution &gt; Result of Appeal Form (IIF-VII) &gt; {panel === "add" ? "Add Result of Appeal Details" : "Search & View Result of Appeal Details"}
+          </p>
         </div>
-        {loading ? <p role="status" className="text-sm text-slate-600">Loading…</p> : panel === "register" ? (
-          <DataTable columns={["FIR No.", "Police Station", "Court Case No.", "Court Name", "Appeal No.", "Appeal Date", "Appeal Type", "Outcome", "Updated", "Updated By", "Action"]}
-            empty="No saved appeal forms match the filters."
-            rows={register.filter(row => matches(row, [row.appealNo, row.court, row.appealType, ...row.outcomes])).map(row => [
-              row.number, row.station, row.caseNo, row.court, row.appealNo, displayDate(row.appealDate), row.appealType,
-              row.outcomes.join(", "), displayDate(row.updatedAt), row.updatedBy,
-              <span key="actions" className="flex flex-wrap gap-2">
-                <button type="button" className={buttonStyle} disabled={opening} onClick={() => void open(row.id, row.appealId)}>Open</button>
-                {isDevAdmin && (
-                  <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100" onClick={() => void deleteAppeal(row.id, row.appealId, row.appealNo)}>
-                    Delete
-                  </button>
-                )}
-              </span>,
-            ])} />
-        ) : (
-          <DataTable columns={["S.No.", "FIR No.", "Court Case No.", "Registration Date", "Case Type", "Police Station", "Action"]}
-            empty="No FIRs match the filters."
-            rows={firs.filter(row => matches(row)).map((row, index) => [
-              index + 1, row.number, row.caseNo, displayDate(row.date), row.caseType, row.station,
-              <button key="open" type="button" className={buttonStyle} disabled={opening || saving} onClick={() => void open(row.id)}>{t("Open FIR")}</button>,
-            ])} />
-        )}
-      </Section>
+      </header>
+      <nav aria-label="IIF-VII panels" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 print:hidden">
+        <button type="button" aria-pressed={panel === "add"} disabled={opening || saving}
+          className={panel === "add" ? primaryStyle : buttonStyle} onClick={() => switchPanel("add")}>
+          <FileCheck2 size={16} className="mr-1 inline" />Add Result of Appeal Details
+        </button>
+        <button type="button" aria-pressed={panel === "view"} disabled={opening || saving}
+          className={panel === "view" ? primaryStyle : buttonStyle} onClick={() => switchPanel("view")}>
+          <ListFilter size={16} className="mr-1 inline" />{t("Search & View Result of Appeal Details")}
+        </button>
+      </nav>
+      {!details && (
+        <Section title={panel === "view" ? "Search & View Result of Appeal Details" : "Add Result of Appeal Details"}>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-6 text-sm font-medium text-slate-700">
+              <span>Select <span className="text-red-700">*</span></span>
+              {(["FIR", "Petty Case"] as const).map(kind => (
+                <label key={kind} className="flex items-center gap-2">
+                  <input type="radio" name="caseKind" checked={caseKind === kind} onChange={() => setCaseKind(kind)} />
+                  {kind}
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-48 flex-1 space-y-1 text-sm font-medium">
+                <span className="flex items-center gap-2"><Search size={15} />FIR / Petty Case No.</span>
+                <input className={inputStyle} value={query} onChange={event => setQuery(event.target.value)}
+                  onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }}
+                  placeholder={panel === "view" ? "FIR / Petty Case No., appeal no., or court" : "FIR / Petty Case No., court case no., or police station"} />
+              </label>
+              <label className="space-y-1 text-sm font-medium">Date Range From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+              <label className="space-y-1 text-sm font-medium">To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+              <button type="button" className={primaryStyle} onClick={applySearch}><Search size={15} />Search</button>
+              <button type="button" className={buttonStyle} onClick={clearFilters}>Clear</button>
+              <button type="button" className={buttonStyle} onClick={refreshList} disabled={loading}>Refresh</button>
+            </div>
+          </div>
+          {loading ? <p role="status" className="text-sm text-slate-600">Loading…</p> : panel === "view" ? (
+            <div className="space-y-2">
+              <DataTable columns={["S.No.", "FIR / Petty Case No.", "Court Case No.", "Registration Date", "Case Type", "Disposal Type", "Disposal Date", "Result of Appeal", "Appeal No."]}
+                empty="No Record Found"
+                rows={filteredRegister.slice(0, 50).map((row, index) => [
+                  index + 1, row.number, row.caseNo, displayDate(row.date), row.caseType, row.disposalType || "—",
+                  displayDate(row.disposalDate || ""), row.outcomes.join(", "),
+                  <span key="actions" className="inline-flex flex-wrap items-center gap-2">
+                    <button type="button" className="font-semibold text-blue-800 underline hover:text-blue-950" disabled={opening}
+                      onClick={() => void open(row.id, row.appealId)}>{row.appealNo || "View"}</button>
+                    {isDevAdmin && (
+                      <button type="button" className="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                        onClick={() => void deleteAppeal(row.id, row.appealId, row.appealNo)}>
+                        Delete
+                      </button>
+                    )}
+                  </span>,
+                ])} />
+              {filteredRegister.length > 50 && (
+                <p className="text-xs text-slate-500">Showing first 50 of {filteredRegister.length} matching records — refine your search above to narrow down.</p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <DataTable columns={["S.No.", "FIR / Petty Case No.", "Court Case No.", "Registration Date", "Case Type", "Police Station", "Action"]}
+                empty="No Record Found"
+                rows={filteredFirs.slice(0, 50).map((row, index) => [
+                  index + 1, row.number,
+                  row.caseNo ? <button key="case" type="button" className="font-semibold text-blue-800 underline hover:text-blue-950"
+                    disabled={opening || saving} onClick={() => void open(row.id)}>{row.caseNo}</button> : "—",
+                  displayDate(row.date), row.caseType, row.station,
+                  <button key="open" type="button" className={buttonStyle} disabled={opening || saving} onClick={() => void open(row.id)}>{t("Open FIR")}</button>,
+                ])} />
+              {filteredFirs.length > 50 && (
+                <p className="text-xs text-slate-500">Showing first 50 of {filteredFirs.length} matching FIRs — refine your search above to narrow down.</p>
+              )}
+            </div>
+          )}
+        </Section>
+      )}
       {error && <div role="alert" className="flex items-center gap-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
         {error}<button type="button" className={buttonStyle} onClick={() => { setError(""); setLoading(true); setReload(value => value + 1); }}>Reload list</button>
       </div>}
-      {opening && <p role="status" className="text-sm">Opening FIR…</p>}
-      {notice && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">{notice}</p>}
-      {panel === "form" && details && (
+      {opening && <p role="status" className="text-sm">Opening record…</p>}
+      {notice && <p role="status" className="rounded-md border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900">{notice}</p>}
+      {details && (
         <fieldset disabled={opening || saving} className="space-y-4">
-          <label className="block max-w-xl space-y-1 text-sm font-medium">{t(`${details.fir.number} की अपील`, `Appeal for ${details.fir.number}`)}
-            <select className={inputStyle} value={appeal?.id || ""} onChange={event => selectSaved(details.appeals.find(row => row.id === event.target.value))}>
-              <option value="">{t("New appeal")}</option>
-              {details.appeals.map(row => <option key={row.id} value={row.id}>{row.values["Appeal No."]} · {displayDate(row.values["Appeal Date"])}</option>)}
-            </select>
-          </label>
-          <AppealEditor key={editorKey} fir={details.fir} initial={appeal} dirty={setDirty} busy={setSaving} saved={next => {
-            setAppeal(next);
-            setDetails(current => current && { ...current, appeals: [...current.appeals.filter(item => item.id !== next.id), next] });
-            setNotice(`Appeal ${next.values["Appeal No."]} saved for ${details.fir.number}.`);
-          }} />
+          {panel === "add" && details.appeals.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 print:hidden">
+              <label className="flex-1 max-w-xl space-y-1 text-sm font-medium">
+                <span>Appeals for {details.fir.number}</span>
+                <select className={inputStyle} value={appeal?.id || ""} onChange={event => {
+                  if (dirty && !window.confirm("Discard unsaved changes and switch appeals?")) return;
+                  setAppeal(details.appeals.find(row => row.id === event.target.value));
+                  setEditorKey(key => key + 1);
+                  setDirty(false);
+                  setNotice("");
+                }}>
+                  <option value="">New Appeal</option>
+                  {details.appeals.map(row => (
+                    <option key={row.id} value={row.id}>
+                      {row.values["Appeal No."]} · {displayDate(row.values["Appeal Date"])} {row.submitted ? `(Submitted${row.requestNo ? ` - ${row.requestNo}` : ""})` : "(Draft)"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <AppealEditor key={editorKey} fir={details.fir} initial={appeal} readOnly={panel === "view"} dirty={setDirty} busy={setSaving}
+            onClose={() => {
+              if (dirty && !window.confirm("Discard unsaved changes and close?")) return;
+              setDetails(null);
+              setAppeal(undefined);
+              setDirty(false);
+            }}
+            saved={next => {
+              setAppeal(next);
+              setDetails(current => current && { ...current, appeals: [...current.appeals.filter(item => item.id !== next.id), next] });
+              setNotice(next.submitted
+                ? `Details have been saved successfully. Your request No. is : ${next.requestNo || next.values["Appeal No."]}`
+                : `Draft saved for ${details.fir.number} (Appeal No. ${next.values["Appeal No."]}).`);
+            }} />
         </fieldset>
       )}
     </main>
