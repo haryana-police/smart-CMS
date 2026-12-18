@@ -298,22 +298,22 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/fir"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
                     {t("FIR Register")}
                   </Link>
                   <Link
                     href="/fir/ui"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    {t("UI")}
+                    {t("पार्ट A / पार्ट B", "Part A / Part B")}
                   </Link>
                   {canRegisterFir(currentUser?.role) && (
                     <Link
                       href="/fir/register"
                       onClick={() => setDrawerOpen(false)}
-                      className="block px-2.5 py-1.5 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
+                      className="min-h-[44px] px-2.5 py-2 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
                       {t("Register FIR")}
@@ -322,7 +322,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <Link
                     href="/fir-workspace"
                     onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
                     {t("Investigation Workspace")}
                   </Link>

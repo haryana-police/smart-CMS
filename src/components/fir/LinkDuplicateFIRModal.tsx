@@ -256,27 +256,28 @@ export function LinkDuplicateFIRModal({
   const totalCluster = (primaryFir ? 1 : 0) + targetFirIds.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in-50">
-      <div role="dialog" aria-modal="true" className="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in-50">
+      <div role="dialog" aria-modal="true" className="relative w-full max-w-[calc(100vw-1rem)] sm:max-w-2xl max-h-[92dvh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs">
         {/* Minimalist Header */}
-        <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-purple-400" />
-            <h2 className="text-sm font-bold tracking-tight text-white">
+        <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link2 className="w-4 h-4 text-purple-400 shrink-0" />
+            <h2 className="text-sm font-bold tracking-tight text-white truncate">
               Link / Duplicate FIR
             </h2>
           </div>
 
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-md hover:bg-white/10 text-white hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+            aria-label="Close modal"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-md hover:bg-white/10 text-white hover:text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Minimalist Tabs */}
-        <div className="px-5 pt-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-3.5 sm:px-5 pt-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -313,7 +314,7 @@ export function LinkDuplicateFIRModal({
         )}
 
         {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4">
           {tab === "LINK" ? (
             <form onSubmit={handleLinkSubmit} className="space-y-4">
               {/* 1. Primary Lead FIR */}
@@ -345,8 +346,8 @@ export function LinkDuplicateFIRModal({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <div className="col-span-6 sm:col-span-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                      <div className="sm:col-span-5">
                         <label className="text-[11px] font-bold text-slate-700 block mb-1">
                           FIR No. <span className="text-slate-400 font-normal">(e.g. 0001 or 1)</span>
                         </label>
@@ -364,7 +365,7 @@ export function LinkDuplicateFIRModal({
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
                         />
                       </div>
-                      <div className="col-span-3 sm:col-span-4">
+                      <div className="sm:col-span-4">
                         <label className="text-[11px] font-bold text-slate-700 block mb-1">
                           Year
                         </label>
@@ -382,11 +383,11 @@ export function LinkDuplicateFIRModal({
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono focus:ring-1 focus:ring-purple-500 focus:outline-hidden"
                         />
                       </div>
-                      <div className="col-span-3 sm:col-span-3">
+                      <div className="sm:col-span-3">
                         <button
                           type="button"
                           onClick={handlePrimarySearch}
-                          className="w-full h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] sm:min-h-0 sm:h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
                         >
                           <Search className="w-3.5 h-3.5" />
                           <span>Search</span>
@@ -472,8 +473,8 @@ export function LinkDuplicateFIRModal({
                 </div>
 
                 {/* Search Row: FIR No. + Year + Search button side by side */}
-                <div className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                  <div className="col-span-6 sm:col-span-5">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <div className="sm:col-span-5">
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
                       Target FIR No. <span className="text-slate-400 font-normal">(e.g. 0002 or 2)</span>
                     </label>
@@ -492,7 +493,7 @@ export function LinkDuplicateFIRModal({
                     />
                   </div>
 
-                  <div className="col-span-3 sm:col-span-4">
+                  <div className="sm:col-span-4">
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
                       Year
                     </label>
@@ -511,11 +512,11 @@ export function LinkDuplicateFIRModal({
                     />
                   </div>
 
-                  <div className="col-span-3 sm:col-span-3">
+                  <div className="sm:col-span-3">
                     <button
                       type="button"
                       onClick={handleTargetSearch}
-                      className="w-full h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-0 sm:h-[32px] px-3 bg-[#0b192c] hover:bg-slate-800 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
                     >
                       <Search className="w-3.5 h-3.5" />
                       <span>Search</span>
@@ -693,12 +694,12 @@ export function LinkDuplicateFIRModal({
           ) : (
             /* Records / Delink Tab */
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700">Select FIR to view connected cases:</label>
                 <select
                   value={manageFir?.id || ""}
                   onChange={(e) => setManageSelectedId(e.target.value)}
-                  className="p-1.5 bg-white border border-slate-300 rounded-md text-xs font-bold"
+                  className="w-full sm:w-auto p-1.5 bg-white border border-slate-300 rounded-md text-xs font-bold"
                 >
                   {firs.map((f) => (
                     <option key={f.id} value={f.id}>

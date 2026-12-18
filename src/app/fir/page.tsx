@@ -155,7 +155,10 @@ function FIRRegisterPageContent() {
   });
   const [pageSize, setPageSize] = useState<number>(() => {
     const saved = Number(readFirRegisterView().pageSize);
-    return saved === 50 || saved === 100 || saved === 200 || saved === 300 || saved === 500 ? saved : 200;
+    if (saved === 25 || saved === 50 || saved === 100 || saved === 200 || saved === 300 || saved === 500) {
+      return saved;
+    }
+    return 200;
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -189,6 +192,10 @@ function FIRRegisterPageContent() {
   useIsomorphicLayoutEffect(() => {
     if (window.innerWidth < 768) {
       setViewMode("list");
+      const savedSize = Number(readFirRegisterView().pageSize);
+      if (!savedSize) {
+        setPageSize(25);
+      }
     }
   }, []);
 
@@ -1333,19 +1340,20 @@ function FIRRegisterPageContent() {
         }}
       />
       {/* Top Actions: FIR Register title (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
-      <div className="cms-fir-toolbar flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible no-scrollbar">
+      <div className="cms-fir-toolbar flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 min-w-0">
         <TransferredIoBanner mode="fir" policeStation={supervisoryStation} />
-        <h1 className="hidden sm:block text-xl font-bold text-[#102348] dark:text-white mr-auto whitespace-nowrap">
+        <h1 className="text-base sm:text-xl font-bold text-[#102348] dark:text-white mr-auto whitespace-nowrap">
           {t("एफ.आई.आर. रजिस्टर", "FIR Register")}
         </h1>
         {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
         <Button
           type="button"
           onClick={() => {
             setSelectedFirForAction(undefined);
             setIsTransferModalOpen(true);
           }}
-          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88]"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all cursor-pointer border border-[#203c88]"
           title="Transfer FIR to another Police Station / District / State under BNSS"
         >
           <ArrowRightLeft className="hidden sm:inline w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -1359,10 +1367,10 @@ function FIRRegisterPageContent() {
             setSelectedFirForAction(undefined);
             setIsLinkDuplicateModalOpen(true);
           }}
-          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-none sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center sm:gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border border-[#203c88]"
+          className="flex-1 sm:flex-none justify-center bg-[#203c88] hover:bg-[#172e70] text-white font-semibold sm:font-bold text-xs h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl shadow-2xs sm:shadow-xs flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all cursor-pointer border border-[#203c88]"
           title="Link two FIRs (Duplicate / Cross-FIR / Connected)"
         >
-          <span className="sm:hidden">{t("लिंक / डुप्लीकेट", "Link / Duplicate")}</span>
+          <span className="sm:hidden">{t("लिंक FIR", "Link FIR")}</span>
           <span className="hidden sm:inline">{t("लिंक / डुप्लीकेट FIR", "Link / Duplicate FIR")}</span>
         </Button>
 
@@ -1370,7 +1378,7 @@ function FIRRegisterPageContent() {
           type="button"
           variant="outline"
           onClick={() => setShowAdvanceFilters((prev) => !prev)}
-          className={`flex-1 sm:flex-none justify-center flex items-center gap-1.5 h-9 min-h-[36px] px-2.5 sm:px-3 rounded-none sm:rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+          className={`flex-1 sm:flex-none justify-center flex items-center gap-1.5 h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
             showAdvanceFilters
               ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
               : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs"
@@ -1393,7 +1401,7 @@ function FIRRegisterPageContent() {
           onClick={() => setViewMode((prev) => (prev === "list" ? "table" : "list"))}
           aria-label={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
           title={viewMode === "list" ? "Switch to Table View" : "Switch to List View"}
-          className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-[#203c88] rounded-none h-9 w-9 min-h-[36px] shadow-2xs shrink-0 transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-[#203c88] rounded-lg h-10 w-10 sm:h-9 sm:w-9 min-h-[40px] sm:min-h-[36px] shadow-2xs shrink-0 transition-colors cursor-pointer"
         >
           {viewMode === "list" ? (
             <Table2 className="w-4 h-4" />
@@ -1401,6 +1409,7 @@ function FIRRegisterPageContent() {
             <LayoutList className="w-4 h-4" />
           )}
         </button>
+        </div>
       </div>
 
       {/* Search & Table Filter Controls (Toggleable via Advance Filters) */}
@@ -1576,7 +1585,7 @@ function FIRRegisterPageContent() {
                 <select
                   value={ioFilter}
                   onChange={(e) => setIoFilter(e.target.value)}
-                  className="w-full h-9 pl-8 pr-7 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate"
+                  className="w-full h-10 sm:h-9 pl-8 pr-8 py-1.5 text-xs font-semibold text-slate-700 bg-white bg-none border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none [-webkit-appearance:none] [-moz-appearance:none] truncate"
                   title={t("जांच अधिकारी के अनुसार फ़िल्टर", "Filter by Investigating Officer")}
                 >
                   <option value="ALL">{t("सभी जांच अधिकारी", "All Investigating Officers")}</option>
@@ -1850,25 +1859,27 @@ function FIRRegisterPageContent() {
                           setReceiptFir(fir);
                           setIsReceiptOpen(true);
                         }}
-                        className="h-7 w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-blue-600"
+                        className="h-11 w-11 sm:h-7 sm:w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-blue-600"
                         title="Print Statutory FIR Copy"
+                        aria-label="Print Statutory FIR Copy"
                       >
-                        <Printer className="w-3.5 h-3.5" />
+                        <Printer className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </Button>
                       {isSho && (
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenAssign(fir)}
-                          className="h-7 w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-amber-700 cursor-pointer"
+                          className="h-11 w-11 sm:h-7 sm:w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-amber-700 cursor-pointer"
                           title={fir.assignedIoId ? "Change IO" : "Assign IO"}
+                          aria-label={fir.assignedIoId ? "Change IO" : "Assign IO"}
                         >
-                          <UserCheck className="w-3.5 h-3.5" />
+                          <UserCheck className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         </Button>
                       )}
                       <Link
                         href={`/fir/${fir.id}`}
-                        className="font-bold text-slate-700 hover:text-red-700 whitespace-nowrap pl-1"
+                        className="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 sm:px-0 sm:pl-1 font-bold text-slate-700 hover:text-red-700 whitespace-nowrap"
                       >
                         Open →
                       </Link>
@@ -1880,8 +1891,18 @@ function FIRRegisterPageContent() {
           )}
         </div>
       ) : (
-      <Card className="cms-fir-table border-slate-200 shadow-xs overflow-hidden bg-white">
-        <div className="overflow-x-auto">
+      <Card className="cms-fir-table border-slate-200 shadow-xs overflow-hidden bg-white max-w-full">
+        <div className="md:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-600 flex items-center justify-between">
+          <span>Swipe table horizontally to see all columns</span>
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            className="text-blue-700 font-bold underline"
+          >
+            Card View
+          </button>
+        </div>
+        <div className="w-full max-w-full overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
@@ -2087,53 +2108,56 @@ function FIRRegisterPageContent() {
             </tbody>
           </table>
         </div>
-        {sortedFirs.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
-              >
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-                <option value={200}>200</option>
-                <option value={300}>300</option>
-                <option value={500}>500</option>
-              </select>
-              <span className="ml-2">
-                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, sortedFirs.length)} of {sortedFirs.length}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="h-7 px-2.5 text-xs"
-              >
-                Previous
-              </Button>
-              <span className="font-medium text-slate-700">
-                Page {currentPage} of {totalPages}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="h-7 px-2.5 text-xs"
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
       </Card>
+      )}
+
+      {sortedFirs.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Rows per page:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              aria-label="Rows per page"
+              className="min-h-[36px] rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
+            >
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+              <option value={200}>200</option>
+              <option value={300}>300</option>
+              <option value={500}>500</option>
+            </select>
+            <span className="ml-1 sm:ml-2 whitespace-nowrap">
+              Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, sortedFirs.length)} of {sortedFirs.length}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="min-h-[36px] px-3 text-xs"
+            >
+              Previous
+            </Button>
+            <span className="font-medium text-slate-700 whitespace-nowrap">
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="min-h-[36px] px-3 text-xs"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* Statutory Receipt / Uploaded FIR Print Modal */}

@@ -131,7 +131,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
   const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
 
   return (
-    <div className="cms-shell min-h-screen bg-white flex flex-col lg:flex-row antialiased text-slate-800">
+    <div className="cms-shell min-h-screen max-w-full overflow-x-clip bg-white flex flex-col lg:flex-row antialiased text-slate-800">
       {complaintSaveError&&<div role="alert" className="fixed top-3 left-3 right-3 z-[150] bg-amber-50 text-amber-950 border border-amber-400 rounded-lg p-3 text-sm shadow-lg">{complaintSaveError}<button className="ml-4 underline" onClick={()=>setComplaintSaveError('')}>Dismiss</button></div>}
       {/* Desktop Collapsible Hover Sidebar */}
       <Sidebar />
@@ -231,7 +231,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Dynamic Page Content */}
-        <main className="cms-main flex-1 px-1.5 py-2 sm:p-6 w-full mx-auto min-w-0">{children}</main>
+        <main className="cms-main flex-1 px-2 py-2 sm:p-6 w-full max-w-full overflow-x-clip mx-auto min-w-0">{children}</main>
 
         {/* Mobile Bottom Navigation */}
         <MobileBottomNav />

@@ -316,7 +316,13 @@ function FIRPartBContent() {
   }, [visibleFirs, activeTab, selectedStation, searchQuery, dateFrom, dateTo, firDateSort]);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(200);
+  const [pageSize, setPageSize] = useState<number>(200);
+
+  useEffect(() => {
+    if (window.innerWidth < 768) {
+      setPageSize(25);
+    }
+  }, []);
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTab, selectedStation, searchQuery, dateFrom, dateTo, firDateSort, pageSize]);
@@ -593,8 +599,94 @@ function FIRPartBContent() {
         </div>
       ) : (
         <div className="space-y-3 min-w-0">
+          {/* Mobile Part B Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {paginatedTabFirs.map((fir) => {
+              const reviewReport = approvedReport(fir);
+              return (
+                <div
+                  key={fir.id}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("button, a")) return;
+                    router.push(`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`);
+                  }}
+                  className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs space-y-2 text-xs cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`}
+                      className="font-mono text-xs font-extrabold text-red-700 hover:underline"
+                    >
+                      {fir.firNumber}
+                    </Link>
+                    <span className="text-[11px] font-semibold text-slate-600">{formatDate(fir.firDate)}</span>
+                  </div>
+                  <div className="font-bold text-slate-900 truncate">{fir.policeStation || "—"}</div>
+                  <div className="text-[11px] text-slate-600 truncate">
+                    Complainant: <span className="font-semibold text-slate-800">{fir.complainantName || "—"}</span>
+                  </div>
+                  {fir.actsAndSections && (
+                    <div className="text-[11px] text-slate-700 line-clamp-2">
+                      <span className="font-bold text-slate-900">Sections: </span>
+                      {fir.actsAndSections}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    {fir.assignedIoName ? (
+                      <span className="text-[11px] font-bold text-blue-800 truncate">
+                        IO: {fir.assignedIoName}
+                      </span>
+                    ) : isSho ? (
+                      <button
+                        type="button"
+                        onClick={() => openAssignIoModal(fir)}
+                        className="min-h-[40px] px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                      >
+                        Assign IO
+                      </button>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-slate-500">Unassigned</span>
+                    )}
+                    <div className="flex items-center gap-2 ml-auto">
+                      {activeTab === "UNDER_CHECKING" && (reviewReport ? reviewReport.createdBy === currentUser.id || currentUser.role === "SHO" : canManageLegacyChallan(currentUser, fir, "submit") && pendingChallan(fir)) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSubmittingFir(fir);
+                            setSubmissionError("");
+                            setCourtReceiptNo("");
+                            setSubmissionRemarks("");
+                          }}
+                          className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white"
+                        >
+                          <Gavel className="w-3.5 h-3.5" />
+                          <span>{reviewReport ? "Submit CHI" : "Court Submit"}</span>
+                        </button>
+                      )}
+                      {(activeTab === "PARTIAL" || activeTab === "REOPEN") && canManageLegacyChallan(currentUser, fir, "prepare") && (
+                        <Link
+                          href={`/fir-workspace/drafts?firId=${encodeURIComponent(fir.id)}`}
+                          className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white ${
+                            activeTab === "REOPEN" ? "bg-purple-700" : "bg-blue-600"
+                          }`}
+                        >
+                          <span>Challan</span>
+                        </Link>
+                      )}
+                      <Link
+                        href={`/fir/${fir.id}?from=part-b&partBTab=${activeTab}`}
+                        className="min-h-[40px] inline-flex items-center px-2.5 rounded-lg border border-slate-200 font-bold text-slate-700"
+                      >
+                        Open →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-          <div className="cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="hidden md:block cms-fir-table bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[960px] text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200">
@@ -778,6 +870,7 @@ function FIRPartBContent() {
                   onChange={(e) => setPageSize(Number(e.target.value))}
                   className="h-7 sm:h-auto rounded border border-slate-300 bg-white px-1.5 sm:px-2 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium text-slate-700"
                 >
+                  <option value={25}>25</option>
                   <option value={50}>50</option>
                   <option value={100}>100</option>
                   <option value={200}>200</option>

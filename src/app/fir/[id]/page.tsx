@@ -271,6 +271,10 @@ export default function FIRProfilePage() {
   // Next.js resets the window for the navigation that unmounts this page.
   const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
   useIsoLayoutEffect(() => {
+    if (window.innerWidth < 768) {
+      setOverviewViewMode("card");
+      setCaseDiaryViewMode("list");
+    }
     return () => {
       try {
         window.sessionStorage.setItem("cms_fir_register_scroll_return", "1");
@@ -1845,20 +1849,20 @@ export default function FIRProfilePage() {
         />
       )}
       {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           <Link href={backHref} scroll={backHref === "/fir" ? false : undefined} className="shrink-0">
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
+              className="h-10 w-10 sm:h-9 sm:w-9 p-0 text-slate-500 hover:text-slate-800"
               title={backHref.startsWith("/fir/ui") ? "Back to UI" : "Back to FIR Register"}
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <span className="font-mono text-base sm:text-xl font-black text-red-900 truncate">
                 {fir.firNumber}
               </span>
@@ -1874,7 +1878,7 @@ export default function FIRProfilePage() {
                 };
                 const config = badgeMap[effectiveState] || { label: effectiveState, cls: "bg-slate-100 text-slate-800 border-slate-200" };
                 return (
-                  <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${config.cls}`}>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${config.cls}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-current" />
                     {config.label}
                   </span>
@@ -1884,7 +1888,7 @@ export default function FIRProfilePage() {
           </div>
         </div>
 
-        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           {isDevAdmin && (
             <>
               <Button
@@ -1940,7 +1944,7 @@ export default function FIRProfilePage() {
             size="sm"
             variant="outline"
             onClick={handleOpenInAiInvestigation}
-            className="hidden sm:inline-flex h-9 px-3 border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 font-bold text-xs gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
+            className="inline-flex h-10 sm:h-9 px-2.5 sm:px-3 border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 font-bold text-xs gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
             title={t("इस FIR को AI अनुसंधान (InvestiQ) में नए टैब में खोलें", "Sync FIR & Open AI Investigation (InvestiQ) in New Tab")}
           >
             <BrainCircuit className="w-3.5 h-3.5 text-indigo-700" />
@@ -1956,7 +1960,7 @@ export default function FIRProfilePage() {
                 setMobileCaseActionsOpen(false);
                 setHeaderActionsDropdownOpen(!headerActionsDropdownOpen);
               }}
-              className={`h-9 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
+              className={`h-10 sm:h-9 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
                 !isCrimeDetailsFilled
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
@@ -1964,14 +1968,14 @@ export default function FIRProfilePage() {
               title={t("FIR त्वरित कार्रवाई एवं वैधानिक प्रपत्र", "FIR Quick Actions & Statutory Forms")}
             >
               <FileText className="w-3.5 h-3.5 text-white" />
-              <span className="hidden sm:inline">{t("IIF प्रपत्र", "IIF Forms")}</span>
+              <span>{t("IIF प्रपत्र", "IIF Forms")}</span>
               {!isCrimeDetailsFilled && (
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                 </span>
               )}
-              <ChevronDown className={`hidden sm:inline w-3.5 h-3.5 transition-transform duration-200 ${headerActionsDropdownOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${headerActionsDropdownOpen ? "rotate-180" : ""}`} />
             </Button>
 
             {headerActionsDropdownOpen && (
@@ -2104,11 +2108,10 @@ export default function FIRProfilePage() {
               }}
               title={t("केस कार्रवाई", "Case Actions")}
               aria-label={t("केस कार्रवाई", "Case Actions")}
-              className="h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
+              className="h-10 sm:h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
             >
-              <MoreVertical className="w-4 h-4 sm:hidden" />
-              <span className="hidden sm:inline">{t("केस कार्रवाई", "Case Actions")}</span>
-              <ChevronDown className={`hidden sm:inline w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
+              <span>{t("केस कार्रवाई", "Case Actions")}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
             </Button>
 
             {mobileCaseActionsOpen && (
@@ -2325,7 +2328,7 @@ export default function FIRProfilePage() {
       )}
 
       {/* Tabs Navigation */}
-      <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
+      <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
         {[
           { key: "overview", label: t("अवलोकन एवं तथ्य", "Overview & Facts"), icon: FileText },
           { key: "case_diaries", label: `${t("केस डायरी", "Case Diaries")} (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
@@ -3121,9 +3124,84 @@ export default function FIRProfilePage() {
           </div>
 
           {combinedFirDocuments && combinedFirDocuments.length > 0 ? (
-            <Card className="border-slate-200 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+            <>
+              {/* Mobile Document Cards */}
+              <div className="md:hidden space-y-2.5">
+                {combinedFirDocuments.map((doc) => {
+                  const evidenceRec =
+                    doc.evidenceRecord ||
+                    universalEvidenceService.getAll().find(
+                      (r) =>
+                        r.fileId === doc.id ||
+                        r.id === doc.id ||
+                        (doc.fileName && r.rawDocument?.fileName?.toLowerCase() === doc.fileName?.toLowerCase())
+                    );
+                  const cleanTitle = (doc.title || "").replace(/\s*\/\s*अपराध विवरण प्रपत्र/g, "");
+                  const formattedUploadedAt = formatDate(doc.uploadedAt) || doc.uploadedAt;
+                  return (
+                    <div key={doc.id} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 shadow-2xs">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-bold text-xs text-slate-900 break-words">{cleanTitle}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              {String(doc.category || "").replace(/^CMS_/i, "")}
+                            </span>
+                            <span>• {doc.uploadedBy || "—"}</span>
+                            <span className="font-mono text-slate-500">• {formattedUploadedAt}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {evidenceRec?.processingStatus === "FAILED" && (
+                          <button
+                            type="button"
+                            disabled={retryingEvidenceIds.has(evidenceRec.id)}
+                            onClick={() => handleRetryEvidence(evidenceRec.id)}
+                            className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-semibold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>{retryingEvidenceIds.has(evidenceRec.id) ? "Processing..." : "Retry"}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDocPreview(doc)}
+                          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Preview</span>
+                        </button>
+                        <a
+                          href={
+                            evidenceRec
+                              ? `/api/evidence/download?id=${evidenceRec.id}&type=original`
+                              : doc.dataUrl || doc.fileUrl || "#"
+                          }
+                          download={doc.fileName}
+                          onClick={(e) => {
+                            if (!evidenceRec && (!doc.dataUrl || !doc.fileUrl)) {
+                              e.preventDefault();
+                              handleDownloadDocument(doc);
+                            }
+                          }}
+                          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-slate-600" />
+                          <span>Download</span>
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Card className="hidden md:block border-slate-200 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                     <tr>
                       <th className="py-3 px-4">Document / File Name</th>
@@ -3187,8 +3265,8 @@ export default function FIRProfilePage() {
                             </span>
                           </td>
                           <td className="py-3 px-4 text-slate-700">{doc.uploadedBy}</td>
-                          <td className="py-3 px-4 text-slate-500 font-mono">
-                            {doc.uploadedAt}
+                          <td className="py-3 px-4 text-slate-500 font-mono whitespace-nowrap">
+                            {formatDate(doc.uploadedAt) || doc.uploadedAt}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
@@ -3268,6 +3346,7 @@ export default function FIRProfilePage() {
                 </table>
               </div>
             </Card>
+            </>
           ) : (
             <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-3">
               <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">

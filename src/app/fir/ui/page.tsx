@@ -26,7 +26,7 @@ type UiTab = "part-a" | "part-b";
 type SortKey = "firNumber" | "firDate" | "policeStation" | "status";
 
 const DEFAULT_PAGE_SIZE = 200;
-const PAGE_SIZE_OPTIONS = [50, 100, 200, 300, 500];
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 200, 300, 500];
 
 const PART_B_STATES = new Set(["PART_B_PARTIAL", "PART_B_UNDER_CHECKING", "PART_B_REOPEN"]);
 
@@ -60,7 +60,13 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
   const [records, setRecords] = useState<FIRItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    if (window.innerWidth < 768) {
+      setPageSize(25);
+    }
+  }, []);
   const [sortKey, setSortKey] = useState<SortKey>("firDate");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
@@ -130,8 +136,65 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
           {query ? "No Part A cases match this search." : "No Part A cases in your scope."}
         </p>
       ) : (
-        <div className="cms-fir-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-          <div className="overflow-x-auto">
+        <>
+          {/* Mobile Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {rows.map((fir) => (
+              <div key={fir.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    href={`/fir/${encodeURIComponent(fir.id)}`}
+                    className="font-mono text-xs font-extrabold text-red-700 hover:underline"
+                  >
+                    {fir.firNumber}
+                  </Link>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      fir.status === "UNDER_INVESTIGATION"
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : fir.status === "CHARGESHEET_FILED"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : fir.status === "CLOSURE_REPORT_FILED"
+                        ? "border-blue-200 bg-blue-50 text-blue-800"
+                        : "border-slate-200 bg-slate-100 text-slate-800"
+                    }`}
+                  >
+                    {fir.mainStatus || String(fir.status || "").replaceAll("_", " ")}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">{fir.policeStation || "—"}</div>
+                    <div className="text-[11px] text-slate-600 truncate">Complainant: {fir.complainantName || "—"}</div>
+                  </div>
+                  <div className="text-right text-[11px] font-semibold text-slate-600 shrink-0 whitespace-nowrap">
+                    <div>{formatDate(fir.firDate)}</div>
+                    <div className="text-[10px] text-slate-400">{fir.firTime || "10:00"} hrs</div>
+                  </div>
+                </div>
+                {fir.actsAndSections && (
+                  <div className="text-[11px] text-slate-700 line-clamp-2">
+                    <span className="font-bold text-slate-900">Sections: </span>
+                    {fir.actsAndSections}
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <span className="text-[11px] font-bold text-blue-800 truncate">
+                    IO: {fir.assignedIoName || "Unassigned"}
+                  </span>
+                  <Link
+                    href={`/fir/${encodeURIComponent(fir.id)}`}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100 shrink-0"
+                  >
+                    Open <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block cms-fir-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <div className="overflow-x-auto">
           <table className="w-full min-w-[1240px] table-fixed border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700">
@@ -247,6 +310,7 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
           </table>
           </div>
         </div>
+        </>
       )}
 
       {filtered.length > 0 && (
@@ -310,17 +374,19 @@ function UiContent() {
   const tab: UiTab = requested === "part-b" ? "part-b" : "part-a";
 
   return (
-    <main className="mx-auto max-w-7xl space-y-2">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="mx-auto max-w-7xl space-y-3 min-w-0">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black tracking-tight text-slate-900">UI</h1>
+            <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
+              {t("FIR वर्कफ़्लो", "FIR Workflow")}
+            </h1>
             <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
               {tab === "part-a" ? "Part A" : "Part B"}
             </span>
           </div>
           {/* Part B renders its sub-tabs into this slot (see PartBWorkspace). */}
-          <div id="partb-chips-slot" className="flex items-center gap-2" />
+          <div id="partb-chips-slot" className="flex flex-wrap items-center gap-2" />
         </div>
         <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           {tab === "part-a" && (
@@ -331,23 +397,23 @@ function UiContent() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={t("Search FIR number, station, complainant, IO")}
                 aria-label="Search Part A cases"
-                className="h-9 w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+                className="h-10 sm:h-9 w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
               />
             </label>
           )}
           {/* Part B renders its search + date range into this slot. */}
-          <div id="partb-tools-slot" className="flex flex-1 items-center justify-end gap-2" />
+          <div id="partb-tools-slot" className="flex flex-1 flex-wrap items-center justify-end gap-2" />
           <Link
             href="/fir"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[40px] sm:min-h-0 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             FIR Register
           </Link>
         </div>
-      </header>
+      </div>
 
       {tab === "part-a" ? <PartATable query={search} onQueryChange={setSearch} /> : <PartBWorkspace />}
-    </main>
+    </div>
   );
 }
 

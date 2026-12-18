@@ -2761,16 +2761,16 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-28 animate-in fade-in-50 text-slate-800">
+    <div className="max-w-6xl mx-auto space-y-5 pb-28 animate-in fade-in-50 text-slate-800 min-w-0">
       {/* Header Bar */}
-      <div className="flex flex-row items-center justify-between border-b border-slate-200 pb-3 sm:pb-4 gap-2 sm:gap-3">
+      <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 sm:pb-4 gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={handleCloseForm}
-            className="h-9 w-9 p-0 text-slate-500 hover:text-slate-800"
+            className="h-10 w-10 sm:h-9 sm:w-9 p-0 text-slate-500 hover:text-slate-800 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -2801,7 +2801,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={handleClearAll}
             aria-label="Clear All"
             title="Clear All"
-            className="text-xs text-red-700 border-red-200 hover:bg-red-50 flex items-center gap-1.5"
+            className="min-h-[40px] sm:min-h-0 text-xs text-red-700 border-red-200 hover:bg-red-50 flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Clear All</span>
@@ -2812,7 +2812,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             size="sm"
             onClick={() => setShowUploadAutoFillModal(true)}
             aria-label="Upload & Auto Fill FIR Form"
-            className="text-xs text-blue-800 border-blue-300 bg-blue-50/80 hover:bg-blue-100 flex items-center gap-1.5 font-semibold shadow-xs transition-all"
+            className="min-h-[40px] sm:min-h-0 text-xs text-blue-800 border-blue-300 bg-blue-50/80 hover:bg-blue-100 flex items-center gap-1.5 font-semibold shadow-xs transition-all"
             title="Upload complaint document to auto-fill FIR fields and cache raw document in database"
           >
             <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
@@ -2828,7 +2828,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={handleCloseForm}
             aria-label="Close"
             title="Close"
-            className="text-xs text-slate-700 hover:bg-slate-100 flex items-center gap-1"
+            className="min-h-[40px] sm:min-h-0 text-xs text-slate-700 hover:bg-slate-100 flex items-center gap-1"
           >
             <X className="w-3.5 h-3.5 sm:hidden" />
             <span className="hidden sm:inline">Close</span>
@@ -3013,13 +3013,13 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </Card>
 
       {/* MOBILE TOP STEP & ACTION BAR (replaces tab bar on mobile only) */}
-      <div className="sm:hidden sticky top-14 z-40 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-row items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+      <div className="sm:hidden sticky top-14 z-40 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-1 basis-[180px]">
           {(() => {
             const hasIncomplete = Object.keys(getTabValidationErrors(TAB_CONFIG[currentTabIndex].key)).length > 0;
             return (
-              <span className={`text-[11px] font-semibold truncate ${hasIncomplete ? "text-red-600" : "text-slate-500"}`}>
-                Step {currentTabIndex + 1} of {TAB_CONFIG.length}:{" "}
+              <span className={`text-xs font-semibold leading-snug ${hasIncomplete ? "text-red-600" : "text-slate-500"}`}>
+                Step {currentTabIndex + 1}/{TAB_CONFIG.length}:{" "}
                 <span className={`font-bold ${hasIncomplete ? "text-red-700" : "text-slate-800"}`}>
                   {TAB_CONFIG[currentTabIndex].label}
                 </span>
@@ -3036,7 +3036,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={handlePrevTab}
             aria-label="Previous Tab"
             title="Previous Tab"
-            className="text-xs flex items-center gap-1"
+            className="min-h-[40px] min-w-[40px] text-xs flex items-center justify-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </Button>
@@ -3048,7 +3048,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={handleNextTab}
             aria-label="Next Tab"
             title="Next Tab"
-            className="text-xs flex items-center gap-1"
+            className="min-h-[40px] min-w-[40px] text-xs flex items-center justify-center gap-1"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </Button>
@@ -3059,7 +3059,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={() => handleSaveDraft(false)}
             aria-label="Save Draft"
             title="Save Draft"
-            className="text-xs text-slate-700 flex items-center gap-1.5"
+            className="min-h-[40px] min-w-[40px] text-xs text-slate-700 flex items-center justify-center gap-1.5"
           >
             <Save className="w-3.5 h-3.5 text-blue-600" />
           </Button>
@@ -3075,7 +3075,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               }}
               aria-label="Preview (IIF-I)"
               title="Preview (IIF-I)"
-              className="text-xs text-slate-700 flex items-center gap-1.5"
+              className="min-h-[40px] min-w-[40px] text-xs text-slate-700 flex items-center justify-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5 text-purple-600" />
             </Button>
@@ -3086,7 +3086,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               disabled={submitting || !allMandatoryFieldsFilled}
               aria-label={submitting ? "Registering..." : "Register FIR"}
               title={!allMandatoryFieldsFilled ? "Please fill all mandatory fields (*) in every panel before registering the FIR." : "Register FIR"}
-              className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md px-3 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-[40px] min-w-[40px] bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md px-3 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Scale className="w-4 h-4" />
             </Button>
@@ -3446,24 +3446,24 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Type of Information</label>
-                  <div className="flex items-center gap-4 mt-2">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                  <div className="flex flex-wrap items-center gap-3 mt-1.5">
+                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer px-2 sm:px-0">
                       <input
                         type="radio"
                         name="typeOfInfo"
                         checked={typeOfInfo === "WRITTEN"}
                         onChange={() => setTypeOfInfo("WRITTEN")}
-                        className="text-blue-600"
+                        className="w-4 h-4 text-blue-600"
                       />
                       <span className="font-semibold text-slate-800">Written (लिखित)</span>
                     </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer px-2 sm:px-0">
                       <input
                         type="radio"
                         name="typeOfInfo"
                         checked={typeOfInfo === "ORAL"}
                         onChange={() => setTypeOfInfo("ORAL")}
-                        className="text-blue-600"
+                        className="w-4 h-4 text-blue-600"
                       />
                       <span className="font-semibold text-slate-800">Oral (मौखिक)</span>
                     </label>
@@ -3472,22 +3472,22 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">FIR Classification / Category</label>
-                  <div className="flex items-center gap-4 mt-2">
-                    <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                  <div className="flex flex-wrap items-center gap-3 mt-1.5">
+                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs px-2 sm:px-0">
                       <input
                         type="checkbox"
                         checked={isHeinousCrime}
                         onChange={(e) => setIsHeinousCrime(e.target.checked)}
-                        className="rounded text-red-600"
+                        className="w-4 h-4 rounded text-red-600"
                       />
                       <span className="font-bold text-red-800">Heinous Crime</span>
                     </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs px-2 sm:px-0">
                       <input
                         type="checkbox"
                         checked={isSensitiveFIR}
                         onChange={(e) => setIsSensitiveFIR(e.target.checked)}
-                        className="rounded text-purple-600"
+                        className="w-4 h-4 rounded text-purple-600"
                       />
                       <span className="font-bold text-purple-800">Sensitive FIR</span>
                     </label>
@@ -5676,13 +5676,13 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         {(activeTab === "property" || (activeTab as string) === "signature") && (
           <div className="space-y-4 animate-in fade-in-30">
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
+              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
                 <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Package className="w-4 h-4 text-amber-600" />
-                  Particulars of Properties of Interest (Printed Sections 9 &amp; 10)
+                  <Package className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Particulars of Properties of Interest (Printed Sections 9 &amp; 10)</span>
                 </CardTitle>
-                <div className="flex items-center gap-3">
-                  <div className="font-mono text-xs font-bold text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 rounded">
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+                  <div className="font-mono text-xs font-bold text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 rounded whitespace-nowrap">
                     Total Value: ₹{propertiesList.reduce((acc, p) => acc + (Number(p.estimatedValue) || 0), 0).toLocaleString("en-IN")}/-
                   </div>
                   {!showAddPropertyForm && (
@@ -5690,10 +5690,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       type="button"
                       size="sm"
                       onClick={() => setShowAddPropertyForm(true)}
-                      className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs h-7 px-3 flex items-center gap-1 shadow-xs"
+                      className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs min-h-[44px] sm:min-h-0 sm:h-7 px-3.5 sm:px-3 inline-flex items-center gap-1 shadow-xs whitespace-nowrap shrink-0"
                     >
-                      <Plus className="w-3.5 h-3.5 mr-0.5" />
-                      Add New
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Add New</span>
                     </Button>
                   )}
                 </div>
@@ -5747,10 +5747,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         type="button"
                         size="sm"
                         onClick={() => setShowAddPropertyForm(true)}
-                        className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs inline-flex items-center gap-1.5 shadow-xs"
+                        className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-0 px-4"
                       >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add New
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                        <span>Add New</span>
                       </Button>
                     )}
                   </div>
@@ -5763,10 +5763,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       type="button"
                       size="sm"
                       onClick={() => setShowAddPropertyForm(true)}
-                      className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs px-3.5 py-1.5 flex items-center gap-1.5 shadow-xs"
+                      className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs px-3.5 py-1.5 inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-0"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add New
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Add New</span>
                     </Button>
                   </div>
                 )}
@@ -6140,7 +6140,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           className="w-full p-2 rounded border border-slate-300 bg-white font-semibold text-xs"
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                           <span className="text-[10px] text-slate-500 block">Rank</span>
                           <input
@@ -6178,6 +6178,74 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               </span>
             </div>
           )}
+
+        {/* MOBILE NON-OVERLAPPING BOTTOM ACTION BAR */}
+        <div className="sm:hidden bg-white border border-slate-200 p-3 rounded-xl shadow-xs space-y-2.5">
+          <div className="text-xs font-semibold text-slate-600">
+            Step {currentTabIndex + 1} of {TAB_CONFIG.length}:{" "}
+            <span className="text-slate-900 font-bold">{TAB_CONFIG[currentTabIndex].label}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentTabIndex === 0}
+              onClick={handlePrevTab}
+              className="min-h-[44px] flex-1 text-xs flex items-center justify-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Prev</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentTabIndex === TAB_CONFIG.length - 1}
+              onClick={handleNextTab}
+              className="min-h-[44px] flex-1 text-xs flex items-center justify-center gap-1"
+            >
+              <span>Next</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleSaveDraft(false)}
+              className="min-h-[44px] flex-1 text-xs text-slate-700 flex items-center justify-center gap-1"
+            >
+              <Save className="w-3.5 h-3.5 text-blue-600" />
+              <span>Save</span>
+            </Button>
+            {currentTabIndex === TAB_CONFIG.length - 1 && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setRegisteredFir(buildCurrentFirItem(true));
+                    setReceiptMode("preview");
+                    setShowReceiptModal(true);
+                  }}
+                  className="min-h-[44px] flex-1 text-xs text-slate-700 flex items-center justify-center gap-1"
+                >
+                  <Eye className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Preview</span>
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submitting || !allMandatoryFieldsFilled}
+                  className="min-h-[44px] w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+                >
+                  <Scale className="w-4 h-4" />
+                  <span>{submitting ? "Registering..." : "Register FIR"}</span>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
 
         {/* BOTTOM NAVIGATION FOOTER */}
         {/* Keep the mobile actions above the bottom nav and its safe area. */}
