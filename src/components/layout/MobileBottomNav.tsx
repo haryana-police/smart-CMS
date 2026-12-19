@@ -183,7 +183,7 @@ export function MobileBottomNav() {
   const registrationsItems: MobileNavItem[] = [
     { name: "Registers", href: "/registrations", icon: ClipboardList },
     { name: "Missing", href: "/registrations?tab=MISSING_PERSON", icon: UserCheck },
-    { name: "New Entry", href: "/registrations", icon: PlusCircle, isPrimaryAction: true },
+    { name: "NCR", href: "/registrations", icon: PlusCircle, isPrimaryAction: true },
     { name: "Bare Acts", href: "/acts-sections", icon: Scale },
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];

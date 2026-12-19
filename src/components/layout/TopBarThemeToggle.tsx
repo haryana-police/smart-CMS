@@ -40,7 +40,7 @@ export function TopBarThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="min-w-[44px] min-h-[44px] lg:min-w-8 lg:min-h-8 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border select-none bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200/90 hover:border-slate-300 shadow-2xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
+      className="min-w-[44px] min-h-[44px] sm:min-w-9 sm:min-h-9 sm:w-9 sm:h-9 lg:min-w-8 lg:min-h-8 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border select-none bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200/90 hover:border-slate-300 shadow-2xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
       title={theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode"}
       aria-label="Toggle theme"
     >

@@ -483,7 +483,7 @@ export function TopBarDictation({ isMobile = false }: TopBarDictationProps) {
           }
         }}
         className={`cms-dictation-trigger relative rounded-lg border transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-2xs select-none ${
-          isMobile ? "min-w-[44px] min-h-[44px] p-2 sm:w-8 sm:h-8 sm:min-w-8 sm:min-h-8 sm:p-1.5" : "w-8.5 h-8.5 p-2"
+          isMobile ? "min-w-[44px] min-h-[44px] p-2 sm:w-9 sm:h-9 sm:min-w-9 sm:min-h-9 sm:p-1.5" : "w-8.5 h-8.5 p-2"
         } ${
           isListening
             ? "bg-rose-50 border-rose-300 text-rose-600 ring-2 ring-rose-400/40 animate-pulse"

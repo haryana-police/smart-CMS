@@ -718,7 +718,7 @@ function RegistrationsContent() {
       {/* 1. Header + Tabs + Action & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="hidden sm:block text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             Registrations
           </h1>
         </div>

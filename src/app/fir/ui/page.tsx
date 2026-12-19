@@ -30,6 +30,19 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100, 200, 300, 500];
 
 const PART_B_STATES = new Set(["PART_B_PARTIAL", "PART_B_UNDER_CHECKING", "PART_B_REOPEN"]);
 
+// FIR numbers are written as FIR/<serial>/<year>. Sorting the raw string mixes
+// years and zero-padded serials, so sort by the record's year and numeric serial.
+function firSerialNumber(value: unknown): number {
+  const groups = String(value ?? "").match(/\d+/g) || [];
+  return groups.length ? Number(groups[0]) : 0;
+}
+
+// Date alone ignores the registration time, leaving same-day FIRs in insertion
+// order. Combine date + fixed-width time so the workflow matches the register.
+function firDateTimeKey(fir: Pick<FIRItem, "firDate" | "firTime">): string {
+  return `${fir.firDate || ""} ${(fir.firTime || "00:00").padStart(5, "0")}`;
+}
+
 /**
  * Part A = every case still in the Part A workflow: under investigation and not
  * yet moved to Partial / Under checking / Re-open, and not completed. Older rows
@@ -102,13 +115,20 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
             .some((value) => String(value).toLowerCase().includes(needle))
         );
     return [...rows].sort((left, right) => {
-      const value = (record: FIRItem) => {
-        if (sortKey === "firNumber") return String(record.firNumber || "");
-        if (sortKey === "policeStation") return String(record.policeStation || "");
-        if (sortKey === "status") return String(record.status || "");
-        return String(record.firDate || "");
-      };
-      const result = value(left).localeCompare(value(right), undefined, { numeric: true });
+      let result: number;
+      if (sortKey === "firNumber") {
+        result =
+          (Number(left.firYear) || 0) - (Number(right.firYear) || 0) ||
+          firSerialNumber(left.firNumber) - firSerialNumber(right.firNumber);
+      } else if (sortKey === "firDate") {
+        result =
+          firDateTimeKey(left).localeCompare(firDateTimeKey(right)) ||
+          firSerialNumber(left.firNumber) - firSerialNumber(right.firNumber);
+      } else {
+        const value = (record: FIRItem) =>
+          String(sortKey === "policeStation" ? record.policeStation || "" : record.status || "");
+        result = value(left).localeCompare(value(right), undefined, { numeric: true });
+      }
       return sortDirection === "asc" ? result : -result;
     });
   }, [records, query, sortKey, sortDirection]);

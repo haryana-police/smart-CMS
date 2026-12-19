@@ -273,6 +273,10 @@ export function CrimeDetailModal({
       Boolean(fir.stolenPropertyDetails || fir.propertiesList?.length || fir.totalPropertyEstimatedValue)
   );
   const [propCategory, setPropCategory] = useState("");
+  const [propBelongsTo, setPropBelongsTo] = useState("");
+  const [propNature, setPropNature] = useState("");
+  const [propPerishableType, setPropPerishableType] = useState<"Perishable" | "Non-Perishable" | "">("");
+  const [propActionTaken, setPropActionTaken] = useState("");
   const [propDetails, setPropDetails] = useState<Record<string, string>>({});
   const [propType, setPropType] = useState("Goods / Valuable Property");
   const [propEstimatedValue, setPropEstimatedValue] = useState(
@@ -542,24 +546,43 @@ export function CrimeDetailModal({
       alert("Please select a Property Category first.");
       return;
     }
+    const metaSummary = [
+      propBelongsTo ? `Belongs To: ${propBelongsTo}` : "",
+      propPerishableType ? `Property Type: ${propPerishableType}` : "",
+      propNature ? `Nature of Property: ${propNature}` : "",
+      propActionTaken.trim() ? `Action Taken: ${propActionTaken.trim()}` : "",
+    ].filter(Boolean).join(", ");
     const detailSummary = Object.entries(propDetails)
       .filter(([, v]) => v && v.trim())
       .map(([k, v]) => `${k}: ${v.trim()}`)
       .join(", ");
-    const combinedDesc = [propDesc.trim(), detailSummary].filter(Boolean).join(" | ");
+    const combinedDesc = [propDesc.trim(), metaSummary, detailSummary].filter(Boolean).join(" | ");
     if (!combinedDesc) return;
     if (["RECOVERED","SEIZED"].includes(propStatus) && !propRecoveredAt) {alert("Enter the actual recovery/seizure date.");return;}
+    const faceVal = propCategory === "COIN AND CURRENCY" ? Math.max(0, Number(propDetails["Total Face Value"]) || 0) : 0;
+    const estVal = Math.max(0, Number(propEstimatedValue) || faceVal || 0);
+    const recVal = Math.max(0, Number(propRecoveredValue) || 0);
     const newEntry = {
       id: `prop-${Date.now()}`,
       category: propCategory,
+      belongsTo: propBelongsTo,
+      natureOfProperty: propNature,
+      propertyType: propPerishableType,
+      actionTaken: propActionTaken.trim(),
       description: combinedDesc,
-      estimatedValue: Number(propEstimatedValue) || 0,
-      recoveredValue: Number(propRecoveredValue) || 0,
+      estimatedValue: estVal,
+      recoveredValue: recVal,
       status:propStatus,recoveredAt:propRecoveredAt,
     };
     setPropertyEntries([...propertyEntries, newEntry]);
     setPropDesc("");
     setPropDetails({});
+    setPropEstimatedValue("0");
+    setPropRecoveredValue("0");
+    setPropBelongsTo("");
+    setPropNature("");
+    setPropPerishableType("");
+    setPropActionTaken("");
   };
 
   // Final Submit Handler
@@ -634,12 +657,12 @@ export function CrimeDetailModal({
   const currentTabIndex = Math.max(0, crimeDetailTabs.findIndex((t) => t.key === activeTab));
 
   const innerModalContent = (
-    <div className={`bg-white rounded-2xl w-full flex flex-col overflow-hidden ${isPageMode ? "border border-slate-300 shadow-xs" : "max-w-7xl h-[90vh] shadow-2xl border border-slate-300"}`}>
+    <div className={`bg-white w-full flex flex-col overflow-hidden ${isPageMode ? "rounded-2xl border border-slate-300 shadow-xs" : "h-full rounded-none border-0"}`}>
       {/* Modal Header Strip (CMS IIF-II Official Style) */}
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0b192c] via-[#1e3e62] to-[#0b192c] text-white flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
           <h3 className="text-sm sm:text-base font-black truncate">
-            Crime Detail Form (IIF-II)<span className="hidden sm:inline"> / अपराध विवरण प्रपत्र</span>
+            Crime Detail Form (IIF-II)
           </h3>
         </div>
 
@@ -1680,20 +1703,24 @@ export function CrimeDetailModal({
                           value={propCategory}
                           onChange={(e) => {
                             setPropCategory(e.target.value);
+                            setPropNature("");
                             setPropDetails({});
                           }}
                           className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
                         >
                           <option value="">Select</option>
                           <option value="ARMS AND AMMUNITION">ARMS AND AMMUNITION</option>
-                          <option value="JEWELLERY / BULLION">JEWELLERY / BULLION</option>
-                          <option value="NARCOTICS / DRUGS">NARCOTICS / DRUGS</option>
+                          <option value="AUTOMOBILES AND OTHERS">AUTOMOBILES AND OTHERS</option>
+                          <option value="COIN AND CURRENCY">COIN AND CURRENCY</option>
+                          <option value="CULTURAL PROPERTY">CULTURAL PROPERTY</option>
+                          <option value="DIGITAL SOFTWARE">DIGITAL SOFTWARE</option>
+                          <option value="DOCUMENTS AND VALUABLE SECURITIES">DOCUMENTS AND VALUABLE SECURITIES</option>
+                          <option value="DRUGS/NARCOTIC DRUGS">DRUGS/NARCOTIC DRUGS</option>
+                          <option value="ELECTRICAL AND ELECTRONIC GOODS">ELECTRICAL AND ELECTRONIC GOODS</option>
                           <option value="EXPLOSIVES">EXPLOSIVES</option>
-                          <option value="COUNTERFEIT CURRENCY">COUNTERFEIT CURRENCY</option>
-                          <option value="MOTOR VEHICLE">MOTOR VEHICLE / AUTOMOBILES</option>
-                          <option value="ELECTRICAL / VALUABLE GADGETS & CASH">ELECTRICAL / VALUABLE GADGETS & CASH</option>
-                          <option value="DOCUMENTS / VALUABLE SECURITY">DOCUMENTS / VALUABLE SECURITY</option>
-                          <option value="OTHER">OTHER</option>
+                          <option value="JEWELLERY">JEWELLERY</option>
+                          <option value="OTHERS">OTHERS</option>
+                          <option value="WILD LIFE">WILD LIFE</option>
                         </select>
                       </div>
 
@@ -1703,8 +1730,19 @@ export function CrimeDetailModal({
                             <label className="block font-semibold text-slate-700 mb-1">Estimated Value (Lost / Stolen) ₹ *</label>
                             <input
                               type="number"
+                              min={0}
+                              step="any"
                               value={propEstimatedValue}
-                              onChange={(e) => setPropEstimatedValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (["-", "+", "e", "E"].includes(e.key)) e.preventDefault();
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === "") { setPropEstimatedValue(""); return; }
+                                const num = Number(val);
+                                if (!Number.isNaN(num) && num < 0) { setPropEstimatedValue("0"); return; }
+                                setPropEstimatedValue(val);
+                              }}
                               className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono font-bold"
                             />
                           </div>
@@ -1713,14 +1751,118 @@ export function CrimeDetailModal({
                             <label className="block font-semibold text-slate-700 mb-1">Seized / Recovered Value ₹</label>
                             <input
                               type="number"
+                              min={0}
+                              step="any"
                               value={propRecoveredValue}
-                              onChange={(e) => setPropRecoveredValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (["-", "+", "e", "E"].includes(e.key)) e.preventDefault();
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === "") { setPropRecoveredValue(""); return; }
+                                const num = Number(val);
+                                if (!Number.isNaN(num) && num < 0) { setPropRecoveredValue("0"); return; }
+                                setPropRecoveredValue(val);
+                              }}
                               className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
                             />
                           </div>
                         </>
                       )}
                     </div>
+
+                    {propCategory && (
+                      <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Property Belongs To</label>
+                            <select
+                              value={propBelongsTo}
+                              onChange={(e) => setPropBelongsTo(e.target.value)}
+                              className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                            >
+                              <option value="">Select</option>
+                              <option value="ABANDONED">ABANDONED</option>
+                              <option value="ACCUSED">ACCUSED</option>
+                              <option value="COMMERCIAL">COMMERCIAL</option>
+                              <option value="COMPLAINANT">COMPLAINANT</option>
+                              <option value="Exhibits collected from the spot">Exhibits collected from the spot</option>
+                              <option value="GOVT.PROPERTY">GOVT.PROPERTY</option>
+                              <option value="Other">Other</option>
+                              <option value="Owner">Owner</option>
+                              <option value="PRIVATE">PRIVATE</option>
+                              <option value="UNCLAIMED">UNCLAIMED</option>
+                              <option value="VICTIM">VICTIM</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Nature of Property <span className="text-red-500">*</span></label>
+                            <select
+                              value={propNature}
+                              onChange={(e) => setPropNature(e.target.value)}
+                              className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                            >
+                              <option value="">Select</option>
+                              {propCategory === "COIN AND CURRENCY" ? (
+                                <>
+                                  <option value="INVOLVED IN A CASE/CRIME">INVOLVED IN A CASE/CRIME</option>
+                                  <option value="STOLEN">STOLEN</option>
+                                </>
+                              ) : (
+                                <>
+                                  <option value="Stolen">Stolen</option>
+                                  <option value="Recovered">Recovered</option>
+                                  <option value="Seized">Seized</option>
+                                  <option value="Involved">Involved</option>
+                                  <option value="Unclaimed">Unclaimed</option>
+                                  <option value="Intestate">Intestate</option>
+                                  <option value="Abandoned">Abandoned</option>
+                                  <option value="Other">Other</option>
+                                </>
+                              )}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Property Type</label>
+                            <div className="flex items-center gap-4 h-9">
+                              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="propPerishableType"
+                                  checked={propPerishableType === "Perishable"}
+                                  onChange={() => setPropPerishableType("Perishable")}
+                                  className="accent-blue-700"
+                                />
+                                <span>Perishable</span>
+                              </label>
+                              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="propPerishableType"
+                                  checked={propPerishableType === "Non-Perishable"}
+                                  onChange={() => setPropPerishableType("Non-Perishable")}
+                                  className="accent-blue-700"
+                                />
+                                <span>Non-Perishable</span>
+                              </label>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Action Taken</label>
+                            <input
+                              type="text"
+                              value={propActionTaken}
+                              onChange={(e) => setPropActionTaken(e.target.value)}
+                              placeholder="Enter action taken..."
+                              className="w-full p-2 rounded-lg border border-slate-200 bg-white text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     {propCategory && (() => {
                       const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
@@ -1734,14 +1876,14 @@ export function CrimeDetailModal({
                           { key: "Weapon Number", label: "Weapon Number (if any)", type: "text", placeholder: "Serial / Weapon No." },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "No. of items / cartridges" },
                         ],
-                        "JEWELLERY / BULLION": [
+                        "JEWELLERY": [
                           { key: "Jewellery Type", label: "Type of Jewellery *", type: "select", options: ["Ring", "Necklace / Chain", "Bangles / Bracelet", "Earrings", "Anklet", "Gold/Silver Coin / Bullion", "Watch", "Other"] },
                           { key: "Metal Type", label: "Metal / Stone Type *", type: "select", options: ["Gold", "Silver", "Platinum", "Diamond", "Artificial / Imitation", "Other"] },
                           { key: "Weight (grams)", label: "Weight (in grams)", type: "number", placeholder: "e.g. 25.5" },
                           { key: "Purity", label: "Purity / Carat", type: "select", options: ["24K", "22K", "18K", "14K", "999 Silver", "925 Silver", "Unknown"] },
                           { key: "Quantity", label: "Quantity (Pieces)", type: "number", placeholder: "No. of pieces" },
                         ],
-                        "NARCOTICS / DRUGS": [
+                        "DRUGS/NARCOTIC DRUGS": [
                           { key: "Drug Type", label: "Type of Narcotic / Drug *", type: "select", options: ["Heroin / Smack", "Ganja / Cannabis", "Charas / Hashish", "Opium / Afim", "Poppy Husk (Doda Post)", "Cocaine", "Synthetic / Tablets / Capsules", "Injection / Syrup", "Other"] },
                           { key: "Quantity / Weight", label: "Quantity / Weight *", type: "number", placeholder: "e.g. 500" },
                           { key: "Unit", label: "Unit *", type: "select", options: ["Grams", "Kilograms (Kg)", "Milligrams", "Tablets / Capsules", "Bottles / Vials", "Packets"] },
@@ -1753,13 +1895,14 @@ export function CrimeDetailModal({
                           { key: "Unit", label: "Unit", type: "select", options: ["Grams", "Kilograms (Kg)", "Pieces / Sticks", "Packets"] },
                           { key: "Fuse / Detonator", label: "Detonator / Fuse Details", type: "text", placeholder: "Details if any" },
                         ],
-                        "COUNTERFEIT CURRENCY": [
+                        "COIN AND CURRENCY": [
+                          { key: "Currency Type", label: "Currency Type *", type: "select", options: ["Genuine Indian Currency", "Counterfeit / Fake Indian Currency", "Foreign Currency", "Coins", "Mixed"] },
                           { key: "Denomination", label: "Denomination (₹) *", type: "select", options: ["₹2000", "₹500", "₹200", "₹100", "₹50", "₹20", "₹10", "Foreign Currency", "Mixed"] },
                           { key: "Number of Notes", label: "Number of Notes / Pieces *", type: "number", placeholder: "e.g. 50" },
                           { key: "Total Face Value", label: "Total Face Value (₹)", type: "number", placeholder: "e.g. 25000" },
                           { key: "Series / Serial No.", label: "Series / Serial Numbers", type: "text", placeholder: "Note series / numbers" },
                         ],
-                        "MOTOR VEHICLE": [
+                        "AUTOMOBILES AND OTHERS": [
                           { key: "Vehicle Type", label: "Vehicle Type *", type: "select", options: ["Two Wheeler (Motorcycle / Scooter)", "Car / SUV", "Auto Rickshaw / E-Rickshaw", "Truck / Commercial", "Tractor", "Other"] },
                           { key: "Make & Model", label: "Make & Model *", type: "text", placeholder: "e.g. Hero Splendor, Maruti Swift" },
                           { key: "Registration No.", label: "Registration No.", type: "text", placeholder: "e.g. HR-06-AB-1234" },
@@ -1767,20 +1910,38 @@ export function CrimeDetailModal({
                           { key: "Engine No.", label: "Engine No.", type: "text", placeholder: "Engine number" },
                           { key: "Color", label: "Color", type: "text", placeholder: "e.g. Black, White" },
                         ],
-                        "ELECTRICAL / VALUABLE GADGETS & CASH": [
-                          { key: "Item Type", label: "Item Type *", type: "select", options: ["Mobile Phone", "Laptop / Computer", "Cash (Indian Currency)", "TV / Refrigerator / Appliance", "Camera / Watch", "Other Electronics"] },
+                        "CULTURAL PROPERTY": [
+                          { key: "Item Type", label: "Type of Cultural Property *", type: "select", options: ["Idol / Sculpture", "Antique Coin", "Manuscript / Painting", "Monument Part", "Artifact", "Other"] },
+                          { key: "Material", label: "Material", type: "text", placeholder: "e.g. Stone, Bronze, Wood" },
+                          { key: "Approx. Age", label: "Approximate Age (Years)", type: "text", placeholder: "e.g. 200 years" },
+                          { key: "Weight (grams)", label: "Weight (in grams)", type: "number", placeholder: "e.g. 500" },
+                          { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
+                        ],
+                        "DIGITAL SOFTWARE": [
+                          { key: "Software Type", label: "Type of Digital Software *", type: "select", options: ["Operating System", "Application Software", "Database", "Source Code", "Digital Media / License Key", "Other"] },
+                          { key: "Software Name", label: "Software Name / Title", type: "text", placeholder: "e.g. MS Office, Custom App" },
+                          { key: "Version / License", label: "Version / License No.", type: "text", placeholder: "Version or License key ref" },
+                          { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
+                        ],
+                        "ELECTRICAL AND ELECTRONIC GOODS": [
+                          { key: "Item Type", label: "Item Type *", type: "select", options: ["Mobile Phone", "Laptop / Computer", "TV / Refrigerator / Appliance", "Camera / Watch", "Other Electronics"] },
                           { key: "Make / Brand", label: "Make / Brand", type: "text", placeholder: "e.g. Samsung, Apple, Dell" },
                           { key: "Model", label: "Model", type: "text", placeholder: "Model name / number" },
                           { key: "IMEI / Serial No.", label: "IMEI / Serial No.", type: "text", placeholder: "IMEI or Serial No." },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
                         ],
-                        "DOCUMENTS / VALUABLE SECURITY": [
+                        "DOCUMENTS AND VALUABLE SECURITIES": [
                           { key: "Document Type", label: "Document Type *", type: "select", options: ["Aadhaar / PAN / Voter ID", "Passport / Driving License", "Bank Cheque / Passbook / ATM", "Property Deed / Agreement", "Educational Certificate", "Other"] },
                           { key: "Document No.", label: "Document / Account No.", type: "text", placeholder: "Document number" },
                           { key: "Name on Document", label: "Name on Document", type: "text", placeholder: "Holder name" },
                           { key: "Issuing Authority", label: "Issuing Authority", type: "text", placeholder: "Bank / Dept / Authority" },
                         ],
-                        "OTHER": [
+                        "WILD LIFE": [
+                          { key: "Species / Type", label: "Species / Item Type *", type: "text", placeholder: "e.g. Skin, Bone, Ivory, Live Animal" },
+                          { key: "Quantity / Weight", label: "Quantity / Weight", type: "text", placeholder: "e.g. 2 Kg or 3 Pieces" },
+                          { key: "Description", label: "Condition / Details", type: "text", placeholder: "Brief description" },
+                        ],
+                        "OTHERS": [
                           { key: "Item Name", label: "Item Name / Type *", type: "text", placeholder: "Specify property item" },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
                         ],
@@ -1810,8 +1971,22 @@ export function CrimeDetailModal({
                                 ) : (
                                   <input
                                     type={f.type || "text"}
+                                    min={f.type === "number" ? 0 : undefined}
                                     value={propDetails[f.key] || ""}
-                                    onChange={(e) => setPropDetails((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                                    onKeyDown={(e) => {
+                                      if (f.type === "number" && ["-", "+", "e", "E"].includes(e.key)) e.preventDefault();
+                                    }}
+                                    onChange={(e) => {
+                                      let val = e.target.value;
+                                      if (f.type === "number" && val !== "") {
+                                        const num = Number(val);
+                                        if (!Number.isNaN(num) && num < 0) val = "0";
+                                      }
+                                      setPropDetails((prev) => ({ ...prev, [f.key]: val }));
+                                      if (propCategory === "COIN AND CURRENCY" && f.key === "Total Face Value") {
+                                        setPropEstimatedValue(val || "0");
+                                      }
+                                    }}
                                     placeholder={f.placeholder || ""}
                                     className="w-full p-1.5 rounded border border-slate-200 bg-white text-xs"
                                   />
@@ -2719,7 +2894,7 @@ export function CrimeDetailModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 bg-white flex flex-col w-screen h-screen overflow-hidden animate-in fade-in duration-200">
       {innerModalContent}
     </div>
   );

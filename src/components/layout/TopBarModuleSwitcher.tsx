@@ -177,7 +177,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`rounded-lg flex items-center justify-center transition-all cursor-pointer border select-none ${
-          isMobile ? "min-w-[44px] min-h-[44px] sm:w-8 sm:h-8 sm:min-w-8 sm:min-h-8" : "w-8 h-8"
+          isMobile ? "min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-9 sm:min-h-9" : "w-8 h-8"
         } ${
           isOpen
             ? "bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/20"

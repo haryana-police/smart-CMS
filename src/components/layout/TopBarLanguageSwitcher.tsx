@@ -29,7 +29,7 @@ export function TopBarLanguageSwitcher({ isMobile = false }: TopBarLanguageSwitc
       <button
         type="button"
         onClick={handleClick}
-        className={`relative min-w-[44px] min-h-[44px] p-2 rounded-md border transition-all active:scale-95 flex items-center justify-center ${
+        className={`relative min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-9 sm:min-h-9 p-2 sm:p-1.5 rounded-md border transition-all active:scale-95 flex items-center justify-center ${
           isHindi
             ? "bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100"
             : "bg-blue-50/80 border-blue-300 text-blue-900 hover:bg-blue-100"
