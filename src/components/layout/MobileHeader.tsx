@@ -90,7 +90,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </span>
               </div>
               {isSuperior ? (
-                <div className="mt-0.5">
+                <div className="mt-0.5 min-w-0 max-w-full overflow-hidden">
                   <SupervisoryStationFilter />
                 </div>
               ) : (

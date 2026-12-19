@@ -215,41 +215,32 @@ test('crimeGptService exports rerunCrimeGptQuery & suggestCrimeGptFollowUps with
   assert.ok(Array.isArray(followUps) && followUps.length >= 2);
 });
 
-test('askCrimeGpt survives model 503 + TimeoutError fallback and reuses sticky healthy model', async () => {
-  const prevKey = process.env.GEMINI_API_KEY;
-  const prevModel = process.env.CMS_GEMINI_MODEL;
+test('askCrimeGpt uses OpenRouter models, falls back between them and reuses the sticky model', async () => {
+  const prevKey = process.env.OPENROUTER_API_KEY;
   const prevFetch = globalThis.fetch;
+  process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
 
-  process.env.GEMINI_API_KEY = 'test-gemini-key';
-  process.env.CMS_GEMINI_MODEL = 'gemini-3.8-flash';
+  const GLM = 'z-ai/glm-5.3-flashx-legal';
+  const DS = 'deepseek/deepseek-v4.1-flash-1214';
+  const plan = JSON.stringify({ cannotAnswer: false, sql: 'SELECT count(*)::int AS total FROM "User"', reason: null });
+  let calledModels = [];
 
-  const calledModels = [];
-  globalThis.fetch = async (url) => {
-    const m = decodeURIComponent(String(url).match(/models\/([^:]+):generateContent/)?.[1] || '');
-    calledModels.push(m);
+  const answer = (body) => {
+    const content = body.response_format ? plan : 'Database mein total 72 users hain.';
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
 
-    if (m === 'gemini-3.8-flash') {
-      return new Response(JSON.stringify({ error: { code: 503, message: 'high demand' } }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json' },
-      });
+  globalThis.fetch = async (url, init) => {
+    assert.match(String(url), /openrouter\.ai\/api\/v1\/chat\/completions/, 'CrimeGPT must call OpenRouter');
+    const body = JSON.parse(init.body);
+    calledModels.push(body.model);
+    if (body.model === GLM) {
+      return new Response(JSON.stringify({ error: { message: 'high demand' } }), { status: 503 });
     }
-    if (m === 'gemini-3.5-flash') {
-      const err = new Error('The operation was aborted due to timeout');
-      err.name = 'TimeoutError';
-      throw err;
-    }
-    if (m === 'gemini-3.5-flash-lite') {
-      // First call expects JSON SQL plan; second call expects plain grounded answer
-      const isPlanCall = calledModels.filter((x) => x === 'gemini-3.5-flash-lite').length === 1;
-      const text = isPlanCall
-        ? JSON.stringify({ cannotAnswer: false, sql: 'SELECT count(*)::int AS total FROM "User"', reason: null })
-        : 'Database mein total 72 users hain.';
-      return new Response(
-        JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    if (body.model === DS) return answer(body);
     return new Response('Not found', { status: 404 });
   };
 
@@ -271,49 +262,36 @@ test('askCrimeGpt survives model 503 + TimeoutError fallback and reuses sticky h
     });
 
     const result = await svc.askCrimeGpt('Database mein total users kitne hain?');
-    assert.equal(result.model, 'gemini-3.5-flash-lite');
+    assert.equal(result.model, DS);
     assert.match(result.answer, /72 users/);
     assert.equal(result.rowCount, 1);
+    assert.equal(calledModels[0], GLM, 'the default model is tried first');
 
-    // Call 2 (answer synthesis) must hit sticky healthy gemini-3.5-flash-lite directly first!
-    const secondCallStart = calledModels.indexOf('gemini-3.5-flash-lite') + 1;
-    assert.equal(calledModels[secondCallStart], 'gemini-3.5-flash-lite');
+    // The model that answered is reused first; the failing default is not retried.
+    calledModels = [];
+    const second = await svc.askCrimeGpt('Users dobara batao');
+    assert.equal(second.model, DS);
+    assert.equal(calledModels[0], DS, 'sticky healthy model is reused first');
 
-    // Now simulate sticky model also timing out + CMS_GEMINI_MODEL=gemini-3.5-flash throwing TimeoutError
-    process.env.CMS_GEMINI_MODEL = 'gemini-3.5-flash';
-    let firstLiteFailed = false;
-    globalThis.fetch = async (url) => {
-      const m = decodeURIComponent(String(url).match(/models\/([^:]+):generateContent/)?.[1] || '');
-      if (m === 'gemini-3.5-flash') {
+    // Sticky model times out → the other selectable model has to answer.
+    calledModels = [];
+    globalThis.fetch = async (url, init) => {
+      const body = JSON.parse(init.body);
+      calledModels.push(body.model);
+      if (body.model === DS) {
         const err = new Error('The operation was aborted due to timeout');
         err.name = 'TimeoutError';
         throw err;
       }
-      if (m === 'gemini-3.5-flash-lite' && !firstLiteFailed) {
-        firstLiteFailed = true;
-        const err = new Error('The operation was aborted due to timeout');
-        err.name = 'TimeoutError';
-        throw err;
-      }
-      const text =
-        m === 'gemini-3.8-flash'
-          ? JSON.stringify({ cannotAnswer: false, sql: 'SELECT count(*)::int AS total FROM "User"', reason: null })
-          : 'Recovered after timeout.';
-      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return answer(body);
     };
-
     const recovered = await svc.askCrimeGpt('Fallback after timeout');
     assert.equal(recovered.rowCount, 1);
-    assert.equal(recovered.model, 'gemini-3.8-flash');
+    assert.equal(recovered.model, GLM);
   } finally {
     globalThis.fetch = prevFetch;
-    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = prevKey;
-    if (prevModel === undefined) delete process.env.CMS_GEMINI_MODEL;
-    else process.env.CMS_GEMINI_MODEL = prevModel;
+    if (prevKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = prevKey;
   }
 });
 
@@ -513,7 +491,7 @@ test('CrimeGPT UI page implements sessions sidebar, persistence, delete controls
   assert.match(page, /Suspense/, 'Must wrap searchParams consumer in Suspense');
   assert.match(page, /useSearchParams/, 'Must sync active session via URL search params');
   assert.match(page, /localStorage/, 'Must persist fallback active session in localStorage');
-  assert.match(page, /mr-16/, 'Must keep right clearance on composer for floating PARTH button');
+  assert.match(page, /Select CrimeGPT Model/, 'Must expose the CrimeGPT model selector');
   assert.match(combinedUi, /New Chat/, 'Must provide New Chat action');
   assert.match(combinedUi, /Clear All/, 'Must provide Clear All action');
   assert.match(combinedUi, /Re-run SQL/, 'Must provide SQL Re-run button');

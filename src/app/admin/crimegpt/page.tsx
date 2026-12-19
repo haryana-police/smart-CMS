@@ -99,6 +99,7 @@ function CrimeGptWorkspace() {
   const [pendingUserMsg, setPendingUserMsg] = useState<CrimeGptUiMessage | null>(null);
   const [transientError, setTransientError] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [selectedModel, setSelectedModel] = useState<string>("z-ai/glm-5.3-flashx-legal");
   const [sending, setSending] = useState(false);
   const [busyMutation, setBusyMutation] = useState(false);
   const [rerunningMsgId, setRerunningMsgId] = useState<string | null>(null);
@@ -297,7 +298,7 @@ function CrimeGptWorkspace() {
       const res = await fetch("/api/admin/crimegpt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, sessionId: activeSessionId }),
+        body: JSON.stringify({ question: q, sessionId: activeSessionId, model: selectedModel }),
       });
       const data = await res.json();
 
@@ -368,7 +369,7 @@ function CrimeGptWorkspace() {
 
       <div className="flex-1 min-w-0 flex flex-col h-full">
         {/* Header */}
-        <div className="bg-white border border-slate-200 rounded-xl px-3 sm:px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs shrink-0">
+        <div className="bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3.5 py-2 sm:py-2.5 flex flex-row flex-wrap min-[441px]:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-xs shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -388,26 +389,21 @@ function CrimeGptWorkspace() {
                 <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                   {activeSession ? activeSession.title : "CrimeGPT"}
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                  <Database className="w-3 h-3 shrink-0" />
-                  <span>Read-Only SQL</span>
-                </span>
               </div>
-              <p className="text-[11px] text-slate-500 truncate">
-                {activeSession
-                  ? `Session resumed • ${Math.ceil(activeSession.messages.length / 2)} exchanges`
-                  : "Persistent PostgreSQL AI analyst (SP, ASP & Admin)"}
-              </p>
+              {activeSession && (
+                <p className="text-[11px] text-slate-500 truncate">
+                  {`Session resumed • ${Math.ceil(activeSession.messages.length / 2)} exchanges`}
+                </p>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap pt-1.5 border-t border-slate-100 sm:pt-0 sm:border-t-0">
+          <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5 max-w-full">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="sm:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+              className="sm:hidden inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <PanelLeft className="w-3.5 h-3.5 shrink-0" />
               <span>Chats ({sessions.length})</span>
             </button>
 
@@ -418,22 +414,20 @@ function CrimeGptWorkspace() {
                     type="button"
                     onClick={() => void togglePinSession(activeSession.id, !activeSession.pinned)}
                     className={cn(
-                      "inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer",
+                      "inline-flex items-center gap-1 h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-medium cursor-pointer",
                       activeSession.pinned
                         ? "border-amber-200 bg-amber-50 text-amber-800"
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
                     )}
                   >
-                    <Pin className="w-3.5 h-3.5" />
                     <span>{activeSession.pinned ? "Pinned" : "Pin"}</span>
                   </button>
                   <button
                     type="button"
                     disabled={sending || busyMutation}
                     onClick={() => setConfirmState({ mode: "single", session: activeSession })}
-                    className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
                   </button>
                 </>
@@ -442,7 +436,7 @@ function CrimeGptWorkspace() {
                 type="button"
                 disabled={sending || busyMutation}
                 onClick={() => void createNewChat()}
-                className="md:hidden inline-flex items-center gap-1 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="md:hidden inline-flex items-center gap-1 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-indigo-700 text-white text-[11px] sm:text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New
@@ -451,14 +445,14 @@ function CrimeGptWorkspace() {
           </div>
         </div>
 
-        {/* Gemini Key Missing Warning */}
+        {/* OpenRouter key missing warning */}
         {configured === false && (
           <div className="mt-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex items-start gap-2.5 text-xs text-amber-900 shrink-0">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold">GEMINI_API_KEY not found.</span> Add{" "}
+              <span className="font-semibold">OPENROUTER_API_KEY not found.</span> Add{" "}
               <code className="px-1.5 py-0.5 rounded bg-amber-100 font-mono">
-                GEMINI_API_KEY=your_key_here
+                OPENROUTER_API_KEY=your_key_here
               </code>{" "}
               to <code className="px-1.5 py-0.5 rounded bg-amber-100 font-mono">.env.local</code> and
               restart the server to ask new AI questions. Saved chats and{" "}
@@ -476,17 +470,10 @@ function CrimeGptWorkspace() {
             </div>
           ) : visibleMessages.length === 0 ? (
             <div className="my-auto w-full flex flex-col items-center justify-center text-center max-w-2xl mx-auto py-3 sm:py-6 space-y-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-100 shrink-0">
-                <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" />
-              </div>
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-slate-900">
                   Ask CrimeGPT Anything in PostgreSQL
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Chats auto-save and resume where you left off. Click any row&apos;s FIR ID to open
-                  the case file directly.
-                </p>
               </div>
               <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
                 {SAMPLE_QUESTIONS.map((q) => (
@@ -610,7 +597,7 @@ function CrimeGptWorkspace() {
             e.preventDefault();
             void sendQuestion();
           }}
-          className="mt-2.5 w-full bg-white border border-slate-200 rounded-xl p-1.5 sm:p-2 flex items-center gap-2 shadow-xs shrink-0"
+          className="mt-2.5 w-full bg-white border border-slate-200 rounded-xl p-1.5 sm:p-2 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 shadow-xs shrink-0"
         >
           <input
             type="text"
@@ -618,16 +605,28 @@ function CrimeGptWorkspace() {
             onChange={(e) => setInput(e.target.value)}
             disabled={configured === false || sending}
             placeholder="Ask CrimeGPT from PostgreSQL..."
-            className="flex-1 min-w-0 !min-h-[44px] sm:!min-h-[40px] bg-transparent px-2.5 sm:px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
+            className="w-full sm:flex-1 min-w-0 !min-h-[40px] bg-transparent px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
           />
-          <button
-            type="submit"
-            disabled={configured === false || sending || !input.trim()}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-sm font-medium transition-colors cursor-pointer shrink-0"
-          >
-            <Send className="w-4 h-4" />
-            Ask
-          </button>
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+            <select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              disabled={configured === false || sending}
+              aria-label="Select CrimeGPT Model"
+              className="h-9 flex-1 sm:flex-initial px-2 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 min-w-0 sm:max-w-[210px] truncate cursor-pointer"
+            >
+              <option value="z-ai/glm-5.3-flashx-legal">GLM 5.3 FlashX Legal</option>
+              <option value="deepseek/deepseek-v4.1-flash-1214">deepseek-v4.1-flash-1214</option>
+            </select>
+            <button
+              type="submit"
+              disabled={configured === false || sending || !input.trim()}
+              className="inline-flex items-center justify-center gap-1.5 h-9 sm:min-h-[44px] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-sm font-medium transition-colors cursor-pointer shrink-0"
+            >
+              <Send className="w-4 h-4" />
+              Ask
+            </button>
+          </div>
         </form>
       </div>
 

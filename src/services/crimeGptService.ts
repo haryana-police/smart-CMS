@@ -1,4 +1,4 @@
-import 'server-only';
+﻿import 'server-only';
 import { prisma } from '@/lib/prisma';
 
 export interface CrimeGptTurn {
@@ -26,7 +26,7 @@ const FORBIDDEN_SQL_PATTERN =
 const POSTGRES_SCHEMA_CONTEXT = `
 PostgreSQL Database Schema (Haryana Police Smart-CMS):
 
-1. "FirRecord" (Primary FIR register — 4,000+ rows):
+1. "FirRecord" (Primary FIR register â€” 4,000+ rows):
    - Columns: id (text PK), position (bigint), payload (jsonb), district (text), "policeStation" (text), "registrationNumber" (text), "registrationDate" (text), "registrationYear" (text), status (text)
    - Important JSONB keys inside payload:
      payload->>'firNumber' (e.g. 'FIR/0076/2024'),
@@ -97,30 +97,34 @@ PostgreSQL Database Schema (Haryana Police Smart-CMS):
 `;
 
 export function isCrimeGptConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY?.trim());
+  // CrimeGPT runs on OpenRouter models only (no other provider fallback).
+  return Boolean(process.env.OPENROUTER_API_KEY?.trim());
 }
 
+export const CRIMEGPT_SELECTABLE_MODELS = [
+  { id: 'z-ai/glm-5.3-flashx-legal', label: 'GLM 5.3 FlashX Legal' },
+  { id: 'deepseek/deepseek-v4.1-flash-1214', label: 'deepseek-v4.1-flash-1214' },
+] as const;
+
+export const CRIMEGPT_DEFAULT_MODEL = CRIMEGPT_SELECTABLE_MODELS[0].id;
 const PER_MODEL_TIMEOUT_MS = 20_000;
 const STICKY_MODEL_TTL_MS = 5 * 60 * 1000;
 let stickyHealthyModel: { name: string; expiresAt: number } | null = null;
 
 export function getCrimeGptModelCandidates(): string[] {
-  const configured = process.env.CMS_CRIMEGPT_MODEL?.trim() || process.env.CMS_GEMINI_MODEL?.trim();
-  return [
-    configured,
-    'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3.8-flash',
-    'gemini-flash-latest',
-  ].filter((m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx);
+  const configured = process.env.CMS_CRIMEGPT_MODEL?.trim();
+  return [configured, ...CRIMEGPT_SELECTABLE_MODELS.map((entry) => entry.id)]
+    .filter((m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx);
 }
 
-function getOrderedModelCandidates(): string[] {
+function getOrderedModelCandidates(requested?: string): string[] {
   const base = getCrimeGptModelCandidates();
+  const preferred = requested?.trim();
+  const ordered = preferred ? [preferred, ...base.filter((m) => m !== preferred)] : base;
   if (stickyHealthyModel && Date.now() < stickyHealthyModel.expiresAt) {
-    return [stickyHealthyModel.name, ...base.filter((m) => m !== stickyHealthyModel?.name)];
+    return [stickyHealthyModel.name, ...ordered.filter((m) => m !== stickyHealthyModel?.name)];
   }
-  return base;
+  return ordered;
 }
 
 function isTransientFetchError(err: unknown): boolean {
@@ -131,72 +135,55 @@ function isTransientFetchError(err: unknown): boolean {
   return /timeout|aborted|network|fetch failed|econnreset|etimedout/i.test(err.message);
 }
 
-async function callGemini(params: {
+/**
+ * CrimeGPT talks to OpenRouter only. The requested model is tried first and the
+ * other selectable model is the fallback, so a single provider hiccup does not
+ * fail the question.
+ */
+async function callCrimeGptModel(params: {
   system: string;
   userPrompt: string;
   json?: boolean;
   maxTokens?: number;
+  model?: string;
 }): Promise<{ text: string; model: string }> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured in .env.local.');
+    throw new Error('OPENROUTER_API_KEY is not configured. CrimeGPT runs on OpenRouter models only.');
   }
 
-  const candidates = getOrderedModelCandidates();
-  const payload = {
-    systemInstruction: { parts: [{ text: params.system }] },
-    contents: [{ role: 'user', parts: [{ text: params.userPrompt }] }],
-    generationConfig: {
-      temperature: 0,
-      maxOutputTokens: params.maxTokens ?? 8192,
-      ...(params.json
-        ? {
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'OBJECT',
-              properties: {
-                cannotAnswer: { type: 'BOOLEAN' },
-                reason: { type: 'STRING', nullable: true },
-                sql: { type: 'STRING', nullable: true },
-              },
-              required: ['cannotAnswer'],
-            },
-          }
-        : {}),
-    },
-  };
-
+  const candidates = getOrderedModelCandidates(params.model);
   let lastStatus = 0;
   let lastErrorText = '';
 
   for (const model of candidates) {
     try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
-          body: JSON.stringify(payload),
-        }
-      );
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          'X-Title': 'Smart CMS CrimeGPT',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: params.maxTokens ?? 8192,
+          ...(params.json ? { response_format: { type: 'json_object' } } : {}),
+          messages: [
+            { role: 'system', content: params.system },
+            { role: 'user', content: params.userPrompt },
+          ],
+        }),
+      });
 
       lastStatus = response.status;
       if (response.ok) {
         const body = await response.json();
-        const candidate = body.candidates?.[0];
-        const text = candidate?.content?.parts
-          ?.map((part: { text?: string; thought?: boolean }) => (part.thought ? '' : part.text ?? ''))
-          .join('')
-          .trim();
-
-        if (!text) {
-          throw new Error('Gemini returned an empty response.');
-        }
+        const text = (body.choices?.[0]?.message?.content || '').trim();
+        if (!text) throw new Error(`OpenRouter model ${model} returned an empty response.`);
         stickyHealthyModel = { name: model, expiresAt: Date.now() + STICKY_MODEL_TTL_MS };
         return {
           text: params.json ? text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim() : text,
@@ -206,28 +193,29 @@ async function callGemini(params: {
 
       if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
       lastErrorText = await response.text().catch(() => '');
-      if ([404, 429, 500, 502, 503, 504].includes(response.status)) {
-        continue;
-      }
+      if ([404, 429, 500, 502, 503, 504].includes(response.status)) continue;
       break;
     } catch (err) {
       if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
+      lastErrorText = err instanceof Error ? err.message : 'Request failed';
       if (isTransientFetchError(err)) {
         lastStatus = lastStatus || 504;
-        lastErrorText = err instanceof Error ? err.message : 'Request timed out';
         continue;
       }
       throw err;
     }
   }
 
+  if (lastStatus === 429) {
+    throw new Error('OpenRouter is rate-limiting CrimeGPT right now. Try the other model or retry shortly.');
+  }
   if (lastStatus === 503 || lastStatus === 504) {
     throw new Error(
-      `Gemini AI service is currently slow or overloaded (HTTP ${lastStatus}). Please try again in a few seconds.`
+      `CrimeGPT model service is slow or overloaded (HTTP ${lastStatus}). Please try again in a few seconds.`
     );
   }
   throw new Error(
-    `Gemini request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`
+    `OpenRouter request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`
   );
 }
 
@@ -372,7 +360,8 @@ async function getLiveTableCounts(): Promise<string> {
 
 export async function askCrimeGpt(
   question: string,
-  history: CrimeGptTurn[] = []
+  history: CrimeGptTurn[] = [],
+  options?: { model?: string }
 ): Promise<CrimeGptResult> {
   const trimmed = question.trim();
   if (!trimmed) {
@@ -411,7 +400,8 @@ Respond strictly in JSON with this shape:
     ? `Recent Conversation:\n${recentHistory}\n\nCurrent Question: ${trimmed}`
     : `Current Question: ${trimmed}`;
 
-  const planRes = await callGemini({
+  const planRes = await callCrimeGptModel({
+    model: options?.model,
     system: sqlSystem,
     userPrompt: sqlPrompt,
     json: true,
@@ -428,7 +418,7 @@ Respond strictly in JSON with this shape:
       if (start !== -1 && end > start) {
         return JSON.parse(cleaned.slice(start, end + 1));
       }
-      throw new Error('Failed to parse SQL plan from Gemini.');
+      throw new Error('Failed to parse the SQL plan from the selected model.');
     }
   };
 
@@ -436,7 +426,8 @@ Respond strictly in JSON with this shape:
   try {
     plan = parsePlan(planRes.text);
   } catch {
-    const retryRes = await callGemini({
+    const retryRes = await callCrimeGptModel({
+      model: options?.model,
       system: sqlSystem,
       userPrompt: `${sqlPrompt}\n\nReturn ONLY a single valid JSON object with keys: cannotAnswer, reason, sql.`,
       json: true,
@@ -465,9 +456,10 @@ Respond strictly in JSON with this shape:
   try {
     queryResult = await executeReadOnlyQuery(executedSql);
   } catch (firstErr) {
-    // Give Gemini one chance to fix a Postgres syntax/column error.
+    // Give the model one chance to fix a Postgres syntax/column error.
     const errMsg = firstErr instanceof Error ? firstErr.message : String(firstErr);
-    const repairRes = await callGemini({
+    const repairRes = await callCrimeGptModel({
+      model: options?.model,
       system: sqlSystem,
       userPrompt: `Question: ${trimmed}\n\nPrevious SQL failed:\n${executedSql}\n\nPostgreSQL Error: ${errMsg}\n\nReturn corrected JSON with a valid read-only PostgreSQL SELECT query.`,
       json: true,
@@ -506,7 +498,8 @@ ${validateReadOnlySql(executedSql)}
 Database Result (${queryResult.rowCount} rows${queryResult.truncated ? ', truncated at ' + MAX_ROWS : ''}):
 ${JSON.stringify(queryResult.rows)}`;
 
-  const finalRes = await callGemini({
+  const finalRes = await callCrimeGptModel({
+    model: options?.model,
     system: answerSystem,
     userPrompt: answerPrompt,
     json: false,

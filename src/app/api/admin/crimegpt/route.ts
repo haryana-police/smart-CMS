@@ -161,12 +161,13 @@ export async function POST(req: Request) {
     }
 
     if (!isCrimeGptConfigured()) {
-      return jsonNoStore({ error: 'GEMINI_API_KEY is not configured in .env.local.' }, 503);
+      return jsonNoStore({ error: 'OPENROUTER_API_KEY is not configured in .env.local.' }, 503);
     }
 
     const askInput = parsed as z.infer<typeof askSchema>;
     const history = await resolveConversationHistory(actorKey, askInput);
-    const result = await askCrimeGpt(askInput.question, history);
+    const selectedModel = typeof body?.model === "string" && body.model.trim() ? body.model.trim() : undefined;
+    const result = await askCrimeGpt(askInput.question, history, { model: selectedModel });
     const saved = await appendCrimeGptTurn(actorKey, {
       sessionId: askInput.sessionId,
       question: askInput.question,
