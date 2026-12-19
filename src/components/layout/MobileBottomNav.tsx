@@ -44,6 +44,8 @@ interface MobileNavItem {
   opensActionSheet?: boolean;
   badgeCount?: number;
   badgeTone?: "blue" | "purple";
+  /** Runs instead of navigating (e.g. GD "Export PDF" fires an app event). */
+  onClick?: () => void;
 }
 
 export function MobileBottomNav() {
@@ -389,6 +391,11 @@ export function MobileBottomNav() {
               href={item.href}
               onClick={() => setActionSheetOpen(false)}
               onNavigate={(event) => {
+                if (item.onClick) {
+                  event.preventDefault();
+                  item.onClick();
+                  return;
+                }
                 if (!item.opensRegisterPrint || pathname !== "/general-diary") return;
                 event.preventDefault();
                 const url = new URL(window.location.href);

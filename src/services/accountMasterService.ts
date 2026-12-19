@@ -262,7 +262,18 @@ async function readJsonAccounts(): Promise<AccountsStoreData> {
       await writeAccountsStore(initial);
       return initial;
     }
-    throw e;
+    // An older deployment can hold this store in a shape this build no longer
+    // understands. Rebuilding it keeps the login roster working instead of
+    // failing the whole officer picker with a 500.
+    console.warn('accounts-master-store.json is unreadable; rebuilding it:', e);
+    const initial: AccountsStoreData = {
+      accounts: getInitialAccounts(),
+      updatedAt: new Date().toISOString(),
+    };
+    await writeAccountsStore(initial).catch(writeError => {
+      console.error('Could not rewrite the account store:', writeError);
+    });
+    return initial;
   }
 }
 
@@ -274,7 +285,15 @@ export async function readAccountsStore(): Promise<AccountsStoreData> {
   const jsonAccounts = await mapAccountLocationReferences(stored, 'name');
   if (!usesUserTable()) return jsonAccounts;
 
-  const rows = await readDbAccounts();
+  // The login roster must survive a database/schema problem too: fall back to the
+  // JSON profiles instead of failing the whole officer picker.
+  let rows: DbAccountRow[];
+  try {
+    rows = await readDbAccounts();
+  } catch (error) {
+    console.error('User table could not be read; falling back to the account store:', error);
+    return jsonAccounts;
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   const byPno = new Map(rows.map((row) => [row.pno.trim().toUpperCase(), row]));
   const profiles = new Map<string, MasterAccount>();

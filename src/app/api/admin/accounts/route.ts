@@ -38,7 +38,18 @@ export async function GET(req: Request) {
   const view = new URL(req.url).searchParams.get('view');
   if (view === 'officer-switcher') {
     if (!demoEnabled()) return forbidden();
-    const accounts = await getAllAccounts();
+    let accounts;
+    try {
+      accounts = await getAllAccounts();
+    } catch (error) {
+      // Keep the reason in the response (and the server log) instead of an empty
+      // 500: the login roster is the first screen an operator sees on a new VM.
+      console.error('Officer switcher could not read the account master:', error);
+      return Response.json(
+        { officers: [], error: error instanceof Error ? error.message : 'Officer accounts could not be loaded.' },
+        { status: 500, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     const officers = accounts.filter(account => account.status === 'ACTIVE').map(account => ({
       id: account.id,
       pno: account.pno,
