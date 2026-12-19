@@ -1876,16 +1876,6 @@ function FIRRegisterPageContent() {
         </div>
       ) : (
       <Card className="cms-fir-table border-slate-200 shadow-xs overflow-hidden bg-white max-w-full">
-        <div className="md:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-600 flex items-center justify-between">
-          <span>Swipe table horizontally to see all columns</span>
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className="text-blue-700 font-bold underline"
-          >
-            Card View
-          </button>
-        </div>
         <div className="w-full max-w-full overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

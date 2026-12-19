@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   FileText,
   PlusCircle,
+  FileDown,
   BookOpen,
   UserCheck,
   Clock,
@@ -146,6 +147,7 @@ export function MobileBottomNav() {
     ...(canRegisterFir(currentUser?.role)
       ? [{ name: "Register FIR", hiName: "नई FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),
+    { name: "Workspace", hiName: "वर्कस्पेस", href: "/fir-workspace", icon: UserCheck },
     { name: "Modules", hiName: "मॉड्यूल", href: "/", icon: LayoutGrid },
   ];
 
@@ -165,6 +167,13 @@ export function MobileBottomNav() {
     { name: "GD Diary", href: "/general-diary", icon: BookOpen, badgeCount: gdCounts.register ?? undefined, badgeTone: "blue" },
     { name: "Drafts", href: "/general-diary?tab=SUGGESTIONS_DRAFTS", icon: Sparkles, badgeCount: gdCounts.drafts ?? undefined, badgeTone: "purple" },
     { name: "New GD", href: "/general-diary/new", icon: PlusCircle, isPrimaryAction: true },
+    {
+      name: "Export PDF",
+      hiName: "PDF",
+      href: "/general-diary",
+      icon: FileDown,
+      onClick: () => window.dispatchEvent(new CustomEvent("cms:gd-export-pdf")),
+    },
     { name: "Modules", href: "/", icon: LayoutGrid },
   ];
 

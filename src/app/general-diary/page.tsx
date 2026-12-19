@@ -83,8 +83,16 @@ function GeneralDiaryContent() {
   const tabParam = searchParams.get("tab") as ActiveTab | null;
   const activeTab: ActiveTab = tabParam === "SUGGESTIONS_DRAFTS" ? "SUGGESTIONS_DRAFTS" : "REGISTER";
   const [types, setTypes] = useState<GDEntryTypeConfig[]>([]);
-  const [mobileRegisterView, setMobileRegisterView] = useState<"table" | "list">("table");
-  const showMobileList = activeTab === "REGISTER" && mobileRegisterView === "list";
+  const [mobileRegisterView] = useState<"table" | "list">("table");
+  const showMobileList = false;
+
+  useEffect(() => {
+    const onExportPdf = () => {
+      handleExportDateRangePdf();
+    };
+    window.addEventListener("cms:gd-export-pdf", onExportPdf);
+    return () => window.removeEventListener("cms:gd-export-pdf", onExportPdf);
+  });
 
   // Reset pagination to page 1 when switching tabs
   const prevTabRef = useRef(activeTab);
@@ -1356,7 +1364,7 @@ function GeneralDiaryContent() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end sm:justify-start gap-2 w-full sm:w-auto shrink-0">
+          <div className="hidden lg:flex items-center justify-end sm:justify-start gap-2 w-full sm:w-auto shrink-0">
             <Button
               type="button"
               variant="primary"
@@ -1369,22 +1377,6 @@ function GeneralDiaryContent() {
               {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
               <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
             </Button>
-
-            {activeTab === "REGISTER" && (
-              <button
-                type="button"
-                onClick={() => setMobileRegisterView((v) => (v === "list" ? "table" : "list"))}
-                title={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-                aria-label={mobileRegisterView === "list" ? "Switch to Table View" : "Switch to List View"}
-                className="lg:hidden w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#203c88] flex items-center justify-center shrink-0 shadow-2xs cursor-pointer transition-colors"
-              >
-                {mobileRegisterView === "list" ? (
-                  <Table2 className="w-4 h-4" />
-                ) : (
-                  <List className="w-4 h-4" />
-                )}
-              </button>
-            )}
           </div>
         </div>
       </div>

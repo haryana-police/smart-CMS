@@ -426,12 +426,6 @@ function UiContent() {
           )}
           {/* Part B renders its search + date range into this slot. */}
           <div id="partb-tools-slot" className="flex flex-1 flex-wrap items-center justify-end gap-2" />
-          <Link
-            href="/fir"
-            className="inline-flex min-h-[40px] sm:min-h-0 max-[440px]:absolute max-[440px]:top-0 max-[440px]:right-0 max-[440px]:h-10 min-[441px]:max-[765px]:absolute min-[441px]:max-[765px]:top-0 min-[441px]:max-[765px]:right-0 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-          >
-            FIR Register
-          </Link>
         </div>
       </div>
 
