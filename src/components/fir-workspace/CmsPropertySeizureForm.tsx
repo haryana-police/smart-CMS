@@ -1667,9 +1667,6 @@ export function CmsPropertySeizureForm({
                           <option value="">Select</option>
                           <option value="COUNTRY MADE">COUNTRY MADE</option>
                           <option value="FACTORY MADE">FACTORY MADE</option>
-                          <option value="FOREIGN MADE">FOREIGN MADE</option>
-                          <option value="INDIGENOUS">INDIGENOUS</option>
-                          <option value="OTHER">OTHER</option>
                         </select>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1687,10 +1684,12 @@ export function CmsPropertySeizureForm({
                           className="border border-slate-300 rounded px-2 py-1 flex-1"
                         >
                           <option value="">Select</option>
-                          <option value="FIRE ARMS">FIRE ARMS</option>
-                          <option value="AMMUNITION">AMMUNITION</option>
+                          <option value="AMMUNITIONS">AMMUNITIONS</option>
+                          <option value="BODY SHIELD">BODY SHIELD</option>
                           <option value="EXPLOSIVES">EXPLOSIVES</option>
-                          <option value="OTHER">OTHER</option>
+                          <option value="FIRE ARMS">FIRE ARMS</option>
+                          <option value="FIRE ARMS PARTS">FIRE ARMS PARTS</option>
+                          <option value="WEAPONS OTHER THAN FIRE ARMS">WEAPONS OTHER THAN FIRE ARMS</option>
                         </select>
                       </div>
                       <div className="flex items-center gap-2">

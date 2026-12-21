@@ -1867,14 +1867,21 @@ export function CrimeDetailModal({
                     {propCategory && (() => {
                       const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
                         "ARMS AND AMMUNITION": [
-                          { key: "Made", label: "Made *", type: "select", options: ["Country Made", "Factory Made", "Foreign Made", "Other"] },
-                          { key: "Category", label: "Arm Category *", type: "select", options: ["Fire Arm", "Ammunition", "Sharp Edged Weapon", "Blunt Weapon", "Other"] },
-                          { key: "Type of Fire Arm", label: "Type of Fire Arm", type: "select", options: ["Pistol", "Revolver", "Rifle", "Shotgun", "Carbine", "Country Made Pistol (Katta)", "Not Applicable"] },
-                          { key: "Bore / Caliber", label: "Bore / Caliber", type: "text", placeholder: "e.g. .32 Bore, 9mm, 12 Bore" },
-                          { key: "Make / Manufacturer", label: "Make (Manufacturer)", type: "text", placeholder: "Manufacturer / Brand" },
-                          { key: "Model", label: "Model", type: "text", placeholder: "Model name / number" },
-                          { key: "Weapon Number", label: "Weapon Number (if any)", type: "text", placeholder: "Serial / Weapon No." },
+                          { key: "Made", label: "Made *", type: "select", options: ["COUNTRY MADE", "FACTORY MADE"] },
+                          { key: "Make / Manufacturer", label: "Make(Manufacturer)", type: "select", options: ["OFB / Ordnance Factory", "Beretta", "Glock", "Colt", "Browning", "Webley & Scott", "Smith & Wesson", "Star", "Mauser", "Country Made", "Other"] },
+                          { key: "Category", label: "Category *", type: "select", options: ["AMMUNITIONS", "BODY SHIELD", "EXPLOSIVES", "FIRE ARMS", "FIRE ARMS PARTS", "WEAPONS OTHER THAN FIRE ARMS"] },
+                          { key: "Model", label: "Model *", type: "text", placeholder: "Model name / number" },
+                          { key: "Type of Fire Arm", label: "Type of Fire Arm *", type: "select", options: ["Pistol", "Revolver", "Rifle", "Gun", "Shotgun", "Carbine", "Other"] },
+                          { key: "Bore", label: "Bore", type: "select", options: [".12 Bore", ".22 Bore", ".30 Bore", ".32 Bore", ".38 Bore", ".315 Bore", ".303 Bore", "9mm", "7.62mm", "5.56mm", "Other"] },
+                          { key: "Sub Type of Fire Arm", label: "Sub Type of Fire Arm *", type: "select", options: ["PISTOL .32", "PISTOL .30", "PISTOL 9MM", "REVOLVER .32", "REVOLVER .38", "RIFLE .315", "12 BORE GUN", "COUNTRY MADE PISTOL", "OTHER"] },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "No. of items / cartridges" },
+                          { key: "Country of Origin", label: "Country of Origin *", type: "select", options: ["INDIA", "USA", "UK", "GERMANY", "ITALY", "RUSSIA", "CHINA", "PAKISTAN", "OTHER"] },
+                          { key: "Special Marks of Identification", label: "Special Marks of Identification", type: "text", placeholder: "Identification marks" },
+                          { key: "Weapon Number", label: "Weapon Number (if any)", type: "text", placeholder: "Serial / Weapon No." },
+                          { key: "Name of Insurance", label: "Name of Insurance", type: "text", placeholder: "Insurance company name" },
+                          { key: "Estimated Value Lost", label: "Estimated Value (Lost / Stolen / Involved) (in INR) *", type: "number", placeholder: "Amount in INR" },
+                          { key: "Insurance Certificate No.", label: "Insurance Certificate No.", type: "text", placeholder: "Certificate / Policy No." },
+                          { key: "Estimated Value Seized", label: "Estimated Value (Seized / Recovered) (in INR)", type: "number", placeholder: "Amount in INR" },
                         ],
                         "JEWELLERY": [
                           { key: "Jewellery Type", label: "Type of Jewellery *", type: "select", options: ["Ring", "Necklace / Chain", "Bangles / Bracelet", "Earrings", "Anklet", "Gold/Silver Coin / Bullion", "Watch", "Other"] },
@@ -1950,10 +1957,10 @@ export function CrimeDetailModal({
                       if (fields.length === 0) return null;
                       return (
                         <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
-                          <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
-                            {propCategory} — Details
+                          <div className={`text-[11px] font-bold pb-1 ${propCategory === "ARMS AND AMMUNITION" ? "text-[#1e3a5f] border-b border-slate-300" : "text-slate-700 uppercase tracking-wide"}`}>
+                            {propCategory === "ARMS AND AMMUNITION" ? "General/Fire Arms" : `${propCategory} — Details`}
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className={`grid grid-cols-1 ${propCategory === "ARMS AND AMMUNITION" ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5`}>
                             {fields.map((f) => (
                               <div key={f.key}>
                                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</label>
