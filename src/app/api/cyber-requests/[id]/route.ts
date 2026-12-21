@@ -1,6 +1,6 @@
 import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
-import { canViewCyberRequest, isCyberUnitUser } from "@/lib/cyberRequests";
+import { canViewCyberRequest, isCyberUnitUser, requestCellLabel, requestCellTypeOf } from "@/lib/cyberRequests";
 import { pushCyberNotification, type CyberNotificationAudience } from "@/lib/cyberNotifications";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 
@@ -78,11 +78,12 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     const auditTrail = [...(request.auditTrail || [])];
     const entry = (title: string, description: string) => timeline.unshift({ id: `tl-${Date.now()}`, date: now, title, description, actor });
     const audit = (actionName: string, details: string) => auditTrail.push({ id: `aud-${Date.now()}`, timestamp: now, action: actionName, officerName: actor, role: user.role || "", details });
+    const cellLabel = requestCellLabel(requestCellTypeOf(request));
     // Filled by the branch below, sent to the other side after the write succeeds.
     let notify: { audience: CyberNotificationAudience; title: string; message: string } | null = null;
 
     if (action === "reply") {
-      if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can reply to a request." }, { status: 403 });
+      if (!isCyberUnitUser(user)) return Response.json({ error: `Only the ${cellLabel} can reply to a request.` }, { status: 403 });
       const replyNote = String(body?.replyNote || "").trim();
       const replyDocuments = attachmentsOf(body?.replyDocuments);
       if (!replyNote && !replyDocuments.length) return Response.json({ error: "Add a reply note or reply files." }, { status: 400 });
@@ -93,11 +94,11 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       request.repliedBy = actor;
       request.acknowledgedAt = request.acknowledgedAt || now;
       request.acknowledgedBy = request.acknowledgedBy || actor;
-      entry("Cyber Cell reply received", `${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}.`);
+      entry(`${cellLabel} reply received`, `${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}.`);
       audit("CYBER_REQUEST_REPLIED", `${request.requestNumber} reply sent to ${request.requestedBy}.`);
       notify = {
         audience: "REQUESTER",
-        title: "Cyber Cell Reply Received",
+        title: `${cellLabel} Reply Received`,
         message: `${request.requestNumber} — ${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}`,
       };
     } else if (action === "close") {
@@ -109,11 +110,11 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       audit("CYBER_REQUEST_CLOSED", `${request.requestNumber} closed by ${actor}.`);
       notify = {
         audience: "CYBER_UNIT",
-        title: "Cyber Cell Request Closed",
+        title: `${cellLabel} Request Closed`,
         message: `${request.requestNumber} — closed by ${request.requestedBy || actor}.`,
       };
     } else if (action === "reject") {
-      if (!isCyberUnitUser(user)) return Response.json({ error: "Only the cyber cell can reject a request." }, { status: 403 });
+      if (!isCyberUnitUser(user)) return Response.json({ error: `Only the ${cellLabel} can reject a request.` }, { status: 403 });
       const reason = String(body?.rejectionReason || "").trim();
       if (!reason) return Response.json({ error: "Give a reason for rejecting the request." }, { status: 400 });
       request.status = "REJECTED";
@@ -122,7 +123,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       audit("CYBER_REQUEST_REJECTED", `${request.requestNumber} rejected: ${reason}`);
       notify = {
         audience: "REQUESTER",
-        title: "Cyber Cell Request Rejected",
+        title: `${cellLabel} Request Rejected`,
         message: `${request.requestNumber} — ${reason}`,
       };
     } else if (action === "attach" || (!action && body?.proformaDocument)) {

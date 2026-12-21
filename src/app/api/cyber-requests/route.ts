@@ -1,10 +1,18 @@
 import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
-import { canViewCyberRequest, CYBER_UNIT_ID, CYBER_UNIT_NAME } from "@/lib/cyberRequests";
+import {
+  canViewCyberRequest,
+  CYBER_UNIT_ID,
+  CYBER_UNIT_NAME,
+  IT_UNIT_NAME,
+  itItemLabel,
+  requestCellLabel,
+  requestCellTypeOf,
+} from "@/lib/cyberRequests";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
 import { pushCyberNotification } from "@/lib/cyberNotifications";
 import { readFirRecordsCached } from "@/services/firRepository";
-import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
+import type { CyberAttachment, CyberRequest, ItCellItemType, RequestCellType } from "@/types/cyberRequest";
 import type { UserSession } from "@/types";
 
 export const runtime = "nodejs";
@@ -52,11 +60,13 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const firId = url.searchParams.get("firId");
     const complaintId = url.searchParams.get("complaintId");
+    const cellType = url.searchParams.get("cellType");
     const store = await readStore();
     const requests = store.requests
       .filter((item) => canViewCyberRequest(user, item))
       .filter((item) => !firId || item.firId === firId)
       .filter((item) => !complaintId || item.complaintId === complaintId)
+      .filter((item) => !cellType || requestCellTypeOf(item) === cellType)
       .sort((left, right) => String(right.requestedAt).localeCompare(String(left.requestedAt)));
     return Response.json({ requests }, { headers: { "Cache-Control": "no-store" } });
   } catch {
@@ -88,16 +98,25 @@ export async function POST(req: Request) {
     }
     if (!policeStation || !district) return Response.json({ error: "Police station and district are required." }, { status: 400 });
 
-    const proformaType = ["CDR", "NATGRID", "OTHER"].includes(String(body?.proformaType)) ? String(body.proformaType) : "CDR";
-    const subject = String(body?.subject || "").trim();
+    const cellType: RequestCellType = body?.cellType === "IT_CELL" ? "IT_CELL" : "CYBER_CELL";
+    const cellLabel = requestCellLabel(cellType);
+    const allowedItItems: ItCellItemType[] = ["PENDRIVE", "HARD_DISK", "SSD", "MEMORY_CARD", "OTHER"];
+    const itemType: ItCellItemType | undefined = cellType === "IT_CELL"
+      ? (allowedItItems.includes(body?.itemType) ? body.itemType : "PENDRIVE")
+      : undefined;
+    const itemSpecification = cellType === "IT_CELL" ? (String(body?.itemSpecification || "").trim() || undefined) : undefined;
+    const proformaType = cellType === "IT_CELL"
+      ? "IT_HARDWARE"
+      : (["CDR", "NATGRID", "OTHER"].includes(String(body?.proformaType)) ? String(body.proformaType) : "CDR");
+    const subject = String(body?.subject || "").trim()
+      || (cellType === "IT_CELL" ? `${itItemLabel(itemType, true)}${itemSpecification ? ` (${itemSpecification})` : ""} Request` : "");
     if (!subject) return Response.json({ error: "Subject is required." }, { status: 400 });
 
     const requestDocuments = attachmentsOf(body?.requestDocuments);
     const year = new Date().getFullYear();
     const store = await readStore();
-    // Serial per year (CCR/2026/0001, 0002 …). The previous regex literally
-    // included its own slashes, so it never matched and every request reused 0001.
-    const numberPrefix = `CCR/${year}/`;
+    // Serial per year (CCR/2026/0001 for Cyber Cell, ITR/2026/0001 for IT Cell).
+    const numberPrefix = cellType === "IT_CELL" ? `ITR/${year}/` : `CCR/${year}/`;
     const nextNumber = store.requests.reduce((max, item) => {
       const number = String(item.requestNumber || "");
       if (!number.startsWith(numberPrefix)) return max;
@@ -106,9 +125,13 @@ export async function POST(req: Request) {
     }, 0) + 1;
 
     const now = stamp();
+    const targetUnitName = cellType === "IT_CELL" ? IT_UNIT_NAME : CYBER_UNIT_NAME;
     const request: CyberRequest = {
-      id: `ccr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      requestNumber: `CCR/${year}/${pad(nextNumber)}`,
+      id: `${cellType === "IT_CELL" ? "itr" : "ccr"}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      requestNumber: `${numberPrefix}${pad(nextNumber)}`,
+      cellType,
+      itemType,
+      itemSpecification,
       firId: firId || undefined,
       firNumber: firNumber || undefined,
       complaintId: complaintId || undefined,
@@ -123,24 +146,26 @@ export async function POST(req: Request) {
       requestedBy: user.name || user.id,
       requestedById: user.id,
       requestedAt: now,
-      cyberUnit: CYBER_UNIT_NAME,
+      cyberUnit: targetUnitName,
       cyberUnitId: CYBER_UNIT_ID,
       status: "SENT",
       requestDocuments,
       timeline: [{
         id: `tl-${Date.now()}`,
         date: now,
-        title: "Request sent to Cyber Cell",
-        description: `${proformaType} requisition sent for ${firNumber || complaintNumber || "the case"}.`,
+        title: `Request sent to ${cellLabel}`,
+        description: cellType === "IT_CELL"
+          ? `${itItemLabel(itemType, true)}${itemSpecification ? ` (${itemSpecification})` : ""} request sent for ${firNumber || complaintNumber || "the case"}.`
+          : `${proformaType} requisition sent for ${firNumber || complaintNumber || "the case"}.`,
         actor: user.name || "IO",
       }],
       auditTrail: [{
         id: `aud-${Date.now()}`,
         timestamp: now,
-        action: "CYBER_REQUEST_SENT",
+        action: cellType === "IT_CELL" ? "IT_REQUEST_SENT" : "CYBER_REQUEST_SENT",
         officerName: user.name || "IO",
         role: user.role || "IO",
-        details: `${proformaType} request ${firNumber || complaintNumber || ""} sent to ${CYBER_UNIT_NAME}.`.trim(),
+        details: `${cellLabel} request (${cellType === "IT_CELL" ? itItemLabel(itemType, true) : proformaType}) ${firNumber || complaintNumber || ""} sent to ${targetUnitName}.`.trim(),
       }],
       createdAt: now,
       updatedAt: now,
@@ -148,7 +173,7 @@ export async function POST(req: Request) {
 
     store.requests.unshift(request);
     await writeRuntimeJson(STORE, store);
-    // Bell notification for the district cyber cell. A failure here must never
+    // Bell notification for the district cyber/IT cell. A failure here must never
     // fail the request itself.
     try {
       await pushCyberNotification({
@@ -156,7 +181,7 @@ export async function POST(req: Request) {
         requestNumber: request.requestNumber,
         audience: "CYBER_UNIT",
         district: request.district,
-        title: "New Cyber Cell Request",
+        title: `New ${cellLabel} Request`,
         message: `${request.requestNumber} — ${request.subject} · ${request.firNumber ? `FIR ${request.firNumber}` : `Complaint ${request.complaintNumber || ""}`} · ${request.policeStation} (by ${request.requestedBy})`,
       });
     } catch (notificationError) {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CyberRequest } from "@/types/cyberRequest";
+import type { CyberRequest, RequestCellType } from "@/types/cyberRequest";
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -14,10 +14,11 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const cyberRequestService = {
-  async list(params: { firId?: string; complaintId?: string } = {}): Promise<CyberRequest[]> {
+  async list(params: { firId?: string; complaintId?: string; cellType?: RequestCellType } = {}): Promise<CyberRequest[]> {
     const query = new URLSearchParams();
     if (params.firId) query.set("firId", params.firId);
     if (params.complaintId) query.set("complaintId", params.complaintId);
+    if (params.cellType) query.set("cellType", params.cellType);
     const result = await requestJson<{ requests: CyberRequest[] }>(`/api/cyber-requests${query.size ? `?${query}` : ""}`);
     return result.requests || [];
   },

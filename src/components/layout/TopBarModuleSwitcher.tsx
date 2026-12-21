@@ -128,8 +128,8 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
     },
     {
       id: "CYBER",
-      title: "Cyber Cell Requests",
-      titleHi: "साइबर सेल अनुरोध",
+      title: "IT/Cyber Cell Requests",
+      titleHi: "आईटी/साइबर सेल अनुरोध",
       href: "/cyber-requests",
       icon: Radio,
       color: "cyan",

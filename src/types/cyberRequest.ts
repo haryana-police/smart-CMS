@@ -1,7 +1,11 @@
-// Cyber Cell Requests - a data requisition an IO sends to the district cyber cell
-// for an FIR or a complaint, together with the cyber cell's reply files.
+// IT/Cyber Cell Requests - a requisition an IO sends to the district Cyber Cell
+// (CDR/NATGRID/IPDR) or IT Cell (pendrive/hard disk/storage) for an FIR or complaint.
 
-export type CyberProformaType = "CDR" | "NATGRID" | "OTHER";
+export type RequestCellType = "CYBER_CELL" | "IT_CELL";
+
+export type ItCellItemType = "PENDRIVE" | "HARD_DISK" | "SSD" | "MEMORY_CARD" | "OTHER";
+
+export type CyberProformaType = "CDR" | "NATGRID" | "OTHER" | "IT_HARDWARE";
 
 export type CyberRequestStatus = "SENT" | "ACKNOWLEDGED" | "REPLIED" | "CLOSED" | "REJECTED";
 
@@ -35,6 +39,9 @@ export interface CyberRequestAuditEntry {
 export interface CyberRequest {
   id: string;
   requestNumber: string;
+  cellType?: RequestCellType;
+  itemType?: ItCellItemType;
+  itemSpecification?: string;
   firId?: string;
   firNumber?: string;
   complaintId?: string;

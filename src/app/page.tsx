@@ -200,11 +200,11 @@ export default function PostLoginPortalPage() {
               <Radio className="w-6 h-6" />
             </div>
             <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-              Cyber Cell Requests
+              IT/Cyber Cell Requests
             </h3>
           </div>
           <p className="text-xs font-medium text-cyan-800/80 mt-4">
-            Cyber Cell · Requests, Forms &amp; CDR / IPDR
+            IT Cell Hardware &amp; Cyber Cell · CDR / IPDR
           </p>
         </Link>
 

@@ -1,9 +1,32 @@
 import { stationMatches } from "@/lib/firIntegrity";
 import { isMhcOrMmRole } from "@/lib/officerRoles";
-import type { CyberRequest } from "@/types/cyberRequest";
+import type { CyberRequest, ItCellItemType, RequestCellType } from "@/types/cyberRequest";
 
 export const CYBER_UNIT_ID = "HAR-PNP-CYBER";
 export const CYBER_UNIT_NAME = "PS Cyber Crime Panipat";
+export const IT_UNIT_NAME = "District IT Cell";
+
+export const IT_CELL_ITEM_OPTIONS: ReadonlyArray<{ id: ItCellItemType; label: string; short: string }> = [
+  { id: "PENDRIVE", label: "Pendrive (USB Flash Drive)", short: "Pendrive" },
+  { id: "HARD_DISK", label: "External Hard Disk (HDD)", short: "Hard Disk" },
+  { id: "SSD", label: "External SSD", short: "SSD" },
+  { id: "MEMORY_CARD", label: "Memory Card / SD Card", short: "Memory Card" },
+  { id: "OTHER", label: "Other IT Storage / Hardware", short: "Other IT Item" },
+];
+
+export function requestCellTypeOf(request?: Pick<CyberRequest, "cellType"> | null): RequestCellType {
+  return request?.cellType === "IT_CELL" ? "IT_CELL" : "CYBER_CELL";
+}
+
+export function requestCellLabel(cellType?: RequestCellType): string {
+  return cellType === "IT_CELL" ? "IT Cell" : "Cyber Cell";
+}
+
+export function itItemLabel(itemType?: string, short = false): string {
+  const match = IT_CELL_ITEM_OPTIONS.find((item) => item.id === itemType);
+  if (!match) return itemType || "IT Item";
+  return short ? match.short : match.label;
+}
 
 type Viewer = {
   id?: string;
@@ -18,11 +41,11 @@ type Viewer = {
 
 const norm = (value?: string) => (value || "").trim().toLowerCase();
 
-/** Cyber cell staff: the district cyber unit (or a SUPER_ADMIN acting for it). */
+/** Cyber/IT cell staff: the district cyber/IT unit (or a SUPER_ADMIN acting for it). */
 export function isCyberUnitUser(user: Viewer): boolean {
   if (!user) return false;
   if (user.role === "SUPER_ADMIN") return true;
-  return user.unitId === CYBER_UNIT_ID || /cyber/.test(norm(user.stationName));
+  return user.unitId === CYBER_UNIT_ID || /cyber|\bit\s*cell\b/.test(norm(user.stationName));
 }
 
 export function canHandleCyberRequests(user: Viewer): boolean {
@@ -47,10 +70,11 @@ export function canViewCyberRequest(user: Viewer, request: Pick<CyberRequest, "r
     Boolean(request.requestedBy && request.requestedBy === user.name);
 }
 
-export function cyberStatusLabel(status: string): string {
+export function cyberStatusLabel(status: string, cellType?: RequestCellType): string {
+  const cell = requestCellLabel(cellType);
   switch (status) {
-    case "SENT": return "Pending with Cyber Cell";
-    case "ACKNOWLEDGED": return "Seen by Cyber Cell";
+    case "SENT": return `Pending with ${cell}`;
+    case "ACKNOWLEDGED": return `Seen by ${cell}`;
     case "REPLIED": return "Reply received";
     case "CLOSED": return "Closed";
     case "REJECTED": return "Rejected";

@@ -573,10 +573,10 @@ export function Sidebar() {
             items: reportsNavItems,
           })}
 
-          {/* 8. Cyber Cell Requests */}
+          {/* 8. IT/Cyber Cell Requests */}
           {renderModuleSection({
             id: "cyber",
-            name: "Cyber Cell Requests",
+            name: "IT/Cyber Cell Requests",
             href: "/cyber-requests",
             icon: Radio,
             isPathActive: isCyberPath,

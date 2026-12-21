@@ -34,7 +34,7 @@ function CyberRequestsContent() {
 
 export default function CyberRequestsPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-sm text-slate-500">Cyber Cell Requests load ho raha hai…</div>}>
+    <Suspense fallback={<div className="p-6 text-sm text-slate-500">IT/Cyber Cell Requests load ho raha hai…</div>}>
       <CyberRequestsContent />
     </Suspense>
   );
