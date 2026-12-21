@@ -75,7 +75,12 @@ export function parseOcrText(rawOcr) {
   }
 
   // Occurrence place address (item 5b on page 1)
-  const placeSlice = slice(/\(b\)\s*Address\s*\(/, /\(c\)\s*In case|District \(State\)/);
+  // OCR reads the "(c)" marker as "(2" on several forms, so the end anchor also
+  // accepts the printed sentence itself.
+  const placeSlice = slice(
+    /\(b\)\s*Address\s*\(/,
+    /\([cC2]\)\s*In case|In case,?\s*outside the limit|District \(State\)/,
+  );
   out.incidentPlace = clean(placeSlice.replace(/^\(b\)\s*Address[^:]*[:：]?/, ""));
 
   // Accused (item 7): keep every non-header line, group into rows that start
@@ -133,9 +138,11 @@ export function parseOcrText(rawOcr) {
   );
 
   // FIR narrative (item 12).
+  // OCR sometimes drops the leading "First"; the "Information contents" label
+  // alone is enough to find the narrative.
   out.incidentDetails = clean(
-    slice(/First Information contents/, /Action taken:\s*Since/)
-      .replace(/^First Information contents[^:]*[:：]?/, ""),
+    slice(/First\s+Information\s+contents|Information\s+contents/i, /Action taken:\s*Since/)
+      .replace(/^(?:First\s+)?Information\s+contents[^:]*[:：]?/i, ""),
   );
 
   // Fallback: when OCR lost the "Name (नाम)" label row, the narrative usually
