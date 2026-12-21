@@ -1399,11 +1399,11 @@ function FIRRegisterPageContent() {
       {/* Search & Table Filter Controls (Toggleable via Advance Filters) */}
       {showAdvanceFilters && (
         <div className="cms-fir-toolbar flex flex-col gap-2 animate-in fade-in-50 duration-200">
-          {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Dates + Tools */}
-          <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-center justify-between gap-2 lg:gap-3">
+          {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Status + IO + Columns + Refresh + Dates */}
+          <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-center gap-2">
             {/* Search + Mobile Date Toggle & Refresh */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 lg:min-w-[260px]">
-              <div className="relative flex-1 min-w-0 lg:max-w-md">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 lg:flex-initial lg:w-[260px] xl:w-[300px]">
+              <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
@@ -1449,54 +1449,6 @@ function FIRRegisterPageContent() {
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               </Button>
-            </div>
-
-            {/* Desktop Inline Date Range Search: From - To */}
-            <div className="hidden lg:flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">From:</span>
-                <div className="w-[128px]">
-                  <DatePickerDDMMYYYY
-                    size="sm"
-                    value={dateFrom}
-                    max={dateTo || getTodayIsoIST()}
-                    onValueChange={(val) => setDateFrom(val)}
-                    title="Date From (DD/MM/YYYY)"
-                    className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <span className="text-slate-300 font-light">|</span>
-
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">To:</span>
-                <div className="w-[128px]">
-                  <DatePickerDDMMYYYY
-                    size="sm"
-                    value={dateTo}
-                    min={dateFrom || undefined}
-                    max={getTodayIsoIST()}
-                    onValueChange={(val) => setDateTo(val)}
-                    title="Date To (DD/MM/YYYY)"
-                    className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
-                  />
-                </div>
-              </div>
-
-              {(dateFrom || dateTo) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateFrom("");
-                    setDateTo("");
-                  }}
-                  title={t("Clear Date Filter (दिनांक फ़िल्टर हटाएं)", "Clear date filter")}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-md transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
 
             {/* Row 2 (Mobile): Full-width Status | Desktop: Inline Tools */}
@@ -1700,6 +1652,54 @@ function FIRRegisterPageContent() {
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
+          </div>
+
+          {/* Desktop Inline Date Range Search: From - To */}
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">From:</span>
+              <div className="w-[128px]">
+                <DatePickerDDMMYYYY
+                  size="sm"
+                  value={dateFrom}
+                  max={dateTo || getTodayIsoIST()}
+                  onValueChange={(val) => setDateFrom(val)}
+                  title="Date From (DD/MM/YYYY)"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                />
+              </div>
+            </div>
+
+            <span className="text-slate-300 font-light">|</span>
+
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0 whitespace-nowrap">To:</span>
+              <div className="w-[128px]">
+                <DatePickerDDMMYYYY
+                  size="sm"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  max={getTodayIsoIST()}
+                  onValueChange={(val) => setDateTo(val)}
+                  title="Date To (DD/MM/YYYY)"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300"
+                />
+              </div>
+            </div>
+
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+                title={t("Clear Date Filter (दिनांक फ़िल्टर हटाएं)", "Clear date filter")}
+                className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-md transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
           </div>
 
