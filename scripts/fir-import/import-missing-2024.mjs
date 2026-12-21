@@ -51,9 +51,9 @@ const fresh = hasFlag("--fresh");
 const srcDir = path.resolve(argValue("--src") || path.join(process.cwd(), "tmp", "fir-2024-gap"));
 const ocrRoot = path.resolve(process.cwd(), "tmp", "fir-ocr-2024");
 const publicDir = path.resolve(process.cwd(), "public", "uploads", "fir");
-// This batch gets its own small seed (the earlier 76 MB seed stays untouched);
-// scripts/load-missing-firs-seed.mjs loads both.
-const seedFile = path.resolve(process.cwd(), "prisma", "firs-cbg-2024-gap-seed.json");
+// New rows are appended to the shared DB-only FIR seed so a fresh install gets
+// them through `npm run db:load-missing-firs`.
+const seedFile = path.resolve(process.cwd(), "prisma", "firs-missing-cbg-cyber-ind29-seed.json");
 const onlyNumbers = argValue("--only")
   ? new Set(argValue("--only").split(",").map((n) => Number(n.trim())).filter(Number.isFinite))
   : null;
