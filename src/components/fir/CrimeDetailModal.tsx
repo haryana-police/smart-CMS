@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/context/LanguageContext";
 import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
+import { CoinCurrencySection, type CurrencyRow } from "./CoinCurrencySection";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   Check,
   Plus,
   Trash2,
+  Pencil,
   FileText,
   MapPin,
   Compass,
@@ -286,6 +288,7 @@ export function CrimeDetailModal({
   const [propStatus,setPropStatus]=useState("");
   const [propRecoveredAt,setPropRecoveredAt]=useState("");
   const [propDesc, setPropDesc] = useState(fir.stolenPropertyDetails || "");
+  const [editingCurrencyRow, setEditingCurrencyRow] = useState<CurrencyRow | null>(null);
 
   const [propertyEntries, setPropertyEntries] = useState<any[]>(
     fir.propertiesList?.length ? fir.propertiesList.map((p,idx)=>({id:p.id || `prop-${idx+1}`,category:p.propertyCategory || p.propertyType || '',description:p.description || '',estimatedValue:p.estimatedValue ?? '',recoveredValue:(p as any).recoveredValue ?? '',status:p.status || '',recoveredAt:p.recoveredAt || ''}))
@@ -1724,7 +1727,7 @@ export function CrimeDetailModal({
                         </select>
                       </div>
 
-                      {propCategory && (
+                      {propCategory && propCategory !== "COIN AND CURRENCY" && (
                         <>
                           <div>
                             <label className="block font-semibold text-slate-700 mb-1">Estimated Value (Lost / Stolen) ₹ *</label>
@@ -1864,7 +1867,33 @@ export function CrimeDetailModal({
                       </div>
                     )}
 
-                    {propCategory && (() => {
+                    {propCategory === "COIN AND CURRENCY" && propNature && (
+                      <CoinCurrencySection
+                        natureOfProperty={propNature}
+                        belongsTo={propBelongsTo}
+                        propertyType={propPerishableType}
+                        actionTaken={propActionTaken}
+                        status={propStatus}
+                        recoveredAt={propRecoveredAt}
+                        editingRow={editingCurrencyRow}
+                        onClearEditing={() => setEditingCurrencyRow(null)}
+                        onAddEntries={(newEntries) => {
+                          if (editingCurrencyRow) {
+                            const updated = newEntries[0];
+                            setPropertyEntries((prev) =>
+                              prev.map((item) =>
+                                item.id === editingCurrencyRow.id ? updated : item
+                              )
+                            );
+                            setEditingCurrencyRow(null);
+                          } else {
+                            setPropertyEntries((prev) => [...prev, ...newEntries]);
+                          }
+                        }}
+                      />
+                    )}
+
+                    {propCategory && propCategory !== "COIN AND CURRENCY" && (() => {
                       const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
                         "ARMS AND AMMUNITION": [
                           { key: "Made", label: "Made *", type: "select", options: ["COUNTRY MADE", "FACTORY MADE"] },
@@ -2005,7 +2034,7 @@ export function CrimeDetailModal({
                       );
                     })()}
 
-                    {propCategory && (
+                    {propCategory && propCategory !== "COIN AND CURRENCY" && (
                       <>
                         <div>
                           <label className="block font-semibold text-slate-700 mb-1">Property Description & Make / Serial No. *</label>
@@ -2061,11 +2090,32 @@ export function CrimeDetailModal({
                         <td className="p-2.5 font-mono font-bold text-red-700">₹{p.estimatedValue?.toLocaleString?.("en-IN") || p.estimatedValue}</td>
                         <td className="p-2.5 font-mono text-emerald-700">₹{p.recoveredValue?.toLocaleString?.("en-IN") || p.recoveredValue}</td>
                         <td className="p-2.5">{p.status || "Not recorded"} {p.recoveredAt || ""}</td>
-                        <td className="p-2.5 text-right">
+                        <td className="p-2.5 text-right whitespace-nowrap">
+                          {p.currencyRow && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHasProperty(true);
+                                setPropCategory("COIN AND CURRENCY");
+                                setPropBelongsTo(p.belongsTo || "");
+                                setPropNature(p.natureOfProperty || "STOLEN");
+                                setPropPerishableType(p.propertyType || "");
+                                setPropActionTaken(p.actionTaken || "");
+                                setEditingCurrencyRow(p.currencyRow);
+                              }}
+                              className="text-blue-600 hover:text-blue-800 p-1 mr-1 cursor-pointer"
+                              aria-label="Edit currency row"
+                              title="Edit"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setPropertyEntries(propertyEntries.filter((item) => item.id !== p.id))}
-                            className="text-red-600 hover:text-red-800 p-1"
+                            className="text-red-600 hover:text-red-800 p-1 cursor-pointer"
+                            aria-label="Delete property"
+                            title="Delete"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

@@ -252,7 +252,7 @@ export function UidbRegistrationModal({
   const [showNameSuggestions, setShowNameSuggestions] = useState(false);
 
   // New ID entry inputs for informant
-  const [newIdType, setNewIdType] = useState("Aadhaar Card");
+  const [newIdType, setNewIdType] = useState("");
   const [newIdNo, setNewIdNo] = useState("");
 
   // GD Search Popup state
@@ -1560,15 +1560,16 @@ export function UidbRegistrationModal({
                     <div>
                       <label className="block text-[11px] font-medium text-slate-700 mb-1">Relation Type</label>
                       <select
-                        value={formData.informantRelationType || "Citizen"}
+                        value={formData.informantRelationType || ""}
                         onChange={(e) => updateField("informantRelationType", e.target.value)}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white"
                       >
-                        <option value="Citizen">Citizen / Informant</option>
-                        <option value="Passersby">{t("राहगीर", "Passersby")}</option>
-                        <option value="Relative">{t("रिश्तेदार", "Relative")}</option>
-                        <option value="Doctor">Doctor / Hospital Staff</option>
-                        <option value="Village Head">Sarpanch / Village Head</option>
+                        <option value="">Select</option>
+                        <option value="Father">Father</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Guardian">Guardian</option>
+                        <option value="Husband">Husband</option>
+                        <option value="Wife">Wife</option>
                       </select>
                     </div>
 
@@ -1847,11 +1848,16 @@ export function UidbRegistrationModal({
                         onChange={(e) => setNewIdType(e.target.value)}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white"
                       >
-                        <option value="Aadhaar Card">Aadhaar Card</option>
-                        <option value="Voter ID">Voter ID (EPIC)</option>
-                        <option value="PAN Card">PAN Card</option>
+                        <option value="">Select</option>
+                        <option value="Aadhar Card">Aadhar Card</option>
+                        <option value="Any Other">Any Other</option>
+                        <option value="Arms License">Arms License</option>
                         <option value="Driving License">Driving License</option>
+                        <option value="Income Tax (PAN) Card">Income Tax (PAN) Card</option>
                         <option value="Passport">Passport</option>
+                        <option value="Ration Card">Ration Card</option>
+                        <option value="Visa">Visa</option>
+                        <option value="Voter Card">Voter Card</option>
                       </select>
                     </div>
 
