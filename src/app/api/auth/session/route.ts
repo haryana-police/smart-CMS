@@ -59,4 +59,4 @@ export async function POST(req:Request){
   const response=NextResponse.json({user,sessionUser:user,viewAsActive:false});response.cookies.set('cms_session',issueSession(user.id,undefined,usesDemoSession(user),null,expires),cookieOptions(req,expires));return response;
   }catch{return NextResponse.json({error:'Invalid login request'},{status:400});}
 }
-export async function DELETE(req:Request){if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});const r=NextResponse.json({success:true});r.cookies.set('cms_session','',{httpOnly:true,path:'/',maxAge:0});return r;}
+export async function DELETE(req:Request){if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});const r=NextResponse.json({success:true});r.cookies.set('cms_session','',{httpOnly:true,path:'/',maxAge:0});r.cookies.set('cms_dev_origin_session','',{httpOnly:true,path:'/',maxAge:0});return r;}

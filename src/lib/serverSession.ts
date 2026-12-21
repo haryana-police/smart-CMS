@@ -10,6 +10,33 @@ const globals = globalThis as typeof globalThis & { cmsSessionSecret?: string };
 // then the one-click cards are disabled and real credentials are required.
 export const demoEnabled = () => process.env.DISABLE_DEMO_LOGIN !== 'true';
 
+/**
+ * Allowed developer usernames from DEVELOPER_USERNAMES (comma-separated, default 'developer'),
+ * plus the built-in CMS developer admin identifiers.
+ */
+export function developerUsernameSet(): Set<string> {
+  const raw = process.env.DEVELOPER_USERNAMES ?? 'developer';
+  const set = new Set(
+    raw
+      .split(',')
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  // Keep built-in developer admin identifiers recognized when present.
+  set.add('dev-admin');
+  set.add('cms_developer_admin');
+  return set;
+}
+
+export function isDeveloperUsername(username?: string | null): boolean {
+  const normalized = (username || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return developerUsernameSet().has(normalized);
+}
+
+export const PRIMARY_SESSION_COOKIE = 'cms_session';
+export const DEV_ORIGIN_COOKIE = 'cms_dev_origin_session';
+
 function secret() {
   const configured = process.env.CMS_SESSION_SECRET;
   if (configured && configured.length >= 32) return configured;
@@ -25,7 +52,7 @@ const DEVELOPER_ADMIN_IDENTITY: Pick<UserSession, 'rank' | 'avatarUrl'> = {
 export function developerAdminUser(): UserSession {
   return { ...DEVELOPER_ADMIN_IDENTITY, id: 'cms_developer_admin', pno: 'DEV-ADMIN', name: 'Developer Admin',
     role: 'SUPER_ADMIN', roleDisplay: 'Developer Administrator', rankDisplay: 'Developer Administrator',
-    stationName: 'CMS Administration', stationCode: 'CMS-ADMIN', district: 'All Districts' };
+    stationName: 'CMS Administration', stationCode: 'CMS-ADMIN', district: 'All Districts', isDeveloper: true };
 }
 
 export const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -65,21 +92,129 @@ async function officerSession(user: { id: string; pno: string; beltNumber?: stri
     role: role as UserSession['role'], roleDisplay,
     stationName: user.unit.name, stationCode: user.unit.code, district: user.unit.district,
     unitId: user.unit.id, jurisdictionUnits: units.filter(unit => scope.has(unit.id)).map(unit => unit.name),
+    isDeveloper: isDeveloperUsername(user.pno) || isDeveloperUsername(user.id),
   };
 }
 
 type SessionPrincipal = { userId: string; demo: boolean; expires: number; viewAs?: string };
 
-function readSessionToken(req: Request): SessionPrincipal | null {
-  const cookie = req.headers.get('cookie')?.split(';').map(value => value.trim()).find(value => value.startsWith('cms_session='))?.slice(12);
+function readNamedCookie(req: Request, cookieName: string): string | undefined {
+  const prefix = `${cookieName}=`;
+  return req.headers
+    .get('cookie')
+    ?.split(';')
+    .map((value) => value.trim())
+    .find((value) => value.startsWith(prefix))
+    ?.slice(prefix.length);
+}
+
+function signPayload(payload: Record<string, unknown>): string {
+  const value = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return value + '.' + createHmac('sha256', secret()).update(value).digest('hex');
+}
+
+function verifySignedPayload<T>(cookie: string | undefined): T | null {
   if (!cookie) return null;
   const [value, signature, extra] = cookie.split('.');
   if (extra || !value || !/^[a-f0-9]{64}$/.test(signature ?? '')) return null;
   const expected = createHmac('sha256', secret()).update(value).digest();
   if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) return null;
-  const data = JSON.parse(Buffer.from(value, 'base64url').toString());
-  if (data.version !== 3 || !Number.isFinite(data.expires) || data.expires <= Date.now() || typeof data.userId !== 'string') return null;
-  return { userId: data.userId, demo: Boolean(data.demo), expires: data.expires, viewAs: typeof data.viewAs === 'string' && data.viewAs ? data.viewAs : undefined };
+  return JSON.parse(Buffer.from(value, 'base64url').toString()) as T;
+}
+
+export type DevOriginPrincipal = {
+  username: string;
+  userId: string;
+  name: string;
+  expires: number;
+};
+
+export function issueDevOriginSession(
+  dev: Pick<UserSession, 'id' | 'pno' | 'name'>,
+  expires = Date.now() + SESSION_DURATION_MS,
+): string {
+  return signPayload({
+    username: dev.pno || dev.id,
+    userId: dev.id,
+    name: dev.name,
+    version: 1,
+    expires,
+  });
+}
+
+export function readDevOriginSession(req: Request): DevOriginPrincipal | null {
+  try {
+    const cookie = readNamedCookie(req, DEV_ORIGIN_COOKIE);
+    const data = verifySignedPayload<{
+      username?: unknown;
+      userId?: unknown;
+      name?: unknown;
+      version?: unknown;
+      expires?: unknown;
+    }>(cookie);
+    if (
+      !data ||
+      data.version !== 1 ||
+      typeof data.username !== 'string' ||
+      typeof data.userId !== 'string' ||
+      !Number.isFinite(data.expires) ||
+      Number(data.expires) <= Date.now()
+    ) {
+      return null;
+    }
+    if (!isDeveloperUsername(data.username) && !isDeveloperUsername(data.userId)) return null;
+    return {
+      username: data.username,
+      userId: data.userId,
+      name: typeof data.name === 'string' && data.name ? data.name : data.username,
+      expires: Number(data.expires),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function devCookieOptions(req: Request, expires: number) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: req.url.startsWith('https://'),
+    path: '/',
+    expires: new Date(expires),
+  };
+}
+
+export async function resolveUserByIdentifier(identifier: string): Promise<UserSession | null> {
+  const trimmed = identifier.trim();
+  if (!trimmed) return null;
+  if (trimmed.toLowerCase() === 'cms_developer_admin' || trimmed.toUpperCase() === 'DEV-ADMIN') {
+    return developerAdminUser();
+  }
+  const { prisma } = await import('@/lib/prisma');
+  try {
+    const found = await prisma.user.findFirst({
+      where: { OR: [{ id: trimmed }, { pno: trimmed.toUpperCase() }] },
+      include: { unit: true },
+    });
+    if (found) return await officerSession(found);
+  } catch {}
+  if (demoEnabled()) {
+    try {
+      const { getAccountById, getAccountByUsername } = await import('@/services/accountMasterService');
+      const byId = await getAccountById(trimmed);
+      if (byId && byId.status === 'ACTIVE') return masterAccountToSession(byId);
+      const byUsername = await getAccountByUsername(trimmed);
+      if (byUsername && byUsername.status === 'ACTIVE') return masterAccountToSession(byUsername);
+    } catch {}
+  }
+  return null;
+}
+
+function readSessionToken(req: Request): SessionPrincipal | null {
+  const cookie = readNamedCookie(req, PRIMARY_SESSION_COOKIE);
+  const data = verifySignedPayload<{ userId?: unknown; demo?: unknown; version?: unknown; expires?: unknown; viewAs?: unknown }>(cookie);
+  if (!data || data.version !== 3 || !Number.isFinite(data.expires) || Number(data.expires) <= Date.now() || typeof data.userId !== 'string') return null;
+  return { userId: data.userId, demo: Boolean(data.demo), expires: Number(data.expires), viewAs: typeof data.viewAs === 'string' && data.viewAs ? data.viewAs : undefined };
 }
 
 // The raw signed-in principal: still the Developer Admin even while the session

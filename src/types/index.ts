@@ -67,6 +67,7 @@ export interface UserSession {
   district: string;
   zone?: string;
   avatarUrl?: string;
+  isDeveloper?: boolean;
 }
 
 export type ComplaintPriority = 'ROUTINE' | 'URGENT' | 'CRITICAL_SENSITIVE' | 'CM_WINDOW_VIP';

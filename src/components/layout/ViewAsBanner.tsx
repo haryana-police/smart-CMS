@@ -40,7 +40,7 @@ export function ViewAsBanner() {
           className="flex items-center gap-1.5 rounded-md bg-[#203c88] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#18305f] disabled:opacity-60 shrink-0"
         >
           <LogOut className="w-3 h-3" />
-          {isHindi ? "अपनी ID पर वापस" : "Return to my ID"}
+          {isHindi ? "Developer पर लौटें" : "Return to Developer"}
         </button>
       </div>
     </div>

@@ -2,13 +2,14 @@
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState, useRef, useEffect } from "react";
-import { UserCog, LogOut } from "lucide-react";
+import { UserCog, LogOut, Users, ArrowLeftCircle } from "lucide-react";
 import { TopBarThemeToggle } from "./TopBarThemeToggle";
 import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
 import { TopBarLanguageSwitcher } from "./TopBarLanguageSwitcher";
+import { SwitchUserModal } from "./SwitchUserModal";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { UserSession } from "@/types";
+import type { UserSession } from "@/types";
 import { cn } from "@/lib/utils";
 
 interface TopBarPersonaSwitcherProps {
@@ -66,35 +67,15 @@ export function TopBarPersonaSwitcher({
   parthHidden = false,
   onRestoreParth,
 }: TopBarPersonaSwitcherProps) {
-  const { currentUser, sessionUser, isViewAs, enterViewAs, exitViewAs, logout } = useAuth();
+  const { currentUser, sessionUser, isViewAs, isDeveloper: authIsDeveloper, switchedFrom, exitViewAs, switchBack, logout } = useAuth();
   const { isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [showSwitchUserModal, setShowSwitchUserModal] = useState(false);
+  const [returningDev, setReturningDev] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const [selectedDistrict, setSelectedDistrict] = useState<string>("ALL");
-  const [selectedStation, setSelectedStation] = useState("");
-  const [officers, setOfficers] = useState<SwitchableOfficer[]>([]);
-  const isDeveloper = sessionUser.id === 'cms_developer_admin';
-
-  useEffect(() => {
-    if (!isOpen || !isDeveloper) return;
-    const controller = new AbortController();
-    fetch("/api/admin/accounts?view=officer-switcher", { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => {
-        if (!data || controller.signal.aborted) return;
-        setOfficers(data.officers as SwitchableOfficer[]);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [isOpen, isDeveloper]);
-
-  const districts = ["ALL", ...new Set(officers.map(officer => officer.district))];
-  const districtOfficers = officers.filter(officer => selectedDistrict === "ALL" || officer.district === selectedDistrict);
-  const stations = [...new Set(districtOfficers.map(officer => officer.stationName).filter(Boolean))].sort();
-  const filteredUsers = districtOfficers.filter(officer => !selectedStation || officer.stationName === selectedStation);
+  const isDeveloper = authIsDeveloper || sessionUser.id === 'cms_developer_admin';
 
   // Close when clicking outside
   useEffect(() => {
@@ -128,21 +109,6 @@ export function TopBarPersonaSwitcher({
       window.removeEventListener("cms-open-role-switcher", handleOpenRole);
     };
   }, [isOpen]);
-
-  // Click an officer to enter their ID view with the developer's own session.
-  // Clicking the officer currently being viewed returns to the developer's own ID.
-  const handleView = async (user: SwitchableOfficer) => {
-    if (pendingId) return;
-    const isViewedNow = isViewAs && currentUser.id === user.id;
-    setIsOpen(false);
-    setPendingId(user.id);
-    const ok = isViewedNow ? await exitViewAs() : await enterViewAs(user);
-    setPendingId(null);
-    if (!ok && typeof window !== "undefined") {
-      const message = (window as unknown as { __lastViewAsError?: string }).__lastViewAsError;
-      window.dispatchEvent(new CustomEvent("complaints_save_error", { detail: message || "Officer ID could not be opened." }));
-    }
-  };
 
   const activeRoleInfo = getRoleBadge(currentUser);
 
@@ -256,131 +222,58 @@ export function TopBarPersonaSwitcher({
             </div>
           </div>
 
-          {/* Minimal Clean Header (Developer Admin Officer Switcher) */}
-          {isDeveloper && (
-          <>
-          <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>
-              {isHindi
-                ? "अधिकारी ID में जाएँ"
-                : "Enter officer ID"}
-            </span>
-            <span className="text-[10px] text-slate-400 font-mono">
-              {filteredUsers.length} {isHindi ? "अधिकारी" : "Officers"}
-            </span>
-          </div>
-          <p className="px-3 pt-1.5 text-[10px] text-slate-400">
-            {isHindi
-              ? "किसी भी ID पर क्लिक करें — आपका Developer Admin सत्र बना रहेगा, साइन-आउट आपके नियंत्रण में है।"
-              : "Click any ID to enter it — your Developer Admin session stays active; sign out stays yours."}
-          </p>
-
-          {/* District Filter Chips */}
-          <div className="p-1.5 border-b border-slate-100 flex items-center gap-1 overflow-x-auto text-[10px] bg-slate-50/50">
-            {districts.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedDistrict(d);
-                  setSelectedStation("");
-                }}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-md font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer",
-                  selectedDistrict === d
-                    ? "cms-persona-chip-selected bg-[#203c88] !text-white font-semibold shadow-xs"
-                    : "bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-950 border border-slate-200"
-                )}
-                style={
-                  selectedDistrict === d
-                    ? { backgroundColor: "#203c88", color: "#ffffff", borderColor: "#203c88" }
-                    : undefined
-                }
-              >
-                {d === "ALL" ? "All Districts" : d}
-              </button>
-            ))}
-          </div>
-
-          <div className="px-2 py-1.5">
-            <select
-              aria-label={isHindi ? "पुलिस थाना" : "Police station"}
-              value={selectedStation}
-              onChange={event => setSelectedStation(event.target.value)}
-              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs"
-            >
-              <option value="">{isHindi ? "सभी थाने" : "All stations"}</option>
-              {stations.map(station => <option key={station} value={station}>{station}</option>)}
-            </select>
-          </div>
-
-          {/* Minimalist List: Role badge + Name, click enters that officer's ID view */}
-          <div className="p-1 space-y-0.5 max-h-80 overflow-y-auto">
-            {filteredUsers.map((user) => {
-              const isViewed = isViewAs && currentUser.id === user.id;
-              const isPending = pendingId === user.id;
-              const roleInfo = getRoleBadge(user);
-
-              return (
+          {/* Developer Switch User / Return to Developer Actions */}
+          {(isDeveloper && !switchedFrom) || switchedFrom ? (
+            <div className="border-b border-slate-100 px-2.5 py-2">
+              {isDeveloper && !switchedFrom && (
                 <button
-                  key={user.id}
                   type="button"
-                  disabled={isPending}
-                  onClick={() => handleView(user)}
-                  className={cn(
-                    "w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors text-xs group",
-                    isViewed
-                      ? "bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-300"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-950",
-                    isPending && "opacity-60"
-                  )}
+                  onClick={() => {
+                    setIsOpen(false);
+                    setShowSwitchUserModal(true);
+                  }}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={cn(
-                        "text-[9px] font-bold px-1.5 py-0.5 rounded border font-mono shrink-0",
-                        roleInfo.colorClass
-                      )}
-                    >
-                      {roleInfo.badge}
-                    </span>
-                    <span className="truncate">{user.name}</span>
-                  </div>
-                  {isPending ? (
-                    <span className="text-[9px] text-slate-400 shrink-0 ml-1.5">…</span>
-                  ) : isViewed ? (
-                    <span className="text-[9px] font-semibold text-amber-700 shrink-0 ml-1.5">
-                      {isHindi ? "इस ID में हैं — बाहर निकलें" : "Viewing — exit"}
-                    </span>
-                  ) : (
-                    <span className="text-[9px] text-slate-400 shrink-0 ml-1.5">
-                      {isHindi ? "इसमें जाएँ" : "Enter"}
-                    </span>
-                  )}
+                  <Users className="h-3.5 w-3.5" />
+                  <span>{isHindi ? "यूज़र बदलें (Switch User)" : "Switch User"}</span>
                 </button>
-              );
-            })}
-          </div>
+              )}
+              {switchedFrom && (
+                <button
+                  type="button"
+                  disabled={returningDev}
+                  onClick={async () => {
+                    setReturningDev(true);
+                    try {
+                      await switchBack();
+                      window.location.reload();
+                    } finally {
+                      setReturningDev(false);
+                    }
+                  }}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-800 disabled:opacity-60"
+                >
+                  <ArrowLeftCircle className="h-3.5 w-3.5" />
+                  <span>{returningDev ? "Returning…" : isHindi ? "Developer पर लौटें" : "Return to Developer"}</span>
+                </button>
+              )}
+            </div>
+          ) : null}
 
-          {/* Exit view while viewing another ID */}
+          {/* Exit legacy view-as while viewing another ID */}
           {isViewAs && (
             <div className="px-2 pb-1 pt-1 border-t border-slate-100">
               <button
                 type="button"
-                disabled={Boolean(pendingId)}
                 onClick={() => {
                   setIsOpen(false);
                   void exitViewAs();
                 }}
-                className="w-full text-left px-2 py-1.5 rounded-md text-[11px] font-semibold text-[#203c88] hover:bg-slate-50 disabled:opacity-60"
+                className="w-full text-left px-2 py-1.5 rounded-md text-[11px] font-semibold text-[#203c88] hover:bg-slate-50"
               >
                 {isHindi ? "← अपनी Developer Admin ID पर लौटें" : "← Return to Developer Admin"}
               </button>
             </div>
-          )}
-          {/* Sign Out Button */}
-          </>
           )}
           <div className="border-t border-slate-100 mt-1 pt-1.5 px-2 pb-1">
             <button
@@ -397,6 +290,9 @@ export function TopBarPersonaSwitcher({
           </div>
         </div>
       )}
+
+      {/* Developer Switch User Modal */}
+      <SwitchUserModal open={showSwitchUserModal} onClose={() => setShowSwitchUserModal(false)} />
 
       {/* Sign Out Confirmation Modal */}
       {showSignOutModal && (
