@@ -24,6 +24,7 @@
     "db:load-cyber": "node scripts/load-cyber-seed.mjs",
     "db:load-chandni": "node scripts/load-chandni-seed.mjs",
     "db:load-fir-records": "node scripts/load-fir-records-2026-12-19-seed.mjs",
+    "db:load-missing-firs": "node scripts/load-missing-firs-seed.mjs",
     "db:fix-fir-numbers": "node scripts/fix-known-fir-numbers.mjs",
     "db:snapshot": "node scripts/export-db-snapshot.mjs",
     "db:bootstrap": "node scripts/bootstrap-runtime.mjs",
