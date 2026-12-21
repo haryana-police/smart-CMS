@@ -1805,6 +1805,9 @@ export const firService = {
   ): FIRItem | undefined {
     const fir = this.getFirById(firId);
     if (!fir) return undefined;
+    if (getAuthoritativeTrackingState(fir) === "COMPLETED") {
+      throw new Error(`FIR ${fir.firNumber} is completed. IO assignment is locked for completed FIRs.`);
+    }
 
     const now = new Date();
     const dateStr = getTodayIsoIST(now);

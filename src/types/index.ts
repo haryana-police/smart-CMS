@@ -1329,7 +1329,8 @@ export type MainFIRStatus =
   | 'Chargesheet Filed'
   | 'Closure Filed'
   | 'Untraced'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'Completed';
 
 export interface FIRTransferRecord {
   id: string;
@@ -1925,7 +1926,11 @@ export function getMainFIRStatus(fir: {
   assignedIoName?: string;
   status?: string;
   finalFormType?: string;
+  trackingState?: string;
 }): MainFIRStatus {
+  if (fir.trackingState === 'COMPLETED') {
+    return 'Completed';
+  }
   if (fir.finalFormType === 'CHARGESHEET' || fir.status === 'CHARGESHEET_FILED') {
     return 'Chargesheet Filed';
   }

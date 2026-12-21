@@ -43,6 +43,29 @@ test('register keys ignore number formatting but keep station and year apart', (
   assert.equal(dups.firRegisterKey({ firNumber: '', firYear: 2024 }), '');
 });
 
+test('zero FIRs keep a separate register key from the regular FIR with the same serial', () => {
+  const regular = fir({ firNumber: 'FIR/0001/2024' });
+  const zero = fir({ firNumber: 'ZERO FIR/0001/2024', id: 'FIR-HAR-PNP-CBG-2024-ZERO-0001', policeStation: 'PS Chandni Bagh Panipat' });
+  assert.equal(dups.firRegisterKey(regular), 'CYB|2024|1');
+  assert.equal(dups.firRegisterKey(zero), 'CBG|2024|ZERO|1');
+  assert.notEqual(dups.firRegisterKey(zero), dups.firRegisterKey(regular));
+});
+
+test('dedupe keeps a zero FIR beside the regular FIR and still collapses duplicate zero FIRs', () => {
+  const regular = fir({ firNumber: 'FIR/0001/2024' });
+  const zero = fir({ firNumber: 'ZERO FIR/0001/2024', id: 'FIR-HAR-PNP-CBG-2024-ZERO-0001', policeStation: 'PS Chandni Bagh Panipat' });
+  const result = dups.dedupeFirRecords([regular, zero]);
+  assert.equal(result.records.length, 2);
+  assert.equal(result.removed.length, 0);
+
+  const duplicateZero = dups.dedupeFirRecords([
+    zero,
+    fir({ ...zero, id: 'legacy-zero-row' }),
+  ]);
+  assert.equal(duplicateZero.records.length, 1);
+  assert.equal(duplicateZero.removed.length, 1);
+});
+
 test('dedupe keeps the canonical row, its order, and every keyless row', () => {
   const legacy = fir();
   const canonical = fir({ id: 'FIR-HAR-PNP-CYBER-2024-0197' });

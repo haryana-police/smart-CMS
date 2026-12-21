@@ -61,12 +61,18 @@ export function firNumberSequence(record: FirRegisterRecord): string {
   return match ? String(Number(match[0])) : "";
 }
 
+/** Zero FIRs have their own register series, even when the serial and year match a regular FIR. */
+function isZeroFirNumber(firNumber?: string): boolean {
+  return /^\s*zero\b/i.test(String(firNumber || ""));
+}
+
 /** One key per physical register row: station register + year + number. */
 export function firRegisterKey(record: FirRegisterRecord): string {
   const station = stationFingerprint(record.policeStation);
   const year = firRegisterYear(record);
   const sequence = firNumberSequence(record);
-  return station && year && sequence ? `${station}|${year}|${sequence}` : "";
+  const zeroPrefix = isZeroFirNumber(record.firNumber) ? "ZERO|" : "";
+  return station && year && sequence ? `${station}|${year}|${zeroPrefix}${sequence}` : "";
 }
 
 const contentScore = (record: FirRegisterRecord) =>

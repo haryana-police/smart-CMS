@@ -2623,7 +2623,8 @@ export default function FIRProfilePage() {
                               {isSho && (
                                 <button
                                   onClick={() => setIsAssignModalOpen(true)}
-                                  className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer"
+                                  disabled={getAuthoritativeTrackingState(fir) === "COMPLETED"}
+                                  className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
                                 >
                                   {t("IO बदलें", "Change IO")}
                                 </button>
@@ -2633,6 +2634,7 @@ export default function FIRProfilePage() {
                             <Button
                               size="sm"
                               onClick={() => setIsAssignModalOpen(true)}
+                              disabled={getAuthoritativeTrackingState(fir) === "COMPLETED"}
                               className="text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
                             >
                               Assign IO Now
@@ -2716,7 +2718,8 @@ export default function FIRProfilePage() {
                 {isSho && (
                   <button
                     onClick={() => setIsAssignModalOpen(true)}
-                    className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer"
+                    disabled={getAuthoritativeTrackingState(fir) === "COMPLETED"}
+                    className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
                   >
                     {t("IO बदलें", "Change IO")}
                   </button>
@@ -2751,6 +2754,7 @@ export default function FIRProfilePage() {
                       <Button
                         size="sm"
                         onClick={() => setIsAssignModalOpen(true)}
+                        disabled={getAuthoritativeTrackingState(fir) === "COMPLETED"}
                         className="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
                       >
                         Assign IO Now

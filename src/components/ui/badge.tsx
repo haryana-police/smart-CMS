@@ -124,6 +124,8 @@ export function StatusBadge({
 
   // 5. Complete
   if (
+    s === "Completed" ||
+    s === "COMPLETED" ||
     s === "Complete" ||
     s === "COMPLETE" ||
     s === "DISPOSED_MUTUAL_ACCORD" ||
@@ -139,7 +141,7 @@ export function StatusBadge({
         )}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
-        <span>Complete</span>
+        <span>{s === "Completed" || s === "COMPLETED" ? "Completed" : "Complete"}</span>
       </span>
     );
   }

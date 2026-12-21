@@ -85,6 +85,7 @@ type FIRSortField =
 
 const FIR_STATUS_OPTIONS = [
   { key: "UNDER_INVESTIGATION", label: "Under Investigation" },
+  { key: "COMPLETED", label: "Completed" },
   { key: "PENDING_SUPERVISORY_REVIEW", label: "Pending Review" },
   { key: "CHARGESHEET_FILED", label: "Chargesheet Filed" },
   { key: "CLOSURE_REPORT_FILED", label: "Closure Filed" },
@@ -93,6 +94,30 @@ const FIR_STATUS_OPTIONS = [
 ];
 
 const ALL_FIR_STATUS_KEYS = FIR_STATUS_OPTIONS.map((o) => o.key);
+const LEGACY_FIR_STATUS_KEYS = ALL_FIR_STATUS_KEYS.filter((key) => key !== "COMPLETED");
+
+function normalizeSelectedStatuses(saved: unknown): string[] {
+  if (!Array.isArray(saved)) return ALL_FIR_STATUS_KEYS;
+  const valid = Array.from(
+    new Set(saved.filter((key): key is string => typeof key === "string" && ALL_FIR_STATUS_KEYS.includes(key)))
+  );
+  if (valid.length === 0) return ALL_FIR_STATUS_KEYS;
+  // Before the Completed option existed, selecting all six legacy statuses meant
+  // "everything". Keep that all-selected desk state after the upgrade.
+  if (LEGACY_FIR_STATUS_KEYS.every((key) => valid.includes(key)) && !valid.includes("COMPLETED")) {
+    return ALL_FIR_STATUS_KEYS;
+  }
+  return valid;
+}
+
+/** The filter uses the same effective status the Status column shows. */
+function isCompletedFir(fir: FIRItem): boolean {
+  return getMainFIRStatus(fir) === "Completed";
+}
+
+function firStatusFilterKey(fir: FIRItem): string {
+  return isCompletedFir(fir) ? "COMPLETED" : (fir.status || "");
+}
 
 // ── FIR Register desk-state persistence ─────────────────────────────────────
 // Opening an FIR profile and coming back must land the desk EXACTLY where it
@@ -173,10 +198,7 @@ function FIRRegisterPageContent() {
 
   // Status Filter with Dropdown and Checkboxes
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>(() => {
-    const saved = readFirRegisterView().selectedStatuses;
-    return Array.isArray(saved) && saved.length > 0 && saved.every((s) => typeof s === "string")
-      ? (saved as string[])
-      : ALL_FIR_STATUS_KEYS;
+    return normalizeSelectedStatuses(readFirRegisterView().selectedStatuses);
   });
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -589,7 +611,7 @@ function FIRRegisterPageContent() {
   const filteredFirs = useMemo(() => {
     return firs.filter((fir) => {
       // Status Check
-      if (!selectedStatuses.includes(fir.status)) {
+      if (!selectedStatuses.includes(firStatusFilterKey(fir))) {
         return false;
       }
 
@@ -1205,12 +1227,15 @@ function FIRRegisterPageContent() {
           </td>
         );
 
-      case "status":
+      case "status": {
+        const displayStatus = getMainFIRStatus(fir);
         return (
           <td key="status" className="py-2.5 px-2 align-top whitespace-nowrap">
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                fir.status === "UNDER_INVESTIGATION"
+                displayStatus === "Completed"
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  : fir.status === "UNDER_INVESTIGATION"
                   ? "bg-amber-50 text-amber-800 border-amber-200"
                   : fir.status === "CHARGESHEET_FILED"
                   ? "bg-emerald-50 text-emerald-800 border-emerald-200"
@@ -1219,12 +1244,15 @@ function FIRRegisterPageContent() {
                   : "bg-slate-100 text-slate-800 border-slate-200"
               }`}
             >
-              {fir.mainStatus || fir.status.replace(/_/g, " ")}
+              {displayStatus}
             </span>
           </td>
         );
+      }
 
       case "assignedIo":
+        {
+        const completed = isCompletedFir(fir);
         return (
           <td key="assignedIo" className="py-2.5 px-2.5 align-top max-w-[160px]">
             {fir.assignedIoName ? (
@@ -1241,8 +1269,11 @@ function FIRRegisterPageContent() {
               <button
                 type="button"
                 onClick={() => handleOpenAssign(fir)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded border border-blue-200 transition-colors cursor-pointer"
-                title="Assign Investigating Officer (IO)"
+                disabled={completed}
+                className={`inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded border border-blue-200 transition-colors ${
+                  completed ? "opacity-40 cursor-not-allowed" : "hover:bg-blue-100 cursor-pointer"
+                }`}
+                title={completed ? "Completed FIR — IO assignment is locked" : "Assign Investigating Officer (IO)"}
               >
                 <UserCheck className="w-3 h-3" />
                 <span>Assign IO</span>
@@ -1252,6 +1283,7 @@ function FIRRegisterPageContent() {
             )}
           </td>
         );
+        }
 
       case "daysPending":
         return (
@@ -1280,6 +1312,10 @@ function FIRRegisterPageContent() {
       alert("Access Denied: Investigating Officer must be assigned by SHO only (PPR Rule 22.48).");
       return;
     }
+    if (isCompletedFir(fir)) {
+      alert(`${fir.firNumber} is completed. IO assignment is locked for completed FIRs.`);
+      return;
+    }
     setSelectedFirForAssign(fir);
     setSelectedIoId(fir.assignedIoId || "");
     setAssignmentDirections(fir.assignedDirections || "");
@@ -1289,6 +1325,12 @@ function FIRRegisterPageContent() {
   const handleConfirmAssign = async () => {
     if (!isSho) {
       alert("Access Denied: Investigating Officer must be assigned by SHO only (PPR Rule 22.48).");
+      return;
+    }
+    if (selectedFirForAssign && isCompletedFir(selectedFirForAssign)) {
+      alert(`${selectedFirForAssign.firNumber} is completed. IO assignment is locked for completed FIRs.`);
+      setIsAssignModalOpen(false);
+      setSelectedFirForAssign(null);
       return;
     }
     if (!selectedFirForAssign || !selectedIoId) return;
@@ -1854,8 +1896,9 @@ function FIRRegisterPageContent() {
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenAssign(fir)}
-                          className="h-11 w-11 sm:h-7 sm:w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-amber-700 cursor-pointer"
-                          title={fir.assignedIoId ? "Change IO" : "Assign IO"}
+                          disabled={isCompletedFir(fir)}
+                          className="h-11 w-11 sm:h-7 sm:w-7 p-0 border-slate-200 bg-white text-slate-600 hover:text-amber-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                          title={isCompletedFir(fir) ? "Completed FIR — IO assignment is locked" : fir.assignedIoId ? "Change IO" : "Assign IO"}
                           aria-label={fir.assignedIoId ? "Change IO" : "Assign IO"}
                         >
                           <UserCheck className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -2034,8 +2077,9 @@ function FIRRegisterPageContent() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenAssign(fir)}
-                                className="h-7 w-7 shrink-0 p-0 border-slate-200 text-slate-600 hover:text-amber-700 cursor-pointer"
-                                title={fir.assignedIoId ? "Change IO" : "Assign IO"}
+                                disabled={isCompletedFir(fir)}
+                                className="h-7 w-7 shrink-0 p-0 border-slate-200 text-slate-600 hover:text-amber-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                                title={isCompletedFir(fir) ? "Completed FIR — IO assignment is locked" : fir.assignedIoId ? "Change IO" : "Assign IO"}
                               >
                                 <UserCheck className="w-3.5 h-3.5" />
                               </Button>
