@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Search, Plus, Pencil, Trash2, X, Upload } from "lucide-react";
 import type { PropertySeizureFormData } from "@/app/fir-workspace/property-seizure/page";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
+import { ARMS_TYPE_BY_CATEGORY, ARMS_SUBTYPE_BY_TYPE, COUNTRY_OF_ORIGIN_OPTIONS } from "@/components/fir/firDropdownConstants";
 
 interface CmsPropertySeizureFormProps {
   formData: PropertySeizureFormData;
@@ -1679,6 +1680,8 @@ export function CmsPropertySeizureForm({
                             setEditingProperty({
                               ...editingProperty,
                               armCategory: e.target.value,
+                              typeOfFireArm: "",
+                              subTypeOfFireArm: "",
                             })
                           }
                           className="border border-slate-300 rounded px-2 py-1 flex-1"
@@ -1702,18 +1705,15 @@ export function CmsPropertySeizureForm({
                             setEditingProperty({
                               ...editingProperty,
                               typeOfFireArm: e.target.value,
+                              subTypeOfFireArm: "",
                             })
                           }
                           className="border border-slate-300 rounded px-2 py-1 flex-1"
                         >
                           <option value="">Select</option>
-                          <option value="Pistol">Pistol</option>
-                          <option value="Revolver">Revolver</option>
-                          <option value="Rifle">Rifle</option>
-                          <option value="Gun">Gun</option>
-                          <option value="Shotgun">Shotgun</option>
-                          <option value="Carbine">Carbine</option>
-                          <option value="Other">Other</option>
+                          {(ARMS_TYPE_BY_CATEGORY[editingProperty.armCategory] || []).map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
                         </select>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1731,15 +1731,9 @@ export function CmsPropertySeizureForm({
                           className="border border-slate-300 rounded px-2 py-1 flex-1"
                         >
                           <option value="">Select</option>
-                          <option value="PISTOL .32">PISTOL .32</option>
-                          <option value="PISTOL .30">PISTOL .30</option>
-                          <option value="PISTOL 9MM">PISTOL 9MM</option>
-                          <option value="REVOLVER .32">REVOLVER .32</option>
-                          <option value="REVOLVER .38">REVOLVER .38</option>
-                          <option value="RIFLE .315">RIFLE .315</option>
-                          <option value="12 BORE GUN">12 BORE GUN</option>
-                          <option value="COUNTRY MADE PISTOL">COUNTRY MADE PISTOL</option>
-                          <option value="OTHER">OTHER</option>
+                          {(ARMS_SUBTYPE_BY_TYPE[editingProperty.typeOfFireArm] || []).map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
                         </select>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1755,15 +1749,9 @@ export function CmsPropertySeizureForm({
                           className="border border-slate-300 rounded px-2 py-1 flex-1"
                         >
                           <option value="">Select</option>
-                          <option value="INDIA">INDIA</option>
-                          <option value="USA">USA</option>
-                          <option value="UK">UK</option>
-                          <option value="GERMANY">GERMANY</option>
-                          <option value="ITALY">ITALY</option>
-                          <option value="RUSSIA">RUSSIA</option>
-                          <option value="CHINA">CHINA</option>
-                          <option value="PAKISTAN">PAKISTAN</option>
-                          <option value="OTHER">OTHER</option>
+                          {COUNTRY_OF_ORIGIN_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
                         </select>
                       </div>
                       <div className="flex items-center gap-2">

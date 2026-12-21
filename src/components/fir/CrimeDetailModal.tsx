@@ -3,6 +3,14 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 import { CoinCurrencySection, type CurrencyRow } from "./CoinCurrencySection";
+import {
+  ARMS_TYPE_BY_CATEGORY,
+  ARMS_SUBTYPE_BY_TYPE,
+  COUNTRY_OF_ORIGIN_OPTIONS,
+  OTHER_MAJOR_PROPERTIES,
+  OTHER_MINOR_BY_MAJOR,
+  OTHER_QUANTITY_UNITS,
+} from "@/components/fir/firDropdownConstants";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -1897,14 +1905,56 @@ export function CrimeDetailModal({
                       const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
                         "ARMS AND AMMUNITION": [
                           { key: "Made", label: "Made *", type: "select", options: ["COUNTRY MADE", "FACTORY MADE"] },
-                          { key: "Make / Manufacturer", label: "Make(Manufacturer)", type: "select", options: ["OFB / Ordnance Factory", "Beretta", "Glock", "Colt", "Browning", "Webley & Scott", "Smith & Wesson", "Star", "Mauser", "Country Made", "Other"] },
+                          {
+                            key: "Make / Manufacturer",
+                            label: "Make(Manufacturer)",
+                            type: "select",
+                            options: [
+                              "Ballard",
+                              "Barrett",
+                              "Benelli",
+                              "Beretta",
+                              "Browning",
+                              "Carl Zastava (CZ)",
+                              "Colt",
+                              "Firestorm",
+                              "Glock",
+                              "Heckler and Koch (H and K)",
+                              "Indian Defence Factory",
+                              "Keltec",
+                              "Kimber",
+                              "Krupp",
+                              "Local",
+                              "Magnum",
+                              "Mauser",
+                              "Others",
+                              "Remington",
+                              "Ruger",
+                              "Sig",
+                              "Smith and Wesson",
+                              "Springfield",
+                              "Taurus",
+                              "Walther",
+                              "Winchester",
+                            ],
+                          },
                           { key: "Category", label: "Category *", type: "select", options: ["AMMUNITIONS", "BODY SHIELD", "EXPLOSIVES", "FIRE ARMS", "FIRE ARMS PARTS", "WEAPONS OTHER THAN FIRE ARMS"] },
                           { key: "Model", label: "Model *", type: "text", placeholder: "Model name / number" },
-                          { key: "Type of Fire Arm", label: "Type of Fire Arm *", type: "select", options: ["Pistol", "Revolver", "Rifle", "Gun", "Shotgun", "Carbine", "Other"] },
-                          { key: "Bore", label: "Bore", type: "select", options: [".12 Bore", ".22 Bore", ".30 Bore", ".32 Bore", ".38 Bore", ".315 Bore", ".303 Bore", "9mm", "7.62mm", "5.56mm", "Other"] },
-                          { key: "Sub Type of Fire Arm", label: "Sub Type of Fire Arm *", type: "select", options: ["PISTOL .32", "PISTOL .30", "PISTOL 9MM", "REVOLVER .32", "REVOLVER .38", "RIFLE .315", "12 BORE GUN", "COUNTRY MADE PISTOL", "OTHER"] },
+                          {
+                            key: "Type of Fire Arm",
+                            label: "Type of Fire Arm *",
+                            type: "select",
+                            options: ARMS_TYPE_BY_CATEGORY[propDetails["Category"] || ""] || [],
+                          },
+                          { key: "Bore", label: "Bore", type: "select", options: [".315", ".32", ".45", ".7", "12 mm", "7.62 mm", "9 mm", "Others"] },
+                          {
+                            key: "Sub Type of Fire Arm",
+                            label: "Sub Type of Fire Arm *",
+                            type: "select",
+                            options: ARMS_SUBTYPE_BY_TYPE[propDetails["Type of Fire Arm"] || ""] || [],
+                          },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "No. of items / cartridges" },
-                          { key: "Country of Origin", label: "Country of Origin *", type: "select", options: ["INDIA", "USA", "UK", "GERMANY", "ITALY", "RUSSIA", "CHINA", "PAKISTAN", "OTHER"] },
+                          { key: "Country of Origin", label: "Country of Origin *", type: "select", options: COUNTRY_OF_ORIGIN_OPTIONS },
                           { key: "Special Marks of Identification", label: "Special Marks of Identification", type: "text", placeholder: "Identification marks" },
                           { key: "Weapon Number", label: "Weapon Number (if any)", type: "text", placeholder: "Serial / Weapon No." },
                           { key: "Name of Insurance", label: "Name of Insurance", type: "text", placeholder: "Insurance company name" },
@@ -1978,25 +2028,48 @@ export function CrimeDetailModal({
                           { key: "Description", label: "Condition / Details", type: "text", placeholder: "Brief description" },
                         ],
                         "OTHERS": [
-                          { key: "Item Name", label: "Item Name / Type *", type: "text", placeholder: "Specify property item" },
+                          { key: "Major Property", label: "Major Property *", type: "select", options: OTHER_MAJOR_PROPERTIES },
+                          { key: "Minor Property", label: "Minor Property *", type: "select", options: OTHER_MINOR_BY_MAJOR[propDetails["Major Property"] || ""] || [] },
                           { key: "Quantity", label: "Quantity", type: "number", placeholder: "e.g. 1" },
+                          { key: "Unit", label: "Quantity Unit", type: "select", options: OTHER_QUANTITY_UNITS },
+                          { key: "Estimated Value Lost", label: "Estimated Value (Lost / Stolen / Involved)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Estimated Value Seized", label: "Estimated Value (Seized / Recovered)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Description", label: "Description *", type: "text", placeholder: "Enter description..." },
                         ],
                       };
                       const fields = categoryFieldsMap[propCategory] || [];
                       if (fields.length === 0) return null;
                       return (
                         <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
-                          <div className={`text-[11px] font-bold pb-1 ${propCategory === "ARMS AND AMMUNITION" ? "text-[#1e3a5f] border-b border-slate-300" : "text-slate-700 uppercase tracking-wide"}`}>
-                            {propCategory === "ARMS AND AMMUNITION" ? "General/Fire Arms" : `${propCategory} — Details`}
+                          <div className={`text-[11px] font-bold pb-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" ? "text-[#1e3a5f] border-b border-slate-300" : "text-slate-700 uppercase tracking-wide"}`}>
+                            {propCategory === "ARMS AND AMMUNITION"
+                              ? "General/Fire Arms"
+                              : propCategory === "OTHERS"
+                              ? "Other Properties"
+                              : `${propCategory} — Details`}
                           </div>
-                          <div className={`grid grid-cols-1 ${propCategory === "ARMS AND AMMUNITION" ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5`}>
+                          <div className={`grid grid-cols-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5`}>
                             {fields.map((f) => (
                               <div key={f.key}>
                                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</label>
                                 {f.type === "select" ? (
                                   <select
                                     value={propDetails[f.key] || ""}
-                                    onChange={(e) => setPropDetails((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setPropDetails((prev) => {
+                                        if (propCategory === "ARMS AND AMMUNITION" && f.key === "Category") {
+                                          return { ...prev, [f.key]: val, "Type of Fire Arm": "", "Sub Type of Fire Arm": "" };
+                                        }
+                                        if (propCategory === "ARMS AND AMMUNITION" && f.key === "Type of Fire Arm") {
+                                          return { ...prev, [f.key]: val, "Sub Type of Fire Arm": "" };
+                                        }
+                                        if (propCategory === "OTHERS" && f.key === "Major Property") {
+                                          return { ...prev, [f.key]: val, "Minor Property": "" };
+                                        }
+                                        return { ...prev, [f.key]: val };
+                                      });
+                                    }}
                                     className="w-full p-1.5 rounded border border-slate-200 bg-white text-xs"
                                   >
                                     <option value="">Select</option>
