@@ -25,6 +25,7 @@ import { ActsService } from "@/services/actsService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { firActListTokens, normalizeFirActList } from "@/lib/firActs";
 
 interface ModifyActsModalProps {
   isOpen: boolean;
@@ -50,7 +51,14 @@ export function ModifyActsModal({
 }: ModifyActsModalProps) {
   // Unified Acts Catalog
   const [unifiedActs] = useState<UnifiedActOption[]>(() => {
-    return getUnifiedActsCatalog(ActsService.getAllActs());
+    try {
+      return getUnifiedActsCatalog(ActsService.getAllActs());
+    } catch (error) {
+      // A corrupt custom-act entry in localStorage/IndexedDB must not take down
+      // the whole FIR page when the modal opens; fall back to the built-in catalog.
+      console.warn("Acts catalog failed to load; using built-in acts catalog.", error);
+      return getUnifiedActsCatalog([]);
+    }
   });
 
   // Working list of Acts & Sections
@@ -78,14 +86,9 @@ export function ModifyActsModal({
   useEffect(() => {
     if (!isOpen || !fir) return;
 
-    if (fir.actsAndSectionsList && fir.actsAndSectionsList.length > 0) {
-      setActsAndSectionsList(
-        fir.actsAndSectionsList.map((item, idx) => ({
-          ...item,
-          id: item.id || `act-mod-${idx}-${Date.now()}`,
-          srNo: idx + 1,
-        }))
-      );
+    const initialEntries = normalizeFirActList(fir.actsAndSectionsList);
+    if (initialEntries.length > 0) {
+      setActsAndSectionsList(initialEntries);
     } else if (fir.actsAndSections) {
       setActsAndSectionsList([
         {
@@ -203,10 +206,9 @@ export function ModifyActsModal({
   // Compute original and modified flat lists for diff
   const originalTokens = useMemo(() => {
     if (!fir) return [];
-    if (fir.actsAndSectionsList && fir.actsAndSectionsList.length > 0) {
-      return fir.actsAndSectionsList.flatMap((a) =>
-        a.sections.split(",").map((s) => `${a.act} Sec ${s.trim()}`)
-      );
+    const entries = normalizeFirActList(fir.actsAndSectionsList);
+    if (entries.length > 0) {
+      return firActListTokens(entries);
     }
     if (fir.actsAndSections) {
       return [fir.actsAndSections];
@@ -214,11 +216,7 @@ export function ModifyActsModal({
     return [];
   }, [fir]);
 
-  const currentTokens = useMemo(() => {
-    return actsAndSectionsList.flatMap((a) =>
-      a.sections.split(",").map((s) => `${a.act} Sec ${s.trim()}`)
-    );
-  }, [actsAndSectionsList]);
+  const currentTokens = useMemo(() => firActListTokens(actsAndSectionsList), [actsAndSectionsList]);
 
   const addedDiff = useMemo(() => {
     return currentTokens.filter((t) => !originalTokens.includes(t));
@@ -243,7 +241,7 @@ export function ModifyActsModal({
     );
     const sections: string[] = [];
     bnsItems.forEach((item) => {
-      item.sections
+      (typeof item.sections === "string" ? item.sections : "")
         .split(",")
         .map((s) => s.trim().replace(/^Sec(tion)?\.?\s*/i, ""))
         .filter(Boolean)
