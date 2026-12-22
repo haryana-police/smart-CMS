@@ -110,7 +110,7 @@ const sequenceOf = (firNumber) => {
 };
 const pad = (value) => String(value).padStart(4, "0");
 
-async function loadWithin(db, seed, { apply, log, label }) {
+async function loadWithin(db, seed, { apply, overwrite, log, label }) {
   const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, owned: 0, numbers: [], moves: [] };
   const maxRow = await db.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
   let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
@@ -211,22 +211,26 @@ async function loadWithin(db, seed, { apply, log, label }) {
       const existing = byId || byNumber;
 
       if (existing) {
-        let merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
-        merged.documents = mergeById(existing.payload?.documents, payload.documents);
-        merged.timeline = mergeById(existing.payload?.timeline, payload.timeline);
-        merged.auditTrail = mergeById(existing.payload?.auditTrail, payload.auditTrail);
-        const alreadyAssigned = Boolean(existing.payload?.assignedIoId || existing.payload?.assignedIoName);
+        // Data preservation: existing app edits win by default; seed only fills
+        // keys missing from the stored row. Pass `--overwrite` (or overwrite: true)
+        // to let seed values replace non-preserved fields.
+        const storedPayload = existing.payload || {};
+        let merged = JSON.parse(JSON.stringify(overwrite ? { ...storedPayload, ...payload } : { ...payload, ...storedPayload }));
+        merged.documents = mergeById(storedPayload.documents, payload.documents);
+        merged.timeline = mergeById(storedPayload.timeline, payload.timeline);
+        merged.auditTrail = mergeById(storedPayload.auditTrail, payload.auditTrail);
+        const alreadyAssigned = Boolean(storedPayload.assignedIoId || storedPayload.assignedIoName);
         if (alreadyAssigned) {
           for (const key of ASSIGNMENT_KEYS) {
-            if (existing.payload && key in existing.payload) merged[key] = existing.payload[key];
+            if (key in storedPayload) merged[key] = storedPayload[key];
           }
         }
         // A live app-created owner always survives a seed merge; only a missing
         // or stale legacy id gets replaced by the station SHO.
-        const existingOwnerId = String(existing.payload?.createdById || "").trim();
+        const existingOwnerId = String(storedPayload.createdById || "").trim();
         if (existingOwnerId && validUserIds.has(existingOwnerId)) {
-          merged.createdById = existing.payload.createdById;
-          merged.createdByName = existing.payload.createdByName;
+          merged.createdById = storedPayload.createdById;
+          merged.createdByName = storedPayload.createdByName;
         }
         const ownership = withSeedShoOwner(merged, stationSho, {
           recordId: existing.id,
@@ -291,13 +295,14 @@ export async function loadFirSeed(prisma, options = {}) {
   if (!seedPath || !fs.existsSync(seedPath)) throw new Error(`${seedPath || "(no seed path)"} not found`);
   const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
   const apply = options.apply === true;
+  const overwrite = options.overwrite === true || process.argv.includes("--overwrite");
   const log = options.log || (() => {});
   const label = options.label || "seed";
-  log(`[${label}] seed records: ${seed.length}${apply ? "" : " (dry run)"}`);
+  log(`[${label}] seed records: ${seed.length}${apply ? "" : " (dry run)"}${overwrite ? " (overwrite mode)" : ""}`);
 
   if (apply && typeof prisma.$transaction === "function") {
     // One transaction: a move without its official row would lose track of a case.
-    return prisma.$transaction((tx) => loadWithin(tx, seed, { apply, log, label }), { timeout: 120000 });
+    return prisma.$transaction((tx) => loadWithin(tx, seed, { apply, overwrite, log, label }), { timeout: 120000 });
   }
-  return loadWithin(prisma, seed, { apply, log, label });
+  return loadWithin(prisma, seed, { apply, overwrite, log, label });
 }

@@ -20,6 +20,7 @@ import {
   Pencil,
   Bot,
   BrainCircuit,
+  AlertCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useModule } from "@/context/ModuleContext";
@@ -245,6 +246,25 @@ export default function PostLoginPortalPage() {
           </div>
           <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-4">
             Authorized Records &amp; Compliance
+          </p>
+        </Link>
+
+        {/* MODULE: HELPDESK / GRIEVANCES */}
+        <Link
+          href="/grievances"
+          style={{ borderRadius: "24px" }}
+          className="cms-module-card cursor-pointer bg-orange-50/95 rounded-3xl border border-orange-300 hover:border-orange-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-xl shrink-0 bg-orange-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              Helpdesk
+            </h3>
+          </div>
+          <p className="text-xs font-medium text-orange-800/80 mt-4">
+            Grievances &amp; Support · Raise / Track Tickets
           </p>
         </Link>
 

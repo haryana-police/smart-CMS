@@ -195,6 +195,16 @@ export function Sidebar() {
         const wanted = params.get(key);
         if (wanted && searchParams.get(key) !== wanted) return false;
       }
+      // Cyber Cell has two views on one route: Requests is the default when
+      // `view` is absent, Forms only when `?view=forms`. Without this both
+      // sub-items matched the path and lit up together.
+      if (itemPath === "/cyber-requests") {
+        const wantedView = params.get("view");
+        if (wantedView) {
+          const activeView = searchParams.get("view") || "requests";
+          if (activeView !== wantedView) return false;
+        }
+      }
       return true;
     }
     if (pathname !== href) return false;

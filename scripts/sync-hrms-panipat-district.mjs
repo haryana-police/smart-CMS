@@ -129,11 +129,214 @@ function isAsp(rank, rankExemptee) {
 
 function mapCmsRole(hrmsRoleTitle, rank, rankExemptee) {
   const title = String(hrmsRoleTitle || "").trim().toUpperCase();
+  const r = String(rankExemptee || rank || "").trim().toUpperCase();
+  if (title === "SP" || /\bSP\b/.test(r) && !/\bASP\b|\bDSP\b|\bSUB\b/.test(r)) return "SP_DISTRICT";
+  if (title === "DSP" || title === "SDPO" || /\bDSP\b|\bDEPUTY SP\b/.test(r)) return "DSP_SUBDIV";
   if (title === "SHO") return "SHO";
   if (title === "IO") return "ENQUIRY_OFFICER";
   if (title.includes("MHC") && isAboveConstable(rank, rankExemptee)) return "MHC_GD_INCHARGE";
   if (title.includes("MM") && isAboveConstable(rank, rankExemptee)) return "MM";
   return null;
+}
+
+const ACCOUNTS_STORE_PATH = "accounts-master-store.json";
+const LOCATIONS_STORE_PATH = "locations-master-store.json";
+
+function collectDescendantStations(rootUnitId, unitById, childrenByParent) {
+  const stations = [];
+  const seen = new Set();
+  const stack = [rootUnitId];
+  while (stack.length) {
+    const current = stack.pop();
+    if (!current || seen.has(current)) continue;
+    seen.add(current);
+    const unit = unitById.get(current);
+    if (unit && unit.unit_type_id === "police_station") {
+      stations.push(stationDisplayName(unit.id, unit.name));
+    }
+    for (const childId of childrenByParent.get(current) || []) {
+      stack.push(childId);
+    }
+  }
+  return Array.from(new Set(stations)).sort();
+}
+
+function inferStationType(name) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("cyber")) return "CYBER";
+  if (lower.includes("women") || lower.includes("mahila")) return "WOMEN";
+  if (lower.includes("traffic")) return "TRAFFIC";
+  if (lower.includes("industrial") || lower.includes("sector 29")) return "INDUSTRIAL";
+  if (lower.includes("railway") || lower.includes("grp")) return "RAILWAY";
+  if (lower.includes("highway")) return "HIGHWAY";
+  return "URBAN";
+}
+
+function inferUnitType(unitTypeId, name) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("cia")) return "CIA";
+  if (lower.includes("cyber")) return "CYBER_CELL";
+  if (lower.includes("traffic")) return "TRAFFIC";
+  if (lower.includes("women") || lower.includes("mahila")) return "WOMEN_CELL";
+  if (lower.includes("anc")) return "ANC";
+  if (lower.includes("avt") || lower.includes("anti vehicle")) return "AVT";
+  if (lower.includes("missing")) return "MISSING_PERSON_CELL";
+  if (lower.includes("po staff")) return "PO_STAFF";
+  if (unitTypeId === "traffic") return "TRAFFIC";
+  if (unitTypeId === "special_staff") return "SPECIAL_INVESTIGATION_UNIT";
+  return "OTHER_UNIT";
+}
+
+function assignedUnitTypeFor(cmsRole, hrmsUnitType) {
+  if (cmsRole === "SP_DISTRICT") return "DISTRICT_OFFICE";
+  if (cmsRole === "DSP_SUBDIV" || cmsRole === "ASP") return "DISTRICT_OFFICE";
+  if (hrmsUnitType === "police_station" || hrmsUnitType === "grp_sub_division") return "POLICE_STATION";
+  if (hrmsUnitType === "special_staff") return "INVESTIGATION_UNIT";
+  if (hrmsUnitType === "traffic") return "SPECIALIZED_UNIT";
+  return "OTHER";
+}
+
+function mergeLocationsFromHrms(existingDoc, units, unitById) {
+  if (!existingDoc || typeof existingDoc !== "object" || !Array.isArray(existingDoc.states)) {
+    return null; // Never invent a brand-new locations store if CMS hasn't initialized one yet.
+  }
+  const now = new Date().toISOString();
+  const state = existingDoc.states.find((s) => s.code === "HR" || s.name === "Haryana") || existingDoc.states[0];
+  const range = (existingDoc.ranges || []).find((r) => r.name === CMS_RANGE || r.code === "RNG-KNL");
+  const district = (existingDoc.districts || []).find((d) => d.name === CMS_DISTRICT || d.code === CMS_DISTRICT_ID);
+  if (!state || !range || !district) return null;
+
+  const policeStations = Array.isArray(existingDoc.policeStations) ? [...existingDoc.policeStations] : [];
+  const offices = Array.isArray(existingDoc.offices) ? [...existingDoc.offices] : [];
+  const specializedUnits = Array.isArray(existingDoc.specializedUnits) ? [...existingDoc.specializedUnits] : [];
+
+  const norm = (v) => String(v || "").trim().toLowerCase();
+  const psByKey = new Map();
+  for (const ps of policeStations) {
+    psByKey.set(norm(ps.id), ps);
+    psByKey.set(norm(ps.name), ps);
+  }
+  const officeByKey = new Map();
+  for (const off of offices) {
+    officeByKey.set(norm(off.id), off);
+    officeByKey.set(norm(off.name), off);
+  }
+  const unitByKey = new Map();
+  for (const u of specializedUnits) {
+    unitByKey.set(norm(u.id), u);
+    unitByKey.set(norm(u.name), u);
+  }
+
+  let added = 0;
+  let updated = 0;
+  for (const u of units) {
+    const parent = u.parent_id ? unitById.get(u.parent_id) : null;
+    if (u.unit_type_id === "police_station") {
+      const displayName = stationDisplayName(u.id, u.name);
+      const existing = psByKey.get(norm(u.id)) || psByKey.get(norm(displayName));
+      const subDivision = parent && parent.id !== DISTRICT_UNIT_ID ? titleCase(parent.name) : undefined;
+      if (existing) {
+        if (!existing.subDivision && subDivision) {
+          existing.subDivision = subDivision;
+          existing.updatedAt = now;
+          updated++;
+        }
+      } else {
+        const created = {
+          id: u.id,
+          name: displayName,
+          code: u.id.toUpperCase().replace(/[^A-Z0-9]+/g, "-"),
+          stateId: state.id,
+          stateName: state.name,
+          rangeId: range.id,
+          rangeName: range.name,
+          districtId: district.id,
+          districtName: district.name,
+          ...(subDivision ? { subDivision } : {}),
+          stationType: inferStationType(displayName),
+          address: "",
+          shoOfficeDetails: "",
+          contactPhone: "",
+          status: "ACTIVE",
+          createdAt: now,
+          updatedAt: now,
+        };
+        policeStations.push(created);
+        psByKey.set(norm(created.id), created);
+        psByKey.set(norm(created.name), created);
+        added++;
+      }
+      continue;
+    }
+
+    if (u.unit_type_id === "dpo" || /sub[- ]?div|dsp|sdpo|asp/i.test(String(u.name || ""))) {
+      const displayName = titleCase(u.name);
+      if (officeByKey.has(norm(u.id)) || officeByKey.has(norm(displayName))) continue;
+      const officeType = u.unit_type_id === "dpo"
+        ? "SP_OFFICE"
+        : /asp/i.test(u.name) ? "ASP_OFFICE" : "DSP_OFFICE";
+      const created = {
+        id: u.id,
+        name: displayName,
+        code: u.id.toUpperCase().replace(/[^A-Z0-9]+/g, "-"),
+        officeType,
+        stateId: state.id,
+        stateName: state.name,
+        rangeId: range.id,
+        rangeName: range.name,
+        districtId: district.id,
+        districtName: district.name,
+        physicalAddress: "",
+        officeHead: "",
+        status: "ACTIVE",
+        createdAt: now,
+        updatedAt: now,
+      };
+      offices.push(created);
+      officeByKey.set(norm(created.id), created);
+      officeByKey.set(norm(created.name), created);
+      added++;
+      continue;
+    }
+
+    if (u.unit_type_id === "special_staff" || u.unit_type_id === "traffic" || u.unit_type_id === "police_post") {
+      const displayName = titleCase(u.name);
+      if (unitByKey.has(norm(u.id)) || unitByKey.has(norm(displayName))) continue;
+      const created = {
+        id: u.id,
+        name: displayName,
+        code: u.id.toUpperCase().replace(/[^A-Z0-9]+/g, "-"),
+        unitType: inferUnitType(u.unit_type_id, u.name),
+        stateId: state.id,
+        stateName: state.name,
+        rangeId: range.id,
+        rangeName: range.name,
+        districtId: district.id,
+        districtName: district.name,
+        physicalLocation: "",
+        unitHead: "",
+        status: "ACTIVE",
+        createdAt: now,
+        updatedAt: now,
+      };
+      specializedUnits.push(created);
+      unitByKey.set(norm(created.id), created);
+      unitByKey.set(norm(created.name), created);
+      added++;
+    }
+  }
+
+  return {
+    added,
+    updated,
+    payload: {
+      ...existingDoc,
+      policeStations,
+      offices,
+      specializedUnits,
+      updatedAt: now,
+    },
+  };
 }
 
 function cmsUnitId(hrmsUnitId) {
@@ -246,7 +449,24 @@ async function main() {
       DISTRICT_UNIT_ID,
     ]);
     const unitById = new Map(units.map((u) => [u.id, u]));
-    console.log(`[hrms-panipat] Panipat subtree: ${units.length} units.`);
+    const childrenByParent = new Map();
+    for (const u of units) {
+      if (!u.parent_id) continue;
+      if (!childrenByParent.has(u.parent_id)) childrenByParent.set(u.parent_id, []);
+      childrenByParent.get(u.parent_id).push(u.id);
+    }
+    const allDistrictStations = collectDescendantStations(DISTRICT_UNIT_ID, unitById, childrenByParent);
+    console.log(`[hrms-panipat] Panipat subtree: ${units.length} units (${allDistrictStations.length} police stations).`);
+
+    // Load existing account profiles so we preserve admin overrides
+    // (manualStatusOverride) and manual Extra Station Access (specialAllocations).
+    const existingAccountsDoc = await prisma.importedJsonDocument.findUnique({ where: { path: ACCOUNTS_STORE_PATH } });
+    const existingProfileList = Array.isArray(existingAccountsDoc?.payload?.accounts)
+      ? existingAccountsDoc.payload.accounts
+      : [];
+    const existingProfileByPno = new Map(
+      existingProfileList.map((a) => [String(a.pno || "").trim().toUpperCase(), a]),
+    );
 
     const { rows: allPersons } = await hrms.query(
       `${SUBTREE_SQL}
@@ -308,12 +528,16 @@ async function main() {
 
     // ---- officer accounts ----------------------------------------------------
     let syncedUsers = 0;
+    let skippedManualInactive = 0;
     const activePnos = new Set();
+    const syncedProfiles = [];
 
     for (const person of accounts) {
       const pno0 = (person.upc && person.upc.trim()) || (person.belt_no && person.belt_no.trim()) || `HRMS-${person.hrms_id}`;
       const userId = `usr_hrms_${(person.upc && person.upc.trim()) || person.hrms_id}`;
       const unitId = cmsUnitId(person.working_unit_id);
+      const existingProfile = existingProfileByPno.get(pno0.toUpperCase());
+      const manualLocked = existingProfile?.manualStatusOverride === true;
 
       const baseData = {
         pno: pno0,
@@ -324,8 +548,9 @@ async function main() {
         unitId,
         mobileNumber: person.mobile?.trim() || null,
         email: person.email?.trim() || null,
-        status: "ACTIVE",
+        status: manualLocked ? (existingProfile.status || "INACTIVE") : "ACTIVE",
       };
+      if (manualLocked) skippedManualInactive++;
 
       // An adopted row keeps its existing master unit (HAR-PNP-*): the FIR /
       // complaint registers store that unit name as `policeStation`, so moving
@@ -365,6 +590,60 @@ async function main() {
         written = await writeOnce({ ...baseData, mobileNumber: null, email: null });
       }
       activePnos.add(written.pno);
+      const hrmsUnit = unitById.get(person.working_unit_id);
+      const unitDisplayName = hrmsUnit?.unit_type_id === "police_station"
+        ? stationDisplayName(hrmsUnit.id, hrmsUnit.name)
+        : (hrmsUnit?.name ? titleCase(hrmsUnit.name) : baseData.unitId);
+      const subDivisionStations = (person.cmsRole === "DSP_SUBDIV" || person.cmsRole === "ASP")
+        ? collectDescendantStations(person.working_unit_id, unitById, childrenByParent)
+        : [];
+      const isDistrictWide = person.cmsRole === "SP_DISTRICT";
+      const isMultiStation = isDistrictWide || ((person.cmsRole === "DSP_SUBDIV" || person.cmsRole === "ASP") && subDivisionStations.length > 0);
+      const authorizedPoliceStations = isDistrictWide
+        ? allDistrictStations
+        : isMultiStation
+          ? subDivisionStations
+          : [unitDisplayName];
+      const jurisdictionType = isDistrictWide
+        ? "DISTRICT_WIDE"
+        : isMultiStation
+          ? "SUBDIVISION_MULTI_STATION"
+          : "SINGLE_STATION";
+
+      syncedProfiles.push({
+        ...(existingProfile || {}),
+        id: written.id,
+        username: written.pno,
+        pno: written.pno,
+        beltNumber: written.beltNumber || written.pno,
+        fullName: written.fullName,
+        mobileNumber: written.mobileNumber || "",
+        ...(written.email ? { email: written.email } : {}),
+        designation: written.rank,
+        rank: written.rank,
+        rankDisplay: written.rank,
+        role: written.role,
+        roleDisplay: written.role,
+        assignedUnitType: assignedUnitTypeFor(written.role, hrmsUnit?.unit_type_id),
+        assignedUnitId: written.unitId,
+        assignedUnitName: existingProfile?.assignedUnitName && /^HAR-/.test(String(written.unitId || ""))
+          ? existingProfile.assignedUnitName
+          : unitDisplayName,
+        state: existingProfile?.state || "Haryana",
+        range: existingProfile?.range || CMS_RANGE,
+        district: existingProfile?.district || CMS_DISTRICT,
+        authorizedDistricts: existingProfile?.authorizedDistricts || [CMS_DISTRICT],
+        policeStation: existingProfile?.policeStation && /^HAR-/.test(String(written.unitId || ""))
+          ? existingProfile.policeStation
+          : unitDisplayName,
+        authorizedPoliceStations,
+        jurisdictionType,
+        specialAllocations: Array.isArray(existingProfile?.specialAllocations) ? existingProfile.specialAllocations : [],
+        status: written.status,
+        ...(existingProfile?.manualStatusOverride ? { manualStatusOverride: true } : {}),
+        createdAt: existingProfile?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
       syncedUsers++;
     }
 
@@ -467,9 +746,41 @@ async function main() {
       });
     }
 
+    // ---- merge HRMS profiles into accounts-master-store.json ----------------
+    // Non-secret fields only (never stores passwordHash). Preserves manual
+    // accounts, specialAllocations, lastLoginAt and manualStatusOverride.
+    if (!DRY_RUN && syncedProfiles.length > 0) {
+      const mergedByPno = new Map(existingProfileByPno);
+      for (const profile of syncedProfiles) {
+        mergedByPno.set(String(profile.pno || "").trim().toUpperCase(), profile);
+      }
+      await prisma.importedJsonDocument.upsert({
+        where: { path: ACCOUNTS_STORE_PATH },
+        update: { payload: { accounts: Array.from(mergedByPno.values()), updatedAt: new Date().toISOString() } },
+        create: { path: ACCOUNTS_STORE_PATH, payload: { accounts: Array.from(mergedByPno.values()), updatedAt: new Date().toISOString() } },
+      });
+    }
+
+    // ---- merge HRMS units into locations-master-store.json ------------------
+    // Additive only: never removes existing CMS locations, ranges or districts.
+    let locSummary = { added: 0, updated: 0 };
+    if (!DRY_RUN) {
+      const existingLocDoc = await prisma.importedJsonDocument.findUnique({ where: { path: LOCATIONS_STORE_PATH } });
+      const mergedLoc = mergeLocationsFromHrms(existingLocDoc?.payload, units, unitById);
+      if (mergedLoc && (mergedLoc.added > 0 || mergedLoc.updated > 0)) {
+        await prisma.importedJsonDocument.upsert({
+          where: { path: LOCATIONS_STORE_PATH },
+          update: { payload: mergedLoc.payload },
+          create: { path: LOCATIONS_STORE_PATH, payload: mergedLoc.payload },
+        });
+        locSummary = { added: mergedLoc.added, updated: mergedLoc.updated };
+      }
+    }
+
     console.log(
-      `[hrms-panipat] Done. Synced ${syncedUsers} officer accounts; merged ${merged} duplicate logins ` +
-        `(${movedRefs} case refs re-pointed); deactivated ${deactivated.count} transferred-out; ` +
+      `[hrms-panipat] Done. Synced ${syncedUsers} officer accounts (${skippedManualInactive} kept locked by manualStatusOverride); ` +
+        `merged ${merged} duplicate logins (${movedRefs} case refs re-pointed); deactivated ${deactivated.count} transferred-out; ` +
+        `locations added=${locSummary.added} updated=${locSummary.updated}; ` +
         `exported ${staffExport.length} station staff; roster docs: ${stationDocs.size}.`,
     );
   } finally {
