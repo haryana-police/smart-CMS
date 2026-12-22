@@ -13,6 +13,12 @@
 // aborts the load instead of overwriting it.
 import fs from "node:fs";
 import { applyRenumbering } from "./fir-number-repair-lib.mjs";
+import {
+  loadActiveShoIndex,
+  loadUserIdSet,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "./fir-owner-defaults.mjs";
 
 const stationKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -105,10 +111,21 @@ const sequenceOf = (firNumber) => {
 const pad = (value) => String(value).padStart(4, "0");
 
 async function loadWithin(db, seed, { apply, log, label }) {
-  const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, numbers: [], moves: [] };
+  const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, owned: 0, numbers: [], moves: [] };
   const maxRow = await db.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
   let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
   const writable = await writableReportingColumns(db);
+  // Seed-loaded FIRs default to the active SHO of their police station as
+  // owner, so the normal "creator can always edit" flow works for them.
+  const shoIndex = await loadActiveShoIndex(db);
+  const validUserIds = await loadUserIdSet(db);
+  if (shoIndex.duplicates.length) {
+    log(
+      `  note: multiple active SHOs at ${shoIndex.duplicates
+        .map((entry) => `${entry.key} (picked ${entry.chosen.fullName})`)
+        .join(", ")} — picked one deterministically`,
+    );
+  }
   const columnData = (payload) =>
     Object.fromEntries(
       Object.entries(columnsFromPayload(payload)).filter(([key]) => writable.has(key)),
@@ -133,6 +150,10 @@ async function loadWithin(db, seed, { apply, log, label }) {
         FROM "FirRecord"
        WHERE payload->>'firYear' = ${String(group.year)}`;
     const register = rows.filter((row) => stationKey(row.policeStation) === stationKey(group.station));
+    const stationSho = resolveStationSho(shoIndex, group.station);
+    if (!stationSho) {
+      log(`  note: no active SHO for ${group.station} — seed rows there stay without an owner`);
+    }
 
     const seedSequences = group.records.map((record) => sequenceOf(record.payload?.firNumber)).filter(Number.isFinite);
     const registerSequences = register.map((row) => sequenceOf(row.firNumber)).filter(Number.isFinite);
@@ -190,7 +211,7 @@ async function loadWithin(db, seed, { apply, log, label }) {
       const existing = byId || byNumber;
 
       if (existing) {
-        const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
+        let merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
         merged.documents = mergeById(existing.payload?.documents, payload.documents);
         merged.timeline = mergeById(existing.payload?.timeline, payload.timeline);
         merged.auditTrail = mergeById(existing.payload?.auditTrail, payload.auditTrail);
@@ -199,6 +220,22 @@ async function loadWithin(db, seed, { apply, log, label }) {
           for (const key of ASSIGNMENT_KEYS) {
             if (existing.payload && key in existing.payload) merged[key] = existing.payload[key];
           }
+        }
+        // A live app-created owner always survives a seed merge; only a missing
+        // or stale legacy id gets replaced by the station SHO.
+        const existingOwnerId = String(existing.payload?.createdById || "").trim();
+        if (existingOwnerId && validUserIds.has(existingOwnerId)) {
+          merged.createdById = existing.payload.createdById;
+          merged.createdByName = existing.payload.createdByName;
+        }
+        const ownership = withSeedShoOwner(merged, stationSho, {
+          recordId: existing.id,
+          validUserIds,
+        });
+        merged = ownership.payload;
+        if (ownership.assigned) {
+          summary.owned += 1;
+          log(`  owner   ${existing.id} -> ${stationSho.fullName} (station SHO)`);
         }
         if (apply) {
           await db.firRecord.update({ where: { id: existing.id }, data: { payload: merged, ...columnData(merged) } });
@@ -224,8 +261,18 @@ async function loadWithin(db, seed, { apply, log, label }) {
         );
       }
 
+      // New seed rows: the station SHO is the default owner.
+      const ownership = withSeedShoOwner(payload, stationSho, {
+        recordId: record.id,
+        force: true,
+      });
+      const insertPayload = ownership.payload;
+      if (ownership.assigned) {
+        summary.owned += 1;
+        log(`  owner   ${record.id} -> ${stationSho.fullName} (station SHO)`);
+      }
       if (apply) {
-        await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload, ...columnData(payload) } });
+        await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload: insertPayload, ...columnData(insertPayload) } });
       }
       nextPosition += 1n;
       summary.inserted += 1;
@@ -234,7 +281,7 @@ async function loadWithin(db, seed, { apply, log, label }) {
     }
   }
 
-  log(`[${label}] ${apply ? "done" : "would apply"}: inserted=${summary.inserted} merged=${summary.merged} moved=${summary.moved} skipped=${summary.skipped}`);
+  log(`[${label}] ${apply ? "done" : "would apply"}: inserted=${summary.inserted} merged=${summary.merged} moved=${summary.moved} skipped=${summary.skipped} owned=${summary.owned}`);
   if (summary.moved) log(`[${label}] moved: ${summary.moves.join("; ")}`);
   return summary;
 }

@@ -129,7 +129,7 @@ export function DevFirEditModal({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || "Save failed.");
-      onSaved(patch);
+      onSaved((data?.fir as Record<string, unknown>) || patch);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed.");
@@ -145,7 +145,7 @@ export function DevFirEditModal({
       <div className="my-8 w-full max-w-3xl rounded-xl border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-900 px-4 py-3 text-white">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Developer Admin Edit</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Edit FIR Record</p>
             <h3 className="text-sm font-bold">{LABELS[section]} — {src.firNumber}</h3>
           </div>
           <button onClick={onClose} className="rounded p-1 text-white/80 hover:bg-white/10">

@@ -4,6 +4,28 @@ set -eu
 : "${POSTGRES_DATABASE_URL:?Set POSTGRES_DATABASE_URL before starting CMS}"
 ./node_modules/.bin/prisma migrate deploy --schema /app/runtime-postgresql/schema.prisma
 
+# Data guard: remember the row counts, then prove the startup seeds below did
+# not remove any user-created row. The deploy script verifies the same baseline
+# again after the container is recreated.
+#
+# The last-known marker lives on the persistent volume, so a database that was
+# recreated or repointed since the previous start is caught here too.
+PERSIST_MARKER=/app/prisma/.deploy/last-known.json
+if [ -f "$PERSIST_MARKER" ]; then
+  persist_status=0
+  node scripts/data-guard.mjs --verify "$PERSIST_MARKER" --fingerprint-only || persist_status=$?
+  if [ "$persist_status" -eq 1 ]; then
+    echo "[start-cms] CRITICAL: this is not the database from the last start (recreated or repointed)." >&2
+    echo "[start-cms]           User data is unreachable; restore the newest dump from /var/backups/cms." >&2
+  elif [ "$persist_status" -ne 0 ]; then
+    echo "[start-cms] WARNING: could not compare against the last-known data marker." >&2
+  fi
+fi
+
+GUARD_BASELINE=/tmp/cms-start-baseline.json
+node scripts/data-guard.mjs --snapshot "$GUARD_BASELINE" \
+  || echo "[start-cms] WARNING: could not record a data baseline." >&2
+
 seed_file=${CMS_ACCOUNTS_SEED_FILE:-/run/cms-bootstrap/accounts-seed.json}
 if [ -f "$seed_file" ] || [ -n "${CMS_ACCOUNTS_SEED_FILE:-}" ]; then
   CMS_ACCOUNTS_SEED_FILE="$seed_file" node scripts/seed-accounts.mjs --bootstrap
@@ -47,5 +69,25 @@ fi
 if ! node scripts/fix-known-fir-numbers.mjs; then
   echo "[start-cms] WARNING: known FIR number fix failed; continuing." >&2
 fi
+
+# The seeds above are additive, so this must pass. Exit 1 means a user-created
+# row disappeared during startup — surface it loudly instead of losing it
+# quietly. Any other non-zero code means the check itself could not run.
+guard_status=0
+node scripts/data-guard.mjs --verify "$GUARD_BASELINE" || guard_status=$?
+case "$guard_status" in
+  0) ;;
+  1)
+    echo "[start-cms] CRITICAL: startup seeds removed rows that existed before this start." >&2
+    echo "[start-cms]           The app will still start; restore the pre-deploy backup and investigate." >&2
+    ;;
+  *)
+    echo "[start-cms] WARNING: could not verify data after startup seeds (data-guard exit $guard_status)." >&2
+    ;;
+esac
+
+# Remember the healthy state so the next start can detect a replaced database.
+node scripts/data-guard.mjs --snapshot "$PERSIST_MARKER" \
+  || echo "[start-cms] WARNING: could not update the last-known data marker." >&2
 
 exec ./node_modules/.bin/next start -p 8091

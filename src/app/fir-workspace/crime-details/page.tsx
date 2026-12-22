@@ -9,6 +9,7 @@ import { persistentFirService as firService } from "@/services/persistentFirServ
 import { FIRItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
+import { canFillIifForms } from "@/lib/recordOwnership";
 
 function CrimeDetailsPageContent() {
   const { currentUser } = useAuth();
@@ -84,6 +85,7 @@ function CrimeDetailsPageContent() {
           onClose={() => {}}
           onSubmitted={handleFirUpdated}
           currentUserName={currentUser?.name || "Investigating Officer"}
+          canFillIif={canFillIifForms(currentUser, activeFir)}
         />
       ) : (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200 shadow-2xs space-y-3">

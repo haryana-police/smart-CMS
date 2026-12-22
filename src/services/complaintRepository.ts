@@ -18,6 +18,7 @@ import {canViewComplaint,isShoOrSuperior,canDeleteDocument,canEditDocument,isUse
 import {stabilizeComplaint,computeDaysPending} from '@/lib/complaintIntegrity';
 import {complaintRegistrationSchema} from '@/lib/validations/complaint';
 import {nextComplaintNumber} from '@/lib/complaintNumber';
+import { isRecordCreator } from '@/lib/recordOwnership';
 import { getActiveStationOfficers } from '@/services/accountMasterService';
 const file=path.join(process.cwd(),'prisma','complaints-store.json');
 export class ComplaintAccessError extends Error{}
@@ -52,8 +53,10 @@ function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,regist
   // Developer Admin (SUPER_ADMIN) has full override across every module.
   if(user.role==='SUPER_ADMIN')return;
   if(!old){if(user.unitId && user.role==='DSP_SUBDIV' && !canViewComplaint(user,next).allowed)throw new ComplaintAccessError('Registration outside your subdivision.');if(user.role!=='SHO'&&user.id!=='usr_sho_1'&&(next.assignedEoId||next.assignedEoName||next.assignedEoPno))throw new ComplaintAccessError('Only the SHO can assign an EO.');if(next.shoDecision||next.shoApprovedAt||next.isFirApprovedBySho||next.isSentToSho||next.isSentToSo||next.soDecision||next.isFirApprovedBySo)throw new ComplaintAccessError('New complaints must start at intake without approval.');if(user.role!=='SHO'&&user.id!=='usr_sho_1')throw new ComplaintAccessError('Only the SHO can register complaints.');if(user.role!=='SUPER_ADMIN'&&(user.district!==next.district||(!isShoOrSuperior(user.role)||user.role==='SHO')&&user.stationName!==next.policeStation))throw new ComplaintAccessError('Registration outside your jurisdiction.');return;}
- if(!canViewComplaint(user,old).allowed)throw new ComplaintAccessError('Complaint access denied.');
- if(old.policeStation!==next.policeStation||old.district!==next.district||old.complaintNumber!==next.complaintNumber)throw new ComplaintAccessError('Complaint identity and source jurisdiction cannot be overwritten.');
+ // The officer who entered this complaint can always correct its content.
+ const creator=Boolean(old&&isRecordCreator(user,old));
+ if(!canViewComplaint(user,old).allowed&&!creator)throw new ComplaintAccessError('Complaint access denied.');
+  if(old.policeStation!==next.policeStation||old.district!==next.district||old.complaintNumber!==next.complaintNumber)throw new ComplaintAccessError('Complaint identity and source jurisdiction cannot be overwritten.');
  if(user.role!=='SHO'&&user.id!=='usr_sho_1'&&['assignedEoId','assignedEoName','assignedEoPno','assignedEoRank','assignedEoBeltNumber','assignedEoPhone','assignedEoRole','assignedAt','assignedDirections'].some(key=>!sameJsonValue((old as unknown as Record<string,unknown>)[key]??null,(next as unknown as Record<string,unknown>)[key]??null)))throw new ComplaintAccessError('Only the SHO can assign or change the Enquiry Officer.');
  if(registeredFir && isMhcOrMmRole(user.role)){
   const allowed=new Set(['isFirRegistered','firNumber','firDate','firRegisteredBy','firRegisteredAt','firSections','status','workflowState','shoActionRequired','updatedAt','auditTrail','timeline']);
@@ -62,17 +65,24 @@ function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,regist
   return;
  }
  if(!isShoOrSuperior(user.role)){
-  const intake=isMhcOrMmRole(user.role)&&!isComplaintAssignedToEo(old);
-  if(intake){const allowed=new Set(['documents','attachments','timeline','auditTrail','updatedAt','daysPending']);for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(k)&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Intake officers can only attach intake documents before assignment.');}
-  else if(user.role!=='ENQUIRY_OFFICER'||!isUserAssignedEo(user,old))throw new ComplaintAccessError('Only assigned EO or supervisory officers can update this complaint.');
-  const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary']);
-  const keys=new Set([...Object.keys(old),...Object.keys(next)]);
-  for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
-  if(Boolean(old.isReportViewedBySho)!==Boolean(next.isReportViewedBySho))throw new ComplaintAccessError('Only SHO can record report viewing.');
-  if(!sameJsonValue(old.shoActionRequired??null,next.shoActionRequired??null))throw new ComplaintAccessError('Only SHO can update SHO action required.');
-  if(old.shoReportViewedAt!==next.shoReportViewedAt&&next.shoReportViewedAt)throw new ComplaintAccessError('Only SHO can record report viewing.');
-  if(old.status!==next.status&&['COMPLETE','FIR_REGISTERED','FIR_REGISTER','DISPOSED_MUTUAL_ACCORD','DISPOSED_CIVIL_NATURE','DISPOSED_UNSUBSTANTIATED'].includes(next.status.toUpperCase().replaceAll(' ','_')))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
-  if(old.workflowState!==next.workflowState&&['COMPLETE','FIR_REGISTERED','FIR_REGISTRATION_PENDING','FIR_REGISTER'].includes(next.workflowState||''))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
+  if(creator){
+   // Creator content edit: workflow, approval, assignment and identity fields
+   // stay controlled by the supervisory workflow.
+   const blocked=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','shoDecision','shoApprovedAt','shoDecisionBy','shoDecisionAt','isFirApprovedBySho','isSentToSo','soDecision','isFirApprovedBySo','isFirRegistered','firNumber','firDate','firRegisteredBy','firRegisteredAt','firSections','assignedEoId','assignedEoName','assignedEoRank','assignedEoPno','assignedEoBeltNumber','assignedEoPhone','assignedEoRole','assignedAt','assignedDirections','assignedRosterDuty','createdById','createdByName','registeredBy','mhcName','mhcRank','mhcBeltNumber','mhcPhone','complaintNumber','policeStation','district']);
+   for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(blocked.has(k)&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Only supervisory officers can change workflow, approval or identity fields.');
+  } else {
+   const intake=isMhcOrMmRole(user.role)&&!isComplaintAssignedToEo(old);
+   if(intake){const allowed=new Set(['documents','attachments','timeline','auditTrail','updatedAt','daysPending']);for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(k)&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Intake officers can only attach intake documents before assignment.');}
+   else if(user.role!=='ENQUIRY_OFFICER'||!isUserAssignedEo(user,old))throw new ComplaintAccessError('Only assigned EO or supervisory officers can update this complaint.');
+   const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary']);
+   const keys=new Set([...Object.keys(old),...Object.keys(next)]);
+   for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
+   if(Boolean(old.isReportViewedBySho)!==Boolean(next.isReportViewedBySho))throw new ComplaintAccessError('Only SHO can record report viewing.');
+   if(!sameJsonValue(old.shoActionRequired??null,next.shoActionRequired??null))throw new ComplaintAccessError('Only SHO can update SHO action required.');
+   if(old.shoReportViewedAt!==next.shoReportViewedAt&&next.shoReportViewedAt)throw new ComplaintAccessError('Only SHO can record report viewing.');
+   if(old.status!==next.status&&['COMPLETE','FIR_REGISTERED','FIR_REGISTER','DISPOSED_MUTUAL_ACCORD','DISPOSED_CIVIL_NATURE','DISPOSED_UNSUBSTANTIATED'].includes(next.status.toUpperCase().replaceAll(' ','_')))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
+   if(old.workflowState!==next.workflowState&&['COMPLETE','FIR_REGISTERED','FIR_REGISTRATION_PENDING','FIR_REGISTER'].includes(next.workflowState||''))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
+  }
  }
  for(const field of ['documents','reports'] as const){for(const doc of old[field]||[]){const list=next[field] as unknown[] as {id:string}[];const updated=list.find(d=>d.id===doc.id);if(!updated){if(!canDeleteDocument(user,doc,old).allowed)throw new ComplaintAccessError(`Only the original creator may delete this document/report (${doc.fileName||doc.id}).`);continue;}const before={...doc} as Record<string,unknown>,after={...updated} as Record<string,unknown>;for(const k of ['sentToSho','sentToShoAt','sentToShoBy','status','dataUrl','fileUrl']){delete before[k];delete after[k];}const diffKeys=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>!sameJsonValue((before as Record<string,unknown>)[k]??null,(after as Record<string,unknown>)[k]??null));const meaningfullyChanged=diffKeys.length>0;if(!meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const at=list.findIndex(d=>d.id===doc.id);list[at]={...doc};}else if(meaningfullyChanged&&!canEditDocument(user,doc,old).allowed){const diffValues=Object.fromEntries(diffKeys.map(k=>[k,{stored:JSON.stringify((before as Record<string,unknown>)[k]??null)?.slice(0,80),incoming:JSON.stringify((after as Record<string,unknown>)[k]??null)?.slice(0,80)}]));console.error('[complaints] creator-only edit blocked:',{field,docId:doc.id,fileName:doc.fileName,creator:doc.createdByUserId,actor:user.id,diffKeys,diffValues});throw new ComplaintAccessError(`Only the original creator may edit this document/report (${doc.fileName||doc.id}). Changed fields: ${diffKeys.join(', ')||'content'}.`);}}}
 }
@@ -145,7 +155,7 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  const roster = db ? await getActiveStationOfficers(station, district) : [];
  const desk = roster.find(account => account.id === user.id && isMhcOrMmRole(account.role)) ||
    roster.find(account => account.role === 'MHC_GD_INCHARGE') || roster.find(account => account.role === 'MM');
- next={...next,registeredBy:user.name,mhcName:desk?.fullName,mhcRank:desk?.rankDisplay || desk?.rank,
+ next={...next,createdById:user.id,createdByName:user.name,registeredBy:user.name,mhcName:desk?.fullName,mhcRank:desk?.rankDisplay || desk?.rank,
    mhcBeltNumber:desk?.beltNumber,mhcPhone:desk?.mobileNumber};}
  const oldDocuments=new Set(old?.documents?.map(d=>d.id)||[]),oldReports=new Set(old?.reports?.map(r=>r.id)||[]);
  next={...next,documents:next.documents?.map(d=>oldDocuments.has(d.id)?d:{...d,createdByUserId:user.id,uploadedBy:user.name}),reports:next.reports?.map(r=>oldReports.has(r.id)?r:{...r,createdByUserId:user.id,officerName:user.name,createdByName:user.name,createdByRole:user.role})};

@@ -1473,7 +1473,6 @@ function ComplaintListContent() {
       {/* Top Header — actions available on mobile as well */}
       <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <TransferredIoBanner currentUserId={currentUser?.id} onReassigned={fetchComplaints} />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
           </h1>
@@ -1559,6 +1558,13 @@ function ComplaintListContent() {
           </Button>
         </div>
       </div>
+
+      {/* IO transferred / retired alert — scoped to the stations in view */}
+      <TransferredIoBanner
+        currentUserId={currentUser?.id}
+        onReassigned={fetchComplaints}
+        policeStation={supervisoryStations}
+      />
 
       {/* Officer Persona & Assignment Scope Notice Banner */}
       {isEo ? (

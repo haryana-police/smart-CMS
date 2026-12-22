@@ -1,7 +1,25 @@
+// One-shot import of FIR 0076/2024 (prisma/fir-76-2024-seed.json).
+//
+// This runs from deploy/start-cms.sh on EVERY start, so it must be
+// non-destructive. Data-preservation contract:
+//   - an existing FIR is never replaced; the seed only fills keys that are
+//     missing from the stored payload, so officer edits (assignment, status,
+//     investigation notes, documents) survive every redeploy;
+//   - FirCaseDiary rows are never deleted here. The previous version ran
+//     `DELETE FROM "FirCaseDiary"` on every start and wiped the diary entries
+//     officers had added to this case;
+//   - `--force` replaces the payload from the seed, but still keeps the
+//     app-managed keys listed in PRESERVED_KEYS and never touches the diary.
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { normalizeFirPayload } from "./fir-record-payload.mjs";
+import {
+  loadActiveShoIndex,
+  loadUserIdSet,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "./fir-owner-defaults.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -32,37 +50,81 @@ if (!process.env.POSTGRES_DATABASE_URL) {
   process.exit(0);
 }
 
-const payload = normalizeFirPayload(JSON.parse(fs.readFileSync(seedPath, "utf8")));
+const force = process.argv.includes("--force");
+let payload = normalizeFirPayload(JSON.parse(fs.readFileSync(seedPath, "utf8")));
 const firId = payload.id;
+
+// Keys the application owns after the import; a seed must never win over them.
+const PRESERVED_KEYS = [
+  "assignedIoId", "assignedIoName", "assignedIoRank", "assignedIoBeltNumber", "assignedIoPno",
+  "assignedIoPhone", "assignedAt", "assignedDirections", "ioAssignmentPending", "trackingState",
+  "status", "timeline", "documents", "auditTrail", "caseDiaries",
+  "createdById", "createdByName",
+];
+
+function pick(source, keys) {
+  return Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]));
+}
+
+// Default: the stored payload is the base, the seed only fills blanks.
+function mergePayload(existing, seed) {
+  const merged = { ...existing };
+  for (const [key, value] of Object.entries(seed)) {
+    if (merged[key] === undefined || merged[key] === null || merged[key] === "") merged[key] = value;
+  }
+  return merged;
+}
+
+// --force: the seed is the base, but the app-managed keys stay.
+function replacePayload(existing, seed) {
+  return { ...seed, ...pick(existing, PRESERVED_KEYS) };
+}
+
 const prisma = new PrismaClient();
+// Seed-loaded FIRs default to the active SHO of their police station as owner.
+const shoIndex = await loadActiveShoIndex(prisma);
+const validUserIds = await loadUserIdSet(prisma);
+const stationSho = resolveStationSho(shoIndex, payload.policeStation);
 
 try {
   await prisma.$transaction(async (tx) => {
     const existing = await tx.firRecord.findUnique({
       where: { id: firId },
-      select: { id: true },
+      select: { payload: true },
     });
 
-    if (existing) {
-      await tx.$executeRaw`
-        UPDATE "FirRecord"
-        SET payload = ${JSON.stringify(payload)}::jsonb
-        WHERE id = ${firId}
-      `;
-    } else {
+    if (!existing) {
       const maxPosRows = await tx.$queryRaw`
         SELECT COALESCE(MAX(position), 0)::bigint AS max_pos FROM "FirRecord"
       `;
       const nextPos = BigInt(maxPosRows[0]?.max_pos ?? 0) + 1n;
+      payload = withSeedShoOwner(payload, stationSho, { recordId: firId, force: true }).payload;
       await tx.$executeRaw`
         INSERT INTO "FirRecord" (id, position, payload)
         VALUES (${firId}, ${nextPos}, ${JSON.stringify(payload)}::jsonb)
       `;
+      console.log(`[fir-76-sync] inserted ${payload.firNumber} (${firId}).`);
+      return;
     }
 
-    await tx.$executeRaw`DELETE FROM "FirCaseDiary" WHERE "firId" = ${firId}`;
+    const stored = existing.payload && typeof existing.payload === "object" ? existing.payload : {};
+    let next = force ? replacePayload(stored, payload) : mergePayload(stored, payload);
+    // Keep a live app-created owner; fill a missing/stale owner from the SHO.
+    next = withSeedShoOwner(next, stationSho, { recordId: firId, validUserIds }).payload;
+    if (JSON.stringify(next) === JSON.stringify(stored)) {
+      console.log(`[fir-76-sync] ${payload.firNumber} already present; app data left untouched.`);
+      return;
+    }
+
+    await tx.$executeRaw`
+      UPDATE "FirRecord"
+      SET payload = ${JSON.stringify(next)}::jsonb
+      WHERE id = ${firId}
+    `;
+    console.log(
+      `[fir-76-sync] ${payload.firNumber} ${force ? "payload refreshed (app-managed keys kept)" : "missing fields filled"}; case diary untouched.`,
+    );
   });
-  console.log(`[fir-76-sync] Synced ${payload.firNumber} (${firId}) into PostgreSQL.`);
 } catch (error) {
   console.error("[fir-76-sync] Failed to sync FIR 0076/2024:", error);
 } finally {

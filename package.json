@@ -30,6 +30,7 @@
     "db:snapshot": "node scripts/export-db-snapshot.mjs",
     "db:bootstrap": "node scripts/bootstrap-runtime.mjs",
     "db:doctor": "node scripts/db-doctor.mjs",
+    "db:data-guard": "node scripts/data-guard.mjs",
     "investiq:sync": "node scripts/sync-investiq.mjs",
     "accounts:seed": "node scripts/seed-accounts.mjs",
     "accounts:seed:export": "node scripts/seed-accounts.mjs --export",

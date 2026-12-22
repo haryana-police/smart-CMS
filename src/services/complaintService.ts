@@ -4186,11 +4186,34 @@ ${reportBody}
 
     return complaintsStore[index];
   },
+
+  /**
+   * Correct the content of a complaint (complainant, incident, subject ...).
+   * The server allows this for the officer who entered the complaint; workflow,
+   * approval and assignment fields stay supervisor-only.
+   */
+  async updateComplaintDetails(
+    complaintId: string,
+    patch: Partial<ComplaintItem>
+  ): Promise<ComplaintItem> {
+    const index = complaintsStore.findIndex(
+      (c) => c.id === complaintId || c.complaintNumber === complaintId
+    );
+    if (index === -1) throw new Error("Complaint not found");
+
+    complaintsStore[index] = {
+      ...complaintsStore[index],
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    saveComplaintsToStorage(complaintsStore);
+    return complaintsStore[index];
+  },
 };
 
 // Serialize browser mutations, commit only changed records, and expose persistence failures.
 let mutationQueue:Promise<unknown>=Promise.resolve();
-const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary'] as const;
+const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary','updateComplaintDetails'] as const;
 for(const key of mutations){
  const original=ComplaintService[key];
  if(typeof original!=='function')continue;

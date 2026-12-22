@@ -310,6 +310,9 @@ export interface ComplaintItem extends TransferableRecord {
   persistenceVersion?: number;
   resolvedAt?: string;
   id: string;
+  /** Officer who entered this complaint (set from the session on creation). */
+  createdById?: string;
+  createdByName?: string;
   complaintNumber: string;
   source: ComplaintSource;
   category: ComplaintCategory;
@@ -1647,6 +1650,9 @@ export interface FIRItem extends TransferableRecord {
   finalReportAppliedKey?: string;
   persistenceVersion?: number;
   id: string;
+  /** Officer who entered this FIR (set from the session on creation). */
+  createdById?: string;
+  createdByName?: string;
   firNumber: string;
   firYear: number;
   firDate: string;

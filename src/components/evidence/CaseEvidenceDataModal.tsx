@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   X,
   Database,
@@ -69,7 +69,10 @@ export function CaseEvidenceDataModal({
     documentCategory: "",
     documentSubCategory: "",
     caseNumber: "",
+    uploadedAt: "",
   });
+  const replaceFileRef = useRef<HTMLInputElement>(null);
+  const [replacingFile, setReplacingFile] = useState(false);
 
   // Editable fields for human verification
   const [editComplainantName, setEditComplainantName] = useState(
@@ -90,12 +93,29 @@ export function CaseEvidenceDataModal({
 
   if (!record) return null;
 
+  // The uploader can always edit their own evidence; Developer Admin keeps the override.
+  const canEditEvidence = Boolean(
+    isDevAdmin ||
+      (record.ownerId
+        ? record.ownerId === currentUser?.id
+        : record.rawDocument?.uploadedBy === currentUser?.name)
+  );
+
+  const toLocalInput = (iso?: string) => {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  };
+
   const startMetadataEdit = () => {
     setMetadataForm({
       verifiedDocumentTitle: record.structuredData?.verifiedDocumentTitle || "",
       documentCategory: record.structuredData?.documentCategory || "",
       documentSubCategory: record.structuredData?.documentSubCategory || "",
       caseNumber: record.caseNumber || "",
+      uploadedAt: toLocalInput(record.rawDocument?.uploadedAt),
     });
     setEditingMetadata(true);
   };
@@ -104,13 +124,19 @@ export function CaseEvidenceDataModal({
     if (savingMetadata) return;
     setSavingMetadata(true);
     try {
-      const updated = await universalEvidenceService.updateMetadataAsDeveloper(
+      const updated = await universalEvidenceService.updateMetadata(
         record.id,
-        metadataForm
+        {
+          ...metadataForm,
+          ...(metadataForm.uploadedAt
+            ? { uploadedAt: new Date(metadataForm.uploadedAt).toISOString() }
+            : {}),
+        },
+        { name: currentUser?.name, role: currentUser?.role }
       );
       onUpdated?.(updated);
       setEditingMetadata(false);
-      setSuccessToast("Evidence metadata updated (Developer Admin).");
+      setSuccessToast("Evidence metadata updated.");
       setTimeout(() => setSuccessToast(null), 3500);
     } catch (error) {
       alert(error instanceof Error ? error.message : "Metadata update failed.");
@@ -122,17 +148,58 @@ export function CaseEvidenceDataModal({
   const handleEvidenceDelete = async () => {
     if (
       !window.confirm(
-        `Developer Admin: delete evidence metadata "${record.rawDocument?.fileName || record.id}"?\n\nThe record is removed for every user. A 24-hour backup is kept and the action is logged.`
+        `Delete evidence "${record.rawDocument?.fileName || record.id}"?\n\nThe record is removed for every user. A backup is kept and the action is logged.`
       )
     )
       return;
     setDeletingEvidence(true);
     try {
-      await universalEvidenceService.deleteAsDeveloper(record.id);
+      await universalEvidenceService.deleteEvidence(record.id);
       onClose();
     } catch (error) {
       alert(error instanceof Error ? error.message : "Delete failed.");
       setDeletingEvidence(false);
+    }
+  };
+
+  const handleReplaceFile = async (file: File) => {
+    if (!canEditEvidence) return;
+    if (!/^(image\/|application\/pdf)/.test(file.type)) {
+      alert("Only image or PDF files are allowed.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert("File must be under 10 MB.");
+      return;
+    }
+    if (!window.confirm(`Replace "${record.rawDocument?.fileName}" with "${file.name}"?\n\nThe new file is processed and the old file stays in the audit history.`)) return;
+    setReplacingFile(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("File could not be read."));
+        reader.readAsDataURL(file);
+      });
+      const updated = await universalEvidenceService.replaceFile(
+        record.id,
+        {
+          fileName: file.name,
+          dataUrl,
+          fileType: file.type,
+          mimeType: file.type,
+          fileSize: file.size,
+        },
+        { name: currentUser?.name, role: currentUser?.role }
+      );
+      onUpdated?.(updated);
+      setSuccessToast("Evidence file replaced.");
+      setTimeout(() => setSuccessToast(null), 3500);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "File replacement failed.");
+    } finally {
+      setReplacingFile(false);
+      if (replaceFileRef.current) replaceFileRef.current.value = "";
     }
   };
 
@@ -293,8 +360,32 @@ export function CaseEvidenceDataModal({
                 <span>Original File</span>
               </Button>
             )}
-            {isDevAdmin && (
+            {canEditEvidence && (
               <>
+                <input
+                  ref={replaceFileRef}
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleReplaceFile(file);
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => replaceFileRef.current?.click()}
+                  disabled={replacingFile}
+                  className="text-xs font-semibold gap-1.5 cursor-pointer text-slate-700 border-slate-300 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {replacingFile ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="w-3.5 h-3.5" />
+                  )}
+                  <span>{replacingFile ? "Replacing…" : "Replace file"}</span>
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -954,6 +1045,18 @@ export function CaseEvidenceDataModal({
                 value={metadataForm.caseNumber}
                 onChange={(e) =>
                   setMetadataForm((prev) => ({ ...prev, caseNumber: e.target.value }))
+                }
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Uploaded date &amp; time
+              <input
+                aria-label="Evidence upload date and time"
+                type="datetime-local"
+                value={metadataForm.uploadedAt}
+                onChange={(e) =>
+                  setMetadataForm((prev) => ({ ...prev, uploadedAt: e.target.value }))
                 }
                 className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />

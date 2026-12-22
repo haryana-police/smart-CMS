@@ -6,6 +6,7 @@ import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import { useAuth } from "@/context/AuthContext";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
 import { DevFirEditModal } from "@/components/fir/DevFirEditModal";
+import { isRecordCreator } from "@/lib/recordOwnership";
 import type { FIRItem } from "@/types";
 
 export default function FirFullEditPage() {
@@ -19,7 +20,7 @@ export default function FirFullEditPage() {
   const [status, setStatus] = useState("Loading FIR…");
 
   useEffect(() => {
-    if (!isDevAdmin || !firId) return;
+    if (!firId) return;
     let cancelled = false;
     (async () => {
       try {
@@ -38,26 +39,31 @@ export default function FirFullEditPage() {
     return () => {
       cancelled = true;
     };
-  }, [firId, isDevAdmin]);
-
-  if (!isDevAdmin) {
-    return (
-      <div className="mx-auto max-w-xl p-8 text-center">
-        <h1 className="text-lg font-bold text-slate-900">Developer Admin only</h1>
-        <p className="mt-1 text-sm text-slate-600">Ye full edit page sirf Developer Admin ke liye hai.</p>
-      </div>
-    );
-  }
+  }, [firId]);
 
   if (!fir) {
     return <div className="p-8 text-sm text-slate-500">{status}</div>;
+  }
+
+  const canEdit = Boolean(isDevAdmin || isRecordCreator(currentUser, fir));
+
+  if (!canEdit) {
+    return (
+      <div className="mx-auto max-w-xl p-8 text-center">
+        <h1 className="text-lg font-bold text-slate-900">Not allowed</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Ye full edit page sirf us officer ke liye hai jisne FIR enter ki, aur Developer Admin ke liye.
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-slate-900">Edit FIR — {fir.firNumber}</h1>
       <p className="text-xs text-slate-600">
-        Developer Admin full-record edit. Save hone par change database me permanently jayega aur sabko dikhega.
+        Full-record edit (creator / Developer Admin). Save hone par change database me permanently jayega aur sabko
+        dikhega; edit ka audit trail rahega.
       </p>
       <DevFirEditModal
         fir={fir}

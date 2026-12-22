@@ -400,17 +400,21 @@ export const universalEvidenceService = {
   },
 
   /**
-   * Developer Admin override: correct evidence metadata on any officer's record.
-   * The server keeps the original owner and appends an audit entry.
+   * Correct evidence metadata on a record. The uploader (owner) can always edit
+   * their own evidence; the Developer Admin override is handled the same way by
+   * the server. The original owner is preserved and an audit entry is appended.
    */
-  async updateMetadataAsDeveloper(
+  async updateMetadata(
     recordIdOrFileId: string,
     patch: {
       verifiedDocumentTitle?: string;
       documentCategory?: string;
       documentSubCategory?: string;
       caseNumber?: string;
-    }
+      /** Back-date the stored upload time (ISO string). */
+      uploadedAt?: string;
+    },
+    editor?: { name?: string; role?: string }
   ): Promise<UniversalEvidenceRecord> {
     const records = loadLocalCache();
     const record = records.find(
@@ -436,12 +440,67 @@ export const universalEvidenceService = {
               ? { documentSubCategory: patch.documentSubCategory }
               : {}),
           } as UniversalEvidenceRecord["structuredData"],
+          ...(patch.uploadedAt !== undefined
+            ? { rawDocument: { uploadedAt: patch.uploadedAt } }
+            : {}),
         },
         auditEntry: {
-          action: "DEV_ADMIN_METADATA_EDIT",
-          performedBy: "Developer Admin",
-          performedByRole: "SUPER_ADMIN",
-          details: `Developer Admin corrected evidence metadata (${Object.keys(patch).join(", ")})`,
+          action: editor?.role === "SUPER_ADMIN" ? "DEV_ADMIN_METADATA_EDIT" : "EVIDENCE_METADATA_EDIT",
+          performedBy: editor?.name || "Officer",
+          performedByRole: editor?.role || "OFFICER",
+          details: `${editor?.name || "Officer"} corrected evidence metadata (${Object.keys(patch).join(", ")})`,
+          timestamp: new Date().toISOString(),
+        },
+      }),
+    });
+    const data = await response.json();
+    const updated = data.record as UniversalEvidenceRecord;
+    persistLocalCache(records.map((r) => (r.id === updated.id ? updated : r)));
+    return updated;
+  },
+
+  /** Developer Admin override wrapper (kept for existing callers). */
+  async updateMetadataAsDeveloper(
+    recordIdOrFileId: string,
+    patch: { verifiedDocumentTitle?: string; documentCategory?: string; documentSubCategory?: string; caseNumber?: string }
+  ): Promise<UniversalEvidenceRecord> {
+    return this.updateMetadata(recordIdOrFileId, patch, { name: "Developer Admin", role: "SUPER_ADMIN" });
+  },
+
+  /**
+   * Replace the original file of an evidence record (uploader only; the server
+   * also accepts the Developer Admin). The new SHA-256 is computed server-side.
+   */
+  async replaceFile(
+    recordIdOrFileId: string,
+    file: { fileName: string; dataUrl: string; fileType?: string; mimeType?: string; fileSize?: number; uploadedAt?: string },
+    editor?: { name?: string; role?: string }
+  ): Promise<UniversalEvidenceRecord> {
+    const records = loadLocalCache();
+    const record = records.find(
+      (r) => r.id === recordIdOrFileId || r.fileId === recordIdOrFileId
+    );
+    if (!record) throw new Error("Evidence record not found");
+    const response = await checkedEvidenceRequest("/api/evidence/store", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: record.id,
+        updates: {
+          rawDocument: {
+            fileName: file.fileName,
+            dataUrl: file.dataUrl,
+            fileType: file.fileType || record.rawDocument.fileType,
+            mimeType: file.mimeType || record.rawDocument.mimeType,
+            fileSize: file.fileSize ?? record.rawDocument.fileSize,
+            ...(file.uploadedAt ? { uploadedAt: file.uploadedAt } : {}),
+          },
+        },
+        auditEntry: {
+          action: "EVIDENCE_FILE_REPLACED",
+          performedBy: editor?.name || "Officer",
+          performedByRole: editor?.role || "OFFICER",
+          details: `Replaced file ${record.rawDocument.fileName} with ${file.fileName}`,
           timestamp: new Date().toISOString(),
         },
       }),
@@ -468,6 +527,11 @@ export const universalEvidenceService = {
       records.filter((r) => r.id !== (record?.id || recordIdOrFileId) && r.fileId !== recordIdOrFileId)
     );
     return true;
+  },
+
+  /** Delete an evidence record (uploader, or Developer Admin via the server). */
+  async deleteEvidence(recordIdOrFileId: string): Promise<boolean> {
+    return this.deleteAsDeveloper(recordIdOrFileId);
   },
 
   /**

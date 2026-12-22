@@ -21,14 +21,48 @@ function seedLocalRegisters() {
   ];
   for (const [key, fileName] of targets) {
     if (!Array.isArray(data[key])) continue;
-    fs.writeFileSync(path.join(__dirname, fileName), JSON.stringify(data[key], null, 2) + "\n", "utf8");
+    const target = path.join(__dirname, fileName);
+    // Never clobber a register that already holds runtime records.
+    if (fs.existsSync(target)) {
+      try {
+        const existing = JSON.parse(fs.readFileSync(target, "utf8"));
+        if (Array.isArray(existing) && existing.length > 0) continue;
+      } catch {
+        continue;
+      }
+    }
+    try {
+      fs.writeFileSync(target, JSON.stringify(data[key], null, 2) + "\n", "utf8");
+    } catch (error) {
+      // The PostgreSQL store is authoritative; a locked legacy register file
+      // must never fail the whole seed.
+      console.warn(`[db:seed] could not write ${fileName}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   console.log("[db:seed] FIR/complaint registers seeded from prisma/fir-complaint-seed.json.");
 }
 
-async function upsertMany(items, upsertFn) {
+// Data preservation: seeding is INSERT-ONLY by default. Re-running the seed on
+// a live database must never overwrite officer edits, password changes, status
+// changes or profile updates with the values captured in seed-data.json.
+// `node prisma/seed.mjs --update` opts into the old overwrite behaviour.
+const updateExisting = process.argv.includes("--update");
+const seedStats = { created: 0, kept: 0, updated: 0 };
+
+async function seedRows(model, items) {
   for (const item of items) {
-    await upsertFn(item);
+    const existing = await model.findUnique({ where: { id: item.id }, select: { id: true } });
+    if (existing) {
+      if (!updateExisting) {
+        seedStats.kept += 1;
+        continue;
+      }
+      await model.update({ where: { id: item.id }, data: item });
+      seedStats.updated += 1;
+      continue;
+    }
+    await model.create({ data: item });
+    seedStats.created += 1;
   }
 }
 
@@ -44,109 +78,19 @@ async function main() {
 
   console.log("[db:seed] Seeding database from prisma/seed-data.json...");
 
-  await upsertMany(data.policeUnits ?? [], (item) =>
-    prisma.policeUnit.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.users ?? [], (item) =>
-    prisma.user.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.complaints ?? [], (item) =>
-    prisma.complaint.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.complaintAssignmentHistory ?? [], (item) =>
-    prisma.complaintAssignmentHistory.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.enquiryActionLogs ?? [], (item) =>
-    prisma.enquiryActionLog.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.complaintEvidences ?? [], (item) =>
-    prisma.complaintEvidence.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.enquiryReports ?? [], (item) =>
-    prisma.enquiryReport.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.approvalHistory ?? [], (item) =>
-    prisma.approvalHistory.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.generalDiaryEntries ?? [], (item) =>
-    prisma.generalDiaryEntry.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.auditLogs ?? [], (item) =>
-    prisma.auditLog.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.builderTemplates ?? [], (item) =>
-    prisma.builderTemplate.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.builderDrafts ?? [], (item) =>
-    prisma.builderDraft.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
-
-  await upsertMany(data.gdRecords ?? [], (item) =>
-    prisma.gDRecord.upsert({
-      where: { id: item.id },
-      update: item,
-      create: item,
-    })
-  );
+  await seedRows(prisma.policeUnit, data.policeUnits ?? []);
+  await seedRows(prisma.user, data.users ?? []);
+  await seedRows(prisma.complaint, data.complaints ?? []);
+  await seedRows(prisma.complaintAssignmentHistory, data.complaintAssignmentHistory ?? []);
+  await seedRows(prisma.enquiryActionLog, data.enquiryActionLogs ?? []);
+  await seedRows(prisma.complaintEvidence, data.complaintEvidences ?? []);
+  await seedRows(prisma.enquiryReport, data.enquiryReports ?? []);
+  await seedRows(prisma.approvalHistory, data.approvalHistory ?? []);
+  await seedRows(prisma.generalDiaryEntry, data.generalDiaryEntries ?? []);
+  await seedRows(prisma.auditLog, data.auditLogs ?? []);
+  await seedRows(prisma.builderTemplate, data.builderTemplates ?? []);
+  await seedRows(prisma.builderDraft, data.builderDrafts ?? []);
+  await seedRows(prisma.gDRecord, data.gdRecords ?? []);
 
   seedLocalRegisters();
 
@@ -160,7 +104,10 @@ async function main() {
     );
   }
 
-  console.log("[db:seed] Database seeding completed successfully.");
+  console.log(
+    `[db:seed] Done — created ${seedStats.created}, kept ${seedStats.kept}, updated ${seedStats.updated} rows.` +
+      (updateExisting ? "" : " Existing rows were left untouched (use --update to overwrite them)."),
+  );
 }
 
 async function seedTestDistrictAccounts() {
