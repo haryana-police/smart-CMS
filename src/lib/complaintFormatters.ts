@@ -3,7 +3,7 @@
  */
 
 const RANK_LABELS: Record<string, string> = {
-  CONSTABLE: "Constable",
+  CONSTABLE: "CT",
   HEAD_CONSTABLE: "HC",
   ASSISTANT_SUB_INSPECTOR: "ASI",
   SUB_INSPECTOR: "SI",

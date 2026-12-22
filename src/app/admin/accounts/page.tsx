@@ -2311,7 +2311,7 @@ export default function AccountManagementPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="create-police-rank" className="font-semibold text-slate-700 block mb-1">Police Rank *</label>
+                    <label htmlFor="create-police-rank" className="font-semibold text-slate-700 block mb-1">Rank *</label>
                     <select id="create-police-rank"
                       value={formData.rank}
                       onChange={(e) => {
@@ -2946,7 +2946,7 @@ export default function AccountManagementPage() {
                 <tr>
                   <th className="p-3">Formation / Wing</th>
                   <th className="p-3">Rank / Role</th>
-                  <th className="p-3">Police Rank</th>
+                  <th className="p-3">Rank</th>
                   <th className="p-3">Jurisdiction Policy</th>
                   <th className="p-3">Authorized Scope</th>
                   <th className="p-3">Permitted Actions & Statutory Powers</th>
@@ -3519,7 +3519,7 @@ export default function AccountManagementPage() {
                     />
                   </div>
                   <div>
-                    <label className="font-semibold text-slate-700 block mb-1">Police Rank</label>
+                    <label className="font-semibold text-slate-700 block mb-1">Rank</label>
                     <select
                       value={editFormData.rank || ""}
                       onChange={(e) => {
