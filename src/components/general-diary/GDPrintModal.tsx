@@ -475,7 +475,7 @@ export function GDPrintModal({ isOpen, onClose, initialDate }: GDPrintModalProps
                                         <span className="block">{match[2]}</span>
                                         <span className="block">{match[3]}</span>
                                       </span>
-                                      <span className="hidden sm:block print:block text-[9px] text-slate-500 font-normal whitespace-nowrap">
+                                      <span className="hidden sm:block print:block text-[9px] leading-tight text-slate-500 font-normal break-all">
                                         {rec.gdNumber}
                                       </span>
                                     </>
