@@ -3288,7 +3288,7 @@ export default function RegisterComplaintPage() {
   }, [searchParams]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-3 min-[1030px]:space-y-6 pb-0 sm:pb-12">
+    <div className="cms-complaint-form max-w-5xl mx-auto space-y-3 min-[1030px]:space-y-6 pb-0 sm:pb-12">
       {/* Top Header & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="min-w-0">
@@ -4941,166 +4941,174 @@ export default function RegisterComplaintPage() {
 
                         {(accusedSubTabs[acc.id] || "general") === "general" ? (
                           <div className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-                              {/* Left Column: UID, First Name, Middle Name, Last Name */}
-                              <div className="space-y-2.5">
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    UID
-                                  </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                              {/* Row 1: UID, First Name, Middle Name, Last Name */}
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  UID
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.uid || ""}
+                                  onChange={(e) => handleAccusedChange(idx, "uid", e.target.value)}
+                                  placeholder="Enter UID / Aadhaar"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  First Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.firstName ?? acc.name ?? ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "firstName", val);
+                                    const combined = [val, acc.middleName, acc.lastName]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                    markFieldAsEdited(`accused_${idx}_name`);
+                                  }}
+                                  placeholder="First name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Middle Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.middleName || ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "middleName", val);
+                                    const combined = [acc.firstName || acc.name, val, acc.lastName]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                  }}
+                                  placeholder="Middle name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Last Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.lastName || ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "lastName", val);
+                                    const combined = [acc.firstName || acc.name, acc.middleName, val]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                  }}
+                                  placeholder="Last name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+
+                              {/* Row 2: NPR, Mobile No., Landline No., Category */}
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  NPR
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.npr || ""}
+                                  onChange={(e) => handleAccusedChange(idx, "npr", e.target.value)}
+                                  placeholder="Enter NPR number"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Mobile No.
+                                </label>
+                                <div className="flex items-center gap-1">
                                   <input
                                     type="text"
-                                    value={acc.uid || ""}
-                                    onChange={(e) => handleAccusedChange(idx, "uid", e.target.value)}
-                                    placeholder="Enter UID / Aadhaar"
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                    value={acc.mobileCountryCode ?? "+91"}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "mobileCountryCode", e.target.value)
+                                    }
+                                    aria-label="Mobile country code"
+                                    className="w-14 h-9 px-2 text-center text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:ring-2 focus:ring-[#0b192c] shrink-0"
                                   />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    First Name
-                                  </label>
                                   <input
-                                    type="text"
-                                    value={acc.firstName ?? acc.name ?? ""}
+                                    type="tel"
+                                    maxLength={10}
+                                    value={acc.phone || ""}
                                     onChange={(e) => {
-                                      const val = e.target.value;
-                                      handleAccusedChange(idx, "firstName", val);
-                                      const combined = [val, acc.middleName, acc.lastName]
-                                        .filter(Boolean)
-                                        .join(" ")
-                                        .trim();
-                                      handleAccusedChange(idx, "name", combined);
-                                      markFieldAsEdited(`accused_${idx}_name`);
+                                      handleAccusedChange(idx, "phone", e.target.value);
+                                      markFieldAsEdited(`accused_${idx}_phone`);
                                     }}
-                                    placeholder="First name"
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Middle Name
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={acc.middleName || ""}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      handleAccusedChange(idx, "middleName", val);
-                                      const combined = [acc.firstName || acc.name, val, acc.lastName]
-                                        .filter(Boolean)
-                                        .join(" ")
-                                        .trim();
-                                      handleAccusedChange(idx, "name", combined);
-                                    }}
-                                    placeholder="Middle name"
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Last Name
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={acc.lastName || ""}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      handleAccusedChange(idx, "lastName", val);
-                                      const combined = [acc.firstName || acc.name, acc.middleName, val]
-                                        .filter(Boolean)
-                                        .join(" ")
-                                        .trim();
-                                      handleAccusedChange(idx, "name", combined);
-                                    }}
-                                    placeholder="Last name"
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                    placeholder="Mobile no."
+                                    className="w-full min-w-0 h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
                                   />
                                 </div>
                               </div>
-
-                              {/* Right Column: NPR, Mobile No., Landline No., Category */}
-                              <div className="space-y-2.5">
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    NPR
-                                  </label>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Landline No.
+                                </label>
+                                <div className="flex items-center gap-1">
                                   <input
                                     type="text"
-                                    value={acc.npr || ""}
-                                    onChange={(e) => handleAccusedChange(idx, "npr", e.target.value)}
-                                    placeholder="Enter NPR number"
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                    value={acc.landlineCountryCode ?? "+91"}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineCountryCode", e.target.value)
+                                    }
+                                    aria-label="Landline country code"
+                                    className="w-14 h-9 px-2 text-center text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={acc.landlineStd || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineStd", e.target.value)
+                                    }
+                                    placeholder="STD"
+                                    className="w-14 h-9 px-2 text-xs font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={acc.landlineNumber || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineNumber", e.target.value)
+                                    }
+                                    placeholder="Number"
+                                    className="w-full min-w-0 h-9 px-2 text-xs font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
                                   />
                                 </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Mobile No.
-                                  </label>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="px-2.5 py-2 text-xs sm:text-sm font-mono bg-slate-100 border border-slate-300 rounded-lg text-slate-700">
-                                      +91
-                                    </span>
-                                    <input
-                                      type="tel"
-                                      maxLength={10}
-                                      value={acc.phone || ""}
-                                      onChange={(e) => {
-                                        handleAccusedChange(idx, "phone", e.target.value);
-                                        markFieldAsEdited(`accused_${idx}_phone`);
-                                      }}
-                                      placeholder="Mobile number"
-                                      className="flex-1 px-3 py-2 text-xs sm:text-sm font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Landline No.
-                                  </label>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="px-2.5 py-2 text-xs sm:text-sm font-mono bg-slate-100 border border-slate-300 rounded-lg text-slate-700">
-                                      +91
-                                    </span>
-                                    <input
-                                      type="text"
-                                      value={acc.landlineStd || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "landlineStd", e.target.value)
-                                      }
-                                      placeholder="STD"
-                                      className="w-20 px-2.5 py-2 text-xs sm:text-sm font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                    />
-                                    <input
-                                      type="text"
-                                      value={acc.landlineNumber || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "landlineNumber", e.target.value)
-                                      }
-                                      placeholder="Number"
-                                      className="flex-1 px-3 py-2 text-xs sm:text-sm font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                    Category
-                                  </label>
-                                  <select
-                                    value={acc.category || ""}
-                                    onChange={(e) =>
-                                      handleAccusedChange(idx, "category", e.target.value)
-                                    }
-                                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
-                                  >
-                                    <option value="">Select</option>
-                                    {ACCUSED_CATEGORY_OPTIONS.map((opt) => (
-                                      <option key={opt} value={opt}>
-                                        {opt}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Category
+                                </label>
+                                <select
+                                  value={acc.category || ""}
+                                  onChange={(e) =>
+                                    handleAccusedChange(idx, "category", e.target.value)
+                                  }
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                >
+                                  <option value="">Select</option>
+                                  {ACCUSED_CATEGORY_OPTIONS.map((opt) => (
+                                    <option key={opt} value={opt}>
+                                      {opt}
+                                    </option>
+                                  ))}
+                                </select>
                               </div>
                             </div>
 
@@ -5215,200 +5223,195 @@ export default function RegisterComplaintPage() {
                               <h5 className="text-sm sm:text-[15px] font-bold text-slate-900">
                                 Present Address
                               </h5>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                                <div className="space-y-2">
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      House No.
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.presentHouseNo || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentHouseNo", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Street Name
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.presentStreet || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentStreet", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Colony/Locality/Area
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.presentColony || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentColony", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Village/Town/City
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.presentCity || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentCity", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Tehsil / Block / Mandal
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.presentTehsil || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentTehsil", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div className="pt-1 flex items-center gap-4">
-                                    <span className="text-xs font-semibold text-slate-700">
-                                      Present address
-                                    </span>
-                                    <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name={`acc_same_addr_${acc.id}`}
-                                        checked={!!acc.presentSameAsPermanent}
-                                        onChange={() => {
-                                          setAccusedList((prev) => {
-                                            const next = [...prev];
-                                            next[idx] = {
-                                              ...next[idx],
-                                              presentSameAsPermanent: true,
-                                              permanentHouseNo: next[idx].presentHouseNo || "",
-                                              permanentStreet: next[idx].presentStreet || "",
-                                              permanentColony: next[idx].presentColony || "",
-                                              permanentCity: next[idx].presentCity || "",
-                                              permanentTehsil: next[idx].presentTehsil || "",
-                                              permanentCountry: next[idx].presentCountry || "",
-                                              permanentState: next[idx].presentState || "",
-                                              permanentDistrict: next[idx].presentDistrict || "",
-                                              permanentPoliceStation:
-                                                next[idx].presentPoliceStation || "",
-                                              permanentPincode: next[idx].presentPincode || "",
-                                            };
-                                            return next;
-                                          });
-                                        }}
-                                      />
-                                      <span>Yes</span>
-                                    </label>
-                                    <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name={`acc_same_addr_${acc.id}`}
-                                        checked={!acc.presentSameAsPermanent}
-                                        onChange={() =>
-                                          handleAccusedChange(idx, "presentSameAsPermanent", false)
-                                        }
-                                      />
-                                      <span>No</span>
-                                    </label>
-                                  </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    House No.
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentHouseNo || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentHouseNo", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
                                 </div>
-
-                                <div className="space-y-2">
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Country
-                                    </label>
-                                    <select
-                                      value={acc.presentCountry || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentCountry", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    >
-                                      <option value="">Select</option>
-                                      {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
-                                        <option key={c} value={c}>
-                                          {c}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      State
-                                    </label>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Street Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentStreet || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentStreet", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Colony/Locality/Area
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentColony || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentColony", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Village/Town/City
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentCity || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentCity", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Tehsil / Block / Mandal
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentTehsil || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentTehsil", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Country
+                                  </label>
+                                  <select
+                                    value={acc.presentCountry || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentCountry", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  >
+                                    <option value="">Select</option>
+                                    {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    State
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter State"
+                                    value={acc.presentState || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentState", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    District
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter District"
+                                    value={acc.presentDistrict || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentDistrict", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Police Station
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter Police Station"
+                                    value={acc.presentPoliceStation || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(
+                                        idx,
+                                        "presentPoliceStation",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Pincode
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={6}
+                                    value={acc.presentPincode || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentPincode", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div className="sm:col-span-2 h-9 flex items-center gap-4">
+                                  <span className="text-xs font-semibold text-slate-700">
+                                    Present address
+                                  </span>
+                                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
                                     <input
-                                      type="text"
-                                      placeholder="Select / Enter State"
-                                      value={acc.presentState || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentState", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                      type="radio"
+                                      name={`acc_same_addr_${acc.id}`}
+                                      checked={!!acc.presentSameAsPermanent}
+                                      onChange={() => {
+                                        setAccusedList((prev) => {
+                                          const next = [...prev];
+                                          next[idx] = {
+                                            ...next[idx],
+                                            presentSameAsPermanent: true,
+                                            permanentHouseNo: next[idx].presentHouseNo || "",
+                                            permanentStreet: next[idx].presentStreet || "",
+                                            permanentColony: next[idx].presentColony || "",
+                                            permanentCity: next[idx].presentCity || "",
+                                            permanentTehsil: next[idx].presentTehsil || "",
+                                            permanentCountry: next[idx].presentCountry || "",
+                                            permanentState: next[idx].presentState || "",
+                                            permanentDistrict: next[idx].presentDistrict || "",
+                                            permanentPoliceStation:
+                                              next[idx].presentPoliceStation || "",
+                                            permanentPincode: next[idx].presentPincode || "",
+                                          };
+                                          return next;
+                                        });
+                                      }}
                                     />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      District
-                                    </label>
+                                    <span>Yes</span>
+                                  </label>
+                                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
                                     <input
-                                      type="text"
-                                      placeholder="Select / Enter District"
-                                      value={acc.presentDistrict || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentDistrict", e.target.value)
+                                      type="radio"
+                                      name={`acc_same_addr_${acc.id}`}
+                                      checked={!acc.presentSameAsPermanent}
+                                      onChange={() =>
+                                        handleAccusedChange(idx, "presentSameAsPermanent", false)
                                       }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
                                     />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Police Station
-                                    </label>
-                                    <input
-                                      type="text"
-                                      placeholder="Select / Enter Police Station"
-                                      value={acc.presentPoliceStation || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(
-                                          idx,
-                                          "presentPoliceStation",
-                                          e.target.value
-                                        )
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Pincode
-                                    </label>
-                                    <input
-                                      type="text"
-                                      maxLength={6}
-                                      value={acc.presentPincode || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "presentPincode", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
+                                    <span>No</span>
+                                  </label>
                                 </div>
                               </div>
                             </div>
@@ -5418,155 +5421,150 @@ export default function RegisterComplaintPage() {
                               <h5 className="text-sm sm:text-[15px] font-bold text-slate-900">
                                 Permanent Address
                               </h5>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                                <div className="space-y-2">
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      House No.
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.permanentHouseNo || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentHouseNo", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Street Name
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.permanentStreet || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentStreet", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Colony/Locality/Area
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.permanentColony || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentColony", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Village/Town/City
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.permanentCity || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentCity", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Tehsil / Block / Mandal
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={acc.permanentTehsil || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentTehsil", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
-                                    />
-                                  </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    House No.
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentHouseNo || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentHouseNo", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
                                 </div>
-
-                                <div className="space-y-2">
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Country
-                                    </label>
-                                    <select
-                                      value={acc.permanentCountry || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentCountry", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    >
-                                      <option value="">Select</option>
-                                      {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
-                                        <option key={c} value={c}>
-                                          {c}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      State
-                                    </label>
-                                    <input
-                                      type="text"
-                                      placeholder="Select / Enter State"
-                                      value={acc.permanentState || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentState", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      District
-                                    </label>
-                                    <input
-                                      type="text"
-                                      placeholder="Select / Enter District"
-                                      value={acc.permanentDistrict || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentDistrict", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Police Station
-                                    </label>
-                                    <input
-                                      type="text"
-                                      placeholder="Select / Enter Police Station"
-                                      value={acc.permanentPoliceStation || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(
-                                          idx,
-                                          "permanentPoliceStation",
-                                          e.target.value
-                                        )
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                      Pincode
-                                    </label>
-                                    <input
-                                      type="text"
-                                      maxLength={6}
-                                      value={acc.permanentPincode || ""}
-                                      onChange={(e) =>
-                                        handleAccusedChange(idx, "permanentPincode", e.target.value)
-                                      }
-                                      className="w-full px-3 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
-                                    />
-                                  </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Street Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentStreet || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentStreet", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Colony/Locality/Area
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentColony || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentColony", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Village/Town/City
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentCity || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentCity", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Tehsil / Block / Mandal
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentTehsil || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentTehsil", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Country
+                                  </label>
+                                  <select
+                                    value={acc.permanentCountry || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentCountry", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  >
+                                    <option value="">Select</option>
+                                    {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    State
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter State"
+                                    value={acc.permanentState || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentState", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    District
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter District"
+                                    value={acc.permanentDistrict || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentDistrict", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Police Station
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter Police Station"
+                                    value={acc.permanentPoliceStation || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(
+                                        idx,
+                                        "permanentPoliceStation",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Pincode
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={6}
+                                    value={acc.permanentPincode || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentPincode", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                  />
                                 </div>
                               </div>
                             </div>

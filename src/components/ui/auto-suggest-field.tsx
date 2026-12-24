@@ -213,10 +213,24 @@ export function AutoSuggestField({
 
   /** Styles for the real, interactive control. */
   const sharedClasses = cn(
-    "w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg",
-    "focus:ring-2 focus:ring-[#0b192c] focus:outline-none font-sans bg-white",
+    "relative z-10 w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg",
+    "focus:ring-2 focus:ring-[#0b192c] focus:outline-none font-sans bg-transparent",
     inputClassName
   );
+
+  const topSuggestion = suggestions[0];
+  const ghostRemainder = useMemo(() => {
+    if (!focused || !topSuggestion) return "";
+    const head = value.slice(0, Math.max(0, value.length - topSuggestion.replaceLength));
+    const full = head + topSuggestion.text;
+    if (full.toLowerCase().startsWith(value.toLowerCase()) && full.length > value.length) {
+      return full.slice(value.length);
+    }
+    if (!value) return topSuggestion.text;
+    return "";
+  }, [focused, topSuggestion, value]);
+
+  const ghostVisible = Boolean(ghostRemainder);
 
   const controlProps = {
     id,
@@ -228,23 +242,43 @@ export function AutoSuggestField({
     readOnly,
     style,
     "data-testid": dataTestId,
-    placeholder,
+    placeholder: ghostVisible ? "" : placeholder,
     onChange: handleChange,
     onKeyDown: handleKeyDown,
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
   };
 
-  const stripVisible = focused && suggestions.length > 0;
-
   return (
-    <div className={cn("relative w-full rounded-lg bg-white", className)}>
+    <div
+      className={cn(
+        "cms-autosuggest-wrap relative w-full rounded-lg bg-white",
+        className
+      )}
+    >
+      {/* Inline shadow ghost layer directly inside the field behind the real caret */}
+      {ghostVisible && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none select-none absolute inset-0 z-0 overflow-hidden px-3 py-2 text-xs sm:text-sm font-sans border border-transparent rounded-lg",
+            as === "textarea" ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+          )}
+        >
+          <span className="text-transparent">{value}</span>
+          <span className="text-slate-400/75 dark:text-slate-400/60">{ghostRemainder}</span>
+        </div>
+      )}
+
       {as === "textarea" ? (
         <textarea
           {...controlProps}
           rows={rows}
           ref={controlRef as React.RefObject<HTMLTextAreaElement>}
-          className={cn(sharedClasses, "resize-none overflow-hidden transition-[height] duration-75")}
+          className={cn(
+            sharedClasses,
+            "resize-none overflow-hidden transition-[height] duration-75"
+          )}
         />
       ) : (
         <input
@@ -253,54 +287,6 @@ export function AutoSuggestField({
           ref={controlRef as React.RefObject<HTMLInputElement>}
           className={sharedClasses}
         />
-      )}
-
-      {/* Gboard-style strip: the auto-selected suggestion plus alternatives,
-          floating ABOVE the field so nothing overlays the typed text. */}
-      {showAcceptBadge && stripVisible && (
-        <div className="no-print absolute bottom-full left-0 z-30 mb-1.5 flex max-w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-          {suggestions.slice(0, 3).map((s, i) => {
-            const label = s.text.trim() || (isHindi ? "(स्पेस)" : "(space)");
-            const title =
-              i === 0
-                ? isHindi
-                  ? `Tab दबाएँ या क्लिक करें: "${label}"`
-                  : `Press Tab or click to insert: "${label}"`
-                : isHindi
-                  ? `क्लिक करके चुनें: "${label}"`
-                  : `Click to insert: "${label}"`;
-            return (
-              <button
-                key={s.key || `cand-${i}`}
-                type="button"
-                tabIndex={-1}
-                aria-label={title}
-                title={title}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  acceptSuggestion(s);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  acceptSuggestion(s);
-                }}
-                className={cn(
-                  "no-print flex min-w-0 cursor-pointer select-none items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
-                  i === 0
-                    ? "border-slate-700 bg-[#0b192c] text-white shadow-sm hover:bg-slate-900"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <span className="max-w-[11rem] truncate">{label}</span>
-                {i === 0 && (
-                  <kbd className="shrink-0 rounded border border-slate-600 bg-slate-800 px-1 py-0.5 font-mono text-[9px] text-amber-300">
-                    Tab ⇥
-                  </kbd>
-                )}
-              </button>
-            );
-          })}
-        </div>
       )}
     </div>
   );
