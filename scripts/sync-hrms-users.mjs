@@ -114,16 +114,25 @@ async function main() {
     "ps-industrial-sector-29-panipat",
     "ps-cyber-crime-police-station-panipat",
   ];
-  const deleted = await prisma.user.deleteMany({
-    where: {
-      unitId: { notIn: ALLOWED_UNITS },
-    },
-  });
+  // Data preservation: accounts outside the synced stations are DEACTIVATED,
+  // never deleted. User rows carry FIR assignments, audit trails and history;
+  // deleting them orphaned that history. `--purge` is the explicit opt-in for a
+  // real delete.
+  const outside = { unitId: { notIn: ALLOWED_UNITS } };
+  const purge = process.argv.includes("--purge");
+  const affected = purge
+    ? await prisma.user.deleteMany({ where: outside })
+    : await prisma.user.updateMany({
+        where: { ...outside, status: { not: "INACTIVE" } },
+        data: { status: "INACTIVE" },
+      });
   const remaining = await prisma.user.count();
 
   await prisma.$disconnect();
   console.log(`[hrms:sync] Successfully synced ${synced} Panipat SHO/IO users into smart-CMS.`);
-  console.log(`[hrms:sync] Removed ${deleted.count} users from other police stations. Remaining users: ${remaining}.`);
+  console.log(
+    `[hrms:sync] ${purge ? "Deleted" : "Deactivated"} ${affected.count} users outside the synced stations. Remaining users: ${remaining}.`,
+  );
 }
 
 main().catch((err) => {

@@ -9,13 +9,57 @@ import { canManageLegacyChallan, canRegisterFir, firSequenceNumber, firYearOf, i
 import { dedupeFirRecords } from '@/lib/firDuplicates';
 import { officerAssignmentMatches, type AssignmentReleaseMeta, type AssignmentReleaseResult } from '@/lib/officerAssignment';
 import { isDeepStrictEqual } from 'node:util';
+import { canFillIifForms } from '@/lib/recordOwnership';
 
 const file=()=>process.env.CMS_FIR_STORE_PATH || path.join(process.cwd(),'prisma','firs-store.json');
 const sameJsonValue = (left: unknown, right: unknown) =>
   isDeepStrictEqual(
     left === undefined ? null : JSON.parse(JSON.stringify(left)),
     right === undefined ? null : JSON.parse(JSON.stringify(right))
+);
+// IIF forms have no order/prerequisite, but only the FIR creator, the assigned
+// Investigating Officer, or the Developer Admin may fill/edit them.
+const isIifDocument = (doc: any): boolean => {
+  if (!doc || typeof doc !== 'object') return false;
+  const category = String(doc.category || '').toUpperCase();
+  const type = String(doc.documentType || '').toUpperCase();
+  const id = String(doc.id || '');
+  const title = String(doc.title || '').toLowerCase();
+  return (
+    type === 'IIF_III' || type === 'IIF_IV' ||
+    category === 'CMS_IIF2' || category === 'CMS_IIF3' || category === 'CMS_IIF4' ||
+    category === 'SEIZURE_MEMO' ||
+    id.startsWith('doc-crime-detail-') ||
+    Boolean(doc.arrestFormData) ||
+    title.startsWith('crime detail form (iif-ii)')
   );
+};
+const iifDocumentsChanged = (oldDocs: any, nextDocs: any): boolean => {
+  const previous = Array.isArray(oldDocs) ? oldDocs : [];
+  const incoming = Array.isArray(nextDocs) ? nextDocs : [];
+  const previousById = new Map(previous.map((doc: any) => [doc?.id, doc]));
+  const incomingById = new Map(incoming.map((doc: any) => [doc?.id, doc]));
+  for (const [id, doc] of incomingById) {
+    const before = previousById.get(id);
+    if (!before) {
+      if (isIifDocument(doc)) return true;
+      continue;
+    }
+    if (!sameJsonValue(before, doc) && (isIifDocument(before) || isIifDocument(doc))) return true;
+  }
+  for (const [id, doc] of previousById) {
+    if (!incomingById.has(id) && isIifDocument(doc)) return true;
+  }
+  return false;
+};
+const iifContentChanged = (old: FIRItem, next: FIRItem): boolean => {
+  const oldRecord = old as unknown as Record<string, unknown>;
+  const nextRecord = next as unknown as Record<string, unknown>;
+  for (const key of ['crimeDetailsData', 'seizureFormData', 'propertiesList']) {
+    if (!sameJsonValue(oldRecord[key] ?? null, nextRecord[key] ?? null)) return true;
+  }
+  return iifDocumentsChanged(oldRecord.documents, nextRecord.documents);
+};
 export class FirRepositoryConflict extends Error {}
 export class FirRepositoryAccessError extends Error {}
 const recordSchema=z.object({id:z.string().min(1).max(200),firNumber:z.string().min(1).max(100),firYear:z.number().int().min(1900).max(2200),firDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value=>Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value,'Invalid FIR date'),policeStation:z.string().min(1),district:z.string().min(1),status:z.string().min(1),complainantName:z.string(),createdAt:z.string().optional(),challanRecords:z.array(z.object({id:z.string().min(1),submittedToCourt:z.boolean().optional()}).passthrough()).max(10000).optional(),accusedList:z.array(z.object({id:z.string().optional(),name:z.string()}).passthrough()).max(1000).optional(),documents:z.array(z.object({id:z.string(),title:z.string(),fileName:z.string(),uploadedBy:z.string(),uploadedAt:z.string()}).passthrough()).max(5000).optional(),caseDiaries:z.array(z.object({id:z.string(),officer:z.string(),summary:z.string(),details:z.string()}).passthrough()).max(10000).optional(),reports:z.array(z.object({id:z.string(),title:z.string()}).passthrough()).max(5000).optional(),auditTrail:z.array(z.object({id:z.string(),action:z.string(),timestamp:z.string()}).passthrough()).max(10000).optional()}).passthrough();
@@ -336,6 +380,7 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
       if(!old && !canRegisterFir(user.role) && user.role !== 'SUPER_ADMIN')throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
+      if(old && iifContentChanged(old, proposed) && !canFillIifForms(user, old))throw new FirRepositoryAccessError('Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.');
       if(!isShoActor(user)){
         const assignmentChanged = IO_ASSIGNMENT_FIELDS.some(key => !sameJsonValue((old as unknown as Record<string, unknown>)?.[key] ?? null, (proposed as unknown as Record<string, unknown>)[key] ?? null));
         // Turning an Enquiry into an FIR carries its EO across; that hand-off is not
@@ -379,6 +424,8 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       const mergedAuditTrail=[...(old?.auditTrail || []), ...newAuditEntries];
       let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:mergedAuditTrail};
       if(!old){
+        // Remember who entered this FIR so the creator can always edit it later.
+        next={...next,createdById:user.id,createdByName:user.name};
         let peers = yearNumberPeers.get(next.firYear);
         if (!peers) {
           if (db) {

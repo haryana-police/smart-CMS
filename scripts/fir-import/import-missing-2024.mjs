@@ -21,6 +21,12 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { createWorker } from "tesseract.js";
 import { parseTextLayer, ddmmYYYYToISO } from "./parse-iif1.mjs";
 import { parseOcrText } from "./parse-ocr.mjs";
+import {
+  loadActiveShoIndex,
+  loadUserIdSet,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "../fir-owner-defaults.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -430,6 +436,11 @@ async function ocrPdf(file, cacheKey, worker) {
 
 async function main() {
   const prisma = new PrismaClient();
+  // Seed/import rows default to the station SHO as owner, so the normal
+  // creator edit flow works for imported FIRs too.
+  const shoIndex = await loadActiveShoIndex(prisma);
+  const validUserIds = await loadUserIdSet(prisma);
+  const stationSho = resolveStationSho(shoIndex, STATION_NAME);
   const worker = await createWorker(["hin", "eng"], 1, { logger: () => {} });
   try {
     const existing = await prisma.$queryRawUnsafe(`
@@ -468,6 +479,11 @@ async function main() {
       const ocrResult = await ocrPdf(file.fullPath, `${year}_${pad4(num)}`, worker);
       const ocr = parseOcrText(ocrResult.ocrText);
       const payload = buildPayload(num, tl, ocr, file, size, year);
+      const insertPayload = withSeedShoOwner(payload, stationSho, {
+        recordId: payload.id,
+        force: true,
+        validUserIds,
+      }).payload;
       const warnings = [...(tl.warnings || []), ...(ocr.warnings || [])];
       if (!payload.firDate) warnings.push("firDate missing");
       if (!payload.complainantName) warnings.push("complainantName missing");
@@ -476,7 +492,7 @@ async function main() {
 
       if (!apply) {
         console.log(`[${num}] PARSED ${payload.firNumber} | ${payload.firDate} | ${payload.complainantName} | ${payload.actsAndSections}`);
-        if (hasFlag("--print")) console.log(JSON.stringify(payload, null, 2));
+        if (hasFlag("--print")) console.log(JSON.stringify(insertPayload, null, 2));
         continue;
       }
 
@@ -487,7 +503,7 @@ async function main() {
         await prisma.$executeRawUnsafe(
           `INSERT INTO "FirRecord" (id, position, payload, district, "policeStation", "registrationNumber", "registrationDate", "registrationYear", status)
            VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)`,
-          payload.id, nextPos, JSON.stringify(payload), DISTRICT_COLUMN,
+          payload.id, nextPos, JSON.stringify(insertPayload), DISTRICT_COLUMN,
           STATION_NAME, payload.registrationNumber, payload.firDate, String(year), payload.status,
         );
       } catch (error) {
@@ -496,7 +512,7 @@ async function main() {
       }
       console.log(`[${num}] IMPORTED → ${payload.id} (${payload.firNumber})`);
       if (!seedIds.has(payload.id)) {
-        seed.push({ id: payload.id, position: String(nextPos), payload });
+        seed.push({ id: payload.id, position: String(nextPos), payload: insertPayload });
         seedIds.add(payload.id);
       }
       inserted.push(payload);
@@ -523,20 +539,25 @@ async function main() {
         const ocrResult = await ocrPdf(zeroFile, `${year}_ZERO`, worker);
         const ocr = parseOcrText(ocrResult.ocrText);
         const payload = buildZeroPayload(tl, ocr, { name: path.basename(zeroFile) }, size, year);
+        const insertPayload = withSeedShoOwner(payload, stationSho, {
+          recordId: payload.id,
+          force: true,
+          validUserIds,
+        }).payload;
         if (!apply) {
-          console.log(`[ZERO] PARSED ${payload.firNumber} | ${payload.firDate} | ${payload.complainantName} | ${payload.actsAndSections}`);
+          console.log(`[ZERO] PARSED ${insertPayload.firNumber} | ${insertPayload.firDate} | ${insertPayload.complainantName} | ${insertPayload.actsAndSections}`);
         } else {
           fs.mkdirSync(publicDir, { recursive: true });
           fs.copyFileSync(zeroFile, path.join(publicDir, `${payload.id}.pdf`));
           await prisma.$executeRawUnsafe(
             `INSERT INTO "FirRecord" (id, position, payload, district, "policeStation", "registrationNumber", "registrationDate", "registrationYear", status)
              VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)`,
-            payload.id, nextPos, JSON.stringify(payload), DISTRICT_COLUMN,
+            payload.id, nextPos, JSON.stringify(insertPayload), DISTRICT_COLUMN,
             STATION_NAME, payload.registrationNumber, payload.firDate, String(year), payload.status,
           );
           console.log(`[ZERO] IMPORTED → ${payload.id} (${payload.firNumber})`);
           if (!seedIds.has(payload.id)) {
-            seed.push({ id: payload.id, position: String(nextPos), payload });
+            seed.push({ id: payload.id, position: String(nextPos), payload: insertPayload });
             seedIds.add(payload.id);
           }
           nextPos += 1n;

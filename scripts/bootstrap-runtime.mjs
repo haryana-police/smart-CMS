@@ -2,9 +2,9 @@
 // exported from. Runs automatically before `npm run dev` and `npm start`; it is
 // a fast no-op once the data is present.
 //
-//   npm run db:bootstrap           restore only when the database is empty
-//   npm run db:bootstrap -- --force  wipe the snapshot tables and reload them
-//   npm run db:bootstrap -- --check  report state and exit (no changes)
+//   npm run db:bootstrap                   restore only when the database is empty
+//   npm run db:bootstrap -- --force --yes  wipe the snapshot tables and reload
+//   npm run db:bootstrap -- --check        report state and exit (no changes)
 //
 // What it does, in order:
 //   1. creates .env.local from .env.example when missing, generating secrets
@@ -12,7 +12,11 @@
 //   3. creates the schema when needed, then loads prisma/backup/db-snapshot.json.gz
 //      (all FIRs, users, registers) when the database is empty
 //
-// It never deletes existing data unless --force is passed.
+// Data preservation: it never deletes existing rows unless BOTH --force and
+// --yes are passed (or CMS_ALLOW_DESTRUCTIVE_BOOTSTRAP=true), and even then it
+// first writes a JSON backup of the current rows to prisma/backup/.
+// A database that has users/complaints/GD rows but no FIR rows is NOT treated
+// as empty any more: wiping it used to erase every user-created record.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -31,6 +35,7 @@ const snapshotFile = path.join(rootDir, 'prisma', 'backup', 'db-snapshot.json.gz
 const storageArchive = path.join(rootDir, 'prisma', 'backup', 'cms-storage.tgz');
 const storageDir = path.join(rootDir, 'prisma', 'storage');
 const BATCH_SIZE = 200;
+const confirmedDestructive = args.has('--yes') || process.env.CMS_ALLOW_DESTRUCTIVE_BOOTSTRAP === 'true';
 
 const log = msg => console.log(`[bootstrap] ${msg}`);
 const warn = msg => console.warn(`[bootstrap] ${msg}`);
@@ -137,6 +142,42 @@ async function restoreSnapshot(client, snapshot) {
   }
 }
 
+// ------------------------------------------------------------------- data guard
+// Row counts for every snapshot table that already exists in the database.
+async function countRows(client) {
+  const counts = {};
+  for (const spec of SNAPSHOT_TABLES) {
+    if (spec.name === '_prisma_migrations') continue;
+    if (!(await tableExists(client, spec.name))) continue;
+    const r = await client.query(`SELECT count(*)::bigint AS n FROM "${spec.name}"`);
+    counts[spec.name] = Number(r.rows[0].n);
+  }
+  return counts;
+}
+
+function summarize(counts) {
+  const rows = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return 'no rows';
+  const shown = rows.slice(0, 6).map(([name, n]) => `${name}=${n}`).join(', ');
+  return rows.length > 6 ? `${shown}, …` : shown;
+}
+
+// A destructive restore must never be the only copy of the data it deletes.
+async function backupCurrentData(client, counts) {
+  const dir = path.join(rootDir, 'prisma', 'backup');
+  fs.mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const file = path.join(dir, `pre-bootstrap-${stamp}.json`);
+  const tables = {};
+  for (const spec of SNAPSHOT_TABLES) {
+    if (!counts[spec.name]) continue;
+    const r = await client.query(`SELECT * FROM "${spec.name}"`);
+    tables[spec.name] = r.rows;
+  }
+  fs.writeFileSync(file, JSON.stringify({ takenAt: new Date().toISOString(), tables }), 'utf8');
+  log(`backed up ${Object.keys(tables).length} tables to ${path.relative(rootDir, file)} before wiping`);
+}
+
 async function main() {
   ensureEnvLocal();
   loadEnv(rootDir);
@@ -160,18 +201,32 @@ async function main() {
       await ensureSchema(client);
     }
 
-    const count = async () => {
-      const r = await client.query('SELECT COUNT(*)::int AS n FROM "FirRecord"');
-      return r.rows[0].n;
-    };
+    const counts = await countRows(client);
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
-    if (exists) {
-      const current = await count();
-      if (current > 0 && !force) {
-        log(`database already has ${current} FIR records — nothing to restore`);
+    // A restore deletes every row in the snapshot tables, so it may only run on
+    // a genuinely empty database. A database with users/complaints/GD but no
+    // FIRs is NOT empty: restoring there used to erase all user-created data.
+    if (exists && total > 0 && !force) {
+      log(`database already has data (${summarize(counts)}) — nothing to restore`);
+      return;
+    }
+
+    if (exists && total > 0) {
+      if (!snapshot) {
+        warn('prisma/backup/db-snapshot.json.gz is missing — cannot restore FIR data');
         return;
       }
-      if (current > 0) log(`--force: replacing ${current} FIR records`);
+      if (!confirmedDestructive) {
+        warn(`--force would DELETE all ${total} rows in the snapshot tables and reload the seed snapshot.`);
+        warn('refusing: pass --yes (or CMS_ALLOW_DESTRUCTIVE_BOOTSTRAP=true) only when that data loss is intended.');
+        return;
+      }
+      if (checkOnly) {
+        return log(`--force would replace ${total} rows (${summarize(counts)}) with the snapshot`);
+      }
+      log(`--force: replacing ${total} rows (${summarize(counts)})`);
+      await backupCurrentData(client, counts);
     }
 
     if (!snapshot) {
@@ -182,8 +237,8 @@ async function main() {
 
     log(`restoring ${snapshotFirs} FIR records and reference data from snapshot`);
     await restoreSnapshot(client, snapshot);
-    const final = await count();
-    log(`done — FirRecord now has ${final} rows`);
+    const final = await countRows(client);
+    log(`done — FirRecord now has ${final.FirRecord ?? 0} rows`);
   });
 }
 

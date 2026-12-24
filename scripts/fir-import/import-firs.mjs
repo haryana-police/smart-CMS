@@ -15,6 +15,11 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { ocrPdf } from "./ocr-pdf.mjs";
 import { parseTextLayer } from "./parse-iif1.mjs";
 import { parseOcrText } from "./parse-ocr.mjs";
+import {
+  loadActiveShoIndex,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "../fir-owner-defaults.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -375,6 +380,8 @@ function buildRecord(num, tl, ocr, sourceFile) {
 
 // ---------- main ----------
 const prisma = new PrismaClient();
+// Imported FIRs default to the station SHO as owner (normal creator edit flow).
+const shoIndex = await loadActiveShoIndex(prisma);
 const results = [];
 try {
   for (let num = start; num < start + count; num += 1) {
@@ -435,10 +442,14 @@ try {
       const posRows = await prisma.$queryRaw`
         SELECT COALESCE(MAX(position), 0)::bigint AS max_pos FROM "FirRecord"`;
       const nextPos = BigInt(posRows[0]?.max_pos ?? 0) + 1n;
+      const owned = withSeedShoOwner(record, resolveStationSho(shoIndex, record.policeStation), {
+        recordId: record.id,
+        force: true,
+      }).payload;
       try {
         await prisma.$executeRaw`
           INSERT INTO "FirRecord" (id, position, payload, district, "policeStation", "registrationNumber", "registrationYear", "registrationDate", status)
-          VALUES (${record.id}, ${nextPos}, ${JSON.stringify(record)}::jsonb, ${record.district}, ${record.policeStation}, ${pad4(num)}, ${String(year)}, ${record.firDate}, ${record.status})`;
+          VALUES (${record.id}, ${nextPos}, ${JSON.stringify(owned)}::jsonb, ${record.district}, ${record.policeStation}, ${pad4(num)}, ${String(year)}, ${record.firDate}, ${record.status})`;
         console.log(`[${num}] IMPORTED → ${record.id} (${record.firNumber})`);
       } catch (error) {
         results[results.length - 1].state = "ERROR";

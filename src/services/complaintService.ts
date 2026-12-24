@@ -1,4 +1,5 @@
 import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { resolveSupervisoryOfficers } from "@/lib/supervisoryOfficer";
 import { formatDate } from '@/lib/utils';
 import {computeDaysPending,stabilizeComplaint} from '@/lib/complaintIntegrity';
 import {getStationComplaintCode,nextComplaintNumber} from '@/lib/complaintNumber';
@@ -1912,7 +1913,8 @@ export const ComplaintService = {
       dispositionType: "FIR_REGISTERED",
       finalCategory: "FIR Registered",
       finalStatus: "FIR Registered",
-      soActionRequired: false,
+      // Keep SO review pending if the report was already forwarded to SO without a decision yet.
+      soActionRequired: Boolean((complaintsStore[index].isSentToSo || complaintsStore[index].workflowState === "SENT_TO_SO") && !complaintsStore[index].soDecision),
       updatedAt: nowIso,
     };
 
@@ -2956,10 +2958,7 @@ export const ComplaintService = {
     const complaint = complaintsStore[index];
     if (!data.soName?.trim()) throw new Error("Select the Supervisory Officer before sending.");
     if (!data.status?.trim()) throw new Error("Select a status before sending to SO.");
-    if (complaint.isFirRegistered || complaint.firNumber) {
-      throw new Error("FIR is already registered. The report cannot be forwarded for final approval.");
-    }
-    if (complaint.shoDecision !== "APPROVE" && complaint.workflowState !== "SHO_APPROVED") {
+    if (complaint.shoDecision !== "APPROVE" && complaint.workflowState !== "SHO_APPROVED" && complaint.workflowState !== "SENT_TO_SO" && !complaint.isFirRegistered) {
       throw new Error("The SHO must approve the report before it is sent to SO.");
     }
     if (
@@ -3095,6 +3094,12 @@ UPC: ${shoPno}
 थाना: ${complaint.policeStation || "थाना क्षेत्र"}
 `;
 
+    const defaultSoCandidates = isFir
+      ? resolveSupervisoryOfficers(complaint.policeStation, complaint.district).filter((o) => o.role !== "OTHER" && o.name)
+      : [];
+    const defaultSo = defaultSoCandidates.find((o) => o.isPrimary) || defaultSoCandidates[0];
+    const autoSentToSo = Boolean(isFir && defaultSo);
+
     const shoReportItem: ComplaintReportItem = {
       id: shoReportId,
       complaintId: complaint.id,
@@ -3122,6 +3127,17 @@ UPC: ${shoPno}
       recommendationType: isFir ? "FIR" : isNcr ? "NCR" : "RAZINAMA",
       isFirRecommended: isFir,
       selectedOutcome: isFir ? "FIR Recommend" : "Complete",
+      ...(autoSentToSo && defaultSo
+        ? {
+            sentToSo: true,
+            sentToSoAt: nowIso,
+            sentToSoBy: shoName,
+            soName: defaultSo.name,
+            soRole: defaultSo.role,
+            soRecommendation: displayCategory,
+            soRemarks: remarks,
+          }
+        : {}),
     };
 
     const updatedReports = [shoReportItem, ...(complaint.reports || [])];
@@ -3130,7 +3146,7 @@ UPC: ${shoPno}
       ...complaint,
       reports: updatedReports,
       status: isFir ? "REPORT_SUBMITTED" : "COMPLETE",
-      workflowState: isFir ? "SHO_APPROVED" : "COMPLETE",
+      workflowState: isFir ? (autoSentToSo ? "SENT_TO_SO" : "SHO_APPROVED") : "COMPLETE",
       shoFinalCategory: chosenCategory,
       finalCategory: displayCategory,
       finalStatus: displayCategory,
@@ -3141,6 +3157,16 @@ UPC: ${shoPno}
       shoApprovedAt: nowIso,
       shoRemarks: remarks,
       shoActionRequired: false,
+      ...(autoSentToSo && defaultSo
+        ? {
+            isSentToSo: true,
+            sentToSoAt: nowIso,
+            sentToSoBy: shoName,
+            soName: defaultSo.name,
+            soRole: defaultSo.role,
+            soId: defaultSo.id,
+          }
+        : {}),
       soActionRequired: isFir,
       isFirApprovedBySho: false,
       firApprovedAt: undefined,
@@ -3153,19 +3179,23 @@ UPC: ${shoPno}
     };
 
     this.addAuditRecord(complaint.id, {
-      action: "SHO_RECOMMENDED_TO_SO",
-      actionLabel: `SHO Recommendation: ${displayCategory} — forwarded to SO`,
+      action: autoSentToSo ? "SENT_TO_SO" : "SHO_RECOMMENDED_TO_SO",
+      actionLabel: autoSentToSo && defaultSo
+        ? `SHO Recommendation: ${displayCategory} — auto-forwarded to ${defaultSo.name} (FIR Registration enabled in parallel)`
+        : `SHO Recommendation: ${displayCategory} — forwarded to SO`,
       performedBy: shoName,
       userPno: shoPno,
       userRole: "SHO",
       timestamp: nowIso,
       outcome: displayCategory,
-      details: remarks || `SHO approved the enquiry report with recommendation ${displayCategory}; awaiting SO final decision.`,
+      details: remarks || `SHO approved the enquiry report with recommendation ${displayCategory}${autoSentToSo && defaultSo ? `; auto-forwarded to SO ${defaultSo.name}.` : "; awaiting SO final decision."}`,
     });
 
     this.addTimelineEvent(complaint.id, {
       title: `SHO Recommendation Recorded: ${displayCategory}`,
-      description: `Station House Officer ${shoName} recorded recommendation ${displayCategory}. The SHO supervisory report is ready to be sent to the Supervisory Officer.`,
+      description: autoSentToSo && defaultSo
+        ? `Station House Officer ${shoName} approved ${displayCategory}. Report auto-forwarded to ${defaultSo.name} for parallel supervisory review; SHO may register the FIR immediately.`
+        : `Station House Officer ${shoName} recorded recommendation ${displayCategory}. The SHO supervisory report is ready to be sent to the Supervisory Officer.`,
       category: "STATUS_CHANGE",
       officerName: shoName,
       timestamp: nowIso,
@@ -3192,11 +3222,9 @@ UPC: ${shoPno}
     if (index === -1) throw new Error("Complaint not found");
 
     const complaint = complaintsStore[index];
-    if (complaint.workflowState !== "SENT_TO_SO") {
+    const alreadyRegistered = Boolean(complaint.isFirRegistered || complaint.firNumber);
+    if (complaint.workflowState !== "SENT_TO_SO" && !complaint.isSentToSo) {
       throw new Error("This complaint must be sent to the Supervisory Officer before final approval.");
-    }
-    if (complaint.isFirRegistered || complaint.firNumber) {
-      throw new Error("FIR is already registered for this complaint. No further final approval is allowed.");
     }
     const nowIso = new Date().toISOString();
 
@@ -3229,14 +3257,16 @@ UPC: ${shoPno}
     }
 
     // The SHO supervisory report was generated at the SHO approval stage and is left untouched.
+    // If the FIR was already registered in parallel by the SHO, preserve the FIR state
+    // and record the SO's approval/noting cleanly alongside it.
     complaintsStore[index] = {
       ...complaint,
       reports: complaint.reports,
-      status: nextStatus,
-      workflowState: nextWorkflowState,
+      status: alreadyRegistered ? complaint.status : nextStatus,
+      workflowState: alreadyRegistered ? complaint.workflowState : nextWorkflowState,
       shoFinalCategory: complaint.shoFinalCategory || chosenCategory,
-      finalCategory: displayFinalCategory,
-      finalStatus: displayFinalStatus,
+      finalCategory: alreadyRegistered ? complaint.finalCategory : displayFinalCategory,
+      finalStatus: alreadyRegistered ? complaint.finalStatus : displayFinalStatus,
       soDecision: "APPROVE",
       soDecisionAt: nowIso,
       soDecisionBy: shoName,
@@ -3244,11 +3274,11 @@ UPC: ${shoPno}
       soRemarks: remarks,
       soApprovedAt: nowIso,
       soApprovedBy: shoName,
-      isFirApprovedBySo: isFir,
+      isFirApprovedBySo: isFir || Boolean(complaint.isFirApprovedBySo),
       // Compatibility flags reused by the unchanged Register FIR flow.
-      isFirApprovedBySho,
-      firApprovedAt: isFirApprovedBySho ? nowIso : undefined,
-      firApprovedBy: isFirApprovedBySho ? shoName : undefined,
+      isFirApprovedBySho: alreadyRegistered ? complaint.isFirApprovedBySho : isFirApprovedBySho,
+      firApprovedAt: alreadyRegistered ? complaint.firApprovedAt : (isFirApprovedBySho ? nowIso : undefined),
+      firApprovedBy: alreadyRegistered ? complaint.firApprovedBy : (isFirApprovedBySho ? shoName : undefined),
       soActionRequired: false,
       shoActionRequired: false,
       eoRecommendedReportId: complaint.eoRecommendedReportId || complaint.reports?.[0]?.id,
@@ -4186,11 +4216,34 @@ ${reportBody}
 
     return complaintsStore[index];
   },
+
+  /**
+   * Correct the content of a complaint (complainant, incident, subject ...).
+   * The server allows this for the officer who entered the complaint; workflow,
+   * approval and assignment fields stay supervisor-only.
+   */
+  async updateComplaintDetails(
+    complaintId: string,
+    patch: Partial<ComplaintItem>
+  ): Promise<ComplaintItem> {
+    const index = complaintsStore.findIndex(
+      (c) => c.id === complaintId || c.complaintNumber === complaintId
+    );
+    if (index === -1) throw new Error("Complaint not found");
+
+    complaintsStore[index] = {
+      ...complaintsStore[index],
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    saveComplaintsToStorage(complaintsStore);
+    return complaintsStore[index];
+  },
 };
 
 // Serialize browser mutations, commit only changed records, and expose persistence failures.
 let mutationQueue:Promise<unknown>=Promise.resolve();
-const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary'] as const;
+const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary','updateComplaintDetails'] as const;
 for(const key of mutations){
  const original=ComplaintService[key];
  if(typeof original!=='function')continue;

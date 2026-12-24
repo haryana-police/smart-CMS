@@ -806,6 +806,7 @@ export async function downloadHtmlAsPdf(
       }
     }
 
+    const renderScale = 1.5;
     const html2canvasModule = (await import("html2canvas-pro")) as {
       default?: (el: HTMLElement, opt?: Record<string, unknown>) => Promise<HTMLCanvasElement>;
     };
@@ -816,7 +817,7 @@ export async function downloadHtmlAsPdf(
     const { jsPDF } = await import("jspdf");
 
     const canvas = await html2canvas(container, {
-      scale: 1.5,
+      scale: renderScale,
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
@@ -833,29 +834,78 @@ export async function downloadHtmlAsPdf(
       compress: true,
     });
 
-    const totalHeight = canvas.height;
-    const pageCanvasHeight = Math.round(pageInnerHeightPx * 2);
-    const totalPdfPages = Math.max(1, Math.ceil(totalHeight / pageCanvasHeight));
+    const canvasScale = canvas.width / containerWidth;
+    const maxPageCanvasHeight = Math.floor((printHeight / printWidth) * canvas.width);
+    const lineBands = collectTextLineBands(container, canvasScale);
+    const unbreakableRanges = collectUnbreakableCanvasRanges(
+      container,
+      canvasScale,
+      Math.floor(maxPageCanvasHeight * 0.85)
+    );
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    for (let pageIdx = 0; pageIdx < totalPdfPages; pageIdx++) {
-      const pageCanvas = document.createElement("canvas");
-      pageCanvas.width = canvas.width;
-      pageCanvas.height = pageCanvasHeight;
-      const pctx = pageCanvas.getContext("2d");
-      if (pctx) {
-        pctx.fillStyle = "#ffffff";
-        pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-        const sy = pageIdx * pageCanvasHeight;
-        const sh = Math.min(pageCanvasHeight, totalHeight - sy);
-        if (sh > 0) {
-          pctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, pageCanvas.width, sh);
+    const sliceCanvas = document.createElement("canvas");
+    sliceCanvas.width = canvas.width;
+    const sliceCtx = sliceCanvas.getContext("2d");
+
+    let currentY = 0;
+    let pageIdx = 0;
+
+    while (currentY < canvas.height) {
+      const idealBreakY = Math.min(currentY + maxPageCanvasHeight, canvas.height);
+      let breakY = idealBreakY;
+
+      if (idealBreakY < canvas.height) {
+        // Prefer breaking just above any atomic block (such as a <tr>) that straddles the page cut.
+        let straddlingTop = -1;
+        for (const range of unbreakableRanges) {
+          if (range.top > currentY + 4 && range.top < idealBreakY && range.bottom > idealBreakY) {
+            const candidate = Math.floor(range.top) - 1;
+            if (candidate > currentY + 4 && (straddlingTop < 0 || candidate < straddlingTop)) {
+              straddlingTop = candidate;
+            }
+          }
         }
+        breakY =
+          straddlingTop > currentY + 4
+            ? straddlingTop
+            : findSafeCanvasBreakY(
+                canvas,
+                ctx,
+                currentY,
+                maxPageCanvasHeight,
+                unbreakableRanges,
+                lineBands
+              );
       }
-      const pageImgData = pageCanvas.toDataURL("image/jpeg", 0.98);
+
+      const sliceHeight = Math.max(1, breakY - currentY);
+      sliceCanvas.height = sliceHeight;
+      if (sliceCtx) {
+        sliceCtx.fillStyle = "#ffffff";
+        sliceCtx.fillRect(0, 0, sliceCanvas.width, sliceHeight);
+        sliceCtx.drawImage(
+          canvas,
+          0,
+          currentY,
+          canvas.width,
+          sliceHeight,
+          0,
+          0,
+          canvas.width,
+          sliceHeight
+        );
+      }
+
+      const pageImgData = sliceCanvas.toDataURL("image/jpeg", 0.98);
+      const sliceHeightMm = (sliceHeight * printWidth) / canvas.width;
       if (pageIdx > 0) {
         pdf.addPage();
       }
-      pdf.addImage(pageImgData, "JPEG", margin, margin, printWidth, printHeight);
+      pdf.addImage(pageImgData, "JPEG", margin, margin, printWidth, sliceHeightMm);
+
+      currentY = breakY;
+      pageIdx += 1;
     }
 
     const cleanFilename = filename.replace(/\.pdf$/i, "");

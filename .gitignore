@@ -87,3 +87,12 @@ deploy/bootstrap/
 prisma/dev.db
 *.sqlite
 *.sqlite3
+
+# Local data exports / media and audit dumps (never committed)
+/ALL FIR 2024-*.zip
+/image/
+/audit_report_*/
+
+# Runtime-generated master data (seeded from locationMasterService.getInitialMasterData)
+/prisma/locations-master-store.json
+/prisma/locations-master-store.json.lock

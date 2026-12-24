@@ -28,6 +28,11 @@ if (!fs.existsSync(seedPath) || !process.env.POSTGRES_DATABASE_URL) {
 
 const accounts = JSON.parse(fs.readFileSync(seedPath, "utf8"));
 const prisma = new PrismaClient();
+// Data preservation: an account that already exists is left alone, so a role,
+// status or unit change made in the admin UI survives every redeploy. The HRMS
+// roster sync is the authority for officer data; `--update` re-applies this
+// seed explicitly.
+const updateExisting = process.argv.includes("--update");
 
 try {
   const units = await prisma.policeUnit.findMany({ select: { id: true, name: true } });
@@ -50,6 +55,10 @@ try {
     });
 
     if (existing) {
+      if (!updateExisting) {
+        console.log(`[accounts-5-sync] kept existing account ${acc.pno} (use --update to overwrite).`);
+        continue;
+      }
       await prisma.user.update({
         where: { id: existing.id },
         data: {

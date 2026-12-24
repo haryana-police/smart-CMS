@@ -502,6 +502,9 @@ export async function updateAccount(
   const updated = normalizeAccountRole({
     ...store.accounts[idx],
     ...updates,
+    ...(updates.status !== undefined && updates.status !== previous.status
+      ? { manualStatusOverride: updates.status !== 'ACTIVE' }
+      : {}),
     updatedAt: new Date().toISOString(),
   });
 
@@ -572,6 +575,8 @@ export async function toggleAccountStatus(
 
   const prevStatus = account.status;
   account.status = status;
+  // Lock status against HRMS auto-reactivation when an admin manually disables it.
+  account.manualStatusOverride = status !== 'ACTIVE';
   account.updatedAt = new Date().toISOString();
   if (usesUserTable()) {
     await prisma.user.update({

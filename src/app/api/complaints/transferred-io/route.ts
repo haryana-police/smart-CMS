@@ -35,9 +35,45 @@ function isClosedStatus(status: unknown): boolean {
   return key.startsWith("DISPOSED") || key.startsWith("CLOSED") || key.startsWith("COMPLETE");
 }
 
-export async function GET() {
+const DISTRICT_WIDE_ROLES = new Set(["SUPER_ADMIN", "SP_DISTRICT", "ASP", "ASP_HQ"]);
+const STATION_STOPWORDS = new Set(["ps", "police", "station", "pnp", "panipat", "district", "haryana"]);
+
+function stationSignature(value: string): Set<string> {
+  return new Set(
+    value
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token && !STATION_STOPWORDS.has(token)),
+  );
+}
+
+function sameStation(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const left = stationSignature(a);
+  const right = stationSignature(b);
+  if (!left.size || !right.size) return false;
+  const [small, big] = left.size <= right.size ? [left, right] : [right, left];
+  for (const token of small) {
+    if (!big.has(token)) return false;
+  }
+  return true;
+}
+
+export async function GET(request: Request) {
+  const access = await apiAccess(request);
+  if (access instanceof Response) return access;
+  const viewer = access;
+
+  // A station officer only ever sees their own station's transfers; district
+  // roles may narrow the sweep with ?policeStation=… (repeatable).
+  const requestedStations = new URL(request.url).searchParams
+    .getAll("policeStation")
+    .map((station) => station.trim())
+    .filter((station) => station && !station.toLowerCase().startsWith("all stations"));
+
   try {
-    const [users, records] = await Promise.all([
+    const [users, units, records] = await Promise.all([
       prisma.user.findMany({
         select: {
           id: true,
@@ -48,6 +84,7 @@ export async function GET() {
           unit: { select: { name: true, code: true } },
         },
       }),
+      prisma.policeUnit.findMany({ select: { id: true, name: true } }),
       prisma.complaintRecord.findMany({
         select: { id: true, payload: true },
         orderBy: { position: "desc" },
@@ -56,6 +93,37 @@ export async function GET() {
     ]);
     const userMap = new Map(users.map((u) => [u.id, u]));
 
+    // Records may store a legacy station slug (ps_pnp_chandni_bagh) while the
+    // officer's unit stores the display name. Both resolve to one station so a
+    // fresh assignment is never reported as a transfer.
+    const unitNameById = new Map(
+      units.map((u) => [String(u.id).trim().toLowerCase(), String(u.name || "").trim().toLowerCase()]),
+    );
+    const canonicalStation = (value: unknown): string => {
+      const key = String(value || "").trim().toLowerCase();
+      return unitNameById.get(key) || key;
+    };
+
+    let allowedStations: string[] | null = null;
+    if (DISTRICT_WIDE_ROLES.has(String(viewer.role || ""))) {
+      allowedStations = requestedStations.length
+        ? requestedStations.map(canonicalStation)
+        : null;
+    } else if (viewer.role === "DSP_SUBDIV") {
+      const jurisdiction = (viewer.jurisdictionUnits?.length
+        ? viewer.jurisdictionUnits
+        : [viewer.stationName])
+        .filter(Boolean)
+        .map(canonicalStation);
+      const requested = requestedStations
+        .map(canonicalStation)
+        .filter((station) => jurisdiction.some((own) => sameStation(own, station)));
+      allowedStations = requested.length ? requested : jurisdiction;
+    } else {
+      const own = canonicalStation(viewer.stationName);
+      allowedStations = own ? [own] : [];
+    }
+
     const pendingComplaints = records
       .map((row) => {
         const p = (row.payload as ComplaintPayload) || {};
@@ -63,14 +131,23 @@ export async function GET() {
         if (!eoId) return null;
         if (isClosedStatus(p.status)) return null;
 
+        const complaintStation = canonicalStation(
+          p.policeStation || p.policeStationName || p.station,
+        );
+        if (
+          allowedStations &&
+          !allowedStations.some((station) => sameStation(station, complaintStation))
+        ) {
+          return null;
+        }
+
         const officer = userMap.get(eoId);
         if (!officer) return null;
 
         const isInactive = officer.status === "INACTIVE";
-        const complaintStation = String(p.policeStation || "").trim().toLowerCase();
-        const officerStation = String(officer.unit?.name || "").trim().toLowerCase();
+        const officerStation = canonicalStation(officer.unit?.name);
         const isTransferredStation = Boolean(
-          complaintStation && officerStation && complaintStation !== officerStation,
+          complaintStation && officerStation && !sameStation(complaintStation, officerStation),
         );
         if (!isInactive && !isTransferredStation) return null;
 
@@ -82,6 +159,7 @@ export async function GET() {
           assignedEoId: eoId,
           createdAt: p.createdAt ? String(p.createdAt) : null,
           reason: isInactive ? "Retired / Inactive" : "Transferred to another station",
+          policeStation: complaintStation,
           transferredOfficer: {
             id: officer.id,
             name: officer.fullName,

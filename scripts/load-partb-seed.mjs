@@ -15,6 +15,12 @@ import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "./load-env.mjs";
 import { normalizeFirPayload } from "./fir-record-payload.mjs";
+import {
+  loadActiveShoIndex,
+  loadUserIdSet,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "./fir-owner-defaults.mjs";
 
 loadEnv(process.cwd());
 
@@ -33,6 +39,11 @@ console.log(`[partb] seed records: ${seed.length}${apply ? "" : " (dry run)"}`);
 let updated = 0;
 let inserted = 0;
 let skipped = 0;
+let owned = 0;
+
+// Seed-loaded FIRs default to the active SHO of their police station as owner.
+const shoIndex = await loadActiveShoIndex(prisma);
+const validUserIds = await loadUserIdSet(prisma);
 
 // Station names arrive both as display names and as legacy `p_s` codes, so two
 // spellings are the same register when they share a distinctive name token.
@@ -79,9 +90,10 @@ function columnsFromPayload(payload) {
 }
 
 for (const record of seed) {
-  const payload = normalizeFirPayload(record.payload || {});
+  let payload = normalizeFirPayload(record.payload || {});
   const firNumber = payload.firNumber || record.registrationNumber || "";
   const policeStation = payload.policeStation || record.policeStation || "";
+  const stationSho = resolveStationSho(shoIndex, policeStation);
   const year = String(
     payload.firYear || (/\/(\d{4})\s*$/.exec(String(firNumber)) || [])[1] || ""
   ).trim();
@@ -123,7 +135,20 @@ for (const record of seed) {
   }
 
   if (existing) {
-    const merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
+    let merged = JSON.parse(JSON.stringify({ ...(existing.payload || {}), ...payload }));
+    // Keep a live app-created owner; only a missing/stale (pre-HRMS) owner is
+    // replaced by the station SHO.
+    const existingOwnerId = String(existing.payload?.createdById || "").trim();
+    if (existingOwnerId && validUserIds.has(existingOwnerId)) {
+      merged.createdById = existing.payload.createdById;
+      merged.createdByName = existing.payload.createdByName;
+    }
+    const ownership = withSeedShoOwner(merged, stationSho, {
+      recordId: existing.id,
+      validUserIds,
+    });
+    merged = ownership.payload;
+    if (ownership.assigned) owned += 1;
     if (apply) {
       await prisma.firRecord.update({
         where: { id: existing.id },
@@ -141,6 +166,13 @@ for (const record of seed) {
     continue;
   }
 
+  const ownership = withSeedShoOwner(payload, stationSho, {
+    recordId: record.id,
+    force: true,
+  });
+  payload = ownership.payload;
+  if (ownership.assigned) owned += 1;
+
   if (apply) {
     await prisma.firRecord.create({
       data: {
@@ -156,7 +188,7 @@ for (const record of seed) {
 }
 
 console.log(
-  `[partb] ${apply ? "done" : "would apply"}: updated=${updated} inserted=${inserted} skipped=${skipped}`,
+  `[partb] ${apply ? "done" : "would apply"}: updated=${updated} inserted=${inserted} skipped=${skipped} owned=${owned}`,
 );
 
 if (apply) {

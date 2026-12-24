@@ -71,6 +71,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { RenumberRecordModal } from "@/components/dev-admin/RenumberRecordModal";
+import { isRecordCreator } from "@/lib/recordOwnership";
 import { ComplaintService } from "@/services/complaintService";
 import { complaintAutoFillService } from "@/services/complaintAutoFillService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -350,9 +351,31 @@ export default function ComplaintProfilePage() {
   const isDevAdmin =
     currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const [renumberOpen, setRenumberOpen] = useState(false);
+  const [complaintEditOpen, setComplaintEditOpen] = useState(false);
+  const [complaintEditSaving, setComplaintEditSaving] = useState(false);
+  const [complaintEditError, setComplaintEditError] = useState("");
+  const [complaintEditForm, setComplaintEditForm] = useState({
+    complaintSubject: "",
+    complainantName: "",
+    complainantFatherSpouse: "",
+    complainantMobile: "",
+    complainantAltPhone: "",
+    complainantAddress: "",
+    complainantCity: "",
+    complainantDistrict: "",
+    incidentDate: "",
+    incidentTime: "",
+    incidentPlace: "",
+    incidentDetails: "",
+    complainantGender: "MALE",
+    complainantAge: "",
+    priority: "ROUTINE",
+  });
   const complaintId = Array.isArray(params?.id) ? params.id[0] : (params?.id as string);
 
   const [complaint, setComplaint] = useState<ComplaintItem | null>(null);
+  const isComplaintCreator = Boolean(complaint && isRecordCreator(currentUser, complaint));
+  const canEditComplaint = isDevAdmin || isComplaintCreator;
   const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(complaint?.custodyUnit?.name || complaint?.policeStation, complaint?.custodyUnit?.district || complaint?.district, isShoOrSuperior(currentUser.role));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -778,6 +801,66 @@ export default function ComplaintProfilePage() {
     }
   };
 
+  const openComplaintEdit = () => {
+    if (!complaint) return;
+    setComplaintEditForm({
+      complaintSubject: complaint.complaintSubject || complaint.subject || "",
+      complainantName: complaint.complainantName || "",
+      complainantFatherSpouse: complaint.complainantFatherSpouse || complaint.complainantRelativeName || "",
+      complainantMobile: complaint.complainantMobile || "",
+      complainantAltPhone: complaint.complainantAltPhone || "",
+      complainantAddress: complaint.complainantAddress || "",
+      complainantCity: complaint.complainantCity || "",
+      complainantDistrict: complaint.complainantDistrict || "",
+      incidentDate: complaint.incidentDate || "",
+      incidentTime: complaint.incidentTime || "",
+      incidentPlace: complaint.incidentPlace || "",
+      incidentDetails: complaint.incidentDetails || "",
+      complainantGender: complaint.complainantGender || "MALE",
+      complainantAge: complaint.complainantAge != null ? String(complaint.complainantAge) : "",
+      priority: complaint.priority || "ROUTINE",
+    });
+    setComplaintEditError("");
+    setComplaintEditOpen(true);
+  };
+
+  const saveComplaintEdit = async () => {
+    if (!complaint) return;
+    if (!complaintEditForm.complainantName.trim() || !complaintEditForm.incidentDetails.trim()) {
+      setComplaintEditError("Complainant name and incident details are required.");
+      return;
+    }
+    setComplaintEditSaving(true);
+    setComplaintEditError("");
+    try {
+      const ageText = complaintEditForm.complainantAge.replace(/\D/g, "");
+      const updated = await ComplaintService.updateComplaintDetails(complaint.id, {
+        complaintSubject: complaintEditForm.complaintSubject.trim(),
+        subject: complaintEditForm.complaintSubject.trim(),
+        complainantName: complaintEditForm.complainantName.trim(),
+        complainantFatherSpouse: complaintEditForm.complainantFatherSpouse.trim(),
+        complainantMobile: complaintEditForm.complainantMobile.trim(),
+        complainantAltPhone: complaintEditForm.complainantAltPhone.trim(),
+        complainantAddress: complaintEditForm.complainantAddress.trim(),
+        complainantCity: complaintEditForm.complainantCity.trim(),
+        complainantDistrict: complaintEditForm.complainantDistrict.trim(),
+        incidentDate: complaintEditForm.incidentDate,
+        incidentTime: complaintEditForm.incidentTime,
+        incidentPlace: complaintEditForm.incidentPlace.trim(),
+        incidentDetails: complaintEditForm.incidentDetails.trim(),
+        complainantGender: complaintEditForm.complainantGender as ComplaintItem["complainantGender"],
+        ...(ageText ? { complainantAge: Number(ageText) } : {}),
+        priority: complaintEditForm.priority as ComplaintItem["priority"],
+      });
+      setComplaint(updated);
+      setComplaintEditOpen(false);
+    } catch (error) {
+      setComplaintEditError(error instanceof Error ? error.message : "Complaint could not be updated.");
+    } finally {
+      setComplaintEditSaving(false);
+    }
+  };
+
   useEffect(() => {
     loadComplaint();
   }, [complaintId,currentUser]);
@@ -876,14 +959,20 @@ export default function ComplaintProfilePage() {
 
   const isSoReviewPending = Boolean(
     complaint &&
-      !complaint.isFirRegistered &&
       (complaint.workflowState === "SENT_TO_SO" || complaint.isSentToSo) &&
       complaint.shoDecision === "APPROVE" &&
       !complaint.soDecision
   );
   const isSo = isSuperior && !isMhc;
-  // Legacy complaints approved by the SHO before the SO stage remain valid;
-  // new complaints require SO approval before FIR/NCR/closure actions.
+  // Parallel SHO->SO flow: once SHO approves with FIR Recommend, the report is
+  // forwarded to the default SO for review AND Register FIR becomes immediately
+  // available to the SHO without blocking on SO approval.
+  const shoApprovedFirRecommended = Boolean(
+    complaint &&
+      complaint.shoDecision === "APPROVE" &&
+      String(complaint.shoFinalCategory || complaint.finalCategory || "").toUpperCase().includes("FIR")
+  );
+  // Legacy complaints approved by the SHO before the SO stage remain valid.
   const isFinalApproved = Boolean(
     complaint &&
       (complaint.soDecision === "APPROVE" ||
@@ -1403,7 +1492,11 @@ export default function ComplaintProfilePage() {
       );
 
       if (data.finalCategory === "FIR_RECOMMEND") {
-        alert(`SHO recommendation recorded: ${displayCat}. Click “Send To SO” or “Dispose” on the SHO report in the Reports tab.`);
+        alert(
+          updated.isSentToSo && updated.soName
+            ? `SHO recommendation recorded: ${displayCat}. Report auto-forwarded to ${updated.soName} for parallel SO review. You can register the FIR now.`
+            : `SHO recommendation recorded: ${displayCat}. You can register the FIR now and send the report to SO in the Reports tab.`,
+        );
       } else {
         alert(`SHO decision recorded: ${displayCat}. Complaint status is now Complete.`);
       }
@@ -2474,6 +2567,169 @@ export default function ComplaintProfilePage() {
           }
         />
       )}
+      {complaintEditOpen && complaint && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit complaint"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 overflow-y-auto"
+        >
+          <div className="bg-white rounded-xl p-4 sm:p-5 space-y-3 w-full max-w-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+            <h2 className="text-sm font-bold text-slate-900">
+              Edit Complaint — {complaint.complaintNumber}
+            </h2>
+            {complaintEditError && (
+              <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{complaintEditError}</p>
+            )}
+            <label className="block text-xs font-semibold text-slate-600">
+              Subject
+              <input
+                value={complaintEditForm.complaintSubject}
+                onChange={(e) => setComplaintEditForm((p) => ({ ...p, complaintSubject: e.target.value }))}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-slate-600">
+                Complainant name
+                <input
+                  value={complaintEditForm.complainantName}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantName: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Father / Spouse name
+                <input
+                  value={complaintEditForm.complainantFatherSpouse}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantFatherSpouse: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Mobile
+                <input
+                  value={complaintEditForm.complainantMobile}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantMobile: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Alternative phone
+                <input
+                  value={complaintEditForm.complainantAltPhone}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantAltPhone: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Gender
+                <select
+                  value={complaintEditForm.complainantGender}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantGender: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                >
+                  {["MALE", "FEMALE", "TRANSGENDER", "OTHER"].map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Age
+                <input
+                  inputMode="numeric"
+                  value={complaintEditForm.complainantAge}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantAge: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+                Address
+                <input
+                  value={complaintEditForm.complainantAddress}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantAddress: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                City
+                <input
+                  value={complaintEditForm.complainantCity}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantCity: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                District
+                <input
+                  value={complaintEditForm.complainantDistrict}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, complainantDistrict: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Incident date (back-date allowed)
+                <input
+                  type="date"
+                  value={complaintEditForm.incidentDate}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, incidentDate: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Incident time
+                <input
+                  type="time"
+                  value={complaintEditForm.incidentTime}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, incidentTime: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+                Incident place
+                <input
+                  value={complaintEditForm.incidentPlace}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, incidentPlace: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+                Incident details
+                <textarea
+                  rows={4}
+                  value={complaintEditForm.incidentDetails}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, incidentDetails: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                Priority
+                <select
+                  value={complaintEditForm.priority}
+                  onChange={(e) => setComplaintEditForm((p) => ({ ...p, priority: e.target.value }))}
+                  className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                >
+                  {["ROUTINE", "URGENT", "CRITICAL_SENSITIVE", "CM_WINDOW_VIP"].map((pr) => (
+                    <option key={pr} value={pr}>{pr}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Only the officer who entered this complaint (or Developer Admin) can edit content. Workflow,
+              approval and assignment fields stay supervisor-controlled; every edit is audit-logged.
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={saveComplaintEdit} disabled={complaintEditSaving} className="text-xs">
+                {complaintEditSaving ? "Saving…" : "Save changes"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setComplaintEditOpen(false)} className="text-xs">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Top Header & Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 bg-white p-2 sm:p-4 rounded-xl border border-slate-200 shadow-2xs">
         <div className="flex flex-row items-center justify-between sm:justify-start flex-wrap sm:flex-nowrap gap-1.5 sm:gap-3 w-full">
@@ -2505,6 +2761,17 @@ export default function ComplaintProfilePage() {
                   title="Developer Admin: preview and change the complaint number"
                 >
                   Re-number
+                </button>
+              )}
+              {canEditComplaint && (
+                <button
+                  type="button"
+                  onClick={openComplaintEdit}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-1.5 py-0.5 rounded hover:bg-amber-100"
+                  title="Edit this complaint (you entered it)"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  Edit
                 </button>
               )}
               <StatusBadge status={getMainComplaintStatus(complaint)} />
@@ -2768,24 +3035,29 @@ export default function ComplaintProfilePage() {
         </div>
       )}
 
-      {/* 3. SHO ACTION BANNER: FIR REGISTRATION APPROVED */}
-      {isSho && !isMhc && (isFinalApproved || finalFirRecommended) && !complaint.isFirRegistered && (
+      {/* 3. SHO ACTION BANNER: FIR REGISTRATION AVAILABLE (PARALLEL WITH SO REVIEW) */}
+      {isSho && !isMhc && !complaint.isFirRegistered && (
+        shoApprovedFirRecommended ||
         complaint.workflowState === "FIR_REGISTRATION_PENDING" ||
         finalFirRecommended ||
         complaint.status === "FIR Recommend"
-      ) && !complaint.isFirRegistered && (
+      ) && (
         <div className="bg-red-50 border-2 border-red-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs animate-in fade-in-50">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] font-black uppercase tracking-wider bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                FIR Sanctioned
+                {isFinalApproved ? "FIR Sanctioned" : "FIR Registration Ready"}
               </span>
               <h3 className="font-bold text-sm text-red-950">
-                Supervisory Approval Granted: Regular FIR Registration Pending
+                {isFinalApproved
+                  ? "Supervisory Approval Granted: Regular FIR Registration Pending"
+                  : "SHO Approved (FIR Recommend): Ready for Registration — Sent to SO in Parallel"}
               </h3>
             </div>
             <p className="text-xs text-red-800 leading-relaxed">
-              Enquiry findings and FIR recommendation have been approved by the Supervisory Officer (SO). Click below to formally register FIR. Status: <strong>FIR Recommend</strong>.
+              {isFinalApproved
+                ? <>Enquiry findings and FIR recommendation have been approved by the Supervisory Officer (SO). Click below to formally register FIR. Status: <strong>FIR Recommend</strong>.</>
+                : <>Report has been forwarded to <strong>{complaint.soName || "the Supervisory Officer (SO)"}</strong> for review/approval in parallel. You can formally register the FIR now without waiting. Status: <strong>FIR Recommend</strong>.</>}
             </p>
           </div>
 
@@ -4228,7 +4500,7 @@ export default function ComplaintProfilePage() {
                                     </Button>
                                   )}
 {/* Edit */}
-{!report.isUploaded && complaint && canEditDocument(currentUser, report, complaint).allowed && (
+{complaint && canEditDocument(currentUser, report, complaint).allowed && (
                                     <Button
                                       type="button"
                                       variant="outline"
@@ -4499,7 +4771,7 @@ export default function ComplaintProfilePage() {
                               </Button>
                             )}
 {/* 2. Edit (Re-opens in Draft Editor) */}
-{!report.isUploaded && complaint && canEditDocument(currentUser, report, complaint).allowed && (
+{complaint && canEditDocument(currentUser, report, complaint).allowed && (
                               <Button
                                 type="button"
                                 variant="outline"

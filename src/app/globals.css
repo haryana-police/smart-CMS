@@ -511,11 +511,65 @@ html.dark [role="dialog"] footer {
 .cms-court-theme a.cms-module-card,
 a.cms-module-card {
   border-radius: 22px !important;
+  transition: padding 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
 .cms-court-theme a.cms-module-card .rounded-xl,
 a.cms-module-card .rounded-xl {
   border-radius: 14px !important;
+}
+
+a.cms-module-card > div {
+  min-width: 0;
+  transition: gap 200ms ease;
+}
+
+a.cms-module-card > div > .rounded-xl {
+  transition: width 200ms ease, height 200ms ease;
+}
+
+a.cms-module-card > div > .rounded-xl svg {
+  transition: width 200ms ease, height 200ms ease;
+}
+
+a.cms-module-card h3 {
+  min-width: 0;
+  overflow-wrap: break-word;
+  transition: font-size 200ms ease, line-height 200ms ease;
+}
+
+a.cms-module-card p {
+  transition: font-size 200ms ease, margin-top 200ms ease;
+}
+
+@media (min-width: 1024px) {
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card {
+    padding: 1.15rem 1.25rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div {
+    gap: 0.65rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div > .rounded-xl {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div > .rounded-xl svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card h3 {
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card p {
+    font-size: 0.68rem;
+    margin-top: 0.75rem;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -557,4 +611,93 @@ html {
     left: var(--cms-sidebar-width, 71px);
     transition: left 200ms ease;
   }
+}
+
+html .cms-shell button[data-cms-signout-action]:hover,
+html.dark .cms-court-theme .absolute button[data-cms-signout-action]:hover,
+html.dark .cms-shell button[data-cms-signout-action]:hover {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+html .cms-shell button[data-cms-signout-action]:hover svg,
+html.dark .cms-shell button[data-cms-signout-action]:hover svg {
+  color: #ffffff !important;
+}
+
+/* Complaint Register Form: borderless shaded fields at rest, visible border on focus */
+.cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid transparent !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea):hover:not(:focus):not(:disabled) {
+  background-color: #e8eef6 !important;
+}
+
+.cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea):focus,
+.cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea):focus-visible {
+  background-color: #ffffff !important;
+  border-color: #203c88 !important;
+  box-shadow: 0 0 0 2px rgba(32, 60, 136, 0.14) !important;
+  outline: none !important;
+}
+
+/* Keep validation error and AI autofill indicators visible */
+.cms-complaint-form :is(input, select, textarea).border-red-500 {
+  background-color: #fef2f2 !important;
+  border-color: #ef4444 !important;
+}
+
+.cms-complaint-form :is(input, select, textarea).\!border-emerald-500 {
+  border-color: #10b981 !important;
+}
+
+/* Dark mode support for Complaint Register Form shaded fields */
+html.dark .cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+  background-color: #162440 !important;
+  border-color: transparent !important;
+}
+
+html.dark .cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea):focus,
+html.dark .cms-complaint-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea):focus-visible {
+  background-color: #0f1d38 !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
+}
+
+/* Keep AutoSuggestField's real input/textarea transparent so inline shadow ghost text shows behind it */
+.cms-complaint-form .cms-autosuggest-wrap {
+  background-color: #f1f5f9 !important;
+  border-radius: 0.5rem;
+  transition: background-color 150ms ease;
+}
+
+.cms-complaint-form .cms-autosuggest-wrap:focus-within {
+  background-color: #ffffff !important;
+}
+
+.cms-complaint-form .cms-autosuggest-wrap :is(input, textarea),
+.cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):hover,
+.cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus,
+.cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus-visible {
+  background-color: transparent !important;
+}
+
+html.dark .cms-complaint-form .cms-autosuggest-wrap {
+  background-color: #162440 !important;
+}
+
+html.dark .cms-complaint-form .cms-autosuggest-wrap:focus-within {
+  background-color: #0f1d38 !important;
+}
+
+html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea),
+html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):hover,
+html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus,
+html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus-visible {
+  background-color: transparent !important;
 }

@@ -1182,7 +1182,7 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 2. Type Filter — Searchable Dropdown */}
-        <div className="col-span-2 sm:col-span-6 lg:col-span-3 min-w-0 relative" ref={typeDropdownRef}>
+        <div className="col-span-2 sm:col-span-6 lg:col-span-2 min-w-0 relative" ref={typeDropdownRef}>
           <div className="relative">
             <input
               type="text"
@@ -1322,11 +1322,11 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 3. Entry Date Range — From & To (+ Export PDF & View Toggle) */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-5 flex flex-col sm:flex-row min-w-0 sm:items-center gap-2 lg:justify-self-start w-full lg:w-auto">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-            <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
+        <div className="col-span-2 sm:col-span-12 lg:col-span-4 flex min-w-0 items-center gap-2 w-full">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2 w-full">
+            <div className="flex flex-1 min-w-0 items-center gap-1">
               <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
-              <div className="flex-1 min-w-0 sm:w-[130px] lg:flex-none lg:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+              <div className="flex-1 min-w-0 sm:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
                 <DatePickerDDMMYYYY
                   size="sm"
                   value={dateFrom}
@@ -1344,9 +1344,9 @@ function GeneralDiaryContent() {
 
             <span className="hidden sm:inline text-slate-400 font-medium px-0.5 shrink-0">|</span>
 
-            <div className="flex flex-1 min-w-0 lg:flex-none items-center gap-1">
+            <div className="flex flex-1 min-w-0 items-center gap-1">
               <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
-              <div className="flex-1 min-w-0 sm:w-[130px] lg:flex-none lg:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+              <div className="flex-1 min-w-0 sm:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
                 <DatePickerDDMMYYYY
                   size="sm"
                   value={dateTo}
@@ -1363,21 +1363,22 @@ function GeneralDiaryContent() {
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="hidden lg:flex items-center justify-end sm:justify-start gap-2 w-full sm:w-auto shrink-0">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              disabled={exportingPdf}
-              onClick={handleExportDateRangePdf}
-              title="Export PDF for selected date range"
-              className="h-8 px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap"
-            >
-              {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-              <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
-            </Button>
-          </div>
+        {/* Export PDF — own grid cell so it never hides or clips when the sidebar/filters expand */}
+        <div className="col-span-2 sm:col-span-12 lg:col-span-2 flex items-center justify-end gap-2 min-w-0">
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={exportingPdf}
+            onClick={handleExportDateRangePdf}
+            title="Export PDF for selected date range"
+            className="h-8 px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap w-full sm:w-auto"
+          >
+            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+            <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
+          </Button>
         </div>
       </div>
 

@@ -1,4 +1,8 @@
 import { apiAccess, scopeAllowed, forbidden, officerDetails } from "@/lib/apiSecurity";
+import { isDeveloperAdmin } from "@/lib/developerAdmin";
+import { canEditGdRecord } from "@/lib/recordOwnership";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { getActiveStationOfficers } from "@/services/accountMasterService";
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { NextRequest, NextResponse } from "next/server";
@@ -1140,6 +1144,196 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { success: false, error: error?.message || "Failed to process General Diary request" },
       { status: 500 }
+    );
+  }
+}
+
+/**
+ * Creator edit for a General Diary entry (locked entries included).
+ *
+ * The officer who entered the record can correct every content field and the
+ * activity date/time at any time; the Developer Admin keeps the same override
+ * with a 24-hour backup. Editing a locked entry never removes its legal record:
+ * the change is appended as an `EDITED` audit event and the original CREATED /
+ * VERIFIED / LOCKED events stay intact. When the activity date/time changes the
+ * affected day(s) are re-sequenced so GD numbers stay in chronological order.
+ */
+export async function PATCH(req: NextRequest) {
+  const apiUser = await apiAccess(req);
+  if (apiUser instanceof Response) return apiUser;
+  try {
+    const locations = await readMasterLocationReferences();
+    const accessScope = locations.sessionScope(apiUser);
+    const body = (await req.json()) as Record<string, unknown>;
+    const id = String(body.id || "");
+    if (!id) return NextResponse.json({ success: false, error: "id is required." }, { status: 400 });
+
+    const existing = await prisma.gDRecord.findUnique({ where: { id } });
+    if (!existing) return NextResponse.json({ success: false, error: "GD entry not found." }, { status: 404 });
+
+    const devAdmin = isDeveloperAdmin(apiUser);
+    const ownershipRecord = mapRowToRecord(existing, locations);
+    if (!canEditGdRecord(apiUser, ownershipRecord)) {
+      return forbidden("Only the officer who entered this General Diary entry can edit it.");
+    }
+    if (!devAdmin && !scopeAllowed(accessScope, locations.location(existing, "id"))) return forbidden();
+
+    const now = new Date();
+    const patch: Record<string, unknown> = {};
+    const changed: string[] = [];
+    const text = (key: string) => (typeof body[key] === "string" ? String(body[key]).trim() : undefined);
+
+    const subject = text("subject");
+    if (subject !== undefined) {
+      if (!subject) return NextResponse.json({ success: false, error: "Subject is required for a General Diary entry." }, { status: 400 });
+      if (subject !== existing.subject) changed.push("subject");
+      patch.subject = subject;
+    }
+    const narrative = text("narrative");
+    if (narrative !== undefined) {
+      patch.narrative = cleanGdNarrative(narrative);
+      if (patch.narrative !== existing.narrative) changed.push("narrative");
+    }
+    for (const key of ["typeCode", "typeDisplay", "typeDisplayHi", "category"] as const) {
+      const value = text(key);
+      if (value !== undefined) {
+        patch[key] = value;
+        if (value !== existing[key]) changed.push(key);
+      }
+    }
+
+    // Officer particulars: the modal sends `officerName`; API callers can send
+    // the full objects.
+    const officerName = text("officerName");
+    if (officerName !== undefined) {
+      if (!officerName) return NextResponse.json({ success: false, error: "Officer name cannot be empty." }, { status: 400 });
+      const originalAuthor = parseJson<GDOfficerParticulars>(existing.actualAuthorJson, FALLBACK_AUTHOR);
+      const originalEntryFor = parseJson<GDOfficerParticulars>(existing.entryForOfficerJson, FALLBACK_OFFICER);
+      patch.actualAuthorJson = JSON.stringify({ ...originalAuthor, name: officerName });
+      patch.entryForOfficerJson = JSON.stringify({ ...originalEntryFor, name: officerName });
+      changed.push("officer");
+    }
+    if (body.actualAuthor && typeof body.actualAuthor === "object") {
+      const previous = parseJson<GDOfficerParticulars>(existing.actualAuthorJson, FALLBACK_AUTHOR);
+      const nextAuthor = buildOfficer(body.actualAuthor, previous);
+      patch.actualAuthorJson = JSON.stringify(nextAuthor);
+      if (JSON.stringify(nextAuthor) !== JSON.stringify(previous)) changed.push("actualAuthor");
+    }
+    if (body.entryForOfficer && typeof body.entryForOfficer === "object") {
+      const previous = parseJson<GDOfficerParticulars>(existing.entryForOfficerJson, FALLBACK_OFFICER);
+      const nextOfficer = buildOfficer(body.entryForOfficer, previous);
+      patch.entryForOfficerJson = JSON.stringify(nextOfficer);
+      if (JSON.stringify(nextOfficer) !== JSON.stringify(previous)) changed.push("entryForOfficer");
+    }
+
+    // Related records (case links, acts, attachments, ...) — merge, never wipe
+    // fields the caller did not send.
+    const related = parseJson<GDRelatedRecords>(existing.relatedRecordsJson, {});
+    let relatedChanged = false;
+    if (body.relatedRecords && typeof body.relatedRecords === "object") {
+      Object.assign(related, body.relatedRecords as Record<string, unknown>);
+      relatedChanged = true;
+    }
+    if (Array.isArray(body.attachments)) {
+      related.attachments = body.attachments as any;
+      relatedChanged = true;
+    }
+    for (const key of ["caseType", "actsAndSections", "actsAndSectionsList", "majorAct"] as const) {
+      if (body[key] !== undefined) {
+        (related as Record<string, unknown>)[key] = body[key];
+        relatedChanged = true;
+      }
+    }
+    if (relatedChanged) {
+      patch.relatedRecordsJson = JSON.stringify(related);
+      changed.push("relatedRecords");
+    }
+
+    // Activity date/time (back-dating allowed; future rejected). Accepts
+    // `entryDateTime` (datetime-local/ISO) or the form's activityDate+activityTime.
+    let newEntryDateTime: Date | undefined;
+    if (typeof body.entryDateTime === "string" && body.entryDateTime.trim()) {
+      const parsed = new Date(body.entryDateTime);
+      if (Number.isNaN(parsed.getTime())) {
+        return NextResponse.json({ success: false, error: "Invalid activity date/time." }, { status: 400 });
+      }
+      newEntryDateTime = parsed;
+    } else if (body.activityDate || body.activityTime) {
+      newEntryDateTime = resolveEntryDateTime(body);
+    }
+    if (newEntryDateTime) {
+      if (newEntryDateTime.getTime() > now.getTime() + 5 * 60 * 1000) {
+        return NextResponse.json(
+          { success: false, error: "GD entry date/time cannot be in the future." },
+          { status: 400 },
+        );
+      }
+      const previousMs = new Date(existing.entryDateTime).getTime();
+      if (newEntryDateTime.getTime() !== previousMs) {
+        patch.entryDateTime = newEntryDateTime;
+        patch.gdDate = startOfDay(newEntryDateTime);
+        changed.push("entryDateTime");
+      }
+    }
+
+    if (!changed.length && !Object.keys(patch).length) {
+      return NextResponse.json({ success: false, error: "Nothing to update." }, { status: 400 });
+    }
+
+    // Developer Admin keeps the 24-hour backup next to its audit log.
+    if (devAdmin) {
+      const backupDir = path.join(process.cwd(), "prisma", "backup", "dev-admin", "GDRecord");
+      await fs.mkdir(backupDir, { recursive: true });
+      await fs.writeFile(
+        path.join(backupDir, `${id.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`),
+        JSON.stringify({ at: Date.now(), row: existing }),
+        "utf8",
+      );
+      await fs.appendFile(
+        path.join(process.cwd(), "prisma", "backup", "dev-admin", "audit.log"),
+        JSON.stringify({ at: now.toISOString(), action: "edit-gd-entry", table: "GDRecord", id, fields: changed, by: apiUser.id }) + "\n",
+        "utf8",
+      );
+    }
+
+    const trail = parseJson<GDAuditLog[]>(existing.auditTrailJson, []);
+    const reason = text("reason");
+    trail.push({
+      action: "EDITED",
+      performedBy: apiUser.name,
+      performedByPno: apiUser.pno,
+      performedByRank: apiUser.rankDisplay || apiUser.role || "",
+      timestamp: now.toISOString(),
+      auditId: generateAuditId("EDIT"),
+      remarks: `Edited by ${devAdmin ? "Developer Admin" : "record creator"}: ${changed.join(", ") || "content"}${
+        reason ? ` — ${reason}` : ""
+      }`,
+    });
+    patch.auditTrailJson = JSON.stringify(trail);
+
+    const updated = await prisma.gDRecord.update({ where: { id }, data: patch });
+
+    let resequenced = 0;
+    const dateTimeChanged = changed.includes("entryDateTime");
+    if (dateTimeChanged && newEntryDateTime) {
+      const newDay = startOfDay(newEntryDateTime);
+      resequenced += await resequenceDay(newDay, existing.policeStation);
+      if (newDay.getTime() !== new Date(existing.gdDate).getTime()) {
+        resequenced += await resequenceDay(existing.gdDate, existing.policeStation);
+      }
+      const fresh = await prisma.gDRecord.findUnique({ where: { id } });
+      return NextResponse.json({
+        success: true,
+        record: mapRowToRecord(fresh ?? updated, locations),
+        resequenced,
+      });
+    }
+
+    return NextResponse.json({ success: true, record: mapRowToRecord(updated, locations), resequenced });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error?.message || "Failed to update General Diary entry" },
+      { status: 500 },
     );
   }
 }

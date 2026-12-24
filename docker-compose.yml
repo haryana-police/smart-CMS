@@ -27,6 +27,7 @@ services:
         required: false
     volumes:
       - 18k-cms-db:/app/prisma
+      - 18k-cms-backups:/app/backups
       - type: bind
         source: ${CMS_PRIVATE_SEED_DIR:-./deploy/bootstrap}
         target: /run/cms-bootstrap
@@ -58,4 +59,5 @@ services:
 volumes:
   18k-cms-db:
     external: true
+  18k-cms-backups:
   18k-cms-caddy:

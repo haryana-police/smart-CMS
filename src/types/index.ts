@@ -290,6 +290,44 @@ export interface AccusedPerson {
   physicalDescription?: string;
   isIdentified?: boolean;
   isSuspect?: boolean;
+  // CCTNS ComplaintAccused fields (all optional)
+  uid?: string;
+  npr?: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  mobileCountryCode?: string;
+  landlineCountryCode?: string;
+  landlineStd?: string;
+  landlineNumber?: string;
+  category?: string;
+  dateOfBirth?: string;
+  yearOfBirth?: string;
+  ageYears?: string;
+  ageMonths?: string;
+  ageRangeFrom?: string;
+  ageRangeTo?: string;
+  presentHouseNo?: string;
+  presentStreet?: string;
+  presentColony?: string;
+  presentCity?: string;
+  presentTehsil?: string;
+  presentSameAsPermanent?: boolean;
+  presentCountry?: string;
+  presentState?: string;
+  presentDistrict?: string;
+  presentPoliceStation?: string;
+  presentPincode?: string;
+  permanentHouseNo?: string;
+  permanentStreet?: string;
+  permanentColony?: string;
+  permanentCity?: string;
+  permanentTehsil?: string;
+  permanentCountry?: string;
+  permanentState?: string;
+  permanentDistrict?: string;
+  permanentPoliceStation?: string;
+  permanentPincode?: string;
 }
 
 export interface ComplaintEvidenceAttachment {
@@ -310,6 +348,9 @@ export interface ComplaintItem extends TransferableRecord {
   persistenceVersion?: number;
   resolvedAt?: string;
   id: string;
+  /** Officer who entered this complaint (set from the session on creation). */
+  createdById?: string;
+  createdByName?: string;
   complaintNumber: string;
   source: ComplaintSource;
   category: ComplaintCategory;
@@ -1647,6 +1688,9 @@ export interface FIRItem extends TransferableRecord {
   finalReportAppliedKey?: string;
   persistenceVersion?: number;
   id: string;
+  /** Officer who entered this FIR (set from the session on creation). */
+  createdById?: string;
+  createdByName?: string;
   firNumber: string;
   firYear: number;
   firDate: string;

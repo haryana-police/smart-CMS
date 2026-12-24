@@ -1,8 +1,8 @@
 "use client";
 
 import { useLanguage } from "@/context/LanguageContext";
-import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
 import { CoinCurrencySection, type CurrencyRow } from "./CoinCurrencySection";
+import { JewellerySection } from "./JewellerySection";
 import {
   ARMS_TYPE_BY_CATEGORY,
   ARMS_SUBTYPE_BY_TYPE,
@@ -10,6 +10,9 @@ import {
   OTHER_MAJOR_PROPERTIES,
   OTHER_MINOR_BY_MAJOR,
   OTHER_QUANTITY_UNITS,
+  NARCOTIC_DRUG_NAMES,
+  NARCOTIC_QUANTITY_UNITS,
+  NARCOTIC_CONCEALMENT_METHODS,
 } from "@/components/fir/firDropdownConstants";
 
 import React, { useState, useEffect } from "react";
@@ -59,6 +62,8 @@ export interface CrimeDetailModalProps {
   onSubmitted?: (updatedFir: FIRItem) => void;
   currentUserName?: string;
   mode?: "modal" | "page";
+  /** Only the FIR creator, assigned IO, or Developer Admin may fill IIF-II. */
+  canFillIif?: boolean;
 }
 
 export function CrimeDetailModal({
@@ -68,6 +73,7 @@ export function CrimeDetailModal({
   onSubmitted,
   currentUserName = "Investigating Officer",
   mode = "modal",
+  canFillIif = false,
 }: CrimeDetailModalProps) {
   const isPageMode = mode === "page";
   const { isHindi } = useLanguage();
@@ -361,8 +367,8 @@ export function CrimeDetailModal({
   };
 
   const handleSaveToFirProfile = async () => {
-    if (isPreviousFormLocked(fir, "IIF_II")) {
-      alert(NEXT_FORM_SUBMITTED_MSG);
+    if (!canFillIif) {
+      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
       return;
     }
     setIsSubmitting(true);
@@ -1901,8 +1907,22 @@ export function CrimeDetailModal({
                       />
                     )}
 
-                    {propCategory && propCategory !== "COIN AND CURRENCY" && (() => {
-                      const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number"; options?: string[]; placeholder?: string }>> = {
+                    {propCategory === "JEWELLERY" && (
+                      <JewellerySection
+                        natureOfProperty={propNature}
+                        belongsTo={propBelongsTo}
+                        propertyType={propPerishableType}
+                        actionTaken={propActionTaken}
+                        status={propStatus}
+                        recoveredAt={propRecoveredAt}
+                        onAddEntries={(newEntries) => {
+                          setPropertyEntries((prev) => [...prev, ...newEntries]);
+                        }}
+                      />
+                    )}
+
+                    {propCategory && propCategory !== "COIN AND CURRENCY" && propCategory !== "JEWELLERY" && (() => {
+                      const categoryFieldsMap: Record<string, Array<{ key: string; label: string; type?: "select" | "text" | "number" | "radio" | "date"; options?: string[]; placeholder?: string }>> = {
                         "ARMS AND AMMUNITION": [
                           { key: "Made", label: "Made *", type: "select", options: ["COUNTRY MADE", "FACTORY MADE"] },
                           {
@@ -1970,10 +1990,20 @@ export function CrimeDetailModal({
                           { key: "Quantity", label: "Quantity (Pieces)", type: "number", placeholder: "No. of pieces" },
                         ],
                         "DRUGS/NARCOTIC DRUGS": [
-                          { key: "Drug Type", label: "Type of Narcotic / Drug *", type: "select", options: ["Heroin / Smack", "Ganja / Cannabis", "Charas / Hashish", "Opium / Afim", "Poppy Husk (Doda Post)", "Cocaine", "Synthetic / Tablets / Capsules", "Injection / Syrup", "Other"] },
-                          { key: "Quantity / Weight", label: "Quantity / Weight *", type: "number", placeholder: "e.g. 500" },
-                          { key: "Unit", label: "Unit *", type: "select", options: ["Grams", "Kilograms (Kg)", "Milligrams", "Tablets / Capsules", "Bottles / Vials", "Packets"] },
-                          { key: "Packing Details", label: "Packing / Container Details", type: "text", placeholder: "e.g. Plastic pouch, polythene bag" },
+                          { key: "Name of Drug or Psychotropic Substance", label: "Name of Drug or Psychotropic Substance *", type: "select", options: NARCOTIC_DRUG_NAMES },
+                          { key: "Notice Under Section 50 NDPS Act", label: "Whether the notice under section 50 of NDPS Act served on the person ? *", type: "radio", options: ["Yes", "No"] },
+                          { key: "Number of packets", label: "Number of packets", type: "number", placeholder: "e.g. 2" },
+                          { key: "Laboratory Analysis Form Filled", label: "Whether the laboratory analysis form filled on the spot ? *", type: "radio", options: ["Yes", "No"] },
+                          { key: "Quantity", label: "Quantity *", type: "number", placeholder: "e.g. 500" },
+                          { key: "Unit", label: "Quantity Unit *", type: "select", options: NARCOTIC_QUANTITY_UNITS },
+                          { key: "Place Origin", label: "Place Origin", type: "text", placeholder: "Place of origin" },
+                          { key: "Method of concealment", label: "Method of concealment *", type: "select", options: NARCOTIC_CONCEALMENT_METHODS },
+                          { key: "Rest of Bulk Sealed", label: "Whether the rest of the bulk has been sealed?", type: "radio", options: ["Yes", "No"] },
+                          { key: "Estimated Value Lost", label: "Estimated Value (Lost / Stolen / Involved)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Estimated Value Seized", label: "Estimated Value (Seized / Recovered)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Intended Destination", label: "Intended Destination", type: "text", placeholder: "Intended destination" },
+                          { key: "Description of Packing or Marking", label: "Description of Packing or Marking if any", type: "text", placeholder: "Packing / marking details" },
+                          { key: "Two Samples Drawn", label: "Whether two samples has been drawn from the bulk?", type: "radio", options: ["Yes", "No"] },
                         ],
                         "EXPLOSIVES": [
                           { key: "Explosive Type", label: "Type of Explosive *", type: "select", options: ["RDX", "Gelatin Sticks", "Gun Powder", "Detonator", "Improvised Explosive (IED)", "Firecrackers / Pyrotechnics", "Other"] },
@@ -1989,12 +2019,90 @@ export function CrimeDetailModal({
                           { key: "Series / Serial No.", label: "Series / Serial Numbers", type: "text", placeholder: "Note series / numbers" },
                         ],
                         "AUTOMOBILES AND OTHERS": [
-                          { key: "Vehicle Type", label: "Vehicle Type *", type: "select", options: ["Two Wheeler (Motorcycle / Scooter)", "Car / SUV", "Auto Rickshaw / E-Rickshaw", "Truck / Commercial", "Tractor", "Other"] },
-                          { key: "Make & Model", label: "Make & Model *", type: "text", placeholder: "e.g. Hero Splendor, Maruti Swift" },
-                          { key: "Registration No.", label: "Registration No.", type: "text", placeholder: "e.g. HR-06-AB-1234" },
-                          { key: "Chassis No.", label: "Chassis No.", type: "text", placeholder: "Chassis number" },
-                          { key: "Engine No.", label: "Engine No.", type: "text", placeholder: "Engine number" },
+                          { key: "Estimated Value Lost", label: "Estimated Value (Lost / Stolen / Involved)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Engine Capacity (CC)", label: "Engine Capacity (CC)", type: "number", placeholder: "e.g. 1200" },
+                          { key: "Registration Number Known", label: "Registration Number (Is It Known)*", type: "radio", options: ["Yes", "No"] },
+                          { key: "Estimated Value Seized", label: "Estimated Value (Seized / Recovered)(in INR)", type: "number", placeholder: "Amount in INR" },
+                          { key: "Registration No.", label: "Registration Number of Vehicle *", type: "text", placeholder: "e.g. HR08AH3647" },
+                          { key: "Seat Capacity", label: "Seat Capacity(excl. Driver)", type: "number", placeholder: "e.g. 4" },
+                          {
+                            key: "Type of Automobile",
+                            label: "Type of Automobile *",
+                            type: "select",
+                            options: [
+                              "AIRCRAFT",
+                              "Ambulance",
+                              "Auto Electric",
+                              "Auto Rickshaw (Passenger)",
+                              "Auto Truck (Load Auto)",
+                              "BICYCLE",
+                              "Boat",
+                              "Bus",
+                              "BUS - ELECTRIC/HPV",
+                              "Car",
+                              "Car Electric / Golf Cart",
+                              "E-Rickshaw",
+                              "E-RICKSHAW with Cart",
+                              "Harvester Tractor",
+                              "Heavy Truck",
+                              "Jeep/Small Van/MultiPurpose Van",
+                              "Light Truck (Tempo)",
+                              "Mini Truck",
+                              "Mini Van",
+                              "Miscellaneous MV Type",
+                              "Mobile Crane Lifter",
+                              "Mobile Fork Lifter",
+                              "Mobile Loader/Excavator/ BullDozer",
+                              "Moped",
+                              "MOTOR BOAT",
+                              "Motor Cycle",
+                              "Other",
+                              "Rail Engine",
+                              "Road Leveller/ Compactor / Carpeter",
+                              "Road Sweeper",
+                              "Scooter",
+                              "Scooterette",
+                              "Scooterette Electric",
+                              "Small Truck / Lorry/ Multi Purpose Vehicle",
+                              "STATION WAGON",
+                              "Steamer",
+                              "Tiller / Mini Tractor",
+                              "Tractor",
+                              "Trailer (Without Engine)",
+                              "Trailer Truck",
+                              "Van (Maxi) / Long Multi Purpose Van",
+                              "VESSEL/SHIP",
+                            ],
+                          },
+                          { key: "Overall Length (cm)", label: "Overall Length(cm)", type: "number", placeholder: "Length in cm" },
+                          { key: "Manufacturer", label: "Manufacturer *", type: "text", placeholder: "e.g. BAJAJ, Maruti Suzuki" },
+                          { key: "Wheelbase (cm)", label: "Wheelbase(cm)", type: "number", placeholder: "Wheelbase in cm" },
+                          { key: "Make", label: "Make *", type: "text", placeholder: "e.g. CALIBER 115, Swift" },
+                          { key: "ULW (Kgs)", label: "ULW (Kgs)", type: "number", placeholder: "Unladen weight in Kgs" },
+                          { key: "Variant", label: "Variant", type: "text", placeholder: "Enter variant" },
+                          { key: "Max Carrying Capacity (Kgs)", label: "Max carrying/ Lifting capacity (Kgs)", type: "number", placeholder: "Capacity in Kgs" },
+                          { key: "Fuel", label: "Fuel", type: "text", placeholder: "e.g. Petrol, Diesel, CNG, Electric" },
+                          { key: "Made", label: "Made", type: "text", placeholder: "e.g. Indian, Imported" },
+                          { key: "Model (Year)", label: "Model(Year)", type: "text", placeholder: "e.g. 2022 / Jan 2022" },
+                          { key: "Driver's Side", label: "Driver's Side", type: "text", placeholder: "e.g. Right Hand, Left Hand" },
+                          { key: "MV Utility", label: "MV Utility", type: "text", placeholder: "Enter MV utility" },
+                          { key: "Name of Registered Owner", label: "Name of Registered Owner of Vehicle", type: "text", placeholder: "Owner name" },
                           { key: "Color", label: "Color", type: "text", placeholder: "e.g. Black, White" },
+                          { key: "Name of Insurance", label: "Name of Insurance", type: "text", placeholder: "Insurance company name" },
+                          { key: "Registration Date", label: "Registration Date", type: "date" },
+                          { key: "Insurance Certificate No.", label: "Insurance Certificate No.", type: "text", placeholder: "Certificate / Policy No." },
+                          { key: "Classification of Vehicle", label: "Classification of Vehicle", type: "text", placeholder: "Enter classification" },
+                          { key: "Slogan / Picture", label: "Slogan, Picture In Body, Glass", type: "text", placeholder: "Any slogan or picture details" },
+                          { key: "Registration Place (RTO)", label: "Registration Place (RTO)", type: "text", placeholder: "RTO place" },
+                          { key: "Special Identification Details", label: "Special Identification Details", type: "text", placeholder: "Identification details" },
+                          { key: "Registration State", label: "Registration State", type: "text", placeholder: "e.g. Haryana" },
+                          { key: "Remarks", label: "Remarks", type: "text", placeholder: "Enter remarks" },
+                          { key: "District", label: "District", type: "text", placeholder: "Enter district" },
+                          { key: "Chassis Number Known", label: "Chassis Number (Is It Known)", type: "radio", options: ["Yes", "No"] },
+                          { key: "Chassis No.", label: "Full Chassis Number", type: "text", placeholder: "Full chassis number" },
+                          { key: "Engine Number Known", label: "Engine Number (Is It Known)", type: "radio", options: ["Yes", "No"] },
+                          { key: "Engine No.", label: "Full Engine Number of Vehicle", type: "text", placeholder: "Full engine number" },
+                          { key: "License Class", label: "License Class", type: "text", placeholder: "Enter license class" },
                         ],
                         "CULTURAL PROPERTY": [
                           { key: "Item Type", label: "Type of Cultural Property *", type: "select", options: ["Idol / Sculpture", "Antique Coin", "Manuscript / Painting", "Monument Part", "Artifact", "Other"] },
@@ -2041,17 +2149,21 @@ export function CrimeDetailModal({
                       if (fields.length === 0) return null;
                       return (
                         <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
-                          <div className={`text-[11px] font-bold pb-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" ? "text-[#1e3a5f] border-b border-slate-300" : "text-slate-700 uppercase tracking-wide"}`}>
+                          <div className={`text-[11px] font-bold pb-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" || propCategory === "DRUGS/NARCOTIC DRUGS" || propCategory === "AUTOMOBILES AND OTHERS" ? "text-[#1e3a5f] border-b border-slate-300" : "text-slate-700 uppercase tracking-wide"}`}>
                             {propCategory === "ARMS AND AMMUNITION"
                               ? "General/Fire Arms"
                               : propCategory === "OTHERS"
                               ? "Other Properties"
+                              : propCategory === "DRUGS/NARCOTIC DRUGS"
+                              ? "Narcotics Details"
+                              : propCategory === "AUTOMOBILES AND OTHERS"
+                              ? "Automobile Details"
                               : `${propCategory} — Details`}
                           </div>
-                          <div className={`grid grid-cols-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5`}>
+                          <div className={`grid grid-cols-1 ${propCategory === "ARMS AND AMMUNITION" || propCategory === "OTHERS" || propCategory === "DRUGS/NARCOTIC DRUGS" || propCategory === "AUTOMOBILES AND OTHERS" ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5`}>
                             {fields.map((f) => (
                               <div key={f.key}>
-                                <label className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</label>
+                                <label className={`block text-[11px] font-semibold mb-1 ${f.label.includes("*") ? "text-red-600" : "text-slate-600"}`}>{f.label}</label>
                                 {f.type === "select" ? (
                                   <select
                                     value={propDetails[f.key] || ""}
@@ -2077,6 +2189,25 @@ export function CrimeDetailModal({
                                       <option key={opt} value={opt}>{opt}</option>
                                     ))}
                                   </select>
+                                ) : f.type === "radio" ? (
+                                  <div className="flex items-center gap-4 pt-1">
+                                    {(f.options || ["Yes", "No"]).map((opt) => {
+                                      const selectedVal = propDetails[f.key] || "No";
+                                      return (
+                                        <label key={opt} className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                          <input
+                                            type="radio"
+                                            name={`prop-detail-${f.key}`}
+                                            value={opt}
+                                            checked={selectedVal === opt}
+                                            onChange={() => setPropDetails((prev) => ({ ...prev, [f.key]: opt }))}
+                                            className="accent-[#1e3a5f]"
+                                          />
+                                          <span>{opt}</span>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
                                 ) : (
                                   <input
                                     type={f.type || "text"}
@@ -2107,7 +2238,7 @@ export function CrimeDetailModal({
                       );
                     })()}
 
-                    {propCategory && propCategory !== "COIN AND CURRENCY" && (
+                    {propCategory && propCategory !== "COIN AND CURRENCY" && propCategory !== "JEWELLERY" && (
                       <>
                         <div>
                           <label className="block font-semibold text-slate-700 mb-1">Property Description & Make / Serial No. *</label>

@@ -36,7 +36,7 @@ import { CmsPropertySeizureForm } from "@/components/fir-workspace/CmsPropertySe
 import { buildIifSyncContext } from "@/lib/iifSync";
 import { formatDate } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml, buildA4PrintHtml } from "@/utils/printElement";
-import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
+import { canFillIifForms } from "@/lib/recordOwnership";
 
 // Witness Row Item
 export interface PropertyWitnessItem {
@@ -371,7 +371,9 @@ function PropertySeizurePageContent() {
       address: prev.address || sync.iif3?.address || "",
     }));
   }, [activeFir]);
-  const isNextFormSubmitted = isPreviousFormLocked(activeFir, "IIF_IV");
+// IIF forms can be filled in any order; only the FIR creator, assigned IO, or
+// Developer Admin may fill them.
+const canFillIif = Boolean(activeFir && canFillIifForms(currentUser, activeFir));
 
   // Auto-fill case details when activeFir changes
   useEffect(() => {
@@ -675,10 +677,10 @@ function PropertySeizurePageContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
-    if (isNextFormSubmitted) {
-      alert(NEXT_FORM_SUBMITTED_MSG);
-      return;
-    }
+if (!canFillIif) {
+alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
+return;
+}
 
     setIsSavingToFir(true);
     try {
@@ -887,12 +889,12 @@ function PropertySeizurePageContent() {
         </div>
       </div>
 
-      {/* Lock Notification when Final Form (IIF-V) is already submitted */}
-      {isNextFormSubmitted && activeFir && (
-        <div className="no-print bg-red-50 border border-red-300 text-red-900 p-3 rounded-xl flex items-center gap-2 text-xs font-bold shadow-2xs">
-          <span>{NEXT_FORM_SUBMITTED_MSG}</span>
-        </div>
-      )}
+{/* Access notification for officers who cannot fill IIF forms */}
+{!canFillIif && activeFir && (
+<div className="no-print bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-xl flex items-center gap-2 text-xs font-bold shadow-2xs">
+<span>Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.</span>
+</div>
+)}
 
       {/* Success Notification */}
       {saveSuccessInfo && (

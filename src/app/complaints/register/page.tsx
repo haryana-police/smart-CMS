@@ -5,7 +5,7 @@ import { recordedCalendarDate } from "@/lib/dataIntegrity";
 import { complaintRelationFromSource, relativePrefix } from "@/lib/complaintRelation";
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Shield,
   User,
@@ -47,6 +47,7 @@ import {
   Download,
   Eye,
   Scale,
+  Save,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -82,6 +83,7 @@ import {
   DropdownManagerService,
   DropdownItem,
 } from "@/services/dropdownManagerService";
+import { COUNTRY_OF_ORIGIN_OPTIONS } from "@/components/fir/firDropdownConstants";
 
 const DIRECTION_TEMPLATES = [
   {
@@ -128,31 +130,68 @@ const DIRECTION_TEMPLATES = [
   },
 ];
 
+interface ComplainantIdentificationItem {
+  id: string;
+  type: string;
+  number: string;
+}
+
 interface ComplainantFormItem {
   id: string;
   name: string;
+  uid?: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  alias?: string;
+  sourceOfComplaint?: string;
+  typeOfAccused?: string;
   relationType?: string;
   relativeName?: string;
   gender?: "MALE" | "FEMALE" | "TRANSGENDER" | string;
   age?: string;
+  ageMonths?: string;
+  dateOfBirth?: string;
+  yearOfBirth?: string;
+  ageRangeFrom?: string;
+  ageRangeTo?: string;
+  landlineCountryCode?: string;
+  landlineStd?: string;
+  landlineNumber?: string;
+  email?: string;
   nationalityChoice: "Indian" | "Other";
   otherNationality: string;
   nationality: string;
   countryCode: string;
   presentAddress: string;
+  houseNo?: string;
+  streetName?: string;
+  colonyLocalityArea?: string;
   presentCity: string;
+  tehsilBlockMandal?: string;
   presentDistrict: string;
   presentState: string;
+  presentPoliceStation?: string;
+  presentPincode?: string;
   countryChoice?: "India" | "Other";
   otherCountry?: string;
   presentCountry: string;
   isPermanentSameAsPresent: boolean;
   permanentAddress: string;
+  permHouseNo?: string;
+  permStreetName?: string;
+  permColonyLocalityArea?: string;
   permanentCity: string;
+  permTehsilBlockMandal?: string;
   permanentDistrict: string;
   permanentState: string;
+  permPoliceStation?: string;
+  permPincode?: string;
   permanentCountry: string;
   mobile: string;
+  identifications?: ComplainantIdentificationItem[];
+  pendingIdType?: string;
+  pendingIdNumber?: string;
 }
 
 interface AccusedFormItem {
@@ -162,7 +201,53 @@ interface AccusedFormItem {
   phone?: string;
   alias?: string;
   relationWithComplainant?: string;
+  // CCTNS ComplaintAccused -> General Information
+  uid?: string;
+  npr?: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  mobileCountryCode?: string;
+  landlineCountryCode?: string;
+  landlineStd?: string;
+  landlineNumber?: string;
+  category?: string;
+  dateOfBirth?: string;
+  yearOfBirth?: string;
+  ageYears?: string;
+  ageMonths?: string;
+  ageRangeFrom?: string;
+  ageRangeTo?: string;
+  // CCTNS ComplaintAccused -> Address (Present & Permanent)
+  presentHouseNo?: string;
+  presentStreet?: string;
+  presentColony?: string;
+  presentCity?: string;
+  presentTehsil?: string;
+  presentSameAsPermanent?: boolean;
+  presentCountry?: string;
+  presentState?: string;
+  presentDistrict?: string;
+  presentPoliceStation?: string;
+  presentPincode?: string;
+  permanentHouseNo?: string;
+  permanentStreet?: string;
+  permanentColony?: string;
+  permanentCity?: string;
+  permanentTehsil?: string;
+  permanentCountry?: string;
+  permanentState?: string;
+  permanentDistrict?: string;
+  permanentPoliceStation?: string;
+  permanentPincode?: string;
 }
+
+const ACCUSED_CATEGORY_OPTIONS = [
+  "GENERAL",
+  "OTHER BACKWARD CLASSES (OBC)",
+  "SCHEDULED CASTE",
+  "SCHEDULED TRIBE",
+] as const;
 
 // Intelligent extractor for multiple accused from police complaint text (e.g. बरखिलाफ:- 1. ... 2. ... 3. ... 4. ...)
 function extractAccusedFromComplaintText(fullText: string, fallbackAddress?: string): AccusedFormItem[] {
@@ -292,8 +377,12 @@ function summarizeComplaintText(
 
 export default function RegisterComplaintPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { currentUser } = useAuth();
   const { t } = useLanguage();
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(currentUser.stationName, currentUser.district, currentUser.role === "SHO");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -448,6 +537,7 @@ export default function RegisterComplaintPage() {
       relationWithComplainant: "",
     },
   ]);
+  const [accusedSubTabs, setAccusedSubTabs] = useState<Record<string, "general" | "address">>({});
 
   // 3. Incident Details
   const [incidentPlace, setIncidentPlace] = useState("");
@@ -455,35 +545,37 @@ export default function RegisterComplaintPage() {
   const [isDateTimeKnown, setIsDateTimeKnown] = useState<boolean>(true);
   const [incidentDate, setIncidentDate] = useState(() => getTodayIsoIST());
   const [incidentTime, setIncidentTime] = useState("11:30");
+  const [incidentDateTo, setIncidentDateTo] = useState(() => getTodayIsoIST());
+  const [incidentTimeTo, setIncidentTimeTo] = useState("");
+  const [typeOfIncident, setTypeOfIncident] = useState("");
   const [incidentApproxPeriod, setIncidentApproxPeriod] = useState("");
   const [incidentCategoryOther, setIncidentCategoryOther] = useState("");
-  const [incidentCategory, setIncidentCategory] = useState<
-    | "CYBER_CRIME"
-    | "PROPERTY_THEFT_BURGLARY"
-    | "FINANCIAL_FRAUD_CHEATING"
-    | "LAND_PROPERTY_DISPUTE"
-    | "PHYSICAL_ASSAULT_AFFRAY"
-    | "DOMESTIC_VIOLENCE_DOWRY"
-    | "PUBLIC_NUISANCE"
-    | "MISSING_PERSON"
-    | "NARCOTICS_DRUGS_INFO"
-    | "HARASSMENT_STALKING"
-    | "OTHER_GENERAL"
-  >("FINANCIAL_FRAUD_CHEATING");
+  const [incidentCategory, setIncidentCategory] = useState<string>("FINANCIAL_FRAUD_CHEATING");
   const [incidentDetails, setIncidentDetails] = useState("");
   const [attachments, setAttachments] = useState<ComplaintEvidenceAttachment[]>([]);
 
   // 4. Complaint Details
+  const [dateOfComplaint, setDateOfComplaint] = useState(() => getTodayIsoIST());
   const [intakeMode, setIntakeMode] = useState<string>("WALK_IN_STATION");
   const [complaintSubject, setComplaintSubject] = useState<string>("");
   const [complaintDescription, setComplaintDescription] = useState<string>("");
+  const [complaintRemarks, setComplaintRemarks] = useState<string>("");
   const [isFirRegistered, setIsFirRegistered] = useState<boolean>(false);
   const [firNumber, setFirNumber] = useState<string>("");
   const [firDate, setFirDate] = useState<string>("");
   const [complaintAgeType, setComplaintAgeType] = useState<"FRESH" | "OLD">("FRESH");
   const [complaintClassification, setComplaintClassification] = useState<string>("COGNIZABLE_OFFENCE");
-  const [complaintPurpose, setComplaintPurpose] = useState<string>("PRELIMINARY_ENQUIRY_BNSS_173");
+  const [typeOfComplaint, setTypeOfComplaint] = useState<string>("");
+  const [typeOfComplainant, setTypeOfComplainant] = useState<string>("");
+  const [complaintPurpose, setComplaintPurpose] = useState<string>("");
 
+
+  // 6. Transfer Complaint States (CCTNS-aligned; text inputs for dropdown fields)
+  const [isTransferComplaint, setIsTransferComplaint] = useState<boolean>(false);
+  const [transferOfficeType, setTransferOfficeType] = useState<string>("");
+  const [transferDistrict, setTransferDistrict] = useState<string>("");
+  const [transferPoliceStation, setTransferPoliceStation] = useState<string>("");
+  const [transferReason, setTransferReason] = useState<string>("");
 
   // 4. Intelligence Check States
   const [intelDropdownOpen, setIntelDropdownOpen] = useState(false);
@@ -1136,19 +1228,72 @@ export default function RegisterComplaintPage() {
         item.isPermanentSameAsPresent = Boolean(value);
         if (value) {
           item.permanentAddress = item.presentAddress;
+          item.permHouseNo = item.houseNo;
+          item.permStreetName = item.streetName;
+          item.permColonyLocalityArea = item.colonyLocalityArea;
           item.permanentCity = item.presentCity;
+          item.permTehsilBlockMandal = item.tehsilBlockMandal;
           item.permanentDistrict = item.presentDistrict;
           item.permanentState = item.presentState;
+          item.permPoliceStation = item.presentPoliceStation;
+          item.permPincode = item.presentPincode;
           item.permanentCountry = item.presentCountry;
         }
       } else {
         (item as any)[field] = value;
+        // Keep legacy fullName synced when First/Middle/Last Name are edited.
+        if (field === "firstName" || field === "middleName" || field === "lastName") {
+          item.name = [item.firstName, item.middleName, item.lastName]
+            .map((v) => String(v || "").trim())
+            .filter(Boolean)
+            .join(" ");
+        }
+        // Keep legacy presentAddress synced when CCTNS address parts are edited.
+        if (field === "houseNo" || field === "streetName" || field === "colonyLocalityArea") {
+          item.presentAddress = [item.houseNo, item.streetName, item.colonyLocalityArea]
+            .map((v) => String(v || "").trim())
+            .filter(Boolean)
+            .join(", ");
+        }
+        // Keep legacy permanentAddress synced when CCTNS permanent parts are edited.
+        if (field === "permHouseNo" || field === "permStreetName" || field === "permColonyLocalityArea") {
+          item.permanentAddress = [item.permHouseNo, item.permStreetName, item.permColonyLocalityArea]
+            .map((v) => String(v || "").trim())
+            .filter(Boolean)
+            .join(", ");
+        }
+        // If Date of Birth is entered, populate Year of Birth & approximate Age.
+        if (field === "dateOfBirth" && value) {
+          const d = new Date(String(value));
+          if (!Number.isNaN(d.getTime())) {
+            item.yearOfBirth = String(d.getFullYear());
+            const now = new Date();
+            let years = now.getFullYear() - d.getFullYear();
+            let months = now.getMonth() - d.getMonth();
+            if (months < 0) {
+              years -= 1;
+              months += 12;
+            }
+            if (years >= 0 && years <= 120) {
+              item.age = String(years);
+              item.ageMonths = String(Math.max(0, months));
+            }
+          }
+        }
         // If permanent is checked, sync address fields
         if (item.isPermanentSameAsPresent) {
-          if (field === "presentAddress") item.permanentAddress = value;
+          if (field === "presentAddress" || field === "houseNo" || field === "streetName" || field === "colonyLocalityArea") {
+            item.permanentAddress = item.presentAddress;
+          }
+          if (field === "houseNo") item.permHouseNo = value;
+          if (field === "streetName") item.permStreetName = value;
+          if (field === "colonyLocalityArea") item.permColonyLocalityArea = value;
           if (field === "presentCity") item.permanentCity = value;
+          if (field === "tehsilBlockMandal") item.permTehsilBlockMandal = value;
           if (field === "presentDistrict") item.permanentDistrict = value;
           if (field === "presentState") item.permanentState = value;
+          if (field === "presentPoliceStation") item.permPoliceStation = value;
+          if (field === "presentPincode") item.permPincode = value;
           if (field === "presentCountry") item.permanentCountry = value;
         }
       }
@@ -2194,17 +2339,7 @@ export default function RegisterComplaintPage() {
       }
     });
 
-    // 2. Validate Accused if known
-    if (isAccusedKnown) {
-      accusedList.forEach((acc, idx) => {
-        if (!acc.name.trim()) {
-          errors[`acc_${idx}_name`] = `Accused #${idx + 1}: Name is required`;
-        }
-        if (!acc.address.trim()) {
-          errors[`acc_${idx}_address`] = `Accused #${idx + 1}: Address is required`;
-        }
-      });
-    }
+    // 2. Accused fields in CCTNS (ComplaintAccused.aspx) are all optional (no mandatory * signs)
 
     // 3. Validate Incident Details
     if (!incidentPlace.trim()) {
@@ -2221,9 +2356,6 @@ export default function RegisterComplaintPage() {
     // 4. Validate Complaint Details
     if (!complaintSubject.trim()) {
       errors["complaintSubject"] = "Subject is required";
-    }
-    if (!complaintDescription.trim()) {
-      errors["complaintDescription"] = "Complaint brief description / synopsis is required";
     }
     if (isFirRegistered && !firNumber.trim()) {
       errors["firNumber"] = "FIR number is required when FIR registered is Yes";
@@ -2340,13 +2472,74 @@ export default function RegisterComplaintPage() {
     const otherComplainants = complainants.slice(1);
 
     const formattedAccusedList: AccusedPerson[] = isAccusedKnown
-      ? accusedList.map((a) => ({
-          name: a.name,
-          address: a.address,
-          phone: a.phone,
-          alias: a.alias,
-          relationWithComplainant: a.relationWithComplainant,
-        }))
+      ? accusedList.map((a) => {
+          const fullName =
+            [a.firstName, a.middleName, a.lastName].filter(Boolean).join(" ").trim() ||
+            a.name ||
+            "";
+          const builtAddress =
+            [
+              a.presentHouseNo,
+              a.presentStreet,
+              a.presentColony,
+              a.presentCity,
+              a.presentTehsil,
+              a.presentPoliceStation,
+              a.presentDistrict,
+              a.presentState,
+              a.presentCountry,
+              a.presentPincode,
+            ]
+              .filter(Boolean)
+              .join(", ")
+              .trim() ||
+            a.address ||
+            "";
+          return {
+            name: fullName,
+            address: builtAddress,
+            phone: a.phone,
+            alias: a.alias,
+            relationWithComplainant: a.relationWithComplainant,
+            uid: a.uid,
+            npr: a.npr,
+            firstName: a.firstName,
+            middleName: a.middleName,
+            lastName: a.lastName,
+            mobileCountryCode: a.mobileCountryCode || "+91",
+            landlineCountryCode: a.landlineCountryCode || "+91",
+            landlineStd: a.landlineStd,
+            landlineNumber: a.landlineNumber,
+            category: a.category,
+            dateOfBirth: a.dateOfBirth,
+            yearOfBirth: a.yearOfBirth,
+            ageYears: a.ageYears,
+            ageMonths: a.ageMonths,
+            ageRangeFrom: a.ageRangeFrom,
+            ageRangeTo: a.ageRangeTo,
+            presentHouseNo: a.presentHouseNo,
+            presentStreet: a.presentStreet,
+            presentColony: a.presentColony,
+            presentCity: a.presentCity,
+            presentTehsil: a.presentTehsil,
+            presentSameAsPermanent: a.presentSameAsPermanent,
+            presentCountry: a.presentCountry,
+            presentState: a.presentState,
+            presentDistrict: a.presentDistrict,
+            presentPoliceStation: a.presentPoliceStation,
+            presentPincode: a.presentPincode,
+            permanentHouseNo: a.permanentHouseNo,
+            permanentStreet: a.permanentStreet,
+            permanentColony: a.permanentColony,
+            permanentCity: a.permanentCity,
+            permanentTehsil: a.permanentTehsil,
+            permanentCountry: a.permanentCountry,
+            permanentState: a.permanentState,
+            permanentDistrict: a.permanentDistrict,
+            permanentPoliceStation: a.permanentPoliceStation,
+            permanentPincode: a.permanentPincode,
+          };
+        })
       : [];
 
     try {
@@ -2584,6 +2777,10 @@ export default function RegisterComplaintPage() {
       }
 
       // Reset GD suggestion state for newly registered complaint (dispatched ONLY on button click)
+      if (activeDraftId) {
+        fetch(`/api/complaints/drafts?id=${encodeURIComponent(activeDraftId)}`, { method: "DELETE" }).catch(() => {});
+        setActiveDraftId(null);
+      }
       setGdSuggestionSent(false);
       setIsSendingGdSuggestion(false);
       setShowVerificationModal(false);
@@ -2936,21 +3133,181 @@ export default function RegisterComplaintPage() {
     );
   }
 
+  // --- Server-backed Personal Drafts (PostgreSQL ImportedJsonDocument) ---
+  const buildServerDraftData = () => ({
+    complainants,
+    isAccusedKnown,
+    accusedList,
+    incidentPlace,
+    incidentLandmark,
+    isDateTimeKnown,
+    incidentDate,
+    incidentTime,
+    incidentDateTo,
+    incidentTimeTo,
+    typeOfIncident,
+    incidentApproxPeriod,
+    incidentCategory,
+    incidentCategoryOther,
+    incidentDetails,
+    dateOfComplaint,
+    intakeMode,
+    complaintSubject,
+    complaintDescription,
+    complaintRemarks,
+    isFirRegistered,
+    firNumber,
+    firDate,
+    complaintAgeType,
+    complaintClassification,
+    typeOfComplaint,
+    typeOfComplainant,
+    complaintPurpose,
+    isTransferComplaint,
+    transferOfficeType,
+    transferDistrict,
+    transferPoliceStation,
+    transferReason,
+    selectedEoId,
+    shouldAssignEoNow,
+  });
+
+  const hasMeaningfulDraftContent = () => {
+    const primary = complainants[0];
+    return Boolean(
+      primary?.name?.trim() ||
+        primary?.firstName?.trim() ||
+        primary?.mobile?.trim() ||
+        primary?.presentAddress?.trim() ||
+        incidentPlace.trim() ||
+        incidentDetails.trim() ||
+        complaintSubject.trim() ||
+        complaintDescription.trim() ||
+        typeOfIncident.trim() ||
+        transferReason.trim() ||
+        (isAccusedKnown && accusedList.some((a) => a.name?.trim()))
+    );
+  };
+
+  const saveDraftToServer = async (silent = false): Promise<string | null> => {
+    setIsSavingDraft(true);
+    try {
+      const primary = complainants[0];
+      const compName = (primary?.name || [primary?.firstName, primary?.middleName, primary?.lastName].filter(Boolean).join(" ")).trim();
+      const res = await fetch("/api/complaints/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: activeDraftId || undefined,
+          complainantName: compName,
+          subject: complaintSubject.trim(),
+          title: complaintSubject.trim() || compName || "Untitled Draft",
+          data: buildServerDraftData(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success || !json?.draft?.id) {
+        if (!silent) alert(json?.error || "Failed to save draft.");
+        return null;
+      }
+      setActiveDraftId(json.draft.id);
+      if (!silent) {
+        setDraftNotice("Draft saved");
+        setTimeout(() => setDraftNotice(null), 2500);
+      }
+      return json.draft.id;
+    } catch {
+      if (!silent) alert("Failed to save draft. Please try again.");
+      return null;
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleBackWithAutoSave = async () => {
+    if (!isFormSubmitted && hasMeaningfulDraftContent()) {
+      await saveDraftToServer(true);
+    }
+    router.push("/complaints");
+  };
+
+  // Load saved draft when opened via /complaints/register?draftId=<id>
+  useEffect(() => {
+    const draftId = searchParams.get("draftId")?.trim();
+    if (!draftId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/complaints/drafts?id=${encodeURIComponent(draftId)}`, { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (cancelled || !res.ok || !json?.success || !json?.draft?.data) return;
+        const d = json.draft.data as Record<string, any>;
+        setActiveDraftId(json.draft.id);
+        if (Array.isArray(d.complainants) && d.complainants.length) setComplainants(d.complainants);
+        if (typeof d.isAccusedKnown === "boolean") setIsAccusedKnown(d.isAccusedKnown);
+        if (Array.isArray(d.accusedList) && d.accusedList.length) setAccusedList(d.accusedList);
+        if (typeof d.incidentPlace === "string") setIncidentPlace(d.incidentPlace);
+        if (typeof d.incidentLandmark === "string") setIncidentLandmark(d.incidentLandmark);
+        if (typeof d.isDateTimeKnown === "boolean") setIsDateTimeKnown(d.isDateTimeKnown);
+        if (typeof d.incidentDate === "string") setIncidentDate(d.incidentDate);
+        if (typeof d.incidentTime === "string") setIncidentTime(d.incidentTime);
+        if (typeof d.incidentDateTo === "string") setIncidentDateTo(d.incidentDateTo);
+        if (typeof d.incidentTimeTo === "string") setIncidentTimeTo(d.incidentTimeTo);
+        if (typeof d.typeOfIncident === "string") setTypeOfIncident(d.typeOfIncident);
+        if (typeof d.incidentApproxPeriod === "string") setIncidentApproxPeriod(d.incidentApproxPeriod);
+        if (typeof d.incidentCategory === "string") setIncidentCategory(d.incidentCategory);
+        if (typeof d.incidentCategoryOther === "string") setIncidentCategoryOther(d.incidentCategoryOther);
+        if (typeof d.incidentDetails === "string") setIncidentDetails(d.incidentDetails);
+        if (typeof d.dateOfComplaint === "string") setDateOfComplaint(d.dateOfComplaint);
+        if (typeof d.intakeMode === "string") setIntakeMode(d.intakeMode);
+        if (typeof d.complaintSubject === "string") setComplaintSubject(d.complaintSubject);
+        if (typeof d.complaintDescription === "string") setComplaintDescription(d.complaintDescription);
+        if (typeof d.complaintRemarks === "string") setComplaintRemarks(d.complaintRemarks);
+        if (typeof d.isFirRegistered === "boolean") setIsFirRegistered(d.isFirRegistered);
+        if (typeof d.firNumber === "string") setFirNumber(d.firNumber);
+        if (typeof d.firDate === "string") setFirDate(d.firDate);
+        if (d.complaintAgeType === "FRESH" || d.complaintAgeType === "OLD") setComplaintAgeType(d.complaintAgeType);
+        if (typeof d.complaintClassification === "string") setComplaintClassification(d.complaintClassification);
+        if (typeof d.typeOfComplaint === "string") setTypeOfComplaint(d.typeOfComplaint);
+        if (typeof d.typeOfComplainant === "string") setTypeOfComplainant(d.typeOfComplainant);
+        if (typeof d.complaintPurpose === "string") setComplaintPurpose(d.complaintPurpose);
+        if (typeof d.isTransferComplaint === "boolean") setIsTransferComplaint(d.isTransferComplaint);
+        if (typeof d.transferOfficeType === "string") setTransferOfficeType(d.transferOfficeType);
+        if (typeof d.transferDistrict === "string") setTransferDistrict(d.transferDistrict);
+        if (typeof d.transferPoliceStation === "string") setTransferPoliceStation(d.transferPoliceStation);
+        if (typeof d.transferReason === "string") setTransferReason(d.transferReason);
+        if (typeof d.selectedEoId === "string") setSelectedEoId(d.selectedEoId);
+        if (typeof d.shouldAssignEoNow === "boolean") setShouldAssignEoNow(d.shouldAssignEoNow);
+      } catch {
+        // Ignore transient draft load failure
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
+
   return (
-    <div className="max-w-5xl mx-auto space-y-3 min-[1030px]:space-y-6 pb-0 sm:pb-12">
+    <div className="cms-complaint-form max-w-5xl mx-auto space-y-3 min-[1030px]:space-y-6 pb-0 sm:pb-12">
       {/* Top Header & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-2.5 sm:pb-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="hidden w-8 h-8 rounded-lg bg-[#0b192c] text-white items-center justify-center font-bold text-xs shadow-xs">
-              <FileCheck className="w-4 h-4 text-amber-400" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleBackWithAutoSave}
+              disabled={isSavingDraft}
+              className="h-8 px-2.5 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+              title="Auto-save draft and return to Complaints Register"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{t("वापस", "Back")}</span>
+            </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-black text-[#0b192c] dark:text-slate-100 leading-tight">{t("नागरिक शिकायत दर्ज करें", "Register Citizen Complaint")}</h1>
-
             </div>
           {/* Station auto-computed complaint number preview badge */}
-          <div className="hidden sm:flex mt-2.5 flex-wrap items-center gap-2">
+          <div className="hidden sm:flex mt-0 flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md flex items-center gap-1.5 font-mono shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-slate-500 font-sans font-semibold">{t("थाना रजिस्टर अगला क्रमांक:", "Station Register Next No:")}</span>
@@ -2961,8 +3318,13 @@ export default function RegisterComplaintPage() {
           </div>
         </div>
 
-        {/* Top Channel, Priority, Clear & Cancel Buttons */}
+        {/* Top Clear & Save Draft Buttons */}
         <div className="flex items-center gap-2 shrink-0">
+          {draftNotice && (
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-md">
+              {draftNotice}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => handleClearForm(false)}
@@ -2973,11 +3335,17 @@ export default function RegisterComplaintPage() {
             <RotateCcw className="w-3.5 h-3.5 text-rose-600 shrink-0" />
             <span className="max-[1029px]:hidden">{t("फ़ॉर्म साफ़ करें", "Clear Form")}</span>
           </button>
-          <Link href="/complaints" className="hidden sm:inline-flex">
-            <Button variant="outline" size="sm" className="text-xs">
-              {t("रद्द करें", "Cancel")}
-            </Button>
-          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isSavingDraft}
+            onClick={() => saveDraftToServer(false)}
+            className="text-xs font-semibold gap-1.5 border-blue-300 text-blue-800 bg-blue-50/70 hover:bg-blue-100 cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{isSavingDraft ? "Saving..." : t("ड्राफ्ट सहेजें", "Save Draft")}</span>
+          </Button>
         </div>
       </div>
 
@@ -3250,267 +3618,595 @@ export default function RegisterComplaintPage() {
                     )}
                   </div>
 
-                  {/* (a) Name, Relation, Relative Name, Age, Gender (All Mandatory) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
-                    <div className="col-span-2 sm:col-span-9 min-[1030px]:col-span-5">
-                      <div className="flex items-center justify-between h-5 mb-1">
-                        <label className="text-xs font-semibold text-slate-700 leading-none">
-                          {t("शिकायतकर्ता का पूरा नाम *", "Complainant Full Name *")}
-                        </label>
-                        <VoiceInputButton
-                          onTranscript={(val) => {
-                            handleComplainantChange(idx, "name", val);
-                            if (idx === 0) markFieldAsEdited("complainantName");
-                          }}
-                          currentValue={comp.name}
-                          fieldLabel="Complainant Name"
-                          preferredLang={voiceLang}
-                          iconOnly={true}
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        value={comp.name}
-                        onChange={(e) => {
-                          handleComplainantChange(idx, "name", e.target.value);
-                          if (idx === 0) markFieldAsEdited("complainantName");
-                        }}
-                        placeholder="e.g. Rameshwar Dass"
-                        className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all font-medium ${
-                          validationErrors[`comp_${idx}_name`]
-                            ? "border-red-500 bg-red-50"
-                            : isAutofilled("complainantName") && idx === 0
-                            ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                            : "bg-slate-50 border border-slate-300"
-                        }`}
-                      />
-                      {validationErrors[`comp_${idx}_name`] && (
-                        <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_name`]}</p>
-                      )}
-                    </div>
-
-                    <div className="col-span-2 sm:col-span-3 min-[1030px]:col-span-1">
-                      <div className="flex items-center justify-between h-5 mb-1">
-                        <label className="block text-xs font-semibold text-slate-700 truncate leading-none" title="Relation (Optional)">
-                          Relation
-                        </label>
-                      </div>
-                      <select
-                        value={comp.relationType || ""}
-                        onChange={(e) => {
-                          handleComplainantChange(idx, "relationType", e.target.value);
-                          if (idx === 0) markFieldAsEdited("complainantRelationType");
-                        }}
-                        className={`w-full h-10 px-1.5 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold transition-all ${
-                          isAutofilled("complainantRelationType") && idx === 0
-                            ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                            : "bg-slate-50 border-slate-300 text-slate-800"
-                        }`}
-                      >
-                        <option value="">Select</option>
-                        {(["S/O", "D/O", "W/O", "C/O"] as const).map(code => (
-                          <option key={code} value={code}>
-                            {dynamicRelations.find(relation => relation.code.trim().toUpperCase() === code)?.label || code}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="col-span-2 sm:col-span-6 min-[1030px]:col-span-4">
-                      <div className="flex items-center justify-between h-5 mb-1">
-                        <label className="text-xs font-semibold text-slate-700 leading-none truncate" title="Relative Name">
-                          Relative Name {comp.relationType ? `(${comp.relationType})` : ""}
-                        </label>
-                        <VoiceInputButton
-                          onTranscript={(val) => {
-                            handleComplainantChange(idx, "relativeName", val);
-                            if (idx === 0) markFieldAsEdited("complainantRelativeName");
-                          }}
-                          currentValue={comp.relativeName || ""}
-                          fieldLabel="Relative Name"
-                          preferredLang={voiceLang}
-                          iconOnly={true}
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        value={comp.relativeName || ""}
-                        onChange={(e) => {
-                          handleComplainantChange(idx, "relativeName", e.target.value);
-                          if (idx === 0) markFieldAsEdited("complainantRelativeName");
-                        }}
-                        placeholder="e.g. Sh. Balwant Rai (Optional)"
-                        className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                          isAutofilled("complainantRelativeName") && idx === 0
-                            ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                            : "bg-slate-50 border border-slate-300"
-                        }`}
-                      />
-                    </div>
-
-                    <div className="sm:col-span-3 min-[1030px]:col-span-1">
-                      <div className="flex items-center justify-between h-5 mb-1">
-                        <label className="block text-xs font-semibold text-slate-700 truncate leading-none" title="Age (Years, Optional)">
-                          Age
-                        </label>
-                      </div>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min="10"
-                        max="120"
-                        value={comp.age || ""}
-                        onKeyDown={(e) => {
-                          if (["-", "+", "e", "E", "."].includes(e.key)) {
-                            e.preventDefault();
-                          }
-                        }}
-                        onChange={(e) => {
-                          const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 3);
-                          handleComplainantChange(idx, "age", digitsOnly);
-                          if (idx === 0) markFieldAsEdited("complainantAge");
-                        }}
-                        onBlur={(e) => {
-                          const raw = e.target.value.trim();
-                          if (!raw) {
-                            setValidationErrors((prev) => {
-                              const next = { ...prev };
-                              delete next[`comp_${idx}_age`];
-                              return next;
-                            });
-                            return;
-                          }
-                          const n = Number(raw);
-                          if (!Number.isInteger(n) || n < 10 || n > 120) {
-                            setValidationErrors((prev) => ({
-                              ...prev,
-                              [`comp_${idx}_age`]: `Complainant ${idx + 1}: Valid age (10-120 years) is required`,
-                            }));
-                          } else {
-                            setValidationErrors((prev) => {
-                              const next = { ...prev };
-                              delete next[`comp_${idx}_age`];
-                              return next;
-                            });
-                          }
-                        }}
-                        placeholder="35"
-                        className={`w-full h-10 px-2 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] text-center transition-all ${
-                          validationErrors[`comp_${idx}_age`]
-                            ? "border-red-500 bg-red-50"
-                            : isAutofilled("complainantAge") && idx === 0
-                            ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                            : "bg-slate-50 border-slate-300"
-                        }`}
-                      />
-                      {validationErrors[`comp_${idx}_age`] && (
-                        <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_age`]}</p>
-                      )}
-                    </div>
-
-                    <div className="sm:col-span-3 min-[1030px]:col-span-1">
-                      <div className="flex items-center justify-between h-5 mb-1">
-                        <label className="block text-xs font-semibold text-slate-700 leading-none">
-                          Gender
-                        </label>
-                      </div>
-                      <select
-                        value={comp.gender || "MALE"}
-                        onChange={(e: any) => {
-                          handleComplainantChange(idx, "gender", e.target.value);
-                          if (idx === 0) markFieldAsEdited("complainantGender");
-                        }}
-                        className={`w-full h-10 px-1.5 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold transition-all ${
-                          isAutofilled("complainantGender") && idx === 0
-                            ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                            : "bg-slate-50 border-slate-300 text-slate-800"
-                        }`}
-                      >
-                        <option value="MALE">Male</option>
-                        <option value="FEMALE">Female</option>
-                        <option value="TRANSGENDER">Trans</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* (b) Address which has present and permanent and a check box if permanent same as present */}
-                  <div className="space-y-3 pt-3 border-t border-slate-100">
-                    <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Present Residential Address (All fields mandatory) *</span>
-                    </h5>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-                      {/* Nationality Dropdown */}
-                      <div className="sm:col-span-3">
-                        <div className="flex items-center justify-between h-5 mb-1">
+                  {/* (a) Personal Information (CCTNS-aligned, single tab) */}
+                  <div className="space-y-3">
+                    {/* Row 1: UID | First Name * | Middle Name | Last Name */}
+                    <div className="flex flex-wrap items-end gap-3.5">
+                      {/* UID */}
+                      <div className="w-[120px] shrink-0">
+                        <div className="flex items-center h-5 mb-1">
                           <label className="block text-xs font-semibold text-slate-700 leading-none">
-                            Nationality *
+                            UID
                           </label>
                         </div>
-                        <select
-                          value={comp.nationalityChoice}
-                          onChange={(e: any) => handleComplainantChange(idx, "nationalityChoice", e.target.value)}
-                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
-                        >
-                          <option value="Indian">Indian</option>
-                          <option value="Other">Other</option>
-                        </select>
+                        <input
+                          type="text"
+                          value={comp.uid || ""}
+                          onChange={(e) => handleComplainantChange(idx, "uid", e.target.value)}
+                          placeholder="UID"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
                       </div>
 
-                      {/* If Other, column for fill opens */}
-                      {comp.nationalityChoice === "Other" && (
-                        <div className="sm:col-span-3 animate-in fade-in-50">
-                          <div className="flex items-center justify-between h-5 mb-1">
-                            <label className="block text-xs font-semibold text-slate-700 leading-none">
-                              Specify Nationality *
-                            </label>
-                          </div>
-                          <input
-                            type="text"
-                            value={comp.otherNationality}
-                            onChange={(e) => handleComplainantChange(idx, "otherNationality", e.target.value)}
-                            placeholder="e.g. British / American / Canadian"
-                            className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
-                              validationErrors[`comp_${idx}_otherNationality`]
-                                ? "border-red-500 bg-red-50"
-                                : "border-slate-300"
-                            }`}
-                          />
-                          {validationErrors[`comp_${idx}_otherNationality`] && (
-                            <p className="text-[11px] text-red-600 mt-0.5">
-                              {validationErrors[`comp_${idx}_otherNationality`]}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Address */}
-                      <div className={comp.nationalityChoice === "Other" ? "sm:col-span-6" : "sm:col-span-9"}>
+                      {/* First Name * */}
+                      <div className="flex-1 min-w-[160px]">
                         <div className="flex items-center justify-between h-5 mb-1">
-                          <label className="text-xs font-semibold text-slate-700 leading-none">
-                            Address (House / Street / Mohalla) *
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            First Name <span className="text-red-600">*</span>
                           </label>
                           <VoiceInputButton
                             onTranscript={(val) => {
-                              handleComplainantChange(idx, "presentAddress", val);
-                              if (idx === 0) markFieldAsEdited("complainantPresentAddress");
+                              handleComplainantChange(idx, "firstName", val);
+                              if (idx === 0) markFieldAsEdited("complainantName");
                             }}
-                            currentValue={comp.presentAddress}
-                            fieldLabel="Present Address"
+                            currentValue={comp.firstName ?? comp.name}
+                            fieldLabel="First Name"
                             preferredLang={voiceLang}
                             iconOnly={true}
                           />
                         </div>
-                        <AutoResizeTextarea
-                          minRows={1}
-                          value={comp.presentAddress}
+                        <input
+                          type="text"
+                          value={comp.firstName ?? (comp.middleName || comp.lastName ? "" : comp.name)}
                           onChange={(e) => {
-                            handleComplainantChange(idx, "presentAddress", e.target.value);
+                            handleComplainantChange(idx, "firstName", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantName");
+                          }}
+                          placeholder="e.g. Rameshwar"
+                          className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all font-medium ${
+                            validationErrors[`comp_${idx}_name`]
+                              ? "border-red-500 bg-red-50"
+                              : isAutofilled("complainantName") && idx === 0
+                              ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                              : "bg-slate-50 border border-slate-300"
+                          }`}
+                        />
+                        {validationErrors[`comp_${idx}_name`] && (
+                          <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_name`]}</p>
+                        )}
+                      </div>
+
+                      {/* Middle Name */}
+                      <div className="flex-1 min-w-[160px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Middle Name
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={comp.middleName || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "middleName", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantName");
+                          }}
+                          placeholder="Middle Name (Optional)"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                      {/* Last Name */}
+                      <div className="flex-1 min-w-[160px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Last Name
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={comp.lastName || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "lastName", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantName");
+                          }}
+                          placeholder="e.g. Dass (Optional)"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                    </div>
+
+                    {/* Row 2: Relation Type | Relative Name | Source of Complaint * | Type of Accused * */}
+                    <div className="flex flex-wrap items-end gap-3.5">
+                      {/* Relation Type */}
+                      <div className="w-[120px] shrink-0">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Relation Type
+                          </label>
+                        </div>
+                        <select
+                          value={comp.relationType || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "relationType", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantRelationType");
+                          }}
+                          className={`w-full h-10 px-2 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold transition-all ${
+                            isAutofilled("complainantRelationType") && idx === 0
+                              ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                              : "bg-slate-50 border-slate-300 text-slate-800"
+                          }`}
+                        >
+                          <option value="">Select</option>
+                          <option value="Father">Father</option>
+                          <option value="Guardian">Guardian</option>
+                          <option value="Husband">Husband</option>
+                          <option value="Mother">Mother</option>
+                          <option value="Wife">Wife</option>
+                        </select>
+                      </div>
+
+                      {/* Relative Name (widened) */}
+                      <div className="flex-1 min-w-[240px]">
+                        <div className="flex items-center justify-between h-5 mb-1">
+                          <label className="text-xs font-semibold text-slate-700 leading-none truncate">
+                            Relative Name {comp.relationType ? `(${comp.relationType})` : ""}
+                          </label>
+                          <VoiceInputButton
+                            onTranscript={(val) => {
+                              handleComplainantChange(idx, "relativeName", val);
+                              if (idx === 0) markFieldAsEdited("complainantRelativeName");
+                            }}
+                            currentValue={comp.relativeName || ""}
+                            fieldLabel="Relative Name"
+                            preferredLang={voiceLang}
+                            iconOnly={true}
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={comp.relativeName || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "relativeName", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantRelativeName");
+                          }}
+                          placeholder="Relative Name"
+                          className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                            isAutofilled("complainantRelativeName") && idx === 0
+                              ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                              : "bg-slate-50 border border-slate-300"
+                          }`}
+                        />
+                      </div>
+
+                      {/* Gender * */}
+                      <div className="w-[130px] shrink-0">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-red-600 leading-none">
+                            Gender <span className="text-red-600">*</span>
+                          </label>
+                        </div>
+                        <select
+                          value={comp.gender || ""}
+                          onChange={(e: any) => {
+                            handleComplainantChange(idx, "gender", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantGender");
+                          }}
+                          className={`w-full h-10 px-2 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold transition-all ${
+                            isAutofilled("complainantGender") && idx === 0
+                              ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                              : "bg-slate-50 border-slate-300 text-slate-800"
+                          }`}
+                        >
+                          <option value="">Select</option>
+                          <option value="UNKNOWN">Unknown</option>
+                          <option value="MALE">Male</option>
+                          <option value="FEMALE">Female</option>
+                          <option value="TRANSGENDER">Transgender</option>
+                        </select>
+                      </div>
+
+                      {/* Alias */}
+                      <div className="flex-1 min-w-[160px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Alias
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={comp.alias || ""}
+                          onChange={(e) => handleComplainantChange(idx, "alias", e.target.value)}
+                          placeholder="Alias"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                    </div>
+
+                    {/* Row 3: Source of Complaint * | Type of Accused * */}
+                    <div className="flex flex-wrap items-end gap-3.5">
+                      {/* Source of Complaint * */}
+                      <div className="flex-1 min-w-[220px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-red-600 leading-none">
+                            Source of Complaint <span className="text-red-600">*</span>
+                          </label>
+                        </div>
+                        <select
+                          value={comp.sourceOfComplaint || ""}
+                          onChange={(e) => handleComplainantChange(idx, "sourceOfComplaint", e.target.value)}
+                          className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
+                        >
+                          <option value="">Select</option>
+                          <option value="ACS (H)">ACS (H)</option>
+                          <option value="ADGP (HR&Lit)">ADGP (HR&amp;Lit)</option>
+                          <option value="ADGP L&O">ADGP L&amp;O</option>
+                          <option value="Anonymos/Informer/Tip/Source Report">Anonymos/Informer/Tip/Source Report</option>
+                          <option value="AWBI">AWBI</option>
+                          <option value="CBI">CBI</option>
+                          <option value="Chief Seceretary (H)">Chief Seceretary (H)</option>
+                          <option value="CID (H)">CID (H)</option>
+                          <option value="Citizen Service Center">Citizen Service Center</option>
+                          <option value="Citizen/General Public">Citizen/General Public</option>
+                          <option value="CM Office">CM Office</option>
+                          <option value="Court">Court</option>
+                          <option value="CPs">CPs</option>
+                          <option value="CVO (P) Haryana">CVO (P) Haryana</option>
+                          <option value="DC Office">DC Office</option>
+                          <option value="DCPs">DCPs</option>
+                          <option value="DGP Office">DGP Office</option>
+                          <option value="Haryana Gau Seva Ayog">Haryana Gau Seva Ayog</option>
+                          <option value="Haryana Human Right Commission">Haryana Human Right Commission</option>
+                          <option value="Haryana Minority Commission">Haryana Minority Commission</option>
+                          <option value="Haryana SC/ST Commission">Haryana SC/ST Commission</option>
+                          <option value="Haryana SCPCR">Haryana SCPCR</option>
+                          <option value="Haryana Women Commission">Haryana Women Commission</option>
+                          <option value="HSEnB">HSEnB</option>
+                          <option value="HSNCB (H)">HSNCB (H)</option>
+                          <option value="IB">IB</option>
+                          <option value="IGP L&O">IGP L&amp;O</option>
+                          <option value="LOKAYUKTA (H)">LOKAYUKTA (H)</option>
+                          <option value="MEA (GOI)">MEA (GOI)</option>
+                          <option value="MHA (GOI)">MHA (GOI)</option>
+                          <option value="Ministers-Speaker (Center/State)">Ministers-Speaker (Center/State)</option>
+                          <option value="MP/MLA">MP/MLA</option>
+                          <option value="National Human Rights Commission">National Human Rights Commission</option>
+                          <option value="National Minority Commission">National Minority Commission</option>
+                          <option value="National SC / ST Commission">National SC / ST Commission</option>
+                          <option value="National Women Commission">National Women Commission</option>
+                          <option value="NCPCR">NCPCR</option>
+                          <option value="NCSK">NCSK</option>
+                          <option value="NIA">NIA</option>
+                          <option value="Office of Army and Paramilitary">Office of Army and Paramilitary</option>
+                          <option value="Other Govt. Offices">Other Govt. Offices</option>
+                          <option value="Other State DGP">Other State DGP</option>
+                          <option value="Police Control Room">Police Control Room</option>
+                          <option value="President Office">President Office</option>
+                          <option value="Prime minister office">Prime minister office</option>
+                          <option value="PRISON (H)">PRISON (H)</option>
+                          <option value="Range Office - ADGP/IGP">Range Office - ADGP/IGP</option>
+                          <option value="Samadhan Parakoshth">Samadhan Parakoshth</option>
+                          <option value="SCB (H)">SCB (H)</option>
+                          <option value="SP Office">SP Office</option>
+                          <option value="SP/L&O">SP/L&amp;O</option>
+                          <option value="SP/WS">SP/WS</option>
+                          <option value="SPCA">SPCA</option>
+                          <option value="Suo-Moto (Newspaper/Social Media/Internet etc)">Suo-Moto (Newspaper/Social Media/Internet etc)</option>
+                          <option value="SV&ACB (H)">SV&amp;ACB (H)</option>
+                          <option value="Other Police Stations">Other Police Stations</option>
+                          <option value="Others">Others</option>
+                        </select>
+                      </div>
+
+                      {/* Type of Accused * */}
+                      <div className="flex-1 min-w-[220px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-red-600 leading-none">
+                            Type of Accused <span className="text-red-600">*</span>
+                          </label>
+                        </div>
+                        <select
+                          value={comp.typeOfAccused || ""}
+                          onChange={(e) => handleComplainantChange(idx, "typeOfAccused", e.target.value)}
+                          className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
+                        >
+                          <option value="">Select</option>
+                          <option value="Against Army and Paramilitary force">Against Army and Paramilitary force</option>
+                          <option value="Against Foreigner's">Against Foreigner&apos;s</option>
+                          <option value="Against Organization / Department">Against Organization / Department</option>
+                          <option value="Against Police Officer">Against Police Officer</option>
+                          <option value="Against Private Person">Against Private Person</option>
+                          <option value="Against Public Servant (Civil)">Against Public Servant (Civil)</option>
+                          <option value="Against Unknown Persons">Against Unknown Persons</option>
+                        </select>
+                      </div>
+
+                    </div>
+
+                    {/* Row 4: Mobile No. * | Landline No. | Email ID */}
+                    <div className="flex flex-wrap items-end gap-3.5">
+                      {/* Mobile No. * */}
+                      <div className="w-[180px] shrink-0">
+                        <div className="flex items-center justify-between h-5 mb-1">
+                          <label className="text-xs font-semibold text-red-600 leading-none truncate">
+                            Mobile No. {comp.nationalityChoice === "Indian" ? "" : "(Phone)"} <span className="text-red-600">*</span>
+                          </label>
+                          <VoiceInputButton
+                            onTranscript={(val) => {
+                              const cleanNum = val.replace(/\D/g, "");
+                              handleComplainantChange(idx, "mobile", cleanNum || val);
+                              if (idx === 0) markFieldAsEdited("complainantMobile");
+                            }}
+                            currentValue={comp.mobile}
+                            fieldLabel="Mobile Number"
+                            preferredLang={voiceLang}
+                            iconOnly={true}
+                          />
+                        </div>
+                        <div className="w-full flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={5}
+                            value={comp.countryCode || "+91"}
+                            onChange={(e) => handleComplainantChange(idx, "countryCode", e.target.value)}
+                            placeholder="+91"
+                            className="w-12 shrink-0 h-10 px-1.5 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-center focus:ring-2 focus:ring-[#0b192c]"
+                            title="Country Code"
+                          />
+                          <input
+                            type="tel"
+                            maxLength={comp.nationalityChoice === "Indian" && (comp.countryCode || "+91") === "+91" ? 10 : 15}
+                            value={comp.mobile}
+                            onChange={(e) => {
+                              handleComplainantChange(idx, "mobile", e.target.value);
+                              if (idx === 0) markFieldAsEdited("complainantMobile");
+                            }}
+                            placeholder={comp.nationalityChoice === "Indian" ? "9812000000" : "Phone Number"}
+                            className={`w-full min-w-0 h-10 px-2.5 py-2 text-xs rounded-lg font-mono tracking-wider focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                              validationErrors[`comp_${idx}_mobile`]
+                                ? "border-red-500 bg-red-50"
+                                : isAutofilled("complainantMobile") && idx === 0
+                                ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                                : "bg-slate-50 border border-slate-300"
+                            }`}
+                          />
+                        </div>
+                        {validationErrors[`comp_${idx}_mobile`] && (
+                          <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_mobile`]}</p>
+                        )}
+                      </div>
+
+                      {/* Landline No. */}
+                      <div className="shrink-0">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Landline No.
+                          </label>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={5}
+                            value={comp.landlineCountryCode ?? "+91"}
+                            onChange={(e) => handleComplainantChange(idx, "landlineCountryCode", e.target.value)}
+                            placeholder="+91"
+                            className="w-12 shrink-0 h-10 px-1.5 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-center focus:ring-2 focus:ring-[#0b192c]"
+                            title="Country Code"
+                          />
+                          <input
+                            type="tel"
+                            maxLength={5}
+                            value={comp.landlineStd || ""}
+                            onChange={(e) => handleComplainantChange(idx, "landlineStd", e.target.value.replace(/\D/g, ""))}
+                            placeholder="STD"
+                            className="w-16 h-10 px-2 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg font-mono text-center focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                          />
+                          <input
+                            type="tel"
+                            maxLength={10}
+                            value={comp.landlineNumber || ""}
+                            onChange={(e) => handleComplainantChange(idx, "landlineNumber", e.target.value.replace(/\D/g, ""))}
+                            placeholder="Number"
+                            className="w-32 h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg font-mono focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Email ID */}
+                      <div className="flex-1 min-w-[180px]">
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 leading-none">
+                            Email ID
+                          </label>
+                        </div>
+                        <input
+                          type="email"
+                          value={comp.email || ""}
+                          onChange={(e) => handleComplainantChange(idx, "email", e.target.value)}
+                          placeholder="name@example.com"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Age Panel (CCTNS-aligned, all optional) */}
+                    <div className="p-3 bg-slate-50/70 border border-slate-200 rounded-lg space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Age Panel
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleComplainantChange(idx, "dateOfBirth", "");
+                            handleComplainantChange(idx, "yearOfBirth", "");
+                            handleComplainantChange(idx, "age", "");
+                            handleComplainantChange(idx, "ageMonths", "");
+                            handleComplainantChange(idx, "ageRangeFrom", "");
+                            handleComplainantChange(idx, "ageRangeTo", "");
+                          }}
+                          className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-end gap-4">
+                        <div className="w-40">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                            Date of Birth
+                          </label>
+                          <input
+                            type="date"
+                            value={comp.dateOfBirth || ""}
+                            onChange={(e) => handleComplainantChange(idx, "dateOfBirth", e.target.value)}
+                            className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                        </div>
+                        <div className="w-20">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none whitespace-nowrap">
+                            Year of birth
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={4}
+                            value={comp.yearOfBirth || ""}
+                            onChange={(e) => handleComplainantChange(idx, "yearOfBirth", e.target.value.replace(/\D/g, "").slice(0, 4))}
+                            placeholder="YYYY"
+                            className="w-full h-9 px-2 text-xs bg-white border border-slate-300 rounded-lg text-center font-mono focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none whitespace-nowrap">
+                            Age (Year / Month)
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              max="120"
+                              value={comp.age || ""}
+                              onKeyDown={(e) => {
+                                if (["-", "+", "e", "E", "."].includes(e.key)) e.preventDefault();
+                              }}
+                              onChange={(e) => {
+                                const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 3);
+                                handleComplainantChange(idx, "age", digitsOnly);
+                                if (idx === 0) markFieldAsEdited("complainantAge");
+                              }}
+                              placeholder="Yr"
+                              className={`w-16 h-9 px-2 text-xs border rounded-lg text-center focus:ring-2 focus:ring-[#0b192c] ${
+                                validationErrors[`comp_${idx}_age`]
+                                  ? "border-red-500 bg-red-50"
+                                  : isAutofilled("complainantAge") && idx === 0
+                                  ? "!border-emerald-500 !bg-emerald-50/60"
+                                  : "bg-white border-slate-300"
+                              }`}
+                            />
+                            <span className="text-slate-400 text-xs">/</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              max="11"
+                              value={comp.ageMonths || ""}
+                              onChange={(e) => handleComplainantChange(idx, "ageMonths", e.target.value.replace(/\D/g, "").slice(0, 2))}
+                              placeholder="Mo"
+                              className="w-16 h-9 px-2 text-xs bg-white border border-slate-300 rounded-lg text-center focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+                          {validationErrors[`comp_${idx}_age`] && (
+                            <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_age`]}</p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none whitespace-nowrap">
+                            Age Range (From - To)
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min="0"
+                              max="120"
+                              value={comp.ageRangeFrom || ""}
+                              onChange={(e) => handleComplainantChange(idx, "ageRangeFrom", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                              placeholder="From"
+                              className="w-16 h-9 px-2 text-xs bg-white border border-slate-300 rounded-lg text-center focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                            <span className="text-slate-400 text-xs">-</span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="120"
+                              value={comp.ageRangeTo || ""}
+                              onChange={(e) => handleComplainantChange(idx, "ageRangeTo", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                              placeholder="To"
+                              className="w-16 h-9 px-2 text-xs bg-white border border-slate-300 rounded-lg text-center focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* (b) Address (Present & Permanent) + Complainant Identification — same single tab */}
+                  <div className="space-y-3 pt-3 border-t border-slate-100">
+                    <h5 className="text-sm sm:text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-blue-600" />
+                      <span>Present Address</span>
+                    </h5>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                      {/* House No. */}
+                      <div className="sm:col-span-3">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          House No.
+                        </label>
+                        <input
+                          type="text"
+                          value={comp.houseNo || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "houseNo", e.target.value);
                             if (idx === 0) markFieldAsEdited("complainantPresentAddress");
                           }}
-                          placeholder="e.g. House No. 89, Gali No. 4, Mohan Nagar"
-                          className={`w-full min-h-[40px] px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all resize-none leading-relaxed ${
+                          placeholder="e.g. H.No. 89"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                      {/* Street Name */}
+                      <div className="sm:col-span-4">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          Street Name
+                        </label>
+                        <input
+                          type="text"
+                          value={comp.streetName || ""}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "streetName", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantPresentAddress");
+                          }}
+                          placeholder="e.g. Gali No. 4"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                      {/* Colony/Locality/Area */}
+                      <div className="sm:col-span-5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          Colony/Locality/Area
+                        </label>
+                        <input
+                          type="text"
+                          value={comp.colonyLocalityArea ?? (comp.houseNo || comp.streetName ? "" : comp.presentAddress)}
+                          onChange={(e) => {
+                            handleComplainantChange(idx, "colonyLocalityArea", e.target.value);
+                            if (idx === 0) markFieldAsEdited("complainantPresentAddress");
+                          }}
+                          placeholder="e.g. Mohan Nagar"
+                          className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
                             validationErrors[`comp_${idx}_presentAddress`]
                               ? "border-red-500 bg-red-50"
                               : isAutofilled("complainantPresentAddress") && idx === 0
@@ -3525,11 +4221,11 @@ export default function RegisterComplaintPage() {
                         )}
                       </div>
 
-                      {/* Village / City */}
+                      {/* Village/Town/City * */}
                       <div className="sm:col-span-3">
                         <div className="flex items-center justify-between h-5 mb-1">
-                          <label className="text-xs font-semibold text-slate-700 leading-none">
-                            Village / City *
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            Village/Town/City <span className="text-red-600">*</span>
                           </label>
                           <VoiceInputButton
                             onTranscript={(val) => {
@@ -3537,7 +4233,7 @@ export default function RegisterComplaintPage() {
                               if (idx === 0) markFieldAsEdited("complainantPresentCity");
                             }}
                             currentValue={comp.presentCity}
-                            fieldLabel="Village / City"
+                            fieldLabel="Village/Town/City"
                             preferredLang={voiceLang}
                             iconOnly={true}
                           />
@@ -3565,11 +4261,55 @@ export default function RegisterComplaintPage() {
                         )}
                       </div>
 
+                      {/* Tehsil / Block / Mandal */}
+                      <div className="sm:col-span-3">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          Tehsil / Block / Mandal
+                        </label>
+                        <input
+                          type="text"
+                          value={comp.tehsilBlockMandal || ""}
+                          onChange={(e) => handleComplainantChange(idx, "tehsilBlockMandal", e.target.value)}
+                          placeholder="Optional"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                      {/* Police Station */}
+                      <div className="sm:col-span-3">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          Police Station
+                        </label>
+                        <input
+                          type="text"
+                          value={comp.presentPoliceStation || ""}
+                          onChange={(e) => handleComplainantChange(idx, "presentPoliceStation", e.target.value)}
+                          placeholder="Optional"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
+                      {/* Pincode */}
+                      <div className="sm:col-span-3">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                          Pincode
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={comp.presentPincode || ""}
+                          onChange={(e) => handleComplainantChange(idx, "presentPincode", e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="132103"
+                          className="w-28 h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg font-mono text-center focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+
                       {/* District */}
                       <div className="sm:col-span-3">
                         <div className="flex items-center justify-between h-5 mb-1">
-                          <label className="text-xs font-semibold text-slate-700 leading-none">
-                            District *
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            District <span className="text-red-600">*</span>
                           </label>
                           <VoiceInputButton
                             onTranscript={(val) => {
@@ -3608,8 +4348,8 @@ export default function RegisterComplaintPage() {
                       {/* State */}
                       <div className="sm:col-span-3">
                         <div className="flex items-center justify-between h-5 mb-1">
-                          <label className="text-xs font-semibold text-slate-700 leading-none">
-                            State *
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            State <span className="text-red-600">*</span>
                           </label>
                           <VoiceInputButton
                             onTranscript={(val) => {
@@ -3645,128 +4385,165 @@ export default function RegisterComplaintPage() {
                         )}
                       </div>
 
-                      {/* Country Dropdown (India / Other) */}
+                      {/* Country Dropdown (CCTNS Country list) */}
                       <div className="sm:col-span-3">
                         <div className="flex items-center justify-between h-5 mb-1">
-                          <label className="block text-xs font-semibold text-slate-700 leading-none">
-                            Country *
+                          <label className="block text-xs font-semibold text-red-600 leading-none">
+                            Country <span className="text-red-600">*</span>
                           </label>
                         </div>
                         <select
-                          value={comp.countryChoice || (comp.presentCountry === "India" || !comp.presentCountry ? "India" : "Other")}
-                          onChange={(e: any) => handleComplainantChange(idx, "countryChoice", e.target.value)}
+                          value={(comp.presentCountry || "INDIA").toUpperCase() === "INDIA" ? "INDIA" : comp.presentCountry.toUpperCase()}
+                          onChange={(e) => {
+                            const selectedCountry = e.target.value;
+                            const isIndia = selectedCountry.toUpperCase() === "INDIA";
+                            handleComplainantChange(idx, "countryChoice", isIndia ? "India" : "Other");
+                            handleComplainantChange(idx, "otherCountry", isIndia ? "" : selectedCountry);
+                            handleComplainantChange(idx, "presentCountry", selectedCountry);
+                          }}
                           className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
                         >
-                          <option value="India">India</option>
-                          <option value="Other">Other</option>
+                          <option value="">Select</option>
+                          {COUNTRY_OF_ORIGIN_OPTIONS.map((country) => (
+                            <option key={country} value={country}>
+                              {country}
+                            </option>
+                          ))}
                         </select>
                       </div>
-
-                      {/* If Other, column for Country fill opens */}
-                      {(comp.countryChoice === "Other" || (comp.countryChoice !== "India" && comp.presentCountry && comp.presentCountry !== "India")) && (
-                        <div className="sm:col-span-3 animate-in fade-in-50">
-                          <div className="flex items-center justify-between h-5 mb-1">
-                            <label className="block text-xs font-semibold text-slate-700 leading-none">
-                              Specify Country *
-                            </label>
-                          </div>
-                          <input
-                            type="text"
-                            value={comp.otherCountry || (comp.presentCountry !== "India" ? comp.presentCountry : "")}
-                            onChange={(e) => handleComplainantChange(idx, "otherCountry", e.target.value)}
-                            placeholder="e.g. United Kingdom / Canada"
-                            className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
-                              validationErrors[`comp_${idx}_otherCountry`] || validationErrors[`comp_${idx}_presentCountry`]
-                                ? "border-red-500 bg-red-50"
-                                : "border-slate-300"
-                            }`}
-                          />
-                          {(validationErrors[`comp_${idx}_otherCountry`] || validationErrors[`comp_${idx}_presentCountry`]) && (
-                            <p className="text-[11px] text-red-600 mt-0.5">
-                              {validationErrors[`comp_${idx}_otherCountry`] || validationErrors[`comp_${idx}_presentCountry`]}
-                            </p>
-                          )}
-                        </div>
-                      )}
                     </div>
 
-                    {/* Mobile No. showing Country Code: Default +91 and 10 digits if Indian, editable if other */}
-                    <div className="pt-2">
-                      <div className="flex items-center justify-between w-64 h-5 mb-1">
-                        <label className="text-xs font-semibold text-slate-700 leading-none">
-                          Mobile Number {comp.nationalityChoice === "Indian" ? "" : "(Contact Phone)"} *
-                        </label>
-                        <VoiceInputButton
-                          onTranscript={(val) => {
-                            const cleanNum = val.replace(/\D/g, "");
-                            handleComplainantChange(idx, "mobile", cleanNum || val);
-                            if (idx === 0) markFieldAsEdited("complainantMobile");
-                          }}
-                          currentValue={comp.mobile}
-                          fieldLabel="Mobile Number"
-                          preferredLang={voiceLang}
-                          iconOnly={true}
-                        />
+                    {/* Complainant Identification (CCTNS-aligned, same single tab) */}
+                    <div className="pt-3 border-t border-slate-100 space-y-3">
+                      <h5 className="text-sm sm:text-[15px] font-bold text-slate-900">
+                        Complainant Identification
+                      </h5>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div className="sm:col-span-3">
+                          <label className="block text-xs font-semibold text-red-600 mb-1 leading-none">
+                            Country of Nationality <span className="text-red-600">*</span>
+                          </label>
+                          <select
+                            value={
+                              comp.nationalityChoice === "Indian" || !comp.nationality || comp.nationality.toUpperCase() === "INDIAN" || comp.nationality.toUpperCase() === "INDIA"
+                                ? "INDIA"
+                                : comp.nationality.toUpperCase()
+                            }
+                            onChange={(e) => {
+                              const selectedCountry = e.target.value;
+                              const isIndia = selectedCountry.toUpperCase() === "INDIA";
+                              handleComplainantChange(idx, "nationalityChoice", isIndia ? "Indian" : "Other");
+                              handleComplainantChange(idx, "otherNationality", isIndia ? "" : selectedCountry);
+                              handleComplainantChange(idx, "nationality", isIndia ? "Indian" : selectedCountry);
+                            }}
+                            className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
+                          >
+                            <option value="">Select</option>
+                            {COUNTRY_OF_ORIGIN_OPTIONS.map((country) => (
+                              <option key={country} value={country}>
+                                {country}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="sm:col-span-4">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                            Identification Type
+                          </label>
+                          <select
+                            value={comp.pendingIdType || ""}
+                            onChange={(e) => handleComplainantChange(idx, "pendingIdType", e.target.value)}
+                            className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                          >
+                            <option value="">Select</option>
+                            <option value="Aadhar Card">Aadhar Card</option>
+                            <option value="Any Other">Any Other</option>
+                            <option value="Arms License">Arms License</option>
+                            <option value="Driving License">Driving License</option>
+                            <option value="Income Tax (PAN) Card">Income Tax (PAN) Card</option>
+                            <option value="Passport">Passport</option>
+                            <option value="Ration Card">Ration Card</option>
+                            <option value="Visa">Visa</option>
+                            <option value="Voter Card">Voter Card</option>
+                          </select>
+                        </div>
+                        <div className={comp.nationalityChoice === "Other" ? "sm:col-span-2" : "sm:col-span-4"}>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                            Identification Number
+                          </label>
+                          <input
+                            type="text"
+                            value={comp.pendingIdNumber || ""}
+                            onChange={(e) => handleComplainantChange(idx, "pendingIdNumber", e.target.value)}
+                            placeholder="Enter ID Number"
+                            className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                        </div>
+                        <div className="sm:col-span-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const idType = (comp.pendingIdType || "").trim();
+                              const idNum = (comp.pendingIdNumber || "").trim();
+                              if (!idType || !idNum) return;
+                              const nextList = [
+                                ...(comp.identifications || []),
+                                { id: `cid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, type: idType, number: idNum },
+                              ];
+                              handleComplainantChange(idx, "identifications", nextList);
+                              handleComplainantChange(idx, "pendingIdType", "");
+                              handleComplainantChange(idx, "pendingIdNumber", "");
+                            }}
+                            className="w-full h-10 text-xs font-bold border-slate-300"
+                          >
+                            Add
+                          </Button>
+                        </div>
                       </div>
-                      <div className="w-64 flex items-center gap-2">
-                        {comp.nationalityChoice === "Indian" ? (
-                          <div className="w-full relative flex items-center">
-                            <span className="absolute left-3 font-mono font-bold text-xs text-slate-700 bg-slate-200 px-1.5 py-0.5 rounded">
-                              +91
-                            </span>
-                            <input
-                              type="tel"
-                              maxLength={10}
-                              value={comp.mobile}
-                              onChange={(e) => {
-                                handleComplainantChange(idx, "mobile", e.target.value);
-                                if (idx === 0) markFieldAsEdited("complainantMobile");
-                              }}
-                              placeholder="9812000000"
-                              className={`w-full h-10 pl-14 pr-3 py-2 text-xs sm:text-sm rounded-lg font-mono tracking-wider focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                                validationErrors[`comp_${idx}_mobile`]
-                                  ? "border-red-500 bg-red-50"
-                                  : isAutofilled("complainantMobile") && idx === 0
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border border-slate-300"
-                              }`}
-                            />
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 w-full">
-                            <div className="w-20 shrink-0">
-                              <input
-                                type="text"
-                                value={comp.countryCode}
-                                onChange={(e) => handleComplainantChange(idx, "countryCode", e.target.value)}
-                                placeholder="+1"
-                                className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-center focus:ring-2 focus:ring-[#0b192c]"
-                                title="Country Code"
-                              />
-                            </div>
-                            <input
-                              type="tel"
-                              maxLength={15}
-                              value={comp.mobile}
-                              onChange={(e) => {
-                                handleComplainantChange(idx, "mobile", e.target.value);
-                                if (idx === 0) markFieldAsEdited("complainantMobile");
-                              }}
-                              placeholder="Enter Phone Number"
-                              className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg font-mono tracking-wider focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                                validationErrors[`comp_${idx}_mobile`]
-                                  ? "border-red-500 bg-red-50"
-                                  : isAutofilled("complainantMobile") && idx === 0
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border border-slate-300"
-                              }`}
-                            />
-                          </div>
-                        )}
+                      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table className="w-full text-xs">
+                          <thead className="bg-slate-100 text-slate-700">
+                            <tr>
+                              <th className="text-left px-3 py-2 font-semibold w-16">S.No.</th>
+                              <th className="text-left px-3 py-2 font-semibold">Identification Type</th>
+                              <th className="text-left px-3 py-2 font-semibold">Identification Number</th>
+                              <th className="text-right px-3 py-2 font-semibold w-16"></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {!comp.identifications || comp.identifications.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="px-3 py-2.5 text-center text-slate-400">
+                                  No Record Found
+                                </td>
+                              </tr>
+                            ) : (
+                              comp.identifications.map((entry, entryIdx) => (
+                                <tr key={entry.id} className="border-t border-slate-100">
+                                  <td className="px-3 py-2">{entryIdx + 1}</td>
+                                  <td className="px-3 py-2 font-medium">{entry.type}</td>
+                                  <td className="px-3 py-2 font-mono">{entry.number}</td>
+                                  <td className="px-3 py-2 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextList = (comp.identifications || []).filter((r) => r.id !== entry.id);
+                                        handleComplainantChange(idx, "identifications", nextList);
+                                      }}
+                                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                                      title="Remove"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 inline" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                      {validationErrors[`comp_${idx}_mobile`] && (
-                        <p className="text-[11px] text-red-600 mt-0.5">{validationErrors[`comp_${idx}_mobile`]}</p>
-                      )}
                     </div>
 
                     {/* Permanent Address Same Checkbox */}
@@ -3783,30 +4560,53 @@ export default function RegisterComplaintPage() {
                       </label>
                     </div>
 
-                    {/* If NOT same, display separate Permanent Address columns */}
+                    {/* If NOT same, display separate Permanent Address columns matching Present Address */}
                     {!comp.isPermanentSameAsPresent && (
                       <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3 mt-2 animate-in fade-in-50">
-                        <h6 className="text-xs font-bold text-slate-800">Permanent Address (All fields mandatory) *</h6>
+                        <h6 className="text-sm sm:text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+                          <MapPin className="w-4 h-4 text-blue-600" />
+                          <span>Permanent Address</span>
+                        </h6>
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-                          <div className="sm:col-span-12">
-                            <div className="flex items-center justify-between h-5 mb-1">
-                              <label className="text-xs font-semibold text-slate-700 leading-none">
-                                Permanent Address (House / Street / Mohalla) *
-                              </label>
-                              <VoiceInputButton
-                                onTranscript={(val) => handleComplainantChange(idx, "permanentAddress", val)}
-                                currentValue={comp.permanentAddress}
-                                fieldLabel="Permanent Address"
-                                preferredLang={voiceLang}
-                                iconOnly={true}
-                              />
-                            </div>
-                            <AutoResizeTextarea
-                              minRows={1}
-                              value={comp.permanentAddress}
-                              onChange={(e) => handleComplainantChange(idx, "permanentAddress", e.target.value)}
-                              placeholder="Permanent Address Line"
-                              className={`w-full min-h-[40px] px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] resize-none leading-relaxed ${
+                          {/* House No. */}
+                          <div className="sm:col-span-3">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              House No.
+                            </label>
+                            <input
+                              type="text"
+                              value={comp.permHouseNo || ""}
+                              onChange={(e) => handleComplainantChange(idx, "permHouseNo", e.target.value)}
+                              placeholder="e.g. H.No. 89"
+                              className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+
+                          {/* Street Name */}
+                          <div className="sm:col-span-4">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              Street Name
+                            </label>
+                            <input
+                              type="text"
+                              value={comp.permStreetName || ""}
+                              onChange={(e) => handleComplainantChange(idx, "permStreetName", e.target.value)}
+                              placeholder="e.g. Gali No. 4"
+                              className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+
+                          {/* Colony/Locality/Area */}
+                          <div className="sm:col-span-5">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              Colony/Locality/Area
+                            </label>
+                            <input
+                              type="text"
+                              value={comp.permColonyLocalityArea ?? (comp.permHouseNo || comp.permStreetName ? "" : comp.permanentAddress)}
+                              onChange={(e) => handleComplainantChange(idx, "permColonyLocalityArea", e.target.value)}
+                              placeholder="e.g. Mohan Nagar"
+                              className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
                                 validationErrors[`comp_${idx}_permanentAddress`]
                                   ? "border-red-500 bg-red-50"
                                   : "border-slate-300"
@@ -3819,13 +4619,14 @@ export default function RegisterComplaintPage() {
                             )}
                           </div>
 
+                          {/* Village/Town/City * */}
                           <div className="sm:col-span-3">
                             <div className="flex items-center justify-between h-5 mb-1">
-                              <label className="text-xs font-semibold text-slate-700 leading-none">Permanent Village / City *</label>
+                              <label className="text-xs font-semibold text-red-600 leading-none">Village/Town/City <span className="text-red-600">*</span></label>
                               <VoiceInputButton
                                 onTranscript={(val) => handleComplainantChange(idx, "permanentCity", val)}
                                 currentValue={comp.permanentCity}
-                                fieldLabel="Permanent Village / City"
+                                fieldLabel="Permanent Village/Town/City"
                                 preferredLang={voiceLang}
                                 iconOnly={true}
                               />
@@ -3834,6 +4635,7 @@ export default function RegisterComplaintPage() {
                               type="text"
                               value={comp.permanentCity}
                               onChange={(e) => handleComplainantChange(idx, "permanentCity", e.target.value)}
+                              placeholder="e.g. Panipat"
                               className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
                                 validationErrors[`comp_${idx}_permanentCity`]
                                   ? "border-red-500 bg-red-50"
@@ -3846,9 +4648,55 @@ export default function RegisterComplaintPage() {
                               </p>
                             )}
                           </div>
+
+                          {/* Tehsil / Block / Mandal */}
+                          <div className="sm:col-span-3">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              Tehsil / Block / Mandal
+                            </label>
+                            <input
+                              type="text"
+                              value={comp.permTehsilBlockMandal || ""}
+                              onChange={(e) => handleComplainantChange(idx, "permTehsilBlockMandal", e.target.value)}
+                              placeholder="Optional"
+                              className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+
+                          {/* Police Station */}
+                          <div className="sm:col-span-3">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              Police Station
+                            </label>
+                            <input
+                              type="text"
+                              value={comp.permPoliceStation || ""}
+                              onChange={(e) => handleComplainantChange(idx, "permPoliceStation", e.target.value)}
+                              placeholder="Optional"
+                              className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+
+                          {/* Pincode */}
+                          <div className="sm:col-span-3">
+                            <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
+                              Pincode
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={comp.permPincode || ""}
+                              onChange={(e) => handleComplainantChange(idx, "permPincode", e.target.value.replace(/\D/g, "").slice(0, 6))}
+                              placeholder="132103"
+                              className="w-28 h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg font-mono text-center focus:ring-2 focus:ring-[#0b192c]"
+                            />
+                          </div>
+
+                          {/* District * */}
                           <div className="sm:col-span-3">
                             <div className="flex items-center justify-between h-5 mb-1">
-                              <label className="text-xs font-semibold text-slate-700 leading-none">District *</label>
+                              <label className="text-xs font-semibold text-red-600 leading-none">District <span className="text-red-600">*</span></label>
                               <VoiceInputButton
                                 onTranscript={(val) => handleComplainantChange(idx, "permanentDistrict", val)}
                                 currentValue={comp.permanentDistrict}
@@ -3861,6 +4709,7 @@ export default function RegisterComplaintPage() {
                               type="text"
                               value={comp.permanentDistrict}
                               onChange={(e) => handleComplainantChange(idx, "permanentDistrict", e.target.value)}
+                              placeholder="e.g. Panipat"
                               className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
                                 validationErrors[`comp_${idx}_permanentDistrict`]
                                   ? "border-red-500 bg-red-50"
@@ -3873,9 +4722,11 @@ export default function RegisterComplaintPage() {
                               </p>
                             )}
                           </div>
+
+                          {/* State * */}
                           <div className="sm:col-span-3">
                             <div className="flex items-center justify-between h-5 mb-1">
-                              <label className="text-xs font-semibold text-slate-700 leading-none">State *</label>
+                              <label className="text-xs font-semibold text-red-600 leading-none">State <span className="text-red-600">*</span></label>
                               <VoiceInputButton
                                 onTranscript={(val) => handleComplainantChange(idx, "permanentState", val)}
                                 currentValue={comp.permanentState}
@@ -3888,6 +4739,7 @@ export default function RegisterComplaintPage() {
                               type="text"
                               value={comp.permanentState}
                               onChange={(e) => handleComplainantChange(idx, "permanentState", e.target.value)}
+                              placeholder="e.g. Haryana"
                               className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
                                 validationErrors[`comp_${idx}_permanentState`]
                                   ? "border-red-500 bg-red-50"
@@ -3900,20 +4752,28 @@ export default function RegisterComplaintPage() {
                               </p>
                             )}
                           </div>
+
+                          {/* Country * (CCTNS Country list) */}
                           <div className="sm:col-span-3">
                             <div className="flex items-center justify-between h-5 mb-1">
-                              <label className="block text-xs font-semibold text-slate-700 leading-none">Country *</label>
+                              <label className="block text-xs font-semibold text-red-600 leading-none">Country <span className="text-red-600">*</span></label>
                             </div>
-                            <input
-                              type="text"
-                              value={comp.permanentCountry}
+                            <select
+                              value={(comp.permanentCountry || "INDIA").toUpperCase() === "INDIA" ? "INDIA" : comp.permanentCountry.toUpperCase()}
                               onChange={(e) => handleComplainantChange(idx, "permanentCountry", e.target.value)}
-                              className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
+                              className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800 ${
                                 validationErrors[`comp_${idx}_permanentCountry`]
                                   ? "border-red-500 bg-red-50"
                                   : "border-slate-300"
                               }`}
-                            />
+                            >
+                              <option value="">Select</option>
+                              {COUNTRY_OF_ORIGIN_OPTIONS.map((country) => (
+                                <option key={country} value={country}>
+                                  {country}
+                                </option>
+                              ))}
+                            </select>
                             {validationErrors[`comp_${idx}_permanentCountry`] && (
                               <p className="text-[11px] text-red-600 mt-0.5">
                                 {validationErrors[`comp_${idx}_permanentCountry`]}
@@ -3932,15 +4792,12 @@ export default function RegisterComplaintPage() {
                 2. ACCUSED DETAILS (Default: NO)
                ========================================================================= */}
             <div id="sec-accused" className="space-y-3 sm:space-y-4 p-2.5 sm:p-6 bg-amber-50/60 border border-amber-200 rounded-2xl shadow-2xs">
-              <div className="sm:border-b sm:border-amber-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
+              <div className="sm:border-b sm:border-amber-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-start gap-2.5 sm:gap-4">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 max-sm:normal-case uppercase tracking-wide flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 max-sm:normal-case uppercase tracking-wide flex items-center gap-2 whitespace-nowrap">
                     <Users className="hidden sm:inline-block w-4 h-4 text-amber-600" />
                     <span>{t("2. आरोपी / संदिग्ध का विवरण", "2. Accused / Suspect Details")}</span>
                   </h2>
-                  <p className="hidden sm:block text-xs text-slate-500">
-                    {t("चुनें कि इस चरण में संदिग्ध(ओं) का विवरण ज्ञात है या नहीं", "Select whether the particulars of the suspect(s) are known at this stage")}
-                  </p>
                 </div>
 
                 {/* Accused Known Toggle — Mobile View Only */}
@@ -3975,34 +4832,34 @@ export default function RegisterComplaintPage() {
                 </div>
 
                 {/* Accused Known Toggle — Desktop / Tablet */}
-                <div className={`hidden sm:flex items-center gap-2 bg-white/90 p-1 rounded-lg border shadow-2xs transition-all ${
-                  isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : "border-amber-200"
-                }`}>
-                  <div className="flex items-center gap-1.5 px-2">
-                    <span className="text-xs font-bold text-slate-700">{t("क्या आरोपी ज्ञात है?", "Accused Known?")}</span>
+                <div className="hidden sm:flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-700 whitespace-nowrap">{t("क्या आरोपी ज्ञात है?", "Accused Known?")}</span>
+                  <div className={`flex items-center gap-1 bg-white/90 p-0.5 rounded-lg border shadow-2xs transition-all ${
+                    isAutofilled("isAccusedKnown") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : "border-amber-200"
+                  }`}>
+                    <button
+                      type="button"
+                      onClick={() => setIsAccusedKnown(false)}
+                      className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+                        !isAccusedKnown
+                          ? "bg-[#0b192c] text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t("नहीं (अज्ञात)", "No (Unidentified)")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAccusedKnown(true)}
+                      className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+                        isAccusedKnown
+                          ? "bg-amber-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t("हाँ (आरोपी ज्ञात)", "Yes (Accused Known)")}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsAccusedKnown(false)}
-                    className={`px-3 py-1 rounded text-xs font-bold transition-all ${
-                      !isAccusedKnown
-                        ? "bg-[#0b192c] text-white shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {t("नहीं (अज्ञात)", "No (Unidentified)")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsAccusedKnown(true)}
-                    className={`px-3 py-1 rounded text-xs font-bold transition-all ${
-                      isAccusedKnown
-                        ? "bg-amber-600 text-white shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {t("हाँ (आरोपी ज्ञात)", "Yes (Accused Known)")}
-                  </button>
                 </div>
               </div>
 
@@ -4021,7 +4878,7 @@ export default function RegisterComplaintPage() {
                 /* YES View: S. No., Name, Address */
                 <div className="space-y-3 animate-in fade-in-50">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-sm sm:text-[15px] font-bold text-slate-800">
                       Known Suspect List ({accusedList.length})
                     </span>
                     <button
@@ -4041,7 +4898,7 @@ export default function RegisterComplaintPage() {
                         className="p-3.5 sm:p-4 bg-white border border-amber-200 rounded-xl space-y-3 shadow-2xs"
                       >
                         <div className="flex items-center justify-between border-b border-amber-100 pb-1.5">
-                          <span className="font-bold text-xs text-amber-950 font-mono">
+                          <span className="font-bold text-sm sm:text-[15px] text-amber-950 font-mono">
                             S. No. {idx + 1}
                           </span>
                           {accusedList.length > 1 && (
@@ -4056,150 +4913,703 @@ export default function RegisterComplaintPage() {
                           )}
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs font-semibold text-slate-700">
-                                Accused Name *
-                              </label>
-                              <VoiceInputButton
-                                onTranscript={(val) => {
-                                  handleAccusedChange(idx, "name", val);
-                                  markFieldAsEdited(`accused_${idx}_name`);
-                                }}
-                                currentValue={acc.name}
-                                fieldLabel="Accused Name"
-                                preferredLang={voiceLang}
-                                iconOnly={true}
-                              />
-                            </div>
-                            <input
-                              type="text"
-                              value={acc.name}
-                              onChange={(e) => {
-                                handleAccusedChange(idx, "name", e.target.value);
-                                markFieldAsEdited(`accused_${idx}_name`);
-                              }}
-                              placeholder="e.g. Vikas Aggarwal"
-                              className={`w-full px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                                validationErrors[`acc_${idx}_name`]
-                                  ? "border-red-500 bg-red-50"
-                                  : (isAutofilled(`accused_${idx}_name`) || (idx === 0 && isAutofilled("accused_0_name")))
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border-slate-300"
-                              }`}
-                            />
-                            {validationErrors[`acc_${idx}_name`] && (
-                              <p className="text-[11px] text-red-600 mt-0.5">
-                                {validationErrors[`acc_${idx}_name`]}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs font-semibold text-slate-700">
-                                Accused Address *
-                              </label>
-                              <VoiceInputButton
-                                onTranscript={(val) => {
-                                  handleAccusedChange(idx, "address", val);
-                                  markFieldAsEdited(`accused_${idx}_address`);
-                                }}
-                                currentValue={acc.address}
-                                fieldLabel="Accused Address"
-                                preferredLang={voiceLang}
-                                iconOnly={true}
-                              />
-                            </div>
-                            <AutoResizeTextarea
-                              minRows={1}
-                              value={acc.address}
-                              onChange={(e) => {
-                                handleAccusedChange(idx, "address", e.target.value);
-                                markFieldAsEdited(`accused_${idx}_address`);
-                              }}
-                              placeholder="e.g. Shop No. 12, Old Grain Market, Thanesar"
-                              className={`w-full min-h-[40px] px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all resize-none leading-relaxed ${
-                                validationErrors[`acc_${idx}_address`]
-                                  ? "border-red-500 bg-red-50"
-                                  : (isAutofilled(`accused_${idx}_address`) || (idx === 0 && isAutofilled("accused_0_address")))
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border-slate-300"
-                              }`}
-                            />
-                            {validationErrors[`acc_${idx}_address`] && (
-                              <p className="text-[11px] text-red-600 mt-0.5">
-                                {validationErrors[`acc_${idx}_address`]}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs font-semibold text-slate-700">
-                                Contact Phone (If Known)
-                              </label>
-                              <VoiceInputButton
-                                onTranscript={(val) => {
-                                  const cleanNum = val.replace(/\D/g, "");
-                                  handleAccusedChange(idx, "phone", cleanNum || val);
-                                  markFieldAsEdited(`accused_${idx}_phone`);
-                                }}
-                                currentValue={acc.phone || ""}
-                                fieldLabel="Accused Phone"
-                                preferredLang={voiceLang}
-                                iconOnly={true}
-                              />
-                            </div>
-                            <input
-                              type="tel"
-                              value={acc.phone || ""}
-                              onChange={(e) => {
-                                handleAccusedChange(idx, "phone", e.target.value);
-                                markFieldAsEdited(`accused_${idx}_phone`);
-                              }}
-                              placeholder="e.g. 9416000000"
-                              className={`w-full px-3 py-2 text-xs sm:text-sm rounded-lg font-mono focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                                (isAutofilled(`accused_${idx}_phone`) || (idx === 0 && isAutofilled("accused_0_phone")))
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border-slate-300"
-                              }`}
-                            />
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs font-semibold text-slate-700">
-                                Alias / Nickname / Relation (If Known)
-                              </label>
-                              <VoiceInputButton
-                                onTranscript={(val) => {
-                                  handleAccusedChange(idx, "alias", val);
-                                  markFieldAsEdited(`accused_${idx}_alias`);
-                                }}
-                                currentValue={acc.alias || ""}
-                                fieldLabel="Accused Alias / Relation"
-                                preferredLang={voiceLang}
-                                iconOnly={true}
-                              />
-                            </div>
-                            <input
-                              type="text"
-                              value={acc.alias || ""}
-                              onChange={(e) => {
-                                handleAccusedChange(idx, "alias", e.target.value);
-                                markFieldAsEdited(`accused_${idx}_alias`);
-                              }}
-                              placeholder="e.g. alias Vicky / Business Partner"
-                              className={`w-full px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                                (isAutofilled(`accused_${idx}_alias`) || (idx === 0 && isAutofilled("accused_0_alias")))
-                                  ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                  : "bg-slate-50 border-slate-300"
-                              }`}
-                            />
-                          </div>
+                        {/* Sub-tabs matching CCTNS ComplaintAccused.aspx */}
+                        <div className="flex flex-wrap items-center gap-2 border-b border-amber-100 pb-2">
+                          {[
+                            { id: "general" as const, label: "General Information" },
+                            { id: "address" as const, label: "Address" },
+                          ].map((tab) => {
+                            const activeTab = accusedSubTabs[acc.id] || "general";
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() =>
+                                  setAccusedSubTabs((prev) => ({ ...prev, [acc.id]: tab.id }))
+                                }
+                                className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                                  activeTab === tab.id
+                                    ? "bg-[#203c88] text-white"
+                                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                }`}
+                              >
+                                {tab.label}
+                              </button>
+                            );
+                          })}
                         </div>
+
+                        {(accusedSubTabs[acc.id] || "general") === "general" ? (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                              {/* Row 1: UID, First Name, Middle Name, Last Name */}
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  UID
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.uid || ""}
+                                  onChange={(e) => handleAccusedChange(idx, "uid", e.target.value)}
+                                  placeholder="Enter UID / Aadhaar"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  First Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.firstName ?? acc.name ?? ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "firstName", val);
+                                    const combined = [val, acc.middleName, acc.lastName]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                    markFieldAsEdited(`accused_${idx}_name`);
+                                  }}
+                                  placeholder="First name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Middle Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.middleName || ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "middleName", val);
+                                    const combined = [acc.firstName || acc.name, val, acc.lastName]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                  }}
+                                  placeholder="Middle name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Last Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.lastName || ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    handleAccusedChange(idx, "lastName", val);
+                                    const combined = [acc.firstName || acc.name, acc.middleName, val]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .trim();
+                                    handleAccusedChange(idx, "name", combined);
+                                  }}
+                                  placeholder="Last name"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+
+                              {/* Row 2: NPR, Mobile No., Landline No., Category */}
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  NPR
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.npr || ""}
+                                  onChange={(e) => handleAccusedChange(idx, "npr", e.target.value)}
+                                  placeholder="Enter NPR number"
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Mobile No.
+                                </label>
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="text"
+                                    value={acc.mobileCountryCode ?? "+91"}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "mobileCountryCode", e.target.value)
+                                    }
+                                    aria-label="Mobile country code"
+                                    className="w-14 h-9 px-2 text-center text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                                  />
+                                  <input
+                                    type="tel"
+                                    maxLength={10}
+                                    value={acc.phone || ""}
+                                    onChange={(e) => {
+                                      handleAccusedChange(idx, "phone", e.target.value);
+                                      markFieldAsEdited(`accused_${idx}_phone`);
+                                    }}
+                                    placeholder="Mobile no."
+                                    className="w-full min-w-0 h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Landline No.
+                                </label>
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="text"
+                                    value={acc.landlineCountryCode ?? "+91"}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineCountryCode", e.target.value)
+                                    }
+                                    aria-label="Landline country code"
+                                    className="w-14 h-9 px-2 text-center text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={acc.landlineStd || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineStd", e.target.value)
+                                    }
+                                    placeholder="STD"
+                                    className="w-14 h-9 px-2 text-xs font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c] shrink-0"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={acc.landlineNumber || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "landlineNumber", e.target.value)
+                                    }
+                                    placeholder="Number"
+                                    className="w-full min-w-0 h-9 px-2 text-xs font-mono rounded-lg bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  Category
+                                </label>
+                                <select
+                                  value={acc.category || ""}
+                                  onChange={(e) =>
+                                    handleAccusedChange(idx, "category", e.target.value)
+                                  }
+                                  className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-[#0b192c]"
+                                >
+                                  <option value="">Select</option>
+                                  {ACCUSED_CATEGORY_OPTIONS.map((opt) => (
+                                    <option key={opt} value={opt}>
+                                      {opt}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* Age Panel (exact match to Image 2) */}
+                            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-2.5">
+                              <h5 className="text-xs font-bold text-slate-800 border-b border-slate-200 pb-1">
+                                Age Panel
+                              </h5>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Date of Birth
+                                  </label>
+                                  <input
+                                    type="date"
+                                    value={acc.dateOfBirth || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "dateOfBirth", e.target.value)
+                                    }
+                                    className="w-full px-2.5 py-1.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Year of birth
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={4}
+                                    placeholder="YYYY"
+                                    value={acc.yearOfBirth || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "yearOfBirth", e.target.value)
+                                    }
+                                    className="w-full px-2.5 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Age (Year/Month)
+                                  </label>
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      placeholder="YY"
+                                      value={acc.ageYears || ""}
+                                      onChange={(e) =>
+                                        handleAccusedChange(idx, "ageYears", e.target.value)
+                                      }
+                                      className="w-16 px-2 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                    />
+                                    <span className="text-slate-500 text-xs">/</span>
+                                    <input
+                                      type="text"
+                                      placeholder="MM"
+                                      value={acc.ageMonths || ""}
+                                      onChange={(e) =>
+                                        handleAccusedChange(idx, "ageMonths", e.target.value)
+                                      }
+                                      className="w-16 px-2 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                    />
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Age Range (From-To)
+                                  </label>
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      placeholder="From"
+                                      value={acc.ageRangeFrom || ""}
+                                      onChange={(e) =>
+                                        handleAccusedChange(idx, "ageRangeFrom", e.target.value)
+                                      }
+                                      className="w-16 px-2 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                    />
+                                    <span className="text-slate-500 text-xs">-</span>
+                                    <input
+                                      type="text"
+                                      placeholder="To"
+                                      value={acc.ageRangeTo || ""}
+                                      onChange={(e) =>
+                                        handleAccusedChange(idx, "ageRangeTo", e.target.value)
+                                      }
+                                      className="w-16 px-2 py-1.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleAccusedChange(idx, "dateOfBirth", "");
+                                        handleAccusedChange(idx, "yearOfBirth", "");
+                                        handleAccusedChange(idx, "ageYears", "");
+                                        handleAccusedChange(idx, "ageMonths", "");
+                                        handleAccusedChange(idx, "ageRangeFrom", "");
+                                        handleAccusedChange(idx, "ageRangeTo", "");
+                                      }}
+                                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      Reset
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          /* Address Tab (exact match to Image 3, NO mandatory *) */
+                          <div className="space-y-4">
+                            {/* Present Address */}
+                            <div className="space-y-2.5">
+                              <h5 className="text-sm sm:text-[15px] font-bold text-slate-900">
+                                Present Address
+                              </h5>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    House No.
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentHouseNo || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentHouseNo", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Street Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentStreet || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentStreet", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Colony/Locality/Area
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentColony || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentColony", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Village/Town/City
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentCity || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentCity", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Tehsil / Block / Mandal
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.presentTehsil || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentTehsil", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Country
+                                  </label>
+                                  <select
+                                    value={acc.presentCountry || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentCountry", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  >
+                                    <option value="">Select</option>
+                                    {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    State
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter State"
+                                    value={acc.presentState || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentState", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    District
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter District"
+                                    value={acc.presentDistrict || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentDistrict", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Police Station
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter Police Station"
+                                    value={acc.presentPoliceStation || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(
+                                        idx,
+                                        "presentPoliceStation",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Pincode
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={6}
+                                    value={acc.presentPincode || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "presentPincode", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div className="sm:col-span-2 h-9 flex items-center gap-4">
+                                  <span className="text-xs font-semibold text-slate-700">
+                                    Present address
+                                  </span>
+                                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      name={`acc_same_addr_${acc.id}`}
+                                      checked={!!acc.presentSameAsPermanent}
+                                      onChange={() => {
+                                        setAccusedList((prev) => {
+                                          const next = [...prev];
+                                          next[idx] = {
+                                            ...next[idx],
+                                            presentSameAsPermanent: true,
+                                            permanentHouseNo: next[idx].presentHouseNo || "",
+                                            permanentStreet: next[idx].presentStreet || "",
+                                            permanentColony: next[idx].presentColony || "",
+                                            permanentCity: next[idx].presentCity || "",
+                                            permanentTehsil: next[idx].presentTehsil || "",
+                                            permanentCountry: next[idx].presentCountry || "",
+                                            permanentState: next[idx].presentState || "",
+                                            permanentDistrict: next[idx].presentDistrict || "",
+                                            permanentPoliceStation:
+                                              next[idx].presentPoliceStation || "",
+                                            permanentPincode: next[idx].presentPincode || "",
+                                          };
+                                          return next;
+                                        });
+                                      }}
+                                    />
+                                    <span>Yes</span>
+                                  </label>
+                                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      name={`acc_same_addr_${acc.id}`}
+                                      checked={!acc.presentSameAsPermanent}
+                                      onChange={() =>
+                                        handleAccusedChange(idx, "presentSameAsPermanent", false)
+                                      }
+                                    />
+                                    <span>No</span>
+                                  </label>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Permanent Address */}
+                            <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                              <h5 className="text-sm sm:text-[15px] font-bold text-slate-900">
+                                Permanent Address
+                              </h5>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    House No.
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentHouseNo || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentHouseNo", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Street Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentStreet || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentStreet", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Colony/Locality/Area
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentColony || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentColony", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Village/Town/City
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentCity || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentCity", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Tehsil / Block / Mandal
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={acc.permanentTehsil || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentTehsil", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-slate-50 border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Country
+                                  </label>
+                                  <select
+                                    value={acc.permanentCountry || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentCountry", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  >
+                                    <option value="">Select</option>
+                                    {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    State
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter State"
+                                    value={acc.permanentState || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentState", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    District
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter District"
+                                    value={acc.permanentDistrict || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentDistrict", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Police Station
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Select / Enter Police Station"
+                                    value={acc.permanentPoliceStation || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(
+                                        idx,
+                                        "permanentPoliceStation",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    Pincode
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={6}
+                                    value={acc.permanentPincode || ""}
+                                    onChange={(e) =>
+                                      handleAccusedChange(idx, "permanentPincode", e.target.value)
+                                    }
+                                    className="w-full h-9 px-2.5 text-xs sm:text-sm font-mono rounded-lg bg-white border border-slate-300"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAccusedList((prev) => {
+                                    const next = [...prev];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      address: "",
+                                      presentHouseNo: "",
+                                      presentStreet: "",
+                                      presentColony: "",
+                                      presentCity: "",
+                                      presentTehsil: "",
+                                      presentSameAsPermanent: false,
+                                      presentCountry: "",
+                                      presentState: "",
+                                      presentDistrict: "",
+                                      presentPoliceStation: "",
+                                      presentPincode: "",
+                                      permanentHouseNo: "",
+                                      permanentStreet: "",
+                                      permanentColony: "",
+                                      permanentCity: "",
+                                      permanentTehsil: "",
+                                      permanentCountry: "",
+                                      permanentState: "",
+                                      permanentDistrict: "",
+                                      permanentPoliceStation: "",
+                                      permanentPincode: "",
+                                    };
+                                    return next;
+                                  });
+                                }}
+                                className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -4219,221 +5629,306 @@ export default function RegisterComplaintPage() {
                   </h2>
 
                 </div>
-                <span className="hidden text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-white px-2.5 py-1 rounded-full border border-indigo-200 self-start sm:self-auto shadow-2xs">
-                  BNSS Sec 173(3) Particulars
-                </span>
-              </div>
-
-              {/* Combined Row: Place of Incident, Crime Category, and Date / Time of Incident */}
-              <div className="p-0 border-0 bg-transparent shadow-none sm:p-3 sm:bg-white/90 sm:border sm:border-indigo-200 sm:rounded-xl sm:shadow-2xs">
-                <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-                  {/* (a) Place of Incident (Crime Spot) */}
-                  <div className="flex-1 min-w-[220px]">
-                    <div className="flex items-center justify-between h-5 mb-1">
-                      <label className="text-xs font-semibold text-slate-700 leading-none">
-                        {t("(क) घटना स्थल (अपराध स्थान) *", "(a) Place of Incident (Crime Spot) *")}
-                      </label>
-                      <VoiceInputButton
-                        onTranscript={(val) => {
-                          setIncidentPlace(val);
-                          markFieldAsEdited("incidentPlace");
-                          if (validationErrors.incidentPlace) {
-                            setValidationErrors((prev) => {
-                              const next = { ...prev };
-                              delete next.incidentPlace;
-                              return next;
-                            });
-                          }
-                        }}
-                        currentValue={incidentPlace}
-                        fieldLabel="Place of Incident"
-                        preferredLang={voiceLang}
-                        iconOnly={true}
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={incidentPlace}
-                      onChange={(e) => {
-                        setIncidentPlace(e.target.value);
-                        markFieldAsEdited("incidentPlace");
-                        if (validationErrors.incidentPlace) {
-                          setValidationErrors((prev) => {
-                            const next = { ...prev };
-                            delete next.incidentPlace;
-                            return next;
-                          });
-                        }
-                      }}
-                      placeholder="e.g. Near New Bus Stand Chowk, Thanesar"
-                      className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                        validationErrors.incidentPlace
-                          ? "border-red-500 bg-red-50"
-                          : isAutofilled("incidentPlace")
-                          ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                          : "bg-white border-slate-300"
-                      }`}
-                    />
-                    {validationErrors.incidentPlace && (
-                      <p className="text-[11px] text-red-600 mt-0.5">{validationErrors.incidentPlace}</p>
-                    )}
-                  </div>
-
-                  {/* (b) Class of Incident (Crime Category) */}
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="flex items-center justify-between h-5 mb-1">
-                      <label className="text-xs font-semibold text-slate-700 leading-none">
-                        (b) Class of Incident (Crime Category) *
-                      </label>
-                    </div>
-                    <div className="flex gap-2">
-                    <select
-                      value={incidentCategory}
-                      onChange={(e: any) => {
-                        setIncidentCategory(e.target.value);
-                        markFieldAsEdited("incidentCategory");
-                      }}
-                      className={`h-10 px-3 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium transition-all flex-1 min-w-0 ${
-                        isAutofilled("incidentCategory")
-                          ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                          : "bg-white border-slate-300"
+                <div className="flex items-center gap-2 self-start sm:self-auto bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs">
+                  <label className="text-xs font-semibold text-red-600 leading-none whitespace-nowrap">
+                    <>{t("क्या दिनांक/समय ज्ञात है?", "Is Date / Time of Incident Known?")} <span className="text-red-600">*</span></>
+                  </label>
+                  <div className="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-md border border-slate-200 h-6 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsDateTimeKnown(true)}
+                      className={`px-2 h-full rounded text-[10px] font-bold leading-none transition-all cursor-pointer ${
+                        isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      {dynamicCategories.length > 0 ? (
-                        dynamicCategories.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.label}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="FINANCIAL_FRAUD_CHEATING">Financial Fraud / Cheating</option>
-                          <option value="CYBER_CRIME">Cyber Crime / Online Fraud</option>
-                          <option value="LAND_PROPERTY_DISPUTE">Land / Boundary Dispute</option>
-                          <option value="PHYSICAL_ASSAULT_AFFRAY">Physical Assault / Affray</option>
-                          <option value="PROPERTY_THEFT_BURGLARY">Theft / Burglary</option>
-                          <option value="DOMESTIC_VIOLENCE_DOWRY">Domestic Violence / Dowry</option>
-                          <option value="PUBLIC_NUISANCE">Public Nuisance / Brawl</option>
-                          <option value="MISSING_PERSON">Missing Person</option>
-                          <option value="NARCOTICS_DRUGS_INFO">Narcotics / Drugs Information</option>
-                          <option value="HARASSMENT_STALKING">Harassment / Stalking</option>
-                          <option value="OTHER_GENERAL">Other General Matter</option>
-                        </>
-                      )}
-                    </select>
-                    {incidentCategory === "OTHER_GENERAL" && (
-                      <input
-                        type="text"
-                        value={incidentCategoryOther}
-                        onChange={(e: any) => {
-                          setIncidentCategoryOther(e.target.value);
-                          markFieldAsEdited("incidentCategoryOther");
-                        }}
-                        placeholder="e.g. Property Marking Dispute"
-                        title="Type the specific category (required for Other General Matter)"
-                        aria-label="Specify other crime category"
-                        maxLength={120}
-                        className={`shrink-0 w-[240px] h-10 px-3 py-2 text-xs sm:text-sm rounded-lg border bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none transition-all ${
-                          validationErrors.incidentCategoryOther ? "border-red-500 bg-red-50" : "border-slate-300"
-                        }`}
-                      />
-                    )}
-                    </div>
-                    {validationErrors.incidentCategoryOther && (
-                      <p className="text-[11px] text-red-600 mt-0.5">{validationErrors.incidentCategoryOther}</p>
-                    )}
-                  </div>
-
-                  {/* (c) Date / Time of Incident Known toggle & Inputs */}
-                  <div className="shrink-0 flex flex-col justify-end">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <label className="text-xs font-semibold text-slate-700 leading-none whitespace-nowrap">
-                        {t("(ग) क्या दिनांक/समय ज्ञात है?", "(c) Date/Time Known?")}
-                      </label>
-                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs ml-auto sm:ml-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsDateTimeKnown(true)}
-                          className={`px-2.5 sm:px-2 py-1 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
-                            isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          {t("हाँ", "Yes")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsDateTimeKnown(false)}
-                          className={`px-2.5 sm:px-2 py-1 sm:py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
-                            !isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          {t("नहीं", "No")}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isDateTimeKnown ? (
-                      <div className="grid grid-cols-2 gap-2 w-full">
-                        {/* Date Input */}
-                        <div className="min-w-0 w-full">
-                          <DatePickerDDMMYYYY
-                            value={incidentDate}
-                            onChange={(e) => {
-                              setIncidentDate(e.target.value);
-                              markFieldAsEdited("incidentDate");
-                            }}
-                            placeholder="DD/MM/YYYY"
-                            size="md"
-                            className={isAutofilled("incidentDate") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : (validationErrors.incidentDate ? "!border-red-500 !bg-red-50" : "")}
-                          />
-                        </div>
-
-                        {/* Time Input */}
-                        <div className="min-w-0 w-full">
-                          <input
-                            type="time"
-                            value={incidentTime}
-                            onChange={(e) => {
-                              setIncidentTime(e.target.value);
-                              markFieldAsEdited("incidentTime");
-                            }}
-                            className={`w-full min-h-[44px] sm:min-h-0 h-9 px-2.5 py-1.5 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                              isAutofilled("incidentTime")
-                                ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
-                                : "border-slate-300"
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 w-[278px]">
-                        <input
-                          type="text"
-                          value={incidentApproxPeriod}
-                          onChange={(e) => setIncidentApproxPeriod(e.target.value)}
-                          placeholder="e.g. Past 15 days"
-                          className="w-full h-10 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
-                        />
-                        <VoiceInputButton
-                          onTranscript={(val) => setIncidentApproxPeriod(val)}
-                          currentValue={incidentApproxPeriod}
-                          fieldLabel="Approx Period"
-                          preferredLang={voiceLang}
-                          iconOnly={true}
-                        />
-                      </div>
-                    )}
+                      {t("हाँ", "Yes")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsDateTimeKnown(false)}
+                      className={`px-2 h-full rounded text-[10px] font-bold leading-none transition-all cursor-pointer ${
+                        !isDateTimeKnown ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t("नहीं", "No")}
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Row 3: Intake Mode, Subject Headline, Fresh/Old, and Is FIR Registered */}
+              {/* Combined Row: Place of Incident, Crime Category, Type of Incident, and Date / Time of Incident */}
+              <div className="p-0 border-0 bg-transparent shadow-none sm:p-3 sm:bg-white/90 sm:border sm:border-indigo-200 sm:rounded-xl sm:shadow-2xs">
+                <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+                  {/* Left column: Place of Incident + Class of Incident (+ Type of Incident when Date/Time Known = Yes) */}
+                  <div className="flex-1 min-w-0 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                      {/* Place of Incident * */}
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between h-5 mb-1">
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            <>{t("घटना स्थल", "Place of Incident")} <span className="text-red-600">*</span></>
+                          </label>
+                          <VoiceInputButton
+                            onTranscript={(val) => {
+                              setIncidentPlace(val);
+                              markFieldAsEdited("incidentPlace");
+                              if (validationErrors.incidentPlace) {
+                                setValidationErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next.incidentPlace;
+                                  return next;
+                                });
+                              }
+                            }}
+                            currentValue={incidentPlace}
+                            fieldLabel="Place of Incident"
+                            preferredLang={voiceLang}
+                            iconOnly={true}
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={incidentPlace}
+                          onChange={(e) => {
+                            setIncidentPlace(e.target.value);
+                            markFieldAsEdited("incidentPlace");
+                            if (validationErrors.incidentPlace) {
+                              setValidationErrors((prev) => {
+                                const next = { ...prev };
+                                delete next.incidentPlace;
+                                return next;
+                              });
+                            }
+                          }}
+                          placeholder="e.g. Near New Bus Stand Chowk, Thanesar"
+                          className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                            validationErrors.incidentPlace
+                              ? "border-red-500 bg-red-50"
+                              : isAutofilled("incidentPlace")
+                              ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                              : "bg-white border-slate-300"
+                          }`}
+                        />
+                        {validationErrors.incidentPlace && (
+                          <p className="text-[11px] text-red-600 mt-0.5">{validationErrors.incidentPlace}</p>
+                        )}
+                      </div>
+
+                      {/* Class of Incident * (CCTNS options) */}
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between h-5 mb-1">
+                          <label className="text-xs font-semibold text-red-600 leading-none">
+                            Class of Incident <span className="text-red-600">*</span>
+                          </label>
+                        </div>
+                        <div className="flex gap-2">
+                          <select
+                            value={incidentCategory}
+                            onChange={(e: any) => {
+                              setIncidentCategory(e.target.value);
+                              markFieldAsEdited("incidentCategory");
+                            }}
+                            className={`h-10 px-3 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium transition-all flex-1 min-w-0 ${
+                              isAutofilled("incidentCategory")
+                                ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                                : "bg-white border-slate-300"
+                            }`}
+                          >
+                            <option value="">Select</option>
+                            <option value="Corruption/Demand of Bribe">Corruption/Demand of Bribe</option>
+                            <option value="Crime Against Children">Crime Against Children</option>
+                            <option value="Crime Against SC/ST">Crime Against SC/ST</option>
+                            <option value="Crime Against Women">Crime Against Women</option>
+                            <option value="Cyber Crimes (other than financial fraud)">Cyber Crimes (other than financial fraud)</option>
+                            <option value="Cyber Financial Fraud">Cyber Financial Fraud</option>
+                            <option value="Death during Police Action">Death during Police Action</option>
+                            <option value="Death in Judicial Custody">Death in Judicial Custody</option>
+                            <option value="Death in Police Custody">Death in Police Custody</option>
+                            <option value="Deserter/Absent (Army/Paramilitary)">Deserter/Absent (Army/Paramilitary)</option>
+                            <option value="Fights/Quarrels/Verbal Abuses (Ladaai-Jhagda etc)">Fights/Quarrels/Verbal Abuses (Ladaai-Jhagda etc)</option>
+                            <option value="Human Rights Violation">Human Rights Violation</option>
+                            <option value="Illegal Immigration">Illegal Immigration</option>
+                            <option value="Job Related Fraud">Job Related Fraud</option>
+                            <option value="Matrimonial Dispute">Matrimonial Dispute</option>
+                            <option value="Miscellaneous">Miscellaneous</option>
+                            <option value="Noise Pollution">Noise Pollution</option>
+                            <option value="Other Economic Offence">Other Economic Offence</option>
+                            <option value="Other IPC/BNS Crimes">Other IPC/BNS Crimes</option>
+                            <option value="Other LSL Crimes">Other LSL Crimes</option>
+                            <option value="Property/Land Dispute">Property/Land Dispute</option>
+                            <option value="Runaway Couple">Runaway Couple</option>
+                            <option value="Security Threat">Security Threat</option>
+                          </select>
+                          {incidentCategory === "OTHER_GENERAL" && (
+                            <input
+                              type="text"
+                              value={incidentCategoryOther}
+                              onChange={(e: any) => {
+                                setIncidentCategoryOther(e.target.value);
+                                markFieldAsEdited("incidentCategoryOther");
+                              }}
+                              placeholder="e.g. Property Marking Dispute"
+                              title="Type the specific category (required for Other General Matter)"
+                              aria-label="Specify other crime category"
+                              maxLength={120}
+                              className={`shrink-0 w-[180px] h-10 px-3 py-2 text-xs sm:text-sm rounded-lg border bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none transition-all ${
+                                validationErrors.incidentCategoryOther ? "border-red-500 bg-red-50" : "border-slate-300"
+                              }`}
+                            />
+                          )}
+                        </div>
+                        {validationErrors.incidentCategoryOther && (
+                          <p className="text-[11px] text-red-600 mt-0.5">{validationErrors.incidentCategoryOther}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* When Date/Time Known = Yes, tuck Type of Incident right below Place & Class */}
+                    {isDateTimeKnown && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Type of Incident
+                        </label>
+                        <AutoResizeTextarea
+                          minRows={1}
+                          value={typeOfIncident}
+                          onChange={(e) => setTypeOfIncident(e.target.value)}
+                          placeholder="Optional details about type of incident"
+                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] resize-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right column: Date & Time From/To or Approx Period (toggle moved to header bar) */}
+                  <div className="shrink-0 flex flex-col justify-start min-w-[270px]">
+                    {isDateTimeKnown ? (
+                      <div className="space-y-2.5">
+                        <div>
+                          <div className="flex items-center h-5 mb-1">
+                            <span className="block text-xs font-semibold text-red-600 leading-none">
+                              Date &amp; Time of Incident- From <span className="text-red-600">*</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-36">
+                              <DatePickerDDMMYYYY
+                                value={incidentDate}
+                                onChange={(e) => {
+                                  setIncidentDate(e.target.value);
+                                  markFieldAsEdited("incidentDate");
+                                }}
+                                placeholder="DD/MM/YYYY"
+                                size="md"
+                                className={isAutofilled("incidentDate") ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100" : (validationErrors.incidentDate ? "!border-red-500 !bg-red-50" : "")}
+                              />
+                            </div>
+                            <div className="w-28">
+                              <input
+                                type="time"
+                                value={incidentTime}
+                                onChange={(e) => {
+                                  setIncidentTime(e.target.value);
+                                  markFieldAsEdited("incidentTime");
+                                }}
+                                className={`w-full min-h-[44px] sm:min-h-0 h-9 px-2 py-1.5 text-xs bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
+                                  isAutofilled("incidentTime")
+                                    ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
+                                    : "border-slate-300"
+                                }`}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] font-semibold text-red-600 mb-1">
+                            Date &amp; Time of Incident- To <span className="text-red-600">*</span>
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <div className="w-36">
+                              <DatePickerDDMMYYYY
+                                value={incidentDateTo}
+                                onChange={(e) => setIncidentDateTo(e.target.value)}
+                                placeholder="DD/MM/YYYY"
+                                size="md"
+                              />
+                            </div>
+                            <div className="w-28">
+                              <input
+                                type="time"
+                                value={incidentTimeTo}
+                                onChange={(e) => setIncidentTimeTo(e.target.value)}
+                                className="w-full min-h-[44px] sm:min-h-0 h-9 px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="flex items-center h-5 mb-1">
+                          <label className="text-xs font-semibold text-slate-700 leading-none">
+                            Approx Period
+                          </label>
+                        </div>
+                        <div className="flex items-center gap-1.5 w-full">
+                          <input
+                            type="text"
+                            value={incidentApproxPeriod}
+                            onChange={(e) => setIncidentApproxPeriod(e.target.value)}
+                            placeholder="e.g. Past 15 days"
+                            className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                          <VoiceInputButton
+                            onTranscript={(val) => setIncidentApproxPeriod(val)}
+                            currentValue={incidentApproxPeriod}
+                            fieldLabel="Approx Period"
+                            preferredLang={voiceLang}
+                            iconOnly={true}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* When Date/Time Known = No, keep Type of Incident neatly below in full width */}
+                {!isDateTimeKnown && (
+                  <div className="mt-3 pt-3 border-t border-slate-200/70">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Type of Incident
+                    </label>
+                    <AutoResizeTextarea
+                      minRows={1}
+                      value={typeOfIncident}
+                      onChange={(e) => setTypeOfIncident(e.target.value)}
+                      placeholder="Optional details about type of incident"
+                      className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] resize-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3: Date of Complaint, Mode of Receipt *, Subject, Complaint Age, Is FIR Registered, Type of Complaint *, Type of Complainant *, Complaint Purpose * */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3.5 bg-white/90 border border-indigo-200 rounded-xl shadow-2xs">
-                {/* Mode of Intake */}
+                {/* Date of Complaint */}
                 <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 truncate">
+                    Date of Complaint
+                  </label>
+                  <DatePickerDDMMYYYY
+                    value={dateOfComplaint}
+                    onChange={(e) => setDateOfComplaint(e.target.value)}
+                    placeholder="DD/MM/YYYY"
+                    size="sm"
+                  />
+                </div>
+
+                {/* Mode of Receipt * (CCTNS options) */}
+                <div className="sm:col-span-3">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-700 truncate" title="Mode of Intake">
-                      Mode of Intake *
+                    <label className="text-xs font-semibold text-red-600 truncate" title="Mode of Receipt">
+                      Mode of Receipt <span className="text-red-600">*</span>
                     </label>
                   </div>
                   <select
@@ -4449,14 +5944,59 @@ export default function RegisterComplaintPage() {
                         : "bg-white border-slate-300"
                     }`}
                   >
-                    <option value="WALK_IN_STATION">Walk-in Counter</option>
-                    <option value="CM_WINDOW_HARYANA">CM Window (VIP)</option>
-                    <option value="CITIZEN_PORTAL_HARPATH">Citizen Portal (HarPath)</option>
-                    <option value="EMERGENCY_112">Emergency 112 Call</option>
-                    <option value="SP_OFFICE_REFERENCE">5-P / SP Office Reference (Office Transfer)</option>
-                    <option value="FIVE_P_BRANCH">5-P Branch Office Transfer</option>
-                    <option value="POSTAL_APPLICATION">Postal Application</option>
-                    <option value="WOMEN_HELPDESK">Women Helpdesk</option>
+                    <option value="">Select</option>
+                    <option value="By Email">By Email</option>
+                    <option value="By official Dak">By official Dak</option>
+                    <option value="By Registered Post/Courier">By Registered Post/Courier</option>
+                    <option value="By Simple Post">By Simple Post</option>
+                    <option value="By SMS">By SMS</option>
+                    <option value="By Speed Post">By Speed Post</option>
+                    <option value="CM Window">CM Window</option>
+                    <option value="In-Person/By Hand">In-Person/By Hand</option>
+                    <option value="Suo-Moto (Newspaper/Social Media/Internet etc)">Suo-Moto (Newspaper/Social Media/Internet etc)</option>
+                    <option value="Telephone/Mobile call">Telephone/Mobile call</option>
+                    <option value="Wireless">Wireless</option>
+                  </select>
+                </div>
+
+                {/* Type of Complaint * (CCTNS options) */}
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-semibold text-red-600 mb-1 truncate">
+                    Type of Complaint <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    value={typeOfComplaint}
+                    onChange={(e) => {
+                      setTypeOfComplaint(e.target.value);
+                      setComplaintClassification(e.target.value);
+                    }}
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                  >
+                    <option value="">Select</option>
+                    <option value="Fresh complaint">Fresh complaint</option>
+                    <option value="Repeat complaint (Same matter)">Repeat complaint (Same matter)</option>
+                    <option value="Legal Notice">Legal Notice</option>
+                    <option value="Source Report">Source Report</option>
+                  </select>
+                </div>
+
+                {/* Type of Complainant * (CCTNS options) */}
+                <div className="sm:col-span-4">
+                  <label className="block text-xs font-semibold text-red-600 mb-1 truncate">
+                    Type of Complainant <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    value={typeOfComplainant}
+                    onChange={(e) => setTypeOfComplainant(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                  >
+                    <option value="">Select</option>
+                    <option value="Anonymous">Anonymous</option>
+                    <option value="Court">Court</option>
+                    <option value="Govt Official (other than police department)">Govt Official (other than police department)</option>
+                    <option value="Govt Official (Police department)">Govt Official (Police department)</option>
+                    <option value="Private person">Private person</option>
+                    <option value="Suo-Moto">Suo-Moto</option>
                   </select>
                 </div>
 
@@ -4546,8 +6086,8 @@ export default function RegisterComplaintPage() {
                 {/* Subject Headline */}
                 <div className="sm:col-span-5">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-700 truncate" title="Subject Headline">
-                      Subject (Brief Headline) *
+                    <label className="text-xs font-semibold text-red-600 truncate" title="Subject Headline">
+                      Subject (Brief Headline) <span className="text-red-600">*</span>
                     </label>
                     <VoiceInputButton
                       onTranscript={(val) => {
@@ -4595,16 +6135,32 @@ export default function RegisterComplaintPage() {
                   )}
                 </div>
 
+                {/* Complaint Purpose * (moved between Subject and Complaint Age) */}
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-semibold text-red-600 mb-1 truncate">
+                    Complaint Purpose <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    value={complaintPurpose}
+                    onChange={(e) => setComplaintPurpose(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                  >
+                    <option value="">Select</option>
+                    <option value="Enquiry">Enquiry</option>
+                    <option value="FIR registration">FIR registration</option>
+                  </select>
+                </div>
+
                 {/* Type of Complaint (Fresh / Old) */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 truncate" title="Type of Complaint">
-                    Complaint Age *
+                  <label className="block text-xs font-semibold text-red-600 mb-1 truncate" title="Type of Complaint">
+                    Complaint Age <span className="text-red-600">*</span>
                   </label>
-                  <div className="flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-xs">
+                  <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-xs h-8">
                     <button
                       type="button"
                       onClick={() => setComplaintAgeType("FRESH")}
-                      className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                      className={`px-3 h-full py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                         complaintAgeType === "FRESH"
                           ? "bg-[#0b192c] text-white shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
@@ -4615,7 +6171,7 @@ export default function RegisterComplaintPage() {
                     <button
                       type="button"
                       onClick={() => setComplaintAgeType("OLD")}
-                      className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                      className={`px-3 h-full py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                         complaintAgeType === "OLD"
                           ? "bg-amber-600 text-white shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
@@ -4627,15 +6183,15 @@ export default function RegisterComplaintPage() {
                 </div>
 
                 {/* Is FIR Registered */}
-                <div className="sm:col-span-3">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 truncate" title="Is FIR Registered?">
-                    Is FIR Registered? *
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-red-600 mb-1 truncate" title="Is FIR Registered?">
+                    Is FIR Registered? <span className="text-red-600">*</span>
                   </label>
-                  <div className="flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-xs w-full">
+                  <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-xs h-8">
                     <button
                       type="button"
                       onClick={() => setIsFirRegistered(false)}
-                      className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                      className={`px-3.5 h-full py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                         !isFirRegistered ? "bg-[#0b192c] text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -4644,7 +6200,7 @@ export default function RegisterComplaintPage() {
                     <button
                       type="button"
                       onClick={() => setIsFirRegistered(true)}
-                      className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                      className={`px-3.5 h-full py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                         isFirRegistered ? "bg-red-600 text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -4657,8 +6213,8 @@ export default function RegisterComplaintPage() {
                 {isFirRegistered && (
                   <div className="sm:col-span-12 p-3 bg-red-50/60 border border-red-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in-50">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        FIR Number *
+                      <label className="block text-xs font-semibold text-red-600 mb-1">
+                        FIR Number <span className="text-red-600">*</span>
                       </label>
                       <input
                         type="text"
@@ -4692,8 +6248,8 @@ export default function RegisterComplaintPage() {
               <div className="space-y-1">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
                   <div className="flex items-center gap-2">
-                    <label className="text-xs font-bold text-slate-800">
-                      Complaint Description *
+                    <label className="text-xs font-bold text-red-600">
+                      Complaint Description <span className="text-red-600">*</span>
                     </label>
                   </div>
                   <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
@@ -4728,16 +6284,16 @@ export default function RegisterComplaintPage() {
                   }`}
                 />
                 <p className="hidden sm:flex text-[11px] text-slate-500 items-center justify-end pt-0.5">
-                  <span className="font-mono text-[10px] text-slate-400">{incidentDetails.length} characters</span>
+                  <span className="font-mono text-[10px] text-slate-400">Character Remaining: {Math.max(0, 10000 - incidentDetails.length)}</span>
                 </p>
               </div>
 
-              {/* Row 5: Summary of Complaint (Brief Summary / संक्षिप्त सार) */}
+              {/* Row 5: Summary of Complaint (Brief Summary / संक्षिप्त सार - Optional) */}
               <div className="space-y-1">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
                   <div className="flex items-center gap-2">
                     <label className="text-xs font-bold text-slate-800">
-                      Complaint Summary *
+                      Complaint Summary
                     </label>
                   </div>
                   <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
@@ -4786,59 +6342,6 @@ export default function RegisterComplaintPage() {
                 <p className="hidden sm:flex text-[11px] text-slate-500 items-center justify-end pt-0.5">
                   <span className="font-mono text-[10px] text-slate-400">{complaintDescription.length} characters</span>
                 </p>
-              </div>
-
-              {/* Row 6: Classification & Purpose */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    (d) Type of Complaint (Classification) *
-                  </label>
-                  <select
-                    value={complaintClassification}
-                    onChange={(e) => setComplaintClassification(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
-                  >
-                    <option value="COGNIZABLE_OFFENCE">Cognizable Offence (Requires Investigation)</option>
-                    <option value="NON_COGNIZABLE_INCIDENT">Non-Cognizable Incident (NCR Docket)</option>
-                    <option value="CIVIL_LAND_DISPUTE">Civil / Land &amp; Demarcation Dispute</option>
-                    <option value="DOMESTIC_FAMILY_ACCORD">Domestic / Matrimonial Discord</option>
-                    <option value="CYBER_FINANCIAL_FRAUD">Cyber / Online Financial Fraud</option>
-                    <option value="PUBLIC_NUISANCE">Public Nuisance / Breach of Peace</option>
-                    <option value="MISSING_PERSON_REPORT">Missing Person / Lost Article</option>
-                    <option value="SERVICE_VIGILANCE_PETITION">Service Vigilance / Official Petition</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    (e) Complaint Purpose *
-                  </label>
-                  <select
-                    value={complaintPurpose}
-                    onChange={(e) => setComplaintPurpose(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
-                  >
-                    <option value="PRELIMINARY_ENQUIRY_BNSS_173">
-                      Preliminary Enquiry as per Section 173(3) BNSS
-                    </option>
-                    <option value="REGISTRATION_OF_FIR">
-                      Registration of FIR / Criminal Action
-                    </option>
-                    <option value="MEDIATION_SETTLEMENT">
-                      Mediation &amp; Amicable Settlement
-                    </option>
-                    <option value="PREVENTIVE_ACTION_BNSS_126">
-                      Preventive Action (Security Bond BNSS 126/129)
-                    </option>
-                    <option value="GENERAL_DIARY_RECORD">
-                      Station General Diary (GD / Roznamcha) Record Entry Only
-                    </option>
-                    <option value="POLICE_ASSISTANCE">
-                      Police Assistance &amp; Citizen Protection
-                    </option>
-                  </select>
-                </div>
               </div>
             </div>
 
@@ -5093,7 +6596,7 @@ export default function RegisterComplaintPage() {
                 5. RUN INTELLIGENCE CHECK (LOCAL ENGINE WITHOUT AI MODEL)
                ========================================================================= */}
             <div id="sec-intel" className="space-y-4 p-2.5 sm:p-6 bg-purple-50/50 border border-purple-200 rounded-2xl shadow-2xs">
-              <div className="border-b border-purple-200/80 pb-3 flex flex-row items-center justify-between gap-2">
+              <div className="border-b border-purple-200/80 pb-3 flex flex-row items-center justify-start gap-4">
                 <div className="min-w-0">
                   <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <Search className="hidden w-4 h-4 text-purple-600" />
@@ -5303,23 +6806,108 @@ export default function RegisterComplaintPage() {
                 )}
               </div>
 
-              {canAssignEo ? (
-                <div id="sec-assign-eo" className="flex flex-row items-center justify-between gap-2.5 sm:block sm:space-y-4 p-2.5 sm:p-6 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
-                  <div className="sm:border-b sm:border-teal-200/80 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+              {/* 6. TRANSFER COMPLAINT (CCTNS-aligned; dropdown fields kept as text inputs for now) */}
+              <div id="sec-transfer-complaint" className="space-y-3 p-3 sm:p-6 bg-amber-50/40 border border-amber-200 rounded-2xl shadow-2xs">
+                <div className="border-b border-amber-200/80 pb-2.5 flex flex-col sm:flex-row sm:items-center justify-start gap-4">
+                  <div>
+                    <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                      <span>{t("6. शिकायत स्थानांतरण (Transfer Complaint)", "6. Transfer Complaint")}</span>
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-bold text-red-600">*</span>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="transfer_complaint_flag"
+                        checked={isTransferComplaint}
+                        onChange={() => setIsTransferComplaint(true)}
+                        className="w-4 h-4 text-[#0b192c] focus:ring-[#0b192c]"
+                      />
+                      <span>Yes</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="transfer_complaint_flag"
+                        checked={!isTransferComplaint}
+                        onChange={() => setIsTransferComplaint(false)}
+                        className="w-4 h-4 text-[#0b192c] focus:ring-[#0b192c]"
+                      />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>
+
+                {isTransferComplaint && (
+                  <div className="p-3.5 sm:p-5 bg-white border border-amber-200 rounded-xl space-y-3 animate-in fade-in-50">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-red-600 mb-1">
+                          Office Type <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={transferOfficeType}
+                          onChange={(e) => setTransferOfficeType(e.target.value)}
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                        >
+                          <option value="">Select</option>
+                          <option value="Police Station">Police Station</option>
+                          <option value="Transferred to other state">Transferred to other state</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-red-600 mb-1">
+                          Transfer District <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={transferDistrict}
+                          onChange={(e) => setTransferDistrict(e.target.value)}
+                          placeholder="e.g. Panchkula"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-red-600 mb-1">
+                          Transfer to Police Station / Office <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={transferPoliceStation}
+                          onChange={(e) => setTransferPoliceStation(e.target.value)}
+                          placeholder="Enter Police Station / Office"
+                          className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
+                        />
+                      </div>
+                    </div>
+
                     <div>
-                      <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2 whitespace-nowrap">
-                        <UserCheck className="hidden w-4 h-4 text-teal-700" />
-                        <span>{t("6. जांच अधिकारी (EO) आवंटित करें", "6. Assign EO")}</span>
-                      </h2>
-                      <p className="hidden sm:block text-xs text-slate-500">
-                        {t("शिकायत पंजीकरण के समय तुरंत जांच अधिकारी आवंटित करें और पर्यवेक्षी निर्देश जारी करें (वैकल्पिक)", "Allocate an Enquiry Officer immediately during complaint registration and issue supervisory directions (Optional)")}
-                      </p>
+                      <label className="block text-xs font-semibold text-red-600 mb-1">
+                        Transfer Reason <span className="text-red-600">*</span>
+                      </label>
+                      <AutoResizeTextarea
+                        minRows={2}
+                        value={transferReason}
+                        onChange={(e) => setTransferReason(e.target.value)}
+                        placeholder="Enter reason for transferring the complaint..."
+                        className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] resize-none"
+                      />
                     </div>
                   </div>
+                )}
+              </div>
 
-                  <div className="flex-1 min-w-0 sm:w-full p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-teal-200 sm:rounded-xl sm:space-y-3 animate-in fade-in-50 sm:shadow-2xs">
-                    {/* Enquiry Officer Selection */}
-                    <div className="sm:space-y-2 relative">
+              {canAssignEo ? (
+                <div id="sec-assign-eo" className="p-3 sm:p-5 bg-teal-50/60 border border-teal-200 rounded-2xl shadow-2xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+                      <h2 className="text-xs sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <UserCheck className="hidden w-4 h-4 text-teal-700" />
+                        <span>{t("7. जांच अधिकारी (EO) आवंटित करें", "7. Assign EO")}</span>
+                      </h2>
+
+                      {/* Enquiry Officer Selection */}
                       {(() => {
                         const sortedEoRoster = sortOfficersByRankAndName(eoRoster);
                         const activeEo = sortedEoRoster.find((eo) => eo.id === selectedEoId);
@@ -5333,14 +6921,14 @@ export default function RegisterComplaintPage() {
                               : t("इस थाने में कोई सक्रिय EO/IO नहीं", "No active EO/IO at this station"));
 
                         return (
-                          <div className="relative">
+                          <div className="relative w-full sm:w-80">
                             <button
                               type="button"
                               aria-label={t("जांच अधिकारी चुनें", "Select Enquiry Officer")}
                               aria-haspopup="listbox"
                               aria-expanded={showEoDropdown}
                               onClick={() => setShowEoDropdown((prev) => !prev)}
-                              className="w-full min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 flex items-center justify-between gap-2 text-left cursor-pointer"
+                              className="w-full min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 flex items-center justify-between gap-2 text-left cursor-pointer"
                             >
                               <span className={activeEo ? "text-slate-900 truncate" : "text-slate-500 truncate"}>
                                 {triggerText}
@@ -5361,7 +6949,7 @@ export default function RegisterComplaintPage() {
                                 <div
                                   role="listbox"
                                   aria-label={t("जांच अधिकारी चुनें", "Select Enquiry Officer")}
-                                  className="absolute left-0 right-0 bottom-full mb-1.5 z-40 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
+                                  className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-40 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
                                 >
                                   <button
                                     type="button"
@@ -5372,7 +6960,7 @@ export default function RegisterComplaintPage() {
                                       setShouldAssignEoNow(false);
                                       setShowEoDropdown(false);
                                     }}
-                                    className={`w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-slate-50 cursor-pointer ${
+                                    className={`w-full px-3 py-1.5 text-left text-xs font-medium flex items-center justify-between hover:bg-slate-50 cursor-pointer ${
                                       !selectedEoId ? "bg-teal-50 text-teal-900 font-bold" : "text-slate-500"
                                     }`}
                                   >
@@ -5392,7 +6980,7 @@ export default function RegisterComplaintPage() {
                                           setShouldAssignEoNow(true);
                                           setShowEoDropdown(false);
                                         }}
-                                        className={`w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-teal-50/70 transition-colors cursor-pointer ${
+                                        className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-teal-50/70 transition-colors cursor-pointer ${
                                           isSelected ? "bg-teal-50 text-teal-900 font-bold" : "text-slate-800 font-semibold"
                                         }`}
                                       >
@@ -5407,10 +6995,21 @@ export default function RegisterComplaintPage() {
                           </div>
                         );
                       })()}
-                      <p className="hidden sm:block text-[10px] text-slate-500 mt-1">
-                        {t("जमा करने पर अधिकारी को तुरंत सूचना और केस डॉकेट एक्सेस मिल जाएगा।", "Officer will receive instant dispatch alert and case docket access upon submission.")}
-                      </p>
                     </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedEoId("");
+                        setShouldAssignEoNow(false);
+                        setShowEoDropdown(false);
+                      }}
+                      className="shrink-0 h-9 px-3 text-xs font-semibold border-slate-300 text-slate-700 hover:bg-white cursor-pointer"
+                    >
+                      Clear
+                    </Button>
                   </div>
                 </div>
               ) : isMhc ? (
@@ -5431,7 +7030,7 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 7. STATUTORY CERTIFICATION & FORM SUBMISSION
                ========================================================================= */}
-            <div id="sec-submission" className="space-y-4 p-2.5 sm:p-6 bg-slate-100/70 border border-slate-200 rounded-2xl shadow-2xs">
+            <div id="sec-submission" className="space-y-2 p-2.5 sm:py-3 sm:px-5 bg-slate-100/70 border border-slate-200 rounded-2xl shadow-2xs">
 
               {/* Validation Errors Alert Banner */}
               {Object.keys(validationErrors).length > 0 && (
@@ -5488,7 +7087,7 @@ export default function RegisterComplaintPage() {
               </div>
 
               {/* Bottom Action Buttons — Desktop / Tablet */}
-              <div className="hidden sm:flex pt-2 flex-row items-center justify-between gap-3">
+              <div className="hidden sm:flex flex-row items-center justify-between gap-3">
                 <Link href="/complaints" className="w-auto">
                   <Button
                     type="button"

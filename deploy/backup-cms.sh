@@ -18,7 +18,12 @@
 set -eu
 
 # --- Configuration (override via environment) -------------------------------
-ENV_FILE="${CMS_ENV_FILE:-/opt/cms/.env}"          # host .env with POSTGRES_DATABASE_URL
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+DEFAULT_ENV_FILE="$SCRIPT_DIR/../.env"
+if [ ! -f "$DEFAULT_ENV_FILE" ] && [ -f /opt/cms/.env ]; then
+  DEFAULT_ENV_FILE=/opt/cms/.env
+fi
+ENV_FILE="${CMS_ENV_FILE:-$DEFAULT_ENV_FILE}"       # host .env with POSTGRES_DATABASE_URL
 BACKUP_DIR="${CMS_BACKUP_DIR:-/var/backups/cms}"
 KEEP_DAYS="${CMS_BACKUP_KEEP_DAYS:-30}"
 FILES_VOLUME="${CMS_FILES_VOLUME:-18k-cms-db}"
@@ -27,17 +32,23 @@ FILES_VOLUME="${CMS_FILES_VOLUME:-18k-cms-db}"
 PG_CONTAINER="${CMS_PG_CONTAINER:-}"
 
 # --- Load POSTGRES_DATABASE_URL ---------------------------------------------
-if [ -f "$ENV_FILE" ]; then
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
+if [ -z "${POSTGRES_DATABASE_URL:-}" ] && [ -f "$ENV_FILE" ]; then
+  RAW_LINE="$(grep -E '^[[:space:]]*POSTGRES_DATABASE_URL=' "$ENV_FILE" | tail -n 1 || true)"
+  if [ -n "$RAW_LINE" ]; then
+    POSTGRES_DATABASE_URL="$(printf '%s' "${RAW_LINE#*=}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")"
+  fi
 fi
-: "${POSTGRES_DATABASE_URL:?POSTGRES_DATABASE_URL not set (check CMS_ENV_FILE)}"
+: "${POSTGRES_DATABASE_URL:?POSTGRES_DATABASE_URL not set (check CMS_ENV_FILE=$ENV_FILE)}"
 
 # The app's URL is Prisma-shaped (postgresql://...?schema=public). pg_dump is a
 # libpq client and rejects the unknown query parameter with
 # "pg_dump: error: invalid URI query parameter: \"schema\"", which left a 0-byte
 # dump. Connect with the same URL minus its query string.
 PG_URL="$(printf '%s' "$POSTGRES_DATABASE_URL" | sed 's/?.*$//')"
+# Host-side pg_dump cannot always resolve Docker's host.docker.internal alias.
+if [ -z "$PG_CONTAINER" ]; then
+  PG_URL="$(printf '%s' "$PG_URL" | sed 's/@host\.docker\.internal\([:/]\)/@127.0.0.1\1/')"
+fi
 
 STAMP="$(date +%F_%H%M)"
 mkdir -p "$BACKUP_DIR"

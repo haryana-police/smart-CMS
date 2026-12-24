@@ -2,6 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { normalizeFirPayload } from "./fir-record-payload.mjs";
+import {
+  loadActiveShoIndex,
+  loadUserIdSet,
+  resolveStationSho,
+  withSeedShoOwner,
+} from "./fir-owner-defaults.mjs";
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -40,17 +46,39 @@ try {
   let nextPos = BigInt(maxPosRow._max.position || 0) + 1n;
   let created = 0;
   let updated = 0;
+  const shoIndex = await loadActiveShoIndex(prisma);
+  const validUserIds = await loadUserIdSet(prisma);
 
   for (const raw of records) {
-    const payload = normalizeFirPayload(raw);
+    let payload = normalizeFirPayload(raw);
+    const stationSho = resolveStationSho(shoIndex, payload.policeStation);
     const existing = await prisma.firRecord.findUnique({ where: { id: payload.id } });
     if (existing) {
+      // Keep a live app-created owner; fill a missing/stale owner from the
+      // station SHO (seed default).
+      const existingOwnerId = String(existing.payload?.createdById || "").trim();
+      if (existingOwnerId && validUserIds.has(existingOwnerId)) {
+        payload = {
+          ...payload,
+          createdById: existing.payload.createdById,
+          createdByName: existing.payload.createdByName,
+        };
+      } else {
+        payload = withSeedShoOwner(payload, stationSho, {
+          recordId: payload.id,
+          validUserIds,
+        }).payload;
+      }
       await prisma.firRecord.update({
         where: { id: payload.id },
         data: { payload },
       });
       updated++;
     } else {
+      payload = withSeedShoOwner(payload, stationSho, {
+        recordId: payload.id,
+        force: true,
+      }).payload;
       await prisma.firRecord.create({
         data: {
           id: payload.id,

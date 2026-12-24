@@ -123,6 +123,10 @@ export function Sidebar() {
       "--cms-sidebar-width",
       isExpanded ? "256px" : "71px",
     );
+    document.documentElement.dataset.cmsSidebarExpanded = isExpanded ? "true" : "false";
+    return () => {
+      delete document.documentElement.dataset.cmsSidebarExpanded;
+    };
   }, [isExpanded]);
 
   // Detect active module
@@ -194,6 +198,16 @@ export function Sidebar() {
       for (const key of ["tab", "subtab", "section"] as const) {
         const wanted = params.get(key);
         if (wanted && searchParams.get(key) !== wanted) return false;
+      }
+      // Cyber Cell has two views on one route: Requests is the default when
+      // `view` is absent, Forms only when `?view=forms`. Without this both
+      // sub-items matched the path and lit up together.
+      if (itemPath === "/cyber-requests") {
+        const wantedView = params.get("view");
+        if (wantedView) {
+          const activeView = searchParams.get("view") || "requests";
+          if (activeView !== wantedView) return false;
+        }
       }
       return true;
     }

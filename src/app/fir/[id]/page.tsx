@@ -5,6 +5,7 @@ import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from 
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
 import { DevFirEditModal, type DevFirSection } from "@/components/fir/DevFirEditModal";
+import { FirDocumentEditModal } from "@/components/fir/FirDocumentEditModal";
 import { RenumberRecordModal } from "@/components/dev-admin/RenumberRecordModal";
 import { FinalReportSoReview } from "@/components/fir/FinalReportSoReview";
 import { SendReportToSoModal, type SupervisoryStatusOption } from "@/components/complaints/SendReportToSoModal";
@@ -101,7 +102,7 @@ import { FIRLegalAssistant } from "@/components/fir/FIRLegalAssistant";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
 import { finalReportClient, type FinalReportHistoryEvent } from "@/services/finalReportClient";
 import { CmsFinalReportModal } from "@/components/fir/CmsFinalReportModal";
-import { isPreviousFormLocked, NEXT_FORM_SUBMITTED_MSG } from "@/lib/firWorkflowLock";
+import { canFillIifForms, isRecordCreator } from "@/lib/recordOwnership";
 import { ModifyActsModal } from "@/components/fir/ModifyActsModal";
 
 type ActiveTab =
@@ -252,7 +253,13 @@ export default function FIRProfilePage() {
   const [overviewViewMode, setOverviewViewMode] = useState<"card" | "table">("table");
   // Developer Admin inline editing (every field of the FIR profile).
   const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  // The officer who entered this FIR can always edit it (Developer Admin too).
+  const isFirCreator = Boolean(fir && isRecordCreator(currentUser, fir));
+  // IIF forms have no order restriction; only the creator, assigned IO, or
+  // Developer Admin may open/fill them.
+  const canFillIif = Boolean(fir && canFillIifForms(currentUser, fir));
   const [devEditSection, setDevEditSection] = useState<DevFirSection | null>(null);
+  const [editingDocument, setEditingDocument] = useState<FIRDocumentItem | null>(null);
   const [renumberOpen, setRenumberOpen] = useState(false);
 
   useEffect(() => {
@@ -869,6 +876,7 @@ export default function FIRProfilePage() {
           fileName: uploadZimniFileName || `zimni_${nextNum}.pdf`,
           category: "FIELD_REPORT",
           uploadedBy: uploadZimniOfficer || currentUser.name || "IO",
+          uploadedById: currentUser.id,
           uploadedAt: `${uploadZimniDate} ${uploadZimniTime}`,
           fileSize: uploadZimniFileSize || "24.0 KB",
           dataUrl: uploadZimniFileDataUrl,
@@ -977,6 +985,20 @@ export default function FIRProfilePage() {
     }
   };
 
+  const handleSaveDocumentEdit = async (updatedDoc: FIRDocumentItem) => {
+    if (!fir) return;
+    const documents = (fir.documents || []).map((doc) =>
+      doc.id === updatedDoc.id ? { ...doc, ...updatedDoc } : doc
+    );
+    const saved = await firService.updateFir(fir.id, { documents });
+    if (saved && typeof saved === "object" && "id" in saved) {
+      setFir(saved as FIRItem);
+    } else {
+      await fetchFir();
+    }
+    setEditingDocument(null);
+  };
+
   const handleAddDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fir || !docTitle.trim()) return;
@@ -988,6 +1010,7 @@ export default function FIRProfilePage() {
       fileName: docFileName || `${docTitle.toLowerCase().replace(/\s+/g, "_")}.pdf`,
       category: docCategory as any,
       uploadedBy: currentUser.name || "Officer",
+      uploadedById: currentUser.id,
       uploadedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
       dataUrl: docFileDataUrl || undefined,
       fileSize: docFileSize || "45.0 KB",
@@ -1261,6 +1284,7 @@ export default function FIRProfilePage() {
       fileName: `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.txt`,
       category,
       uploadedBy: currentUser.name || "IO",
+      uploadedById: currentUser.id,
       uploadedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
       fileSize: `${(new Blob([content]).size / 1024).toFixed(1)} KB`,
       dataUrl: `data:text/plain;charset=utf-8,${encodeURIComponent(content)}`,
@@ -1828,13 +1852,20 @@ export default function FIRProfilePage() {
 
   return (
     <div className="space-y-6 pb-16 animate-in fade-in-50" data-agent-case={JSON.stringify({firNumber:fir.firNumber,complainant:fir.complainantName,accused:(fir.accusedList || []).map(person=>person.name)})}>
-      {isDevAdmin && (
+      {(isDevAdmin || isFirCreator) && (
         <DevFirEditModal
           fir={fir}
           open={devEditSection !== null}
           section={devEditSection || "record"}
           onClose={() => setDevEditSection(null)}
           onSaved={(patch) => setFir((prev) => (prev ? ({ ...prev, ...patch } as FIRItem) : prev))}
+        />
+      )}
+      {editingDocument && (
+        <FirDocumentEditModal
+          doc={editingDocument}
+          onClose={() => setEditingDocument(null)}
+          onSave={handleSaveDocumentEdit}
         />
       )}
       {isDevAdmin && renumberOpen && fir && (
@@ -1889,18 +1920,19 @@ export default function FIRProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-          {isDevAdmin && (
+          {(isDevAdmin || isFirCreator) && (
             <>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setDevEditSection("record")}
                 className="h-9 border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
-                title="Developer Admin: edit the full FIR record"
+                title={isDevAdmin ? "Developer Admin: edit the full FIR record" : "Edit this FIR (you entered it)"}
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Edit FIR</span>
               </Button>
+              {isDevAdmin && (
               <Button
                 size="sm"
                 variant="outline"
@@ -1911,6 +1943,8 @@ export default function FIRProfilePage() {
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Re-number</span>
               </Button>
+              )}
+              {isDevAdmin && (
               <Button
                 size="sm"
                 variant="outline"
@@ -1930,10 +1964,11 @@ export default function FIRProfilePage() {
                 <Trash2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Delete</span>
               </Button>
+              )}
               <Link
                 href={`/fir/${fir.id}/edit`}
                 className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                title="Developer Admin: full-record edit page"
+                title="Full-record edit page"
               >
                 Full Edit
               </Link>
@@ -1961,7 +1996,7 @@ export default function FIRProfilePage() {
                 setHeaderActionsDropdownOpen(!headerActionsDropdownOpen);
               }}
               className={`h-10 sm:h-9 px-2.5 sm:px-3 font-bold text-xs gap-1.5 whitespace-nowrap transition-all shadow-sm cursor-pointer ${
-                !isCrimeDetailsFilled
+                !isCrimeDetailsFilled && canFillIif
                   ? "bg-amber-600 hover:bg-amber-700 text-white shadow-[0_0_15px_rgba(245,158,11,0.7)] ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 border border-amber-300"
                   : "bg-slate-900 hover:bg-slate-800 text-white"
               }`}
@@ -1969,7 +2004,7 @@ export default function FIRProfilePage() {
             >
               <FileText className="w-3.5 h-3.5 text-white" />
               <span>{t("IIF प्रपत्र", "IIF Forms")}</span>
-              {!isCrimeDetailsFilled && (
+              {!isCrimeDetailsFilled && canFillIif && (
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-200 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
@@ -2016,8 +2051,8 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
-                    if (isPreviousFormLocked(fir, "IIF_II")) {
-                      alert(NEXT_FORM_SUBMITTED_MSG);
+                    if (!canFillIif) {
+                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
                       return;
                     }
                     setIsCrimeDetailsOpen(true);
@@ -2041,26 +2076,16 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
-                    if (!isCrimeDetailsFilled) {
-                      alert(
-                        t(
-                          "⚠️ वैधानिक रोक: अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) भरना अनिवार्य है!\n\nजब तक IIF-II फॉर्म भरकर FIR प्रोफाइल के दस्तावेज़ पैनल में सुरक्षित नहीं होगा, तब तक गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार नहीं किए जा सकते।\n\nकृपया पहले 'Crime Details (IIF-II)' प्रपत्र भरें।",
-                          "⚠️ Statutory Hold: Crime Detail Form (IIF-II) is mandatory!\n\nUntil the IIF-II form is filled and saved in the FIR profile's Documents panel, Arrest Documents (Arrest Docs & IIF-III) cannot be generated.\n\nPlease complete 'Crime Details (IIF-II)' first."
-                        )
-                      );
-                      setIsCrimeDetailsOpen(true);
+                    if (!canFillIif) {
+                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
                       return;
                     }
                     router.push(`/fir-workspace/arrest-docs?firId=${fir.id}`);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs transition-colors cursor-pointer ${
-                    !isCrimeDetailsFilled ? "opacity-75 text-slate-700 hover:bg-slate-50" : "text-slate-800 hover:bg-rose-50"
-                  }`}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
                   <span>{t("गिरफ़्तारी प्रपत्र", "Arrest Docs")}</span>
-                  <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded font-mono ${
-                    !isCrimeDetailsFilled ? "bg-slate-200 text-slate-600" : "bg-rose-100 text-rose-700"
-                  }`}>
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded font-mono bg-rose-100 text-rose-700">
                     IIF-III
                   </span>
                 </button>
@@ -2070,6 +2095,10 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
+                    if (!canFillIif) {
+                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
+                      return;
+                    }
                     router.push(`/fir-workspace/property-seizure?firId=${fir.id}`);
                   }}
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-amber-50 transition-colors cursor-pointer"
@@ -2392,7 +2421,7 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <User className="w-4 h-4 text-purple-600 shrink-0" />
                             <span>1. {t("शिकायतकर्ता / सूचनादाता", "Complainant / Informant")}</span>
-                            {isDevAdmin && (
+                            {(isDevAdmin || isFirCreator) && (
                               <button type="button" onClick={() => setDevEditSection("complainant")} title="Developer Admin: edit complainant" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -2432,7 +2461,7 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <Scale className="w-4 h-4 text-rose-600 shrink-0" />
                             <span>2. {t("अधिनियम एवं धाराएं", "Acts & Sections")}</span>
-                            {isDevAdmin && (
+                            {(isDevAdmin || isFirCreator) && (
                               <button type="button" onClick={() => setDevEditSection("acts")} title="Developer Admin: edit acts & sections" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -2471,7 +2500,7 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
                             <span>3. {t("घटना का विवरण", "Occurrence of Offence")}</span>
-                            {isDevAdmin && (
+                            {(isDevAdmin || isFirCreator) && (
                               <button type="button" onClick={() => setDevEditSection("occurrence")} title="Developer Admin: edit occurrence" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -2507,7 +2536,7 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                             <span>4. {t("आरोपी का विवरण", "Accused Details")}</span>
-                            {isDevAdmin && (
+                            {(isDevAdmin || isFirCreator) && (
                               <button type="button" onClick={() => setDevEditSection("accused")} title="Developer Admin: add / edit / delete accused" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -2581,7 +2610,7 @@ export default function FIRProfilePage() {
                           <div className="flex items-center gap-2">
                             <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
                             <span>5. {t("जांच अधिकारी (IO)", "Investigating Officer")}</span>
-                            {isDevAdmin && (
+                            {(isDevAdmin || isFirCreator) && (
                               <button type="button" onClick={() => setDevEditSection("io")} title="Developer Admin: edit investigating officer" className="rounded p-0.5 text-amber-600 hover:bg-amber-50">
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -2658,7 +2687,7 @@ export default function FIRProfilePage() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                     {t("एफ.आई.आर. का सारांश", "Contents of FIR")}
                   </h3>
-                  {isDevAdmin && (
+                  {(isDevAdmin || isFirCreator) && (
                     <button type="button" onClick={() => setDevEditSection("contents")} title="Developer Admin: edit FIR contents" className="ml-auto inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100">
                       <Edit3 className="w-3 h-3" /> Edit
                     </button>
@@ -3330,6 +3359,18 @@ export default function FIRProfilePage() {
                               </a>
 
                               {/* Regenerate (Developer Admin) */}
+                              {(isDevAdmin || isRecordCreator(currentUser, doc)) &&
+                                (fir.documents || []).some((d) => d.id === doc.id) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingDocument(doc)}
+                                    className="inline-flex w-[96px] items-center justify-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                                    title="Edit this uploaded document (creator / Developer Admin)"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5 text-slate-600" />
+                                    <span>Edit</span>
+                                  </button>
+                                )}
                               {isDevAdmin && (isGeneratedIif1Document(doc) || isCrimeDetailsDocument(doc)) && (
                                 <button
                                   type="button"
@@ -3624,7 +3665,7 @@ export default function FIRProfilePage() {
                         </Button>
 
                         {/* 2. Edit */}
-                        {!report.isUploaded && (
+                        {(!report.isUploaded || isDevAdmin || isFirCreator || isRecordCreator(currentUser, report)) && (
                           <Button
                             type="button"
                             variant="outline"
@@ -3944,6 +3985,7 @@ export default function FIRProfilePage() {
             fetchFir();
           }}
           currentUserName={currentUser.name}
+          canFillIif={canFillIif}
         />
       )}
 

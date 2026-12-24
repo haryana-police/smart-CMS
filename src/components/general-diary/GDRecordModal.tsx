@@ -24,6 +24,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { cleanGdNarrative } from "@/services/generalDiaryService";
 import { printA4Element, downloadA4ElementAsPdf } from "@/utils/printElement";
+import { canEditGdRecord } from "@/lib/recordOwnership";
 
 function toLocalDateTimeInput(value?: string, epoch?: number) {
   const date = epoch ? new Date(epoch) : value ? new Date(value) : null;
@@ -66,6 +67,7 @@ export function GDRecordModal({
   const { currentUser } = useAuth();
   const isDevAdmin =
     currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
+  const canEditThisEntry = canEditGdRecord(currentUser, record);
 
   useEscapeKey(isOpen, onClose);
 
@@ -107,7 +109,7 @@ export function GDRecordModal({
     if (!record || saving) return;
     setSaving(true);
     try {
-      const response = await fetch("/api/dev-admin/gd", {
+      const response = await fetch("/api/general-diary", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: record.id, ...form }),
@@ -589,7 +591,7 @@ export function GDRecordModal({
             >
               Close
             </Button>
-            {isDevAdmin && (
+            {canEditThisEntry && (
               <Button
                 type="button"
                 variant="outline"
@@ -597,7 +599,7 @@ export function GDRecordModal({
                 onClick={startEdit}
                 className="text-xs font-bold text-amber-800 border-amber-300 bg-white hover:bg-amber-50 cursor-pointer"
               >
-                Edit fields (Developer)
+                Edit fields
               </Button>
             )}
             {isDevAdmin && (
@@ -638,7 +640,7 @@ export function GDRecordModal({
       >
         <div className="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-2xl p-4 sm:p-5 space-y-3 max-h-[92vh] overflow-y-auto">
           <h2 className="text-sm font-bold text-slate-900">
-            Edit GD {record.gdNumber} — Developer Admin
+            Edit GD {record.gdNumber}
           </h2>
           <label className="block text-xs font-semibold text-slate-600">
             Subject
@@ -708,8 +710,8 @@ export function GDRecordModal({
             </label>
           </div>
           <p className="text-[11px] text-slate-500">
-            GD number, day sequence and station stay unchanged. The previous row is backed up for 24
-            hours in prisma/backup/dev-admin and the edit is logged.
+            GD number is re-sequenced automatically if the activity date/time changes. The edit is
+            recorded in the audit trail{isDevAdmin ? "; a 24-hour backup is also kept" : ""}.
           </p>
           <div className="flex gap-2">
             <Button type="button" size="sm" onClick={handleSaveEdit} disabled={saving} className="text-xs">

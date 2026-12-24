@@ -262,21 +262,24 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       ? RegistrationService.generateNextNcrNumber(station, date)
       : firService.generateNextFirNumber(station, date, currentUser?.district || "Panipat");
   });
+  const [isManualFirNumber, setIsManualFirNumber] = useState(false);
 
-  // Keep FIR/NCR number reactive to policeStation or firDate changes
+  // Keep FIR/NCR number reactive to policeStation or firDate changes unless manually edited
   useEffect(() => {
+    if (isManualFirNumber) return;
     const next = isNcrMode
       ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
       : firService.generateNextFirNumber(policeStation, firDate, district);
     setAutoFirNumber(next);
-  }, [policeStation, firDate, district, isNcrMode]);
+  }, [policeStation, firDate, district, isNcrMode, isManualFirNumber]);
 
   // The number is allocated from this station's register, which is hydrated from
   // the server after the first paint and changes whenever another FIR is saved.
   // Recompute on every store publish so the form never shows a stale FIR/0001
-  // (once this form itself has been submitted, the receipt owns the number).
+  // (once this form itself has been submitted, or the user manually edited the
+  // number, keep the current value).
   useEffect(() => {
-    if (submitting || registeredFir) return;
+    if (submitting || registeredFir || isManualFirNumber) return;
     const syncNumber = () => {
       const next = isNcrMode
         ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
@@ -286,7 +289,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       );
     };
     return firService.subscribe(syncNumber);
-  }, [policeStation, firDate, district, isNcrMode, submitting, registeredFir]);
+  }, [policeStation, firDate, district, isNcrMode, submitting, registeredFir, isManualFirNumber]);
 
   // Auto-populate latest date and time on initial mount
   useEffect(() => {
@@ -2655,10 +2658,29 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     }
     if (!validateForm()) return;
 
+    const trimmedFirNumber = autoFirNumber.firNumber.trim();
+    if (!trimmedFirNumber) {
+      alert("FIR Number cannot be empty.");
+      return;
+    }
+    if (!isNcrMode) {
+      const normalizedStation = String(policeStation || "").trim().toLowerCase();
+      const duplicate = firService.getAllFirs().find(
+        (f) =>
+          String(f.firNumber || "").trim().toLowerCase() === trimmedFirNumber.toLowerCase() &&
+          String(f.policeStation || "").trim().toLowerCase() === normalizedStation &&
+          Number(f.firYear) === Number(autoFirNumber.firYear)
+      );
+      if (duplicate) {
+        alert(`FIR Number ${trimmedFirNumber} already exists for ${policeStation} (${autoFirNumber.firYear}). Please enter a different number or click Auto.`);
+        return;
+      }
+    }
+
     setConfirmConfig({
       isOpen: true,
       title: "Confirm Statutory FIR Registration",
-      description: `You are about to register FIR No. ${autoFirNumber.firNumber} under Section 173 BNSS at ${policeStation}, ${district}. Once registered, statutory notifications will be issued to the Court and supervisory officers.`,
+      description: `You are about to register FIR No. ${trimmedFirNumber} under Section 173 BNSS at ${policeStation}, ${district}. Once registered, statutory notifications will be issued to the Court and supervisory officers.`,
       variant: "primary",
       confirmLabel: "Yes, Register FIR",
       onConfirm: () => {
@@ -2961,12 +2983,44 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             </select>
           </div>
           <div className="lg:col-span-2">
-            <label className="text-[10px] uppercase font-bold text-slate-500 block">FIR Number</label>
+            <div className="flex items-center justify-between gap-1">
+              <label className="text-[10px] uppercase font-bold text-slate-500 block">FIR Number</label>
+              {isManualFirNumber && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsManualFirNumber(false);
+                    const next = isNcrMode
+                      ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
+                      : firService.generateNextFirNumber(policeStation, firDate, district);
+                    setAutoFirNumber(next);
+                  }}
+                  className="text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                  title="Reset to next auto-generated number"
+                >
+                  Auto
+                </button>
+              )}
+            </div>
             <input
               type="text"
               value={autoFirNumber.firNumber}
-              disabled
-              className="w-full mt-0.5 p-1.5 rounded border border-slate-200 bg-slate-100 font-mono font-bold text-red-900 text-xs"
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!value.trim()) {
+                  setIsManualFirNumber(false);
+                  const next = isNcrMode
+                    ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
+                    : firService.generateNextFirNumber(policeStation, firDate, district);
+                  setAutoFirNumber(next);
+                  return;
+                }
+                const yearMatch = /\/(\d{4})\s*$/.exec(value.trim());
+                const nextYear = yearMatch ? Number(yearMatch[1]) : autoFirNumber.firYear;
+                setIsManualFirNumber(true);
+                setAutoFirNumber({ firNumber: value, firYear: nextYear });
+              }}
+              className="w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-mono font-bold text-red-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-3">

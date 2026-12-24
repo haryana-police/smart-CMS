@@ -93,24 +93,24 @@ export function buildGdRegisterHtml({
 
       rowsHtml += `
           <tr>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; font-family: monospace; text-align: center;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; font-family: monospace; text-align: center; vertical-align: top; word-break: break-word; overflow-wrap: anywhere;">
               ${escapeHtml(rec.sequencePerDay || 1)}
-              <div style="font-size: 9px; color: #64748b; font-weight: normal; white-space: nowrap;">${escapeHtml(rec.gdNumber)}</div>
+              <div style="font-size: 9px; color: #64748b; font-weight: normal; line-height: 1.25; margin-top: 2px; word-break: break-word; overflow-wrap: anywhere;">${escapeHtml(rec.gdNumber)}</div>
             </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-family: monospace; white-space: nowrap;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; font-family: monospace; white-space: nowrap; vertical-align: top;">
               ${escapeHtml(timePart)}
             </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: 600;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: 600; vertical-align: top; word-break: break-word; overflow-wrap: anywhere;">
               ${escapeHtml(rec.typeDisplay)}
             </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; vertical-align: top; word-break: break-word; overflow-wrap: anywhere;">
               <strong>${escapeHtml(rec.entryForOfficer?.name || "Station Staff")}</strong>
               <div style="font-size: 10px; color: #475569;">${escapeHtml(rec.entryForOfficer?.rank || "Officer")} • ${escapeHtml(rec.entryForOfficer?.beltNumber || "Station Staff")}</div>
             </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; font-weight: bold; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
               ${escapeHtml(rec.subject)}
             </td>
-            <td style="border: 1px solid #475569; padding: 6px 8px; line-height: 1.45; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
+            <td style="border: 1px solid #475569; padding: 6px 8px; line-height: 1.45; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; word-wrap: break-word;">
               ${escapeHtml(cleanGdNarrative(rec.narrative))}
             </td>
           </tr>

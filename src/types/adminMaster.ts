@@ -335,6 +335,9 @@ export interface MasterAccount {
   jurisdictionType: JurisdictionType;
   specialAllocations?: SpecialStationAllocation[];
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  // True when an admin explicitly set INACTIVE/SUSPENDED in CMS so HRMS sync
+  // never automatically flips the account back to ACTIVE.
+  manualStatusOverride?: boolean;
   // Credentials are stored in the User table. This is only an in-memory
   // projection from that table; it is never written back to the JSON store.
   passwordHash?: string;

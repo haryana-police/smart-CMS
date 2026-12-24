@@ -467,6 +467,49 @@ function ComplaintListContent() {
   // Transfer and Link/Delink Modals
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isLinkDelinkModalOpen, setIsLinkDelinkModalOpen] = useState(false);
+
+  // Personal Saved Complaint Drafts (PostgreSQL-backed, strictly scoped to current user)
+  const [savedDrafts, setSavedDrafts] = useState<Array<{
+    id: string;
+    title: string;
+    complainantName: string;
+    subject: string;
+    policeStation: string;
+    updatedAt: string;
+  }>>([]);
+  const [isSavedDraftsModalOpen, setIsSavedDraftsModalOpen] = useState(false);
+  const [draftsLoading, setDraftsLoading] = useState(false);
+
+  const fetchSavedDrafts = async () => {
+    setDraftsLoading(true);
+    try {
+      const res = await fetch("/api/complaints/drafts", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.success && Array.isArray(json.drafts)) {
+        setSavedDrafts(json.drafts);
+      }
+    } catch {
+      // Ignore transient load error
+    } finally {
+      setDraftsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSavedDrafts();
+  }, []);
+
+  const handleDeleteSavedDraft = async (draftId: string) => {
+    if (!confirm("Delete this saved draft permanently?")) return;
+    try {
+      const res = await fetch(`/api/complaints/drafts?id=${encodeURIComponent(draftId)}`, { method: "DELETE" });
+      if (res.ok) {
+        setSavedDrafts((prev) => prev.filter((d) => d.id !== draftId));
+      }
+    } catch {
+      alert("Failed to delete draft.");
+    }
+  };
   const [modalPreselectedComplaintId, setModalPreselectedComplaintId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -1473,7 +1516,6 @@ function ComplaintListContent() {
       {/* Top Header — actions available on mobile as well */}
       <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <TransferredIoBanner currentUserId={currentUser?.id} onReassigned={fetchComplaints} />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Complaints
           </h1>
@@ -1500,13 +1542,33 @@ function ComplaintListContent() {
           {/* Quick Refresh Button (441px+) */}
           <button
             type="button"
-            onClick={fetchComplaints}
+            onClick={() => {
+              fetchComplaints();
+              fetchSavedDrafts();
+            }}
             aria-label="Refresh Complaints Register"
             className="hidden min-[441px]:flex h-8 px-2.5 sm:px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
             <span>Refresh</span>
+          </button>
+
+          {/* Saved Drafts Button (next to Refresh) */}
+          <button
+            type="button"
+            onClick={() => {
+              fetchSavedDrafts();
+              setIsSavedDraftsModalOpen(true);
+            }}
+            className="hidden min-[441px]:flex h-8 px-2.5 sm:px-3 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
+            title="View your saved complaint drafts"
+          >
+            <FileText className="w-3.5 h-3.5 text-blue-600" />
+            <span>Saved Drafts</span>
+            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-blue-700 text-white rounded-full leading-none">
+              {savedDrafts.length}
+            </span>
           </button>
         </div>
 
@@ -1559,6 +1621,13 @@ function ComplaintListContent() {
           </Button>
         </div>
       </div>
+
+      {/* IO transferred / retired alert — scoped to the stations in view */}
+      <TransferredIoBanner
+        currentUserId={currentUser?.id}
+        onReassigned={fetchComplaints}
+        policeStation={supervisoryStations}
+      />
 
       {/* Officer Persona & Assignment Scope Notice Banner */}
       {isEo ? (
@@ -1621,36 +1690,45 @@ function ComplaintListContent() {
         </div>
       )}
 
-      {/* Filter and Search Controls (Toggleable via Advanced filters) */}
-      {advancedFilters && (
-        <Card className="cms-filter-panel !bg-transparent !border-0 !shadow-none sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs !overflow-visible relative z-30 animate-in fade-in-50 duration-200">
-          <CardContent className="!p-0 sm:!p-2.5 space-y-1.5 sm:space-y-2 !overflow-visible">
-            {/* Main Controls: Single Row Space-Optimized Flex Bar */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              {/* 1. Search Bar (Starting item from Red Box) */}
-                <div className="cms-search relative flex-1 min-w-[240px]">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search ID, name, phone, accused, station"
-                    className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-white sm:bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      aria-label="Clear search"
-                      className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
-                      title="Clear Search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+      {/* Search Bar (always visible) & Advanced Filter Controls */}
+      <Card
+        className={`cms-filter-panel !bg-transparent !border-0 !shadow-none !overflow-visible relative z-30 animate-in fade-in-50 duration-200 ${
+          advancedFilters ? "sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs" : ""
+        }`}
+      >
+        <CardContent
+          className={`!p-0 space-y-1.5 sm:space-y-2 !overflow-visible ${
+            advancedFilters ? "sm:!p-2.5" : ""
+          }`}
+        >
+          {/* Main Controls: Single Row Space-Optimized Flex Bar */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* 1. Search Bar (Always visible regardless of Advanced filters toggle) */}
+              <div className="cms-search relative w-full sm:w-[220px] sm:flex-none">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search ID, name, phone, accused, station"
+                  className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-white sm:bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
+                    title="Clear Search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-                {/* 2. Status Dropdown Button with Checkboxes + Mobile List/Table Switch */}
+              {advancedFilters && (
+              <>
+              {/* 2. Status Dropdown Button with Checkboxes + Mobile List/Table Switch */}
                 <div className="flex items-center gap-2 w-full sm:contents">
                 <div className="relative z-40 shrink-0 flex-1 sm:flex-none sm:w-auto sm:min-w-[150px]" ref={statusDropdownRef}>
                   <button
@@ -2204,10 +2282,12 @@ function ComplaintListContent() {
                     </div>
                   )}
                 </div>
-            </div>
+              </>
+              )}
+          </div>
 
-            {/* Active Status & Date Badges / Filter Summary */}
-            {((!isAllSelected && selectedStatuses.length > 0) || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
+          {/* Active Status & Date Badges / Filter Summary */}
+          {advancedFilters && ((!isAllSelected && selectedStatuses.length > 0) || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
               <div className="hidden sm:flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Filters:</span>
                 {/* Search Badge */}
@@ -2320,7 +2400,6 @@ function ComplaintListContent() {
             )}
           </CardContent>
         </Card>
-      )}
 
       {/* Main Content: Table on Desktop, Cards on Mobile */}
       {loading ? (
@@ -3489,6 +3568,73 @@ function ComplaintListContent() {
         }}
         preSelectedComplaintId={modalPreselectedComplaintId}
       />
+
+      {/* Personal Saved Complaint Drafts Modal */}
+      {isSavedDraftsModalOpen && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#0b192c] text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-amber-400" />
+                <h3 className="font-bold text-sm">Saved Drafts ({savedDrafts.length})</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSavedDraftsModalOpen(false)}
+                className="text-slate-300 hover:text-white cursor-pointer"
+                aria-label="Close Saved Drafts"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
+              {draftsLoading ? (
+                <p className="text-xs text-slate-500 text-center py-6">Loading drafts...</p>
+              ) : savedDrafts.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-6">No saved drafts found.</p>
+              ) : (
+                savedDrafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="p-3 border border-slate-200 rounded-xl bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">
+                        {draft.subject || draft.title || "Untitled Draft"}
+                      </p>
+                      <p className="text-[11px] text-slate-600 truncate">
+                        {draft.complainantName ? `Complainant: ${draft.complainantName}` : "No complainant name yet"}
+                        {draft.policeStation ? ` • ${draft.policeStation}` : ""}
+                      </p>
+                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        Saved: {new Date(draft.updatedAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link
+                        href={`/complaints/register?draftId=${encodeURIComponent(draft.id)}`}
+                        onClick={() => setIsSavedDraftsModalOpen(false)}
+                        className="h-8 px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSavedDraft(draft.id)}
+                        className="h-8 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -27,8 +27,12 @@ export function TransferredIoBanner({
   mode?: "complaints" | "fir";
   currentUserId?: string;
   onReassigned?: () => void;
-  /** Scope the sweep to one police station ("All Stations …" means no filter). */
-  policeStation?: string;
+  /**
+   * Restrict the sweep to the station(s) currently in view. A district-level
+   * selector can pass several; the API intersects them with what the viewer is
+   * allowed to see, so a station officer only ever gets their own station.
+   */
+  policeStation?: string | string[];
 }) {
   const { currentUser } = useAuth();
   // Replacing a transferred EO/IO is an assignment decision (PPR 22.48/22.49): SHO only.
@@ -42,10 +46,14 @@ export function TransferredIoBanner({
   const [message, setMessage] = useState<string | null>(null);
 
   const endpoint = mode === "fir" ? "/api/fir/transferred-io" : "/api/complaints/transferred-io";
-  const stationFilter =
-    policeStation && policeStation !== "All Stations (Panipat)"
-      ? `?policeStation=${encodeURIComponent(policeStation)}`
-      : "";
+  const selectedStations = (Array.isArray(policeStation) ? policeStation : [policeStation])
+    .map((station) => String(station || "").trim())
+    .filter((station) => station && !station.toLowerCase().startsWith("all stations"));
+  const stationFilter = selectedStations.length
+    ? `?${selectedStations
+        .map((station) => `policeStation=${encodeURIComponent(station)}`)
+        .join("&")}`
+    : "";
 
   const loadPending = async () => {
     try {
@@ -130,27 +138,25 @@ export function TransferredIoBanner({
 
   return (
     <>
-      <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
-          <div className="text-sm">
-            <span className="font-semibold">IO Transferred / Retired — Reassignment Required:</span>{" "}
-            <span>{pending.length} pending file(s) need reassignment to an active IO.</span>
-          </div>
-        </div>
+      <div
+        title={`${pending.length} file(s) whose IO has been transferred or retired. Only the SHO can reassign them to an active IO.`}
+        className="mb-1 inline-flex w-fit max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-tight text-amber-950"
+      >
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+        <span className="font-semibold whitespace-nowrap">
+          IO transferred / retired — {pending.length} file{pending.length === 1 ? "" : "s"}
+        </span>
         {canReassign ? (
           <button
             type="button"
             onClick={() => setOpenModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition"
+            className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-700 transition"
           >
-            <ArrowRightLeft className="h-3.5 w-3.5" />
-            Bulk Reassign
+            <ArrowRightLeft className="h-3 w-3" />
+            Reassign
           </button>
         ) : (
-          <span className="text-[11px] font-medium text-amber-800">
-            Only the SHO can reassign these files.
-          </span>
+          <span className="text-[10px] font-medium text-amber-800 whitespace-nowrap">SHO only</span>
         )}
       </div>
 

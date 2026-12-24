@@ -30,15 +30,14 @@ import {
   X,
   Globe,
   Languages,
-  Lock,
   AlertTriangle,
   Sparkles,
-  ArrowRight,
   Search,
   ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { canFillIifForms } from "@/lib/recordOwnership";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { persistentFirService as firService } from "@/services/persistentFirService";
@@ -54,12 +53,7 @@ import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { buildIifSyncContext } from "@/lib/iifSync";
 import { InlineAccusedSection, ExtendedAccusedPerson } from "@/components/fir/sections/InlineAccusedSection";
 import { GDLookupDialog, GDLookupResult } from "@/components/fir/dialogs/GDLookupDialog";
-import {
-  isPreviousFormLocked,
-  isAccusedArrestFilled,
-  NEXT_FORM_SUBMITTED_MSG,
-  ARREST_ALREADY_FILLED_MSG,
-} from "@/lib/firWorkflowLock";
+import { isAccusedArrestFilled, ARREST_ALREADY_FILLED_MSG } from "@/lib/firWorkflowLock";
 import { formatDate, getTodayIsoIST } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -1481,22 +1475,9 @@ function ArrestDocsContent() {
     }));
   }, [activeFir]);
 
-  const isCrimeDetailsFilled = Boolean(
-    activeFir?.crimeDetailsFilled ||
-    (activeFir as any)?.crimeDetailsData ||
-    (typeof window !== "undefined" &&
-      activeFir?.id &&
-      Boolean(window.localStorage?.getItem(`haryana_police_cms_fir_crimedetails_${activeFir.id}`))) ||
-    activeFir?.documents?.some(
-      (d) =>
-        d.title.toLowerCase().includes("crime detail") ||
-        d.title.includes("IIF-II") ||
-        d.title.includes("अपराध विवरण") ||
-        d.category === "CMS_IIF2"
-    )
-  );
-
-  const isNextFormSubmitted = isPreviousFormLocked(activeFir, "IIF_III");
+  // IIF forms can be filled in any order; only the FIR creator, assigned IO, or
+  // Developer Admin may fill them.
+  const canFillIif = Boolean(activeFir && canFillIifForms(currentUser, activeFir));
   const matchedAccusedIdx = (activeFir?.accusedList || []).findIndex(
     (a, idx) => (a.id || `acc_${idx}`) === selectedAccusedId
   );
@@ -2092,12 +2073,8 @@ function ArrestDocsContent() {
     }
     if (!formData.noticeeName?.trim()) {alert("Select or enter the correct accused before saving.");return;}
     if (selectedTemplate === "arrest_memo" && (!formData.arrestDate || !formData.arrestTime)) {alert("Enter the verified arrest date and time before saving the arrest memo.");return;}
-    if (!isCrimeDetailsFilled) {
-      alert(
-        templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
-          : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before printing Arrest Docs & IIF-III."
-      );
+    if (!canFillIif) {
+      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
       return;
     }
     if (selectedTemplate === "arrest_memo") {
@@ -2150,12 +2127,8 @@ function ArrestDocsContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
-    if (!isCrimeDetailsFilled) {
-      alert(
-        templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
-          : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before downloading Arrest Docs & IIF-III."
-      );
+    if (!canFillIif) {
+      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
       return;
     }
     if (selectedTemplate === "arrest_memo") {
@@ -2174,12 +2147,8 @@ function ArrestDocsContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
-    if (!isCrimeDetailsFilled) {
-      alert(
-        templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
-          : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before previewing Arrest Docs & IIF-III."
-      );
+    if (!canFillIif) {
+      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
       return;
     }
     if (selectedTemplate === "arrest_memo") {
@@ -2197,21 +2166,13 @@ function ArrestDocsContent() {
       alert("कृपया पहले एक सक्रिय FIR केस चुनें।");
       return;
     }
-    if (isNextFormSubmitted) {
-      alert(NEXT_FORM_SUBMITTED_MSG);
-      return;
-    }
     if (isSelectedAccusedArrestFilled) {
       alert(ARREST_ALREADY_FILLED_MSG);
       return;
     }
 
-    if (!isCrimeDetailsFilled) {
-      alert(
-        templateLang === "hi"
-          ? "⚠️ वैधानिक प्रतिबंध: FIR में अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) दर्ज नहीं है!\n\nBNSS एवं CMS नियमों के अनुसार गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) तैयार करने से पहले FIR प्रोफ़ाइल में IIF-II भरकर दस्तावेज़ पैनल में सुरक्षित करना अनिवार्य है।"
-          : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is not yet recorded!\n\nYou must complete and save IIF-II in the FIR Profile before saving Arrest Docs & IIF-III."
-      );
+    if (!canFillIif) {
+      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
       return;
     }
 
@@ -3179,79 +3140,16 @@ function ArrestDocsContent() {
       {/* FIR Module Workspace Navigation */}
       <FIRWorkspaceNav firId={selectedFirId} />
 
-      {/* Statutory Restriction Banner if Crime Detail Form (IIF-II) is not filled */}
-      {!isCrimeDetailsFilled && activeFir && (
-        <div className="rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-amber-100/70 to-amber-50 p-4 text-amber-950 shadow-md animate-in fade-in-50">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-200 border border-amber-400 flex items-center justify-center text-amber-900 shrink-0">
-                <AlertTriangle className="w-5 h-5 animate-bounce" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-black text-amber-950">
-                    {templateLang === "hi"
-                      ? "⚠️ वैधानिक प्रतिबंध: अपराध विवरण प्रपत्र (Crime Detail Form IIF-II) लंबित है"
-                      : "⚠️ Statutory Pre-requisite: Crime Detail Form (IIF-II) is Pending"}
-                  </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 border border-amber-400 uppercase">
-                    Mandatory
-                  </span>
-                </div>
-                <p className="text-xs text-amber-900 mt-1 max-w-3xl leading-relaxed">
-                  {templateLang === "hi"
-                    ? `अभियोग (FIR No. ${activeFir.firNumber}) में जब तक 'Crime Details (IIF-II)' फॉर्म भरकर FIR प्रोफ़ाइल के दस्तावेज़ पैनल (Documents Panel) में सेव नहीं हो जाता, तब तक गिरफ़्तारी प्रपत्र (Arrest Docs & IIF-III) जनरेट, प्रिंट या सेव नहीं किए जा सकते। FIR प्रोफ़ाइल में IIF-II का बटन तब तक लगातार चमकता (glow) रहेगा जब तक वह दर्ज न हो जाए।`
-                    : `In FIR No. ${activeFir.firNumber}, until Crime Detail Form (IIF-II) is completed and saved into the FIR Profile's Documents panel, Arrest Docs & IIF-III cannot be generated, printed, or saved. The IIF-II button in the FIR profile will continue glowing until completed.`}
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href={`/fir/${activeFir.id}?openCrimeDetails=true`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-all hover:scale-[1.02] shrink-0"
-            >
-              <Sparkles className="w-4 h-4 text-amber-200" />
-              <span>
-                {templateLang === "hi"
-                  ? "FIR प्रोफ़ाइल में IIF-II भरें →"
-                  : "Complete IIF-II in FIR Profile →"}
-              </span>
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Verified Banner when Crime Details IIF-II is already recorded */}
-      {isCrimeDetailsFilled && activeFir && (
-        <div className="rounded-lg border border-emerald-300 bg-emerald-50/70 p-2.5 text-emerald-900 flex items-center justify-between text-xs shadow-2xs">
-          <div className="flex items-center gap-2 font-bold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>
-              {templateLang === "hi"
-                ? `✓ अपराध विवरण प्रपत्र (IIF-II) FIR दस्तावेज़ पैनल में सत्यापित — गिरफ़्तारी प्रपत्र तैयार करने हेतु अधिकृत`
-                : `✓ Crime Detail Form (IIF-II) Verified in FIR Documents — Authorized to generate Arrest Docs`}
-            </span>
-          </div>
-          <Link
-            href={`/fir/${activeFir.id}?tab=documents`}
-            className="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
-          >
-            <span>{templateLang === "hi" ? "दस्तावेज़ पैनल देखें" : "View Documents Panel"}</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-      )}
-
-      {/* Lock Banner when next form (IIF-IV / IIF-V) is already submitted */}
-      {isNextFormSubmitted && activeFir && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-900 flex items-center gap-2 text-xs font-bold shadow-2xs">
-          <Lock className="w-4 h-4 text-red-600 shrink-0" />
-          <span>{NEXT_FORM_SUBMITTED_MSG}</span>
+      {/* Access notification for officers who cannot fill IIF forms */}
+      {!canFillIif && activeFir && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 flex items-center gap-2 text-xs font-bold shadow-2xs">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.</span>
         </div>
       )}
 
       {/* Already Filled Banner for selected accused */}
-      {!isNextFormSubmitted && isSelectedAccusedArrestFilled && activeFir && (
+      {isSelectedAccusedArrestFilled && activeFir && (
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-emerald-900 flex items-center gap-2 text-xs font-bold shadow-2xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Filled ✓ — {ARREST_ALREADY_FILLED_MSG}</span>
@@ -3393,18 +3291,16 @@ function ArrestDocsContent() {
                         setIsActionsMenuOpen(false);
                         handleSaveToFir();
                       }}
-                      disabled={isSavingToFir || !isCrimeDetailsFilled || isNextFormSubmitted || isSelectedAccusedArrestFilled}
+                      disabled={isSavingToFir || !canFillIif || isSelectedAccusedArrestFilled}
                       title={
-                        isNextFormSubmitted
-                          ? NEXT_FORM_SUBMITTED_MSG
-                          : isSelectedAccusedArrestFilled
+                        isSelectedAccusedArrestFilled
                           ? ARREST_ALREADY_FILLED_MSG
-                          : !isCrimeDetailsFilled
-                          ? "IIF-II प्रपत्र दर्ज न होने के कारण सुरक्षित करना प्रतिबंधित है"
+                          : !canFillIif
+                          ? "Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms."
                           : "Save this document to FIR Profile Documents with Universal Evidence processing"
                       }
                       className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors ${
-                        !isCrimeDetailsFilled || isNextFormSubmitted || isSelectedAccusedArrestFilled
+                        !canFillIif || isSelectedAccusedArrestFilled
                           ? "text-slate-400 cursor-not-allowed bg-slate-50"
                           : "text-emerald-800 hover:bg-emerald-50 cursor-pointer"
                       }`}
@@ -3435,10 +3331,10 @@ function ArrestDocsContent() {
                         setIsActionsMenuOpen(false);
                         handleOpenPreview();
                       }}
-                      disabled={!isCrimeDetailsFilled}
-                      title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "4-पृष्ठ पूर्वावलोकन (Preview exact 4 A4 pages)"}
+                      disabled={!canFillIif}
+                      title={!canFillIif ? "Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms." : "4-पृष्ठ पूर्वावलोकन (Preview exact 4 A4 pages)"}
                       className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors ${
-                        !isCrimeDetailsFilled
+                        !canFillIif
                           ? "text-slate-400 cursor-not-allowed bg-slate-50"
                           : "text-blue-800 hover:bg-blue-50 cursor-pointer"
                       }`}
@@ -3453,10 +3349,10 @@ function ArrestDocsContent() {
                         setIsActionsMenuOpen(false);
                         handlePrint();
                       }}
-                      disabled={!isCrimeDetailsFilled}
-                      title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Print A4 Document"}
+                      disabled={!canFillIif}
+                      title={!canFillIif ? "Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms." : "Print A4 Document"}
                       className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors ${
-                        !isCrimeDetailsFilled
+                        !canFillIif
                           ? "text-slate-400 cursor-not-allowed bg-slate-50"
                           : "text-rose-800 hover:bg-rose-50 cursor-pointer"
                       }`}
@@ -3471,10 +3367,10 @@ function ArrestDocsContent() {
                         setIsActionsMenuOpen(false);
                         handleDownload();
                       }}
-                      disabled={!isCrimeDetailsFilled}
-                      title={!isCrimeDetailsFilled ? "IIF-II प्रपत्र दर्ज करना आवश्यक है" : "Download A4"}
+                      disabled={!canFillIif}
+                      title={!canFillIif ? "Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms." : "Download A4"}
                       className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors ${
-                        !isCrimeDetailsFilled
+                        !canFillIif
                           ? "text-slate-400 cursor-not-allowed bg-slate-50"
                           : "text-slate-700 hover:bg-slate-100 cursor-pointer"
                       }`}

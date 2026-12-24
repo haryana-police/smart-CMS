@@ -9,6 +9,7 @@ import { UniversalEvidenceRecord } from "@/types/evidence";
 import { isDeveloperAdmin } from "@/lib/developerAdmin";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 export const maxDuration = 180;
 
@@ -218,10 +219,25 @@ export async function PUT(req: NextRequest) {
     const developerEdit = isDeveloperAdmin(apiUser);
     if (!developerEdit && evidenceOwner(current) !== apiUser.id) return Response.json({error:"Evidence belongs to another officer"},{status:403});
     if(current.caseId && updates?.caseId && updates.caseId !== current.caseId)return Response.json({error:"Evidence is already bound to another case."},{status:409});
+    // The uploader (or Developer Admin) may correct/replace the original file
+    // and its metadata. The new hash is recomputed so duplicate detection and
+    // integrity checks follow the replaced file.
+    const rawPatch = updates?.rawDocument && typeof updates.rawDocument === "object"
+      ? (updates.rawDocument as Partial<UniversalEvidenceRecord["rawDocument"]>)
+      : null;
+    const nextRaw = rawPatch ? { ...current.rawDocument, ...rawPatch } : current.rawDocument;
+    if (
+      rawPatch?.dataUrl &&
+      typeof rawPatch.dataUrl === "string" &&
+      rawPatch.dataUrl !== current.rawDocument?.dataUrl
+    ) {
+      const match = /^data:[^;]+;base64,(.+)$/.exec(rawPatch.dataUrl);
+      if (match) nextRaw.sha256Hash = createHash("sha256").update(Buffer.from(match[1], "base64")).digest("hex");
+    }
     const updated: UniversalEvidenceRecord = {
       ...current,
       ...updates,
-      id:current.id,fileId:current.fileId,module:current.module,caseId:current.caseId || updates?.caseId,ownerId:developerEdit ? evidenceOwner(current) : apiUser.id,rawDocument:current.rawDocument,
+      id:current.id,fileId:current.fileId,module:current.module,caseId:current.caseId || updates?.caseId,ownerId:developerEdit ? evidenceOwner(current) : apiUser.id,rawDocument:nextRaw,
       updatedAt: new Date().toISOString(),
       auditTrail: auditEntry ? [...(current.auditTrail || []), {...auditEntry,performedBy:apiUser.name,performedByRole:apiUser.role,timestamp:new Date().toISOString()}] : current.auditTrail,
     };
