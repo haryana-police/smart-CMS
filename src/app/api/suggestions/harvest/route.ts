@@ -5,11 +5,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { UniversalEvidenceRecord } from "@/types/evidence";
 import { extractVocabulary } from "@/lib/vocabularyExtractor";
 
+// Rebuilding the vocabulary walks the evidence store and checks every record's
+// access. It only changes when evidence changes, so cache the result briefly
+// per user scope instead of recomputing on every tab/page load.
+const harvestCache = new Map<string, { expiresAt: number; payload: unknown }>();
+const HARVEST_CACHE_TTL_MS = 30_000;
+const HARVEST_CACHE_LIMIT = 50;
 
 
 
 export async function GET(req: Request) {
  const apiUser=await apiAccess(req);if(apiUser instanceof Response)return apiUser;
+  const cacheKey = JSON.stringify([
+    apiUser.id,
+    apiUser.role,
+    apiUser.stationName,
+    apiUser.district,
+    apiUser.unitId,
+    apiUser.jurisdictionUnits,
+  ]);
+  const cached = harvestCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return NextResponse.json(cached.payload);
+  }
   try {
     const records = await readEvidenceStore();
 
@@ -93,13 +111,26 @@ export async function GET(req: Request) {
 
     const sortedWords = Array.from(wordCounts.entries()).sort((a, b) => b[1] - a[1]);
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       totalDocumentsScanned: visibleRecords.length,
       words: sortedWords.slice(0, 2000).map(([w]) => w),
       counts: Object.fromEntries(sortedWords.slice(0, 3000)),
       phrases: Array.from(aggregatedPhrases).slice(0, 800),
+    };
+    harvestCache.set(cacheKey, {
+      expiresAt: Date.now() + HARVEST_CACHE_TTL_MS,
+      payload,
     });
+    for (const [key, entry] of harvestCache) {
+      if (entry.expiresAt <= Date.now()) harvestCache.delete(key);
+    }
+    while (harvestCache.size > HARVEST_CACHE_LIMIT) {
+      const oldest = harvestCache.keys().next().value;
+      if (oldest === undefined) break;
+      harvestCache.delete(oldest);
+    }
+    return NextResponse.json(payload);
   } catch (err: any) {
     console.error("Error in /api/suggestions/harvest:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

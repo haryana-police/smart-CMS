@@ -25,6 +25,8 @@ const NGRAM_CACHE_KEY = "haryana_police_cms_ngram_v1";
 const NGRAM_URL = "/suggestions/ngrams.json";
 const USER_KEY = "haryana_police_cms_user";
 const REMOTE_SUGGESTIONS_ENABLED = process.env.NEXT_PUBLIC_SUGGESTIONS_REMOTE === "true";
+const HARVEST_SYNC_KEY = "haryana_police_cms_harvest_sync_v1";
+const HARVEST_SYNC_INTERVAL_MS = 30 * 60 * 1000;
 
 const MAX_TELEMETRY = 4000;
 const MAX_PHRASES = 200;
@@ -99,6 +101,24 @@ const emptyPersisted = (): Persisted => ({
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
+}
+
+function shouldSyncHarvestedVocabulary(): boolean {
+  if (!isBrowser()) return false;
+  try {
+    const last = Number(window.localStorage.getItem(HARVEST_SYNC_KEY) || "0");
+    return !Number.isFinite(last) || Date.now() - last >= HARVEST_SYNC_INTERVAL_MS;
+  } catch {
+    return true;
+  }
+}
+
+function markHarvestedVocabularySynced(): void {
+  try {
+    if (isBrowser()) window.localStorage.setItem(HARVEST_SYNC_KEY, String(Date.now()));
+  } catch {
+    // Best-effort throttle only.
+  }
 }
 
 function loadPersisted(): Persisted {
@@ -236,7 +256,7 @@ export const suggestionStore = {
         void suggestionStore.flushOutbox();
       }
 
-      void suggestionStore.syncHarvestedVocabulary();
+      if (shouldSyncHarvestedVocabulary()) void suggestionStore.syncHarvestedVocabulary();
     })();
 
     return loadPromise;
@@ -309,6 +329,7 @@ export const suggestionStore = {
     try {
       const res = await fetch("/api/suggestions/harvest");
       if (res.ok) {
+        markHarvestedVocabularySynced();
         const data = await res.json();
         if (data.success && (data.words || data.phrases)) {
           suggestionStore.importHarvestedVocabulary(
@@ -650,4 +671,3 @@ function installLifecycleHooks(): void {
     void suggestionStore.flushOutbox();
   });
 }
-

@@ -208,6 +208,12 @@ export function initGlobalAutoResize(): () => void {
         hasRelevantMutation = true;
         break;
       }
+      if (m.type === "attributes" && m.attributeName === "style" && m.target instanceof HTMLTextAreaElement) {
+        // Ignore the height/overflow writes performed by autoResizeTextarea itself.
+        // Watching those writes re-triggers this observer every frame and causes
+        // continuous layout work (scroll jank) even while the user is not typing.
+        continue;
+      }
       if (m.type === "attributes" && (m.attributeName === "class" || m.attributeName === "style")) {
         hasRelevantMutation = true;
         break;

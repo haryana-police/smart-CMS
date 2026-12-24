@@ -6,6 +6,12 @@ import type { TelecomIntelligenceStore } from "@/types/telecom";
 
 const serviceFirScopes = new WeakMap<TelecomService, Set<string>>();
 
+function cloneTelecomStore<T>(value: T): T {
+  return typeof structuredClone === "function"
+    ? structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
 export async function validateTelecomReferences(service: TelecomService, value: unknown) {
   const store = await service.getStore();
   const files = new Set(store.files.map(f => f.id));
@@ -38,8 +44,8 @@ export async function validateTelecomReferences(service: TelecomService, value: 
 
 async function loadAccessibleFirRecords(): Promise<FIRItem[]> {
   try {
-    const { readFirRecords } = await import("@/services/firRepository");
-    const diskFirs = await readFirRecords();
+    const { readFirRecordsCached } = await import("@/services/firRepository");
+    const diskFirs = await readFirRecordsCached();
     if (diskFirs.length > 0) return diskFirs;
   } catch {
     // Isolated unit tests stub only @/services/firService without @/services/firRepository
@@ -54,10 +60,19 @@ export async function telecomAccess(user: UserSession, requestedFir?: string) {
   const allowed = new Set(firs.filter(f => !requestedFir || requestedFir === "ALL" || f.id === requestedFir).map(f => f.id));
   if (requestedFir && requestedFir !== "ALL" && !allAllowed.has(requestedFir)) throw new Error("Access denied to this FIR");
   if (user.role === "SUPER_ADMIN" && (!requestedFir || requestedFir === "ALL")) {
-    serviceFirScopes.set(telecomService, allAllowed);
-    return { service: telecomService, firs };
+    const service = new TelecomService();
+    serviceFirScopes.set(service, allAllowed);
+    let cachedSource: Promise<TelecomIntelligenceStore> | null = null;
+    service.getStore = async () => cloneTelecomStore(await (cachedSource ??= telecomService.getStore()));
+    service.saveStore = async store => {
+      cachedSource = null;
+      await telecomService.saveStore(store);
+    };
+    return { service, firs };
   }
-  const original = await telecomService.getStore();
+  let sourcePromise: Promise<TelecomIntelligenceStore> | null = null;
+  const loadSource = () => (sourcePromise ??= telecomService.getStore());
+  const original = await loadSource();
   const files = new Set(original.files.filter(f => f.linkedFirId && allowed.has(f.linkedFirId)).map(f => f.id));
   const numbers = new Set(original.callRecords.filter(c => c.firId && allowed.has(c.firId)).flatMap(c => [c.sourceNumber, c.destinationNumber]));
   type Row = { firId?: string; linkedFirId?: string; fileId?: string; phoneNumber?: string; msisdn?: string; cellId?: string };
@@ -73,14 +88,21 @@ export async function telecomAccess(user: UserSession, requestedFir?: string) {
   };
   const service = new TelecomService();
   serviceFirScopes.set(service, allowed);
+  let scopedPromise: Promise<TelecomIntelligenceStore> | null = null;
   service.getStore = async () => {
-    const store = await telecomService.getStore();
-    for (const key of Object.keys(store) as (keyof TelecomIntelligenceStore)[]) {
-      (store as unknown as Record<string, unknown>)[key] = store[key].filter(row => visible(key, row as Row));
-    }
-    return store;
+    const store = await (scopedPromise ??= (async () => {
+      const source = await loadSource();
+      const filtered = { ...source } as TelecomIntelligenceStore;
+      for (const key of Object.keys(source) as (keyof TelecomIntelligenceStore)[]) {
+        (filtered as unknown as Record<string, unknown>)[key] = source[key].filter(row => visible(key, row as Row));
+      }
+      return filtered;
+    })());
+    return cloneTelecomStore(store);
   };
   service.saveStore = async scoped => {
+    scopedPromise = null;
+    sourcePromise = null;
     const full = await telecomService.getStore();
     for (const key of Object.keys(scoped) as (keyof TelecomIntelligenceStore)[]) {
       if (["knowledgeBase", "methodRegistry", "parsingProfiles"].includes(key)) continue;

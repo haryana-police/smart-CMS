@@ -2,7 +2,7 @@ import { readEvidenceStore } from "@/services/processedEvidenceStore";
 import { canReadCaseEvidence } from '@/services/evidenceCaseAccess';
 import type { UserSession } from '@/types';
 import type { UniversalEvidenceRecord } from '@/types/evidence';
-import { readComplaints } from '@/services/complaintRepository';
+import { readComplaintsCached } from '@/services/complaintRepository';
 import { canViewComplaint } from '@/utils/complaintPermissions';
 
 export async function savedCaseEvidence(caseIds: string[], user: UserSession) {
@@ -15,7 +15,7 @@ export async function savedCaseEvidence(caseIds: string[], user: UserSession) {
     text: record.extractedText,
     incident: record.structuredData?.incident,
   }));
-  const complaints = (await readComplaints()).filter(c => caseIds.includes(c.id) && canViewComplaint(user, c).allowed);
+  const complaints = (await readComplaintsCached()).filter(c => caseIds.includes(c.id) && canViewComplaint(user, c).allowed);
   for (const complaint of complaints) {
     for (const record of complaint.processedDocuments || []) {
       if (!record?.rawDocument?.rawExtractedText || !record.processedData) continue;

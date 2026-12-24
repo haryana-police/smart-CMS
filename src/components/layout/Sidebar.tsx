@@ -435,6 +435,7 @@ export function Sidebar() {
     { name: "Missing Cattle Report", href: "/registrations?tab=MISSING_CATTLE", icon: ClipboardList },
     { name: "Lost Property Report", href: "/registrations?tab=LOST_PROPERTY", icon: ClipboardList },
     { name: "NCR", href: "/registrations?tab=NCR", icon: FileText },
+    { name: "Preventive Action", href: "/registrations/preventive-action", icon: Shield },
   ];
 
   // MANAGEMENT NAVIGATION ITEMS (Settings & Dropdown Manager in Slide Bar)

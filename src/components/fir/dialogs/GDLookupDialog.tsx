@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Search, Check, Calendar, FileText, User, Filter, RotateCcw } from "lucide-react";
-import { GeneralDiaryItem } from "@/types";
+import { X, Search, Check, FileText } from "lucide-react";
 import { MOCK_GD_ENTRIES } from "@/lib/mockData";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,7 @@ import { getTodayIsoIST, toIsoDateString, formatDate, parseTimeTo24Hour, parseGd
 export interface GDLookupResult {
   diaryNumber: string;
   gdNumber: string;
+  shortDiaryNumber?: string;
   entryDate: string;
   gdDate: string;
   entryTime: string;
@@ -34,8 +34,21 @@ export interface GDLookupDialogProps {
   onSelectRecord?: (record: GDLookupResult) => void;
   onSelectEntry?: (entry: GDLookupResult) => void;
   initialQuery?: string;
-  filterMode?: "criminal" | "arrest";
+  filterMode?: "criminal" | "arrest" | "preventive";
+  /** Show the daily sequence (e.g. 002) instead of the full GD number (GD-2026-12-22-002). */
+  useShortDiaryNumber?: boolean;
 }
+
+export const getShortDiaryNumber = (rec: any): string => {
+  const sequence = Number(rec?.sequencePerDay);
+  if (Number.isFinite(sequence) && sequence > 0) {
+    return String(sequence).padStart(3, "0");
+  }
+  const num = String(rec?.gdNumber ?? rec?.diaryNumber ?? "").trim();
+  const match = num.match(/-(\d+)$/);
+  if (match) return match[1].padStart(3, "0");
+  return num;
+};
 
 export const isFinalizedSavedGd = (rec: any): boolean => {
   if (!rec) return false;
@@ -125,6 +138,18 @@ export const isArrestSurrenderGd = (rec: any): boolean => {
   return false;
 };
 
+export const isPreventiveActionGd = (rec: any): boolean => {
+  if (!rec) return false;
+  const typeCode = String(rec.typeCode || rec.entryType || "").trim().toUpperCase();
+  const typeDisplay = String(rec.typeDisplay || rec.entryTypeDisplay || "").trim().toLowerCase();
+  return (
+    typeCode === "PREVENTIVE_ACTION" ||
+    typeCode === "ARREST_IN_PREVENTIVE_ACTION" ||
+    typeDisplay === "preventive action" ||
+    typeDisplay === "arrest in preventive action"
+  );
+};
+
 export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   isOpen,
   onClose,
@@ -132,12 +157,11 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   onSelectEntry,
   initialQuery = "",
   filterMode = "criminal",
+  useShortDiaryNumber = false,
 }) => {
-  const [diaryNumberQuery, setDiaryNumberQuery] = useState(initialQuery);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [officerQuery, setOfficerQuery] = useState("");
-  const [subjectQuery, setSubjectQuery] = useState("");
 
   const [selectedGdId, setSelectedGdId] = useState<string | null>(null);
   const [allEntries, setAllEntries] = useState<any[]>([]);
@@ -148,7 +172,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
     setPrevOpen(isOpen);
     setPrevInitialQuery(initialQuery);
     if (isOpen) {
-      setDiaryNumberQuery(initialQuery || "");
+      setSearchQuery(initialQuery || "");
       setSelectedGdId(null);
     }
   }
@@ -156,7 +180,12 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     let alive = true;
-    const typeFilter = filterMode === "arrest" ? isArrestSurrenderGd : isCriminalCaseGd;
+    const typeFilter =
+      filterMode === "arrest"
+        ? isArrestSurrenderGd
+        : filterMode === "preventive"
+        ? isPreventiveActionGd
+        : isCriminalCaseGd;
     GeneralDiaryService.getEntries()
       .then((liveGd) => {
         if (!alive) return;
@@ -168,6 +197,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
             return {
               id: e.id,
               gdNumber: e.gdNumber,
+              sequencePerDay: (e as any).sequencePerDay,
               entryDate: parsed.dateIso,
               entryTime: parsed.time24,
               subject: e.subject,
@@ -208,22 +238,51 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
 
   useEscapeKey(isOpen, onClose);
 
+  // Lock background page scrolling while the lookup dialog is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const body = document.body;
+    const html = document.documentElement;
+    const prevBodyOverflow = body.style.overflow;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - html.clientWidth;
+    body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+    return () => {
+      body.style.overflow = prevBodyOverflow;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.paddingRight = prevBodyPaddingRight;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // Filter records based on normalized IST dates & search criteria
   const fromIsoFilter = dateFrom ? toIsoDateString(dateFrom) : "";
   const toIsoFilter = dateTo ? toIsoDateString(dateTo) : "";
 
-  const normalizedDiaryQuery = diaryNumberQuery.trim().toLowerCase();
-  const normalizedOfficerQuery = officerQuery.trim().toLowerCase();
-  const normalizedSubjectQuery = subjectQuery.trim().toLowerCase();
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
   const filteredRecords = allEntries.filter((gd) => {
     if (!isFinalizedSavedGd(gd)) return false;
-    if (!(filterMode === "arrest" ? isArrestSurrenderGd(gd) : isCriminalCaseGd(gd))) return false;
-    if (normalizedDiaryQuery) {
+    if (!(filterMode === "arrest" ? isArrestSurrenderGd(gd) : filterMode === "preventive" ? isPreventiveActionGd(gd) : isCriminalCaseGd(gd))) return false;
+    if (normalizedSearchQuery) {
       const gdNum = String(gd.gdNumber || "").toLowerCase();
-      if (!gdNum.includes(normalizedDiaryQuery)) {
+      const shortNum = getShortDiaryNumber(gd).toLowerCase();
+      const officerName = String(gd.loggedByOfficer || "").toLowerCase();
+      const subject = String(gd.subject || "").toLowerCase();
+      const narrative = String(gd.narrative || "").toLowerCase();
+      const matchesSearch =
+        gdNum.includes(normalizedSearchQuery) ||
+        shortNum.includes(normalizedSearchQuery) ||
+        officerName.includes(normalizedSearchQuery) ||
+        subject.includes(normalizedSearchQuery) ||
+        narrative.includes(normalizedSearchQuery);
+      if (!matchesSearch) {
         return false;
       }
     }
@@ -233,27 +292,13 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
       if (fromIsoFilter && entryIso < fromIsoFilter) return false;
       if (toIsoFilter && entryIso > toIsoFilter) return false;
     }
-    if (normalizedOfficerQuery) {
-      const officerName = String(gd.loggedByOfficer || "").toLowerCase();
-      if (!officerName.includes(normalizedOfficerQuery)) {
-        return false;
-      }
-    }
-    if (normalizedSubjectQuery) {
-      const subMatch = String(gd.subject || "").toLowerCase().includes(normalizedSubjectQuery);
-      const narMatch = String(gd.narrative || "").toLowerCase().includes(normalizedSubjectQuery);
-      if (!subMatch && !narMatch) return false;
-    }
     return true;
   });
 
-  const handleResetFilters = () => {
-    setDiaryNumberQuery("");
+  const hasDateFilter = Boolean(dateFrom || dateTo);
+  const handleClearDates = () => {
     setDateFrom("");
     setDateTo("");
-    setOfficerQuery("");
-    setSubjectQuery("");
-    setSelectedGdId(null);
   };
 
   const handleApplySelection = () => {
@@ -268,6 +313,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
       const result: GDLookupResult = {
         diaryNumber: found.gdNumber,
         gdNumber: found.gdNumber,
+        shortDiaryNumber: getShortDiaryNumber(found),
         entryDate: normalizedDate,
         gdDate: normalizedDate,
         entryTime: normalizedTime,
@@ -289,7 +335,7 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in-50">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in-50">
       <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-slate-800">
         {/* Header */}
         <div className="px-5 py-3.5 bg-[#0b192c] text-white flex items-center justify-between">
@@ -301,6 +347,8 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
               <h2 className="text-sm font-bold tracking-tight">
                 {filterMode === "arrest"
                   ? "General Diary Lookup — Arrest/Re-Arrest/Surrender"
+                  : filterMode === "preventive"
+                  ? "General Diary Lookup — Preventive Action"
                   : "General Diary (GD / SD / DD) Lookup"}
               </h2>
 
@@ -315,84 +363,70 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
           </button>
         </div>
 
-        {/* Search & Filter Form */}
-        <div className="p-4 bg-slate-50 border-b border-slate-200 space-y-3 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">GD / SD / DD Number</label>
-              <input
-                type="text"
-                placeholder="e.g. GD-2026-10-03..."
-                value={diaryNumberQuery}
-                onChange={(e) => setDiaryNumberQuery(e.target.value)}
-                className="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0b192c]"
-              />
+        {/* Search & Filter Form — compact single row */}
+        <div className="p-3 bg-slate-50 border-b border-slate-200 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+            <div className="w-full sm:w-[300px] shrink-0">
+              <label htmlFor="gd-lookup-search" className="font-bold text-slate-700 block mb-1">
+                Search
+              </label>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="gd-lookup-search"
+                  type="text"
+                  placeholder="GD No. / Officer / Keyword..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full h-8 pl-8 pr-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-[#0b192c]"
+                />
+              </div>
             </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Entry For / Officer</label>
-              <input
-                type="text"
-                placeholder="e.g. HC Devinder, ASI Surender..."
-                value={officerQuery}
-                onChange={(e) => setOfficerQuery(e.target.value)}
-                className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-[#0b192c]"
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-5">
-              <label className="font-bold text-slate-700 block mb-1">Date Range (From - To)</label>
-              <div className="flex gap-2">
-                <div className="w-1/2">
+            <div className="shrink-0">
+              <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                Date Range (From - To)
+              </label>
+              <div className="flex items-center gap-1.5">
+                <div className="w-[128px]">
                   <DatePickerDDMMYYYY
                     value={dateFrom}
                     max={getTodayIsoIST()}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    placeholder="DD/MM/YYYY"
+                    placeholder="From"
                     size="sm"
                     title="From date (DD/MM/YYYY)"
                   />
                 </div>
-                <div className="w-1/2">
+                <div className="w-[128px]">
                   <DatePickerDDMMYYYY
                     value={dateTo}
                     max={getTodayIsoIST()}
                     onChange={(e) => setDateTo(e.target.value)}
-                    placeholder="DD/MM/YYYY"
+                    placeholder="To"
                     size="sm"
                     title="To date (DD/MM/YYYY)"
                   />
                 </div>
+                {hasDateFilter && (
+                  <button
+                    type="button"
+                    onClick={handleClearDates}
+                    title="Clear selected dates"
+                    aria-label="Clear date range"
+                    className="h-8 shrink-0 inline-flex items-center gap-1 px-2 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <X className="w-3 h-3" />
+                    Clear
+                  </button>
+                )}
               </div>
-            </div>
-            <div className="sm:col-span-5">
-              <label className="font-bold text-slate-700 block mb-1">Subject / Keyword</label>
-              <input
-                type="text"
-                placeholder="Search subject or narrative keywords..."
-                value={subjectQuery}
-                onChange={(e) => setSubjectQuery(e.target.value)}
-                className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-[#0b192c]"
-              />
-            </div>
-            <div className="sm:col-span-2 flex gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResetFilters}
-                className="w-full text-xs text-slate-600 flex items-center justify-center gap-1"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset
-              </Button>
             </div>
           </div>
         </div>
 
         {/* Results Table */}
-        <div className="p-4 flex-1 overflow-y-auto">
+        <div className="p-4 flex-1 overflow-y-auto overscroll-contain">
           {filteredRecords.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-x-auto shadow-2xs">
               <table className="w-full text-left border-collapse text-xs">
@@ -427,7 +461,9 @@ export const GDLookupDialog: React.FC<GDLookupDialogProps> = ({
                             className="text-blue-600 focus:ring-blue-500"
                           />
                         </td>
-                        <td className="p-2.5 font-mono font-bold text-blue-900">{rec.gdNumber}</td>
+                        <td className="p-2.5 font-mono font-bold text-blue-900">
+                          {useShortDiaryNumber ? getShortDiaryNumber(rec) : rec.gdNumber}
+                        </td>
                         <td className="p-2.5">
                           <span className="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-semibold text-slate-700">
                             {rec.entryTypeDisplay || rec.entryType}

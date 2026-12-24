@@ -40,57 +40,66 @@ export async function GET(req: NextRequest) {
 
     const fileName = searchParams.get("fileName");
 
-    const store = (await Promise.all((await readEvidenceStore()).map(async record =>
-      await canReadCaseEvidence(apiUser, record) ? record : null
-    ))).filter(record => record !== null);
+    const rawStore = await readEvidenceStore();
+    const accessible = async (records: UniversalEvidenceRecord[]) =>
+      (await Promise.all(records.map(async record =>
+        await canReadCaseEvidence(apiUser, record) ? record : null
+      ))).filter((record): record is UniversalEvidenceRecord => record !== null);
 
     if (recordId) {
-      const record = store.find((r) => r.id === recordId);
-      return NextResponse.json({ success: true, record: record || null });
+      const candidate = rawStore.find((r) => r.id === recordId);
+      const record = candidate && await canReadCaseEvidence(apiUser, candidate) ? candidate : null;
+      return NextResponse.json({ success: true, record });
     }
 
     if (fileId) {
-      const record = store.find((r) => r.fileId === fileId || r.id === fileId);
-      return NextResponse.json({ success: true, record: record || null });
+      const candidate = rawStore.find((r) => r.fileId === fileId || r.id === fileId);
+      const record = candidate && await canReadCaseEvidence(apiUser, candidate) ? candidate : null;
+      return NextResponse.json({ success: true, record });
     }
 
     if (fileName) {
       const cleanName = fileName.toLowerCase().trim();
-      const matches = store.filter(
+      const matches = await accessible(rawStore.filter(
         (r) =>
           (r.rawDocument?.fileName || "").toLowerCase().trim() === cleanName ||
           ((r.rawDocument as any)?.originalFileName || "").toLowerCase().trim() === cleanName ||
           (r.structuredData?.classifiedDocumentName || "").toLowerCase().trim() === cleanName
-      );
-      if(matches.length>1)return Response.json({error:"Several files share this name. Select the evidence by its unique ID."},{status:409});
-      const record = matches.length === 1 ? matches[0] : null;
-      if (record) {
-        return NextResponse.json({ success: true, record });
+      ));
+      if (matches.length > 1) return Response.json({ error: "Several files share this name. Select the evidence by its unique ID." }, { status: 409 });
+      if (matches.length === 1) {
+        return NextResponse.json({ success: true, record: matches[0] });
       }
     }
 
     if (sha256Hash) {
-      const record = store.find(
+      const candidates = rawStore.filter(
         (r) => r.rawDocument?.sha256Hash === sha256Hash && r.processingStatus === "COMPLETED"
       );
-      return NextResponse.json({ success: true, record: record || null });
+      for (const candidate of candidates) {
+        if (await canReadCaseEvidence(apiUser, candidate)) {
+          return NextResponse.json({ success: true, record: candidate });
+        }
+      }
+      return NextResponse.json({ success: true, record: null });
     }
 
-    let results = store;
+    let candidates = rawStore;
 
     if (caseId) {
-      results = results.filter((r) => r.caseId === caseId);
+      candidates = candidates.filter((r) => r.caseId === caseId);
     }
 
     if (caseNumber) {
       const cleanNum = caseNumber.toLowerCase().trim();
-      results = results.filter((r) => (r.caseNumber || "").toLowerCase().trim() === cleanNum);
+      candidates = candidates.filter((r) => (r.caseNumber || "").toLowerCase().trim() === cleanNum);
     }
 
     if (moduleType) {
-      results = results.filter((r) => r.module === moduleType);
+      candidates = candidates.filter((r) => r.module === moduleType);
     }
 
+    const results = await accessible(candidates);
     return NextResponse.json({ success: true, count: results.length, records: results });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

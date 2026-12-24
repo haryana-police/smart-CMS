@@ -8,7 +8,7 @@ import type { CaseAnalysis, CaseSource } from '@/types/caseAnalysis';
 import { analysisHash, buildCaseGraph, caseComparisonBatches, compareCaseFacts, validateAIConflicts } from '@/lib/caseAnalysisEngine';
 import { evidenceOwner } from '@/lib/evidenceOwnership';
 import { isFirVisibleToUser } from '@/lib/firIntegrity';
-import { readFirRecords } from '@/services/firRepository';
+import { readFirRecordById } from '@/services/firRepository';
 import { resolveInvestigationGraph } from '@/services/investigationResolutionService';
 
 const root = () => path.join(process.cwd(), 'prisma', 'case-analysis');
@@ -17,7 +17,7 @@ const running = new Map<string, Promise<CaseAnalysis>>();
 const VERSION = 6;
 
 export async function authorizedAnalysisFir(firId: string, user: UserSession) {
-  const fir = (await readFirRecords()).find(f => f.id === firId);
+  const fir = await readFirRecordById(firId);
   if (!fir || !isFirVisibleToUser(user, fir)) return null;
   return fir;
 }
