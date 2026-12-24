@@ -282,7 +282,8 @@ export function TopBarPersonaSwitcher({
                 setIsOpen(false);
                 setShowSignOutModal(true);
               }}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold !text-white bg-red-600 hover:bg-red-700 transition-colors cursor-pointer shadow-xs"
+              data-cms-signout-action="true"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold !text-white bg-red-600 hover:!bg-black hover:!text-white transition-colors cursor-pointer shadow-xs"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{isHindi ? "साइन आउट" : "Sign Out"}</span>
@@ -337,7 +338,8 @@ export function TopBarPersonaSwitcher({
                   setShowSignOutModal(false);
                   void logout();
                 }}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold !text-white !bg-rose-600 hover:!bg-rose-700 active:scale-98 transition-all cursor-pointer border !border-rose-700 text-center shadow-xs"
+                data-cms-signout-action="true"
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold !text-white !bg-rose-600 hover:!bg-black hover:!text-white hover:!border-black active:scale-98 transition-all cursor-pointer border !border-rose-700 text-center shadow-xs"
               >
                 {isHindi ? "पुष्टि करें" : "Confirm"}
               </button>

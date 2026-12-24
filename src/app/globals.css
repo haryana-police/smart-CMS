@@ -511,11 +511,65 @@ html.dark [role="dialog"] footer {
 .cms-court-theme a.cms-module-card,
 a.cms-module-card {
   border-radius: 22px !important;
+  transition: padding 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
 .cms-court-theme a.cms-module-card .rounded-xl,
 a.cms-module-card .rounded-xl {
   border-radius: 14px !important;
+}
+
+a.cms-module-card > div {
+  min-width: 0;
+  transition: gap 200ms ease;
+}
+
+a.cms-module-card > div > .rounded-xl {
+  transition: width 200ms ease, height 200ms ease;
+}
+
+a.cms-module-card > div > .rounded-xl svg {
+  transition: width 200ms ease, height 200ms ease;
+}
+
+a.cms-module-card h3 {
+  min-width: 0;
+  overflow-wrap: break-word;
+  transition: font-size 200ms ease, line-height 200ms ease;
+}
+
+a.cms-module-card p {
+  transition: font-size 200ms ease, margin-top 200ms ease;
+}
+
+@media (min-width: 1024px) {
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card {
+    padding: 1.15rem 1.25rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div {
+    gap: 0.65rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div > .rounded-xl {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card > div > .rounded-xl svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card h3 {
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+
+  html[data-cms-sidebar-expanded="true"] a.cms-module-card p {
+    font-size: 0.68rem;
+    margin-top: 0.75rem;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -557,4 +611,17 @@ html {
     left: var(--cms-sidebar-width, 71px);
     transition: left 200ms ease;
   }
+}
+
+html .cms-shell button[data-cms-signout-action]:hover,
+html.dark .cms-court-theme .absolute button[data-cms-signout-action]:hover,
+html.dark .cms-shell button[data-cms-signout-action]:hover {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+html .cms-shell button[data-cms-signout-action]:hover svg,
+html.dark .cms-shell button[data-cms-signout-action]:hover svg {
+  color: #ffffff !important;
 }

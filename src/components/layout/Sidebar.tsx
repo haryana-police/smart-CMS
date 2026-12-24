@@ -123,6 +123,10 @@ export function Sidebar() {
       "--cms-sidebar-width",
       isExpanded ? "256px" : "71px",
     );
+    document.documentElement.dataset.cmsSidebarExpanded = isExpanded ? "true" : "false";
+    return () => {
+      delete document.documentElement.dataset.cmsSidebarExpanded;
+    };
   }, [isExpanded]);
 
   // Detect active module

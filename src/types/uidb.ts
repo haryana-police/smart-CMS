@@ -90,6 +90,56 @@ export interface UidbFormData {
   informantNationality?: string;
   informantIds: InformantIdEntry[];
 
+  // Deceased Person Information -> Personal Information
+  deceasedUid?: string;
+  deceasedFirstName?: string;
+  deceasedMiddleName?: string;
+  deceasedLastName?: string;
+  deceasedAlias?: string;
+  deceasedRelationType?: string;
+  deceasedRelativeName?: string;
+  deceasedMobile?: string;
+  deceasedLandlineCode?: string;
+  deceasedLandline?: string;
+  deceasedEmail?: string;
+  deceasedDateOfBirth?: string;
+  deceasedYearOfBirth?: string;
+  deceasedAgeYears?: string;
+  deceasedAgeMonths?: string;
+  deceasedAgeRangeFrom?: string;
+  deceasedAgeRangeTo?: string;
+
+  // Deceased Person Information -> Address
+  deceasedPresentHouseNo?: string;
+  deceasedPresentStreet?: string;
+  deceasedPresentColony?: string;
+  deceasedPresentCity?: string;
+  deceasedPresentTehsil?: string;
+  deceasedPresentSameAsPermanent?: boolean;
+  deceasedPresentCountry?: string;
+  deceasedPresentState?: string;
+  deceasedPresentDistrict?: string;
+  deceasedPresentPoliceStation?: string;
+  deceasedPresentPincode?: string;
+
+  deceasedPermanentHouseNo?: string;
+  deceasedPermanentStreet?: string;
+  deceasedPermanentColony?: string;
+  deceasedPermanentCity?: string;
+  deceasedPermanentTehsil?: string;
+  deceasedPermanentCountry?: string;
+  deceasedPermanentState?: string;
+  deceasedPermanentDistrict?: string;
+  deceasedPermanentPoliceStation?: string;
+  deceasedPermanentPincode?: string;
+
+  // Deceased Person Information -> Other Information
+  deceasedNationality?: string;
+  deceasedIds?: InformantIdEntry[];
+  deceasedReligion?: string;
+  deceasedCategory?: string;
+  deceasedOccupation?: string;
+
   // Deceased Person Information -> Physical Description
   bodyBuildType?: string;
   bodyComplexionType?: string;
@@ -293,6 +343,56 @@ export const EMPTY_UIDB_FORM: UidbFormData = {
 
   informantNationality: "INDIA",
   informantIds: [],
+
+  // Deceased Person Information -> Personal Information
+  deceasedUid: "",
+  deceasedFirstName: "",
+  deceasedMiddleName: "",
+  deceasedLastName: "",
+  deceasedAlias: "",
+  deceasedRelationType: "",
+  deceasedRelativeName: "",
+  deceasedMobile: "",
+  deceasedLandlineCode: "",
+  deceasedLandline: "",
+  deceasedEmail: "",
+  deceasedDateOfBirth: "",
+  deceasedYearOfBirth: "",
+  deceasedAgeYears: "",
+  deceasedAgeMonths: "",
+  deceasedAgeRangeFrom: "",
+  deceasedAgeRangeTo: "",
+
+  // Deceased Person Information -> Address
+  deceasedPresentHouseNo: "",
+  deceasedPresentStreet: "",
+  deceasedPresentColony: "",
+  deceasedPresentCity: "",
+  deceasedPresentTehsil: "",
+  deceasedPresentSameAsPermanent: false,
+  deceasedPresentCountry: "INDIA",
+  deceasedPresentState: "HARYANA",
+  deceasedPresentDistrict: "",
+  deceasedPresentPoliceStation: "",
+  deceasedPresentPincode: "",
+
+  deceasedPermanentHouseNo: "",
+  deceasedPermanentStreet: "",
+  deceasedPermanentColony: "",
+  deceasedPermanentCity: "",
+  deceasedPermanentTehsil: "",
+  deceasedPermanentCountry: "INDIA",
+  deceasedPermanentState: "HARYANA",
+  deceasedPermanentDistrict: "",
+  deceasedPermanentPoliceStation: "",
+  deceasedPermanentPincode: "",
+
+  // Deceased Person Information -> Other Information
+  deceasedNationality: "INDIA",
+  deceasedIds: [],
+  deceasedReligion: "",
+  deceasedCategory: "",
+  deceasedOccupation: "",
 
   // Deceased Person Information
   bodyBuildType: "",
@@ -639,3 +739,58 @@ export const SAMPLE_UIDB_RECORD: UidbFormData = {
   status: "OPEN",
   createdAt: new Date().toISOString(),
 };
+
+export const DECEASED_RELATION_TYPES = [
+  "Father",
+  "Mother",
+  "Guardian",
+  "Husband",
+  "Wife",
+] as const;
+
+export const DECEASED_ID_TYPES = [
+  "Aadhar Card",
+  "Any Other",
+  "Arms License",
+  "Driving License",
+  "Income Tax (PAN) Card",
+  "Passport",
+  "Ration Card",
+  "Visa",
+  "Voter Card",
+] as const;
+
+export const DECEASED_RELIGIONS = [
+  "ATHEIST",
+  "BUDDHIST",
+  "CHRISTIAN",
+  "DONYIPOLO",
+  "HINDU",
+  "JAIN",
+  "JEWS/YEHUDI",
+  "MUSLIM",
+  "NOT KNOWN",
+  "OTHERS",
+  "PARSI",
+  "SIKH",
+] as const;
+
+export const DECEASED_CATEGORIES = [
+  "GENERAL",
+  "OTHER BACKWARD CLASSES (OBC)",
+  "SCHEDULED CASTE",
+  "SCHEDULED TRIBE",
+] as const;
+
+export const DECEASED_OCCUPATIONS = [
+  "Agriculture",
+  "BUSINESS",
+  "Government Employee",
+  "OTHERS",
+  "Private Employee",
+  "Professional",
+  "Retired Employee",
+  "Security",
+  "SELF EMPLOYED",
+  "Sports",
+] as const;

@@ -22,7 +22,18 @@ import {
   Save,
   ArrowLeft,
 } from "lucide-react";
-import { UidbFormData, DEFAULT_UIDB_FORM, UidbUploadedPhoto, InformantIdEntry } from "@/types/uidb";
+import {
+  UidbFormData,
+  DEFAULT_UIDB_FORM,
+  UidbUploadedPhoto,
+  InformantIdEntry,
+  DECEASED_RELATION_TYPES,
+  DECEASED_ID_TYPES,
+  DECEASED_RELIGIONS,
+  DECEASED_CATEGORIES,
+  DECEASED_OCCUPATIONS,
+} from "@/types/uidb";
+import { COUNTRY_OF_ORIGIN_OPTIONS } from "@/components/fir/firDropdownConstants";
 import { RegistrationService } from "@/services/registrationService";
 import { compressImage } from "@/utils/imageCompressor";
 import { useLanguage } from "@/context/LanguageContext";
@@ -242,8 +253,11 @@ export function UidbRegistrationModal({
   // Informant Subtab
   const [informantSubTab, setInformantSubTab] = useState<"personal" | "address" | "other">("personal");
 
-  // Deceased Person Subtab
-  const [deceasedSubTab, setDeceasedSubTab] = useState<"physical" | "general" | "clothes" | "marks">("physical");
+  // Deceased Person Subtab (CCTNS 4-tab layout)
+  const [deceasedSubTab, setDeceasedSubTab] = useState<"personal" | "address" | "other" | "physical">("personal");
+  const [physicalInnerTab, setPhysicalInnerTab] = useState<"base" | "general" | "clothes" | "marks">("base");
+  const [newDeceasedIdType, setNewDeceasedIdType] = useState("");
+  const [newDeceasedIdNo, setNewDeceasedIdNo] = useState("");
 
   // Dead Body Subtab
   const [deadBodySubTab, setDeadBodySubTab] = useState<"condition" | "age" | "photos">("condition");
@@ -450,6 +464,46 @@ export function UidbRegistrationModal({
       "informantIds",
       formData.informantIds.filter((item) => item.id !== id)
     );
+  };
+
+  // Deceased ID Proof add/remove
+  const handleAddDeceasedId = () => {
+    if (!newDeceasedIdType.trim() || !newDeceasedIdNo.trim()) return;
+    const entry: InformantIdEntry = {
+      id: Date.now().toString(),
+      idType: newDeceasedIdType,
+      idNo: newDeceasedIdNo.trim(),
+    };
+    updateField("deceasedIds", [...(formData.deceasedIds || []), entry]);
+    setNewDeceasedIdNo("");
+  };
+
+  const handleRemoveDeceasedId = (id: string) => {
+    updateField(
+      "deceasedIds",
+      (formData.deceasedIds || []).filter((item) => item.id !== id)
+    );
+  };
+
+  const handleDeceasedSameAddress = (same: boolean) => {
+    if (same) {
+      setFormData((prev) => ({
+        ...prev,
+        deceasedPresentSameAsPermanent: true,
+        deceasedPermanentHouseNo: prev.deceasedPresentHouseNo || "",
+        deceasedPermanentStreet: prev.deceasedPresentStreet || "",
+        deceasedPermanentColony: prev.deceasedPresentColony || "",
+        deceasedPermanentCity: prev.deceasedPresentCity || "",
+        deceasedPermanentTehsil: prev.deceasedPresentTehsil || "",
+        deceasedPermanentCountry: prev.deceasedPresentCountry || "INDIA",
+        deceasedPermanentState: prev.deceasedPresentState || "HARYANA",
+        deceasedPermanentDistrict: prev.deceasedPresentDistrict || "",
+        deceasedPermanentPoliceStation: prev.deceasedPresentPoliceStation || "",
+        deceasedPermanentPincode: prev.deceasedPresentPincode || "",
+      }));
+    } else {
+      updateField("deceasedPresentSameAsPermanent", false);
+    }
   };
 
   // Age calculation helper
@@ -711,7 +765,17 @@ export function UidbRegistrationModal({
       setActiveTab(firstError.tab);
       if (firstError.subTab) {
         if (firstError.tab === "informant") setInformantSubTab(firstError.subTab as any);
-        if (firstError.tab === "deceased") setDeceasedSubTab(firstError.subTab as any);
+        if (firstError.tab === "deceased") {
+          if (["general", "clothes", "marks"].includes(firstError.subTab)) {
+            setDeceasedSubTab("physical");
+            setPhysicalInnerTab(firstError.subTab as "general" | "clothes" | "marks");
+          } else if (firstError.subTab === "physical") {
+            setDeceasedSubTab("physical");
+            setPhysicalInnerTab("base");
+          } else {
+            setDeceasedSubTab(firstError.subTab as any);
+          }
+        }
         if (firstError.tab === "deadBody") setDeadBodySubTab(firstError.subTab as any);
       }
       return;
@@ -1933,18 +1997,18 @@ export function UidbRegistrationModal({
           {/* ========================================================================= */}
           {activeTab === "deceased" && (
             <div className="space-y-3.5">
-              {/* Deceased Subtabs */}
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+              {/* Deceased Subtabs (CCTNS 4 tabs) */}
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
                 {[
+                  { id: "personal", label: "Personal Information" },
+                  { id: "address", label: "Address" },
+                  { id: "other", label: "Other Information" },
                   { id: "physical", label: "Physical Description" },
-                  { id: "general", label: "General (Face, Eyes, Deformities, Hair)" },
-                  { id: "clothes", label: "Clothes Worn" },
-                  { id: "marks", label: "Identification Marks" },
                 ].map((st) => (
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => setDeceasedSubTab(st.id as any)}
+                    onClick={() => setDeceasedSubTab(st.id as "personal" | "address" | "other" | "physical")}
                     className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                       deceasedSubTab === st.id
                         ? "bg-slate-800 text-white"
@@ -1956,8 +2020,677 @@ export function UidbRegistrationModal({
                 ))}
               </div>
 
-              {/* Physical Description Base */}
+              {/* Deceased Subtab 1: Personal Information */}
+              {deceasedSubTab === "personal" && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {/* Left Column */}
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">UID</label>
+                        <input
+                          type="text"
+                          value={formData.deceasedUid || ""}
+                          onChange={(e) => updateField("deceasedUid", e.target.value)}
+                          placeholder="Enter UID / Aadhaar"
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          First Name <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.deceasedFirstName || ""}
+                          onChange={(e) => updateField("deceasedFirstName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Middle Name</label>
+                        <input
+                          type="text"
+                          value={formData.deceasedMiddleName || ""}
+                          onChange={(e) => updateField("deceasedMiddleName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Last Name</label>
+                        <input
+                          type="text"
+                          value={formData.deceasedLastName || ""}
+                          onChange={(e) => updateField("deceasedLastName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Alias</label>
+                        <input
+                          type="text"
+                          value={formData.deceasedAlias || ""}
+                          onChange={(e) => updateField("deceasedAlias", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Right Column */}
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          Relation Type <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={formData.deceasedRelationType || ""}
+                          onChange={(e) => updateField("deceasedRelationType", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          <option value="">Select</option>
+                          {DECEASED_RELATION_TYPES.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          Relative Name <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.deceasedRelativeName || ""}
+                          onChange={(e) => updateField("deceasedRelativeName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Mobile No.</label>
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-2 py-1.5 border border-slate-300 rounded-md bg-slate-50 text-xs text-slate-600 font-mono">
+                            +91
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={10}
+                            value={formData.deceasedMobile || ""}
+                            onChange={(e) => updateField("deceasedMobile", e.target.value)}
+                            className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Landline No.</label>
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-2 py-1.5 border border-slate-300 rounded-md bg-slate-50 text-xs text-slate-600 font-mono">
+                            +91
+                          </span>
+                          <input
+                            type="text"
+                            placeholder="STD"
+                            value={formData.deceasedLandlineCode || ""}
+                            onChange={(e) => updateField("deceasedLandlineCode", e.target.value)}
+                            className="w-20 px-2 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Number"
+                            value={formData.deceasedLandline || ""}
+                            onChange={(e) => updateField("deceasedLandline", e.target.value)}
+                            className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Email ID</label>
+                        <input
+                          type="email"
+                          value={formData.deceasedEmail || ""}
+                          onChange={(e) => updateField("deceasedEmail", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Age Panel */}
+                  <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-2.5">
+                    <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                      Age Panel
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Date of Birth</label>
+                        <DatePickerDDMMYYYY
+                          value={formData.deceasedDateOfBirth || ""}
+                          onChange={(e) => updateField("deceasedDateOfBirth", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Year of birth</label>
+                        <input
+                          type="text"
+                          maxLength={4}
+                          placeholder="YYYY"
+                          value={formData.deceasedYearOfBirth || ""}
+                          onChange={(e) => updateField("deceasedYearOfBirth", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Age (Year/Month)</label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="YY"
+                            value={formData.deceasedAgeYears || ""}
+                            onChange={(e) => updateField("deceasedAgeYears", e.target.value)}
+                            className="w-16 px-2 py-1.5 border border-slate-300 rounded-md text-xs font-mono bg-white"
+                          />
+                          <span className="text-slate-500 text-xs">/</span>
+                          <input
+                            type="text"
+                            placeholder="MM"
+                            value={formData.deceasedAgeMonths || ""}
+                            onChange={(e) => updateField("deceasedAgeMonths", e.target.value)}
+                            className="w-16 px-2 py-1.5 border border-slate-300 rounded-md text-xs font-mono bg-white"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Age Range (From-To)</label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="From"
+                            value={formData.deceasedAgeRangeFrom || ""}
+                            onChange={(e) => updateField("deceasedAgeRangeFrom", e.target.value)}
+                            className="w-16 px-2 py-1.5 border border-slate-300 rounded-md text-xs font-mono bg-white"
+                          />
+                          <span className="text-slate-500 text-xs">-</span>
+                          <input
+                            type="text"
+                            placeholder="To"
+                            value={formData.deceasedAgeRangeTo || ""}
+                            onChange={(e) => updateField("deceasedAgeRangeTo", e.target.value)}
+                            className="w-16 px-2 py-1.5 border border-slate-300 rounded-md text-xs font-mono bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                deceasedDateOfBirth: "",
+                                deceasedYearOfBirth: "",
+                                deceasedAgeYears: "",
+                                deceasedAgeMonths: "",
+                                deceasedAgeRangeFrom: "",
+                                deceasedAgeRangeTo: "",
+                              }));
+                            }}
+                            className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Deceased Subtab 2: Address */}
+              {deceasedSubTab === "address" && (
+                <div className="space-y-4">
+                  {/* Present Address */}
+                  <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
+                    <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                      Present Address
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">House No.</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentHouseNo || ""}
+                            onChange={(e) => updateField("deceasedPresentHouseNo", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Street Name</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentStreet || ""}
+                            onChange={(e) => updateField("deceasedPresentStreet", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Colony/Locality/Area</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentColony || ""}
+                            onChange={(e) => updateField("deceasedPresentColony", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            Village/Town/City <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentCity || ""}
+                            onChange={(e) => updateField("deceasedPresentCity", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Tehsil / Block / Mandal</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentTehsil || ""}
+                            onChange={(e) => updateField("deceasedPresentTehsil", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div className="pt-1 flex items-center gap-4">
+                          <span className="text-[11px] font-medium text-slate-700">Present address (Same as Permanent)</span>
+                          <label className="flex items-center gap-1 text-xs cursor-pointer">
+                            <input
+                              type="radio"
+                              name="deceasedSameAddr"
+                              checked={!!formData.deceasedPresentSameAsPermanent}
+                              onChange={() => handleDeceasedSameAddress(true)}
+                            />
+                            <span>Yes</span>
+                          </label>
+                          <label className="flex items-center gap-1 text-xs cursor-pointer">
+                            <input
+                              type="radio"
+                              name="deceasedSameAddr"
+                              checked={!formData.deceasedPresentSameAsPermanent}
+                              onChange={() => handleDeceasedSameAddress(false)}
+                            />
+                            <span>No</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            Country <span className="text-red-600">*</span>
+                          </label>
+                          <select
+                            value={formData.deceasedPresentCountry || "INDIA"}
+                            onChange={(e) => updateField("deceasedPresentCountry", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          >
+                            {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            State <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPresentState || "HARYANA"}
+                            onChange={(e) => updateField("deceasedPresentState", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            District <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Enter / Select District"
+                            value={formData.deceasedPresentDistrict || ""}
+                            onChange={(e) => updateField("deceasedPresentDistrict", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Police Station</label>
+                          <input
+                            type="text"
+                            placeholder="Enter Police Station"
+                            value={formData.deceasedPresentPoliceStation || ""}
+                            onChange={(e) => updateField("deceasedPresentPoliceStation", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Pincode</label>
+                          <input
+                            type="text"
+                            maxLength={6}
+                            value={formData.deceasedPresentPincode || ""}
+                            onChange={(e) => updateField("deceasedPresentPincode", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Permanent Address */}
+                  <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-3">
+                    <h4 className="font-bold text-xs text-slate-900 border-b border-slate-200 pb-1">
+                      Permanent Address
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">House No.</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentHouseNo || ""}
+                            onChange={(e) => updateField("deceasedPermanentHouseNo", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Street Name</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentStreet || ""}
+                            onChange={(e) => updateField("deceasedPermanentStreet", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Colony/Locality/Area</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentColony || ""}
+                            onChange={(e) => updateField("deceasedPermanentColony", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            Village/Town/City <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentCity || ""}
+                            onChange={(e) => updateField("deceasedPermanentCity", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Tehsil / Block / Mandal</label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentTehsil || ""}
+                            onChange={(e) => updateField("deceasedPermanentTehsil", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            Country <span className="text-red-600">*</span>
+                          </label>
+                          <select
+                            value={formData.deceasedPermanentCountry || "INDIA"}
+                            onChange={(e) => updateField("deceasedPermanentCountry", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          >
+                            {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            State <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.deceasedPermanentState || "HARYANA"}
+                            onChange={(e) => updateField("deceasedPermanentState", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">
+                            District <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Enter / Select District"
+                            value={formData.deceasedPermanentDistrict || ""}
+                            onChange={(e) => updateField("deceasedPermanentDistrict", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Police Station</label>
+                          <input
+                            type="text"
+                            placeholder="Enter Police Station"
+                            value={formData.deceasedPermanentPoliceStation || ""}
+                            onChange={(e) => updateField("deceasedPermanentPoliceStation", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 mb-0.5">Pincode</label>
+                          <input
+                            type="text"
+                            maxLength={6}
+                            value={formData.deceasedPermanentPincode || ""}
+                            onChange={(e) => updateField("deceasedPermanentPincode", e.target.value)}
+                            className="w-full px-2 py-1 border border-slate-300 rounded bg-white text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Deceased Subtab 3: Other Information */}
+              {deceasedSubTab === "other" && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {/* Left: Nationality & ID Proofs */}
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          Country of Nationality
+                        </label>
+                        <select
+                          value={formData.deceasedNationality || "INDIA"}
+                          onChange={(e) => updateField("deceasedNationality", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          {COUNTRY_OF_ORIGIN_OPTIONS.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">ID Type</label>
+                        <select
+                          value={newDeceasedIdType}
+                          onChange={(e) => setNewDeceasedIdType(e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          <option value="">Select</option>
+                          {DECEASED_ID_TYPES.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">ID No.</label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Enter ID number"
+                            value={newDeceasedIdNo}
+                            onChange={(e) => setNewDeceasedIdNo(e.target.value)}
+                            className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleAddDeceasedId}
+                            className="px-3 py-1.5 bg-slate-900 text-white rounded-md text-xs font-semibold cursor-pointer hover:bg-slate-800"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Religion, Category, Occupation */}
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          Religion <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={formData.deceasedReligion || ""}
+                          onChange={(e) => updateField("deceasedReligion", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          <option value="">Select</option>
+                          {DECEASED_RELIGIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          Category <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={formData.deceasedCategory || ""}
+                          onChange={(e) => updateField("deceasedCategory", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          <option value="">Select</option>
+                          {DECEASED_CATEGORIES.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">Occupation</label>
+                        <select
+                          value={formData.deceasedOccupation || ""}
+                          onChange={(e) => updateField("deceasedOccupation", e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs"
+                        >
+                          <option value="">Select</option>
+                          {DECEASED_OCCUPATIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Added IDs Table */}
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead className="bg-slate-100 text-slate-600 font-semibold text-[11px]">
+                        <tr>
+                          <th className="py-1.5 px-3 w-14 text-center">S.No.</th>
+                          <th className="py-1.5 px-3">ID Type</th>
+                          <th className="py-1.5 px-3">ID No.</th>
+                          <th className="py-1.5 px-3 text-right w-16">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {formData.deceasedIds && formData.deceasedIds.length > 0 ? (
+                          formData.deceasedIds.map((item, idx) => (
+                            <tr key={item.id} className="hover:bg-slate-50">
+                              <td className="py-1.5 px-3 text-center text-slate-400 font-mono">
+                                {idx + 1}
+                              </td>
+                              <td className="py-1.5 px-3 font-medium text-slate-800">{item.idType}</td>
+                              <td className="py-1.5 px-3 font-mono text-slate-700">{item.idNo}</td>
+                              <td className="py-1.5 px-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDeceasedId(item.id)}
+                                  className="text-rose-500 hover:text-rose-700 p-0.5 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={4} className="py-3 text-center text-slate-400">
+                              No Record Found
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Deceased Subtab 4: Physical Description */}
               {deceasedSubTab === "physical" && (
+                <div className="space-y-3">
+                  {/* Inner sub-tabs inside Physical Description */}
+                  <div className="flex flex-wrap items-center gap-2 pb-1">
+                    {[
+                      { id: "base", label: "Physical Description" },
+                      { id: "general", label: "General (Face, Eyes, Deformities, Hair)" },
+                      { id: "clothes", label: "Clothes Worn" },
+                      { id: "marks", label: "Identification Marks" },
+                    ].map((it) => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => setPhysicalInnerTab(it.id as "base" | "general" | "clothes" | "marks")}
+                        className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                          physicalInnerTab === it.id
+                            ? "bg-blue-700 text-white"
+                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        }`}
+                      >
+                        {it.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Physical Description Base */}
+                  {physicalInnerTab === "base" && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -2081,7 +2814,7 @@ export function UidbRegistrationModal({
               )}
 
               {/* General (Face, Eyes, Deformities, Hair) */}
-              {deceasedSubTab === "general" && (
+              {physicalInnerTab === "general" && (
                 <div className="space-y-4">
                   {/* Face group */}
                   <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/60">
@@ -2226,7 +2959,7 @@ export function UidbRegistrationModal({
               )}
 
               {/* Clothes Worn */}
-              {deceasedSubTab === "clothes" && (
+              {physicalInnerTab === "clothes" && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 pb-2 border-b border-slate-200">
                     <span className="text-[11px] font-semibold text-slate-700">In Person Gender:</span>
@@ -2298,7 +3031,7 @@ export function UidbRegistrationModal({
               )}
 
               {/* Identification Marks */}
-              {deceasedSubTab === "marks" && (
+              {physicalInnerTab === "marks" && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -2376,6 +3109,8 @@ export function UidbRegistrationModal({
                       className="w-full px-2 py-1.5 border border-slate-300 rounded-md"
                     />
                   </div>
+                </div>
+                  )}
                 </div>
               )}
             </div>

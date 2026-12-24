@@ -959,14 +959,20 @@ export default function ComplaintProfilePage() {
 
   const isSoReviewPending = Boolean(
     complaint &&
-      !complaint.isFirRegistered &&
       (complaint.workflowState === "SENT_TO_SO" || complaint.isSentToSo) &&
       complaint.shoDecision === "APPROVE" &&
       !complaint.soDecision
   );
   const isSo = isSuperior && !isMhc;
-  // Legacy complaints approved by the SHO before the SO stage remain valid;
-  // new complaints require SO approval before FIR/NCR/closure actions.
+  // Parallel SHO->SO flow: once SHO approves with FIR Recommend, the report is
+  // forwarded to the default SO for review AND Register FIR becomes immediately
+  // available to the SHO without blocking on SO approval.
+  const shoApprovedFirRecommended = Boolean(
+    complaint &&
+      complaint.shoDecision === "APPROVE" &&
+      String(complaint.shoFinalCategory || complaint.finalCategory || "").toUpperCase().includes("FIR")
+  );
+  // Legacy complaints approved by the SHO before the SO stage remain valid.
   const isFinalApproved = Boolean(
     complaint &&
       (complaint.soDecision === "APPROVE" ||
@@ -1486,7 +1492,11 @@ export default function ComplaintProfilePage() {
       );
 
       if (data.finalCategory === "FIR_RECOMMEND") {
-        alert(`SHO recommendation recorded: ${displayCat}. Click “Send To SO” or “Dispose” on the SHO report in the Reports tab.`);
+        alert(
+          updated.isSentToSo && updated.soName
+            ? `SHO recommendation recorded: ${displayCat}. Report auto-forwarded to ${updated.soName} for parallel SO review. You can register the FIR now.`
+            : `SHO recommendation recorded: ${displayCat}. You can register the FIR now and send the report to SO in the Reports tab.`,
+        );
       } else {
         alert(`SHO decision recorded: ${displayCat}. Complaint status is now Complete.`);
       }
@@ -3025,24 +3035,29 @@ export default function ComplaintProfilePage() {
         </div>
       )}
 
-      {/* 3. SHO ACTION BANNER: FIR REGISTRATION APPROVED */}
-      {isSho && !isMhc && (isFinalApproved || finalFirRecommended) && !complaint.isFirRegistered && (
+      {/* 3. SHO ACTION BANNER: FIR REGISTRATION AVAILABLE (PARALLEL WITH SO REVIEW) */}
+      {isSho && !isMhc && !complaint.isFirRegistered && (
+        shoApprovedFirRecommended ||
         complaint.workflowState === "FIR_REGISTRATION_PENDING" ||
         finalFirRecommended ||
         complaint.status === "FIR Recommend"
-      ) && !complaint.isFirRegistered && (
+      ) && (
         <div className="bg-red-50 border-2 border-red-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs animate-in fade-in-50">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] font-black uppercase tracking-wider bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                FIR Sanctioned
+                {isFinalApproved ? "FIR Sanctioned" : "FIR Registration Ready"}
               </span>
               <h3 className="font-bold text-sm text-red-950">
-                Supervisory Approval Granted: Regular FIR Registration Pending
+                {isFinalApproved
+                  ? "Supervisory Approval Granted: Regular FIR Registration Pending"
+                  : "SHO Approved (FIR Recommend): Ready for Registration — Sent to SO in Parallel"}
               </h3>
             </div>
             <p className="text-xs text-red-800 leading-relaxed">
-              Enquiry findings and FIR recommendation have been approved by the Supervisory Officer (SO). Click below to formally register FIR. Status: <strong>FIR Recommend</strong>.
+              {isFinalApproved
+                ? <>Enquiry findings and FIR recommendation have been approved by the Supervisory Officer (SO). Click below to formally register FIR. Status: <strong>FIR Recommend</strong>.</>
+                : <>Report has been forwarded to <strong>{complaint.soName || "the Supervisory Officer (SO)"}</strong> for review/approval in parallel. You can formally register the FIR now without waiting. Status: <strong>FIR Recommend</strong>.</>}
             </p>
           </div>
 
