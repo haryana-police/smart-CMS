@@ -157,13 +157,9 @@ export const getRankPriority = (rankStr: string = "", nameStr: string = ""): num
   return 0; // Other / Custom
 };
 
-export const sortOfficersList = <T extends { rank?: string; name: string }>(list: T[]): T[] => {
-  return [...list].sort((a, b) => {
-    const pA = getRankPriority(a.rank || "", a.name || "");
-    const pB = getRankPriority(b.rank || "", b.name || "");
-    if (pB !== pA) return pB - pA;
-    return (a.name || "").localeCompare(b.name || "");
-  });
+import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+export const sortOfficersList = <T extends { role?: string; rank?: string; name: string }>(list: T[]): T[] => {
+  return sortOfficersByRankAndName(list);
 };
 
 function NewGDEntryContent() {

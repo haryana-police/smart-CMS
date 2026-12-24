@@ -37,6 +37,39 @@ const DEFAULT_UNIT_MAP: Record<string, string> = {
 
 const GO_STAFFS_CMS_UNIT = "DST-PNP";
 
+const SYNC_UNIT_TYPES = [
+  "district",
+  "commissionerate",
+  "go_staffs",
+  "police_station",
+  "special_staff",
+  "traffic",
+  "dpo",
+  "court",
+] as const;
+
+function configuredDistrictUnits(): string[] {
+  const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
+  if (raw) {
+    const parsed = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parsed.length > 0) return parsed;
+  }
+  return ["panipat-district"];
+}
+
+function cleanDistrictLabel(name: string): string {
+  return name
+    .replace(/\s+(district|commissionerate)\s*$/i, "")
+    .trim();
+}
+
+function unitCodeFromId(id: string): string {
+  return `HRMS-${id.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 48)}`;
+}
+
 const ABOVE_CONSTABLE_RANKS = new Set([
   "HC",
   "HEAD CONSTABLE",
@@ -120,7 +153,14 @@ function mapStationRole(
   const title = String(roleTitle || "").trim().toUpperCase();
   const above = isAboveConstable(rank, rankExemptee);
 
-  if (/\bSHO\b/.test(title)) return "SHO";
+  // Match only the actual Station House Officer — never "SHO Mobile", "SHO Reader",
+  // "SHO Driver", "SHO Gunman", "SHO Orderly", "SHO Staff", etc.
+  const isActualSho =
+    title === "SHO" ||
+    title === "STATION HOUSE OFFICER" ||
+    (/\bSHO\b/.test(title) &&
+      !/\b(MOBILE|READER|DRIVER|GUNMAN|GUNMEN|ORDERLY|STAFF|CLERK|OPERATOR|PA|HELPER|GUARD|CONSTABLE)\b/.test(title));
+  if (isActualSho) return "SHO";
   if (/\bIO\b/.test(title) || title.includes("INVESTIGATION OFFICER")) return "ENQUIRY_OFFICER";
   if (title.includes("MHC") || title.includes("MALKHANA")) return above ? "MHC_GD_INCHARGE" : null;
   if (/\bMM\b/.test(title) || title.includes("MOHARRIR")) return above ? "MM" : null;
@@ -130,9 +170,40 @@ function mapStationRole(
 function mapGoStaffRole(rank?: string | null, rankExemptee?: string | null): string | null {
   const r = rankText(rank, rankExemptee);
   if (!r) return null;
-  if (/\bASP\b/.test(r) || r.includes("ADDL SP") || r.includes("ADDITIONAL SP")) return "ASP";
-  if (/\bDSP\b/.test(r) || r.includes("DEPUTY SP")) return "DSP_SUBDIV";
-  if (/\bSP\b/.test(r) && !r.includes("ASP") && !r.includes("DSP")) return "SP_DISTRICT";
+  if (/\b(CP|COMMISSIONER)\b/.test(r) && !/\b(DCP|ACP|JOINT|ADDL)\b/.test(r)) return "SP_DISTRICT";
+  if (/\b(DCP|SP)\b/.test(r) && !r.includes("ASP") && !r.includes("DSP") && !r.includes("ACP")) return "SP_DISTRICT";
+  if (/\bASP\b/.test(r) || r.includes("ADDL SP") || r.includes("ADDITIONAL SP") || r.includes("ADDL DCP")) return "ASP";
+  if (/\b(DSP|ACP)\b/.test(r) || r.includes("DEPUTY SP") || r.includes("ASSISTANT COMMISSIONER")) return "DSP_SUBDIV";
+  return null;
+}
+
+function normalizeUnitType(unitType: string): string {
+  const t = (unitType || "").trim().toLowerCase();
+  if (t.startsWith("dpo_branch")) return "dpo";
+  return t || "police_station";
+}
+
+function mapUnitOfficerRole(
+  unitType: string,
+  roleTitle?: string | null,
+  rank?: string | null,
+  rankExemptee?: string | null,
+): string | null {
+  const t = normalizeUnitType(unitType);
+  const goRole = mapGoStaffRole(rank, rankExemptee);
+  if (t === "district" || t === "commissionerate" || t === "go_staffs") {
+    return goRole;
+  }
+  const stationRole = mapStationRole(roleTitle, rank, rankExemptee);
+  if (stationRole) return stationRole;
+  if (goRole) return goRole;
+  const title = String(roleTitle || "").trim().toUpperCase();
+  if (title.includes("INCHARGE") || title.includes("HEAD")) return "INCHARGE";
+  // Non-station units (DPO, Court, Special Staff, Traffic, Police Lines, Gunmen, Standing Guard)
+  // keep all active staff so Transfer -> Mark To matches HRMS directly.
+  if (["special_staff", "traffic", "dpo", "court", "police_line", "gunmen", "standing_guard"].includes(t)) {
+    return "ENQUIRY_OFFICER";
+  }
   return null;
 }
 
@@ -190,12 +261,19 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
     if (!hrmsUrl) throw new Error("HRMS_DATABASE_URL is not configured");
 
     const fullUnitMap = unitMap();
-    const stationUnits = Object.keys(fullUnitMap);
+    const districtUnitIds = configuredDistrictUnits();
     const goStaffs = goStaffsUnit();
     const defaultPin = process.env.CMS_DEFAULT_OFFICER_PIN || "1234";
 
     const hrms = new Client({ connectionString: hrmsUrl });
     await hrms.connect();
+
+    type HrmsUnit = {
+      id: string;
+      name: string;
+      parent_id: string | null;
+      unit_type_id: string;
+    };
 
     type HrmsPerson = {
       hrms_id: string;
@@ -210,6 +288,7 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       email: string | null;
     };
 
+    let hrmsUnits: HrmsUnit[] = [];
     let stationPersons: HrmsPerson[] = [];
     let goStaffPersons: HrmsPerson[] = [];
 
@@ -224,6 +303,28 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
           WHERE table_name = 'persons' AND column_name = 'status' LIMIT 1`,
       );
       const activeOnly = statusColumn.length > 0 ? "AND COALESCE(p.status, 'Active') = 'Active'" : "";
+
+      // Dynamically pull the full district/commissionerate hierarchy recursively
+      // (including nested branches under DPO, Traffic, Special Staff, etc.)
+      const unitsQuery = `
+        WITH RECURSIVE tree AS (
+          SELECT id, name, parent_id, unit_type_id
+          FROM units
+          WHERE id = ANY($1::text[])
+          UNION ALL
+          SELECT u.id, u.name, u.parent_id, u.unit_type_id
+          FROM units u
+          INNER JOIN tree t ON u.parent_id = t.id
+        )
+        SELECT DISTINCT id, name, parent_id, unit_type_id
+        FROM tree
+        ORDER BY unit_type_id, name
+      `;
+      hrmsUnits = (await hrms.query(unitsQuery, [districtUnitIds])).rows as HrmsUnit[];
+
+      const resolvedUnitIds = Array.from(
+        new Set([...Object.keys(fullUnitMap), ...hrmsUnits.map((u) => u.id)]),
+      );
 
       const stationQuery = `
         SELECT
@@ -242,8 +343,19 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
           ${activeOnly}
         ORDER BY p.working_unit_id, p.name
       `;
-      stationPersons = (await hrms.query(stationQuery, [stationUnits])).rows as HrmsPerson[];
+      stationPersons = (await hrms.query(stationQuery, [resolvedUnitIds])).rows as HrmsPerson[];
 
+      // Pull SP / ASP / DSP / CP / DCP / ACP from BOTH go_staffs AND the district unit directly
+      // (fixes DSPs posted directly to <district> such as panipat-district).
+      const goUnitCandidates = Array.from(
+        new Set([
+          goStaffs,
+          ...districtUnitIds,
+          ...hrmsUnits
+            .filter((u) => u.unit_type_id === "go_staffs" || u.unit_type_id === "district" || u.unit_type_id === "commissionerate")
+            .map((u) => u.id),
+        ]),
+      );
       const goStaffQuery = `
         SELECT
           p.id::text AS hrms_id,
@@ -257,17 +369,74 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
           p.mobile,
           p.email
         FROM persons p
-        WHERE p.working_unit_id = $1
+        WHERE p.working_unit_id = ANY($1::text[])
           ${activeOnly}
           AND (
-            UPPER(COALESCE(p.rank_exemptee, '')) ~ '(^|[^A-Z])(SP|ASP|DSP)([^A-Z]|$)'
-            OR UPPER(COALESCE(p.rank, '')) ~ '(^|[^A-Z])(SP|ASP|DSP)([^A-Z]|$)'
+            UPPER(COALESCE(p.rank_exemptee, '')) ~ '(^|[^A-Z])(SP|ASP|DSP|DCP|ACP|CP)([^A-Z]|$)'
+            OR UPPER(COALESCE(p.rank, '')) ~ '(^|[^A-Z])(SP|ASP|DSP|DCP|ACP|CP)([^A-Z]|$)'
           )
         ORDER BY p.name
       `;
-      goStaffPersons = (await hrms.query(goStaffQuery, [goStaffs])).rows as HrmsPerson[];
+      goStaffPersons = (await hrms.query(goStaffQuery, [goUnitCandidates])).rows as HrmsPerson[];
     } finally {
       await hrms.end().catch(() => {});
+    }
+
+    // Upsert HRMS units into PostgreSQL PoliceUnit, preserving existing master IDs
+    const hrmsUnitById = new Map<string, HrmsUnit>(hrmsUnits.map((u) => [u.id, u]));
+    const resolvedCmsUnitMap: Record<string, string> = { ...fullUnitMap };
+    const districtNameById = new Map<string, string>();
+    for (const u of hrmsUnits) {
+      if (u.unit_type_id === "district" || u.unit_type_id === "commissionerate") {
+        districtNameById.set(u.id, cleanDistrictLabel(u.name));
+      }
+    }
+
+    const getCmsUnitId = (hrmsUnit: HrmsUnit): string => {
+      if (fullUnitMap[hrmsUnit.id]) return fullUnitMap[hrmsUnit.id];
+      if (hrmsUnit.id === goStaffs) return GO_STAFFS_CMS_UNIT;
+      return unitCodeFromId(hrmsUnit.id);
+    };
+
+    for (const u of hrmsUnits) {
+      const cmsId = getCmsUnitId(u);
+      resolvedCmsUnitMap[u.id] = cmsId;
+      const distName =
+        districtNameById.get(u.id) ||
+        (u.parent_id ? districtNameById.get(u.parent_id) : undefined) ||
+        cleanDistrictLabel(u.name);
+      const existingUnit = await prisma.policeUnit.findUnique({ where: { id: cmsId }, select: { id: true, code: true } });
+      const normalizedType = normalizeUnitType(u.unit_type_id);
+      if (existingUnit) {
+        await prisma.policeUnit.update({
+          where: { id: cmsId },
+          data: {
+            type: normalizedType,
+            district: distName,
+            parentId: u.parent_id && resolvedCmsUnitMap[u.parent_id] && resolvedCmsUnitMap[u.parent_id] !== cmsId
+              ? resolvedCmsUnitMap[u.parent_id]
+              : undefined,
+          },
+        }).catch(() => {});
+      } else {
+        const code = unitCodeFromId(u.id);
+        await prisma.policeUnit.upsert({
+          where: { code },
+          update: {
+            name: u.name,
+            type: normalizedType,
+            district: distName,
+          },
+          create: {
+            id: cmsId,
+            code,
+            name: u.name,
+            type: normalizedType,
+            district: distName,
+            range: "Haryana",
+          },
+        }).catch(() => {});
+      }
     }
 
     let created = 0;
@@ -354,12 +523,13 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
     };
 
     for (const person of stationPersons) {
-      const cmsUnitId = fullUnitMap[person.working_unit_id];
+      const cmsUnitId = resolvedCmsUnitMap[person.working_unit_id];
       if (!cmsUnitId) {
         skipped += 1;
         continue;
       }
-      const cmsRole = mapStationRole(person.role_title, person.rank, person.rank_exemptee);
+      const unitType = hrmsUnitById.get(person.working_unit_id)?.unit_type_id || "police_station";
+      const cmsRole = mapUnitOfficerRole(unitType, person.role_title, person.rank, person.rank_exemptee);
       if (!cmsRole) {
         skipped += 1;
         continue;
@@ -373,7 +543,8 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
         skipped += 1;
         continue;
       }
-      await upsertOfficer(person, GO_STAFFS_CMS_UNIT, cmsRole, normalizeCmsRank(person.rank, person.rank_exemptee));
+      const targetUnitId = resolvedCmsUnitMap[person.working_unit_id] || GO_STAFFS_CMS_UNIT;
+      await upsertOfficer(person, targetUnitId, cmsRole, normalizeCmsRank(person.rank, person.rank_exemptee));
     }
 
     const remaining = await prisma.user.count();

@@ -214,19 +214,45 @@ export function AutoSuggestField({
   /** Styles for the real, interactive control. */
   const sharedClasses = cn(
     "relative z-10 w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg",
-    "focus:ring-2 focus:ring-[#0b192c] focus:outline-none font-sans bg-transparent",
-    inputClassName
+    "focus:ring-2 focus:ring-[#0b192c] focus:outline-none font-sans",
+    inputClassName,
+    "!bg-transparent"
   );
+
+  /** Strip background/border/ring/color utilities from inputClassName so mirror matches typography/spacing identically. */
+  const mirrorTypographyClasses = useMemo(() => {
+    if (!inputClassName) return "";
+    return inputClassName
+      .split(/\s+/)
+      .filter(
+        (cls) =>
+          cls &&
+          !/^!?bg-/.test(cls) &&
+          !/^!?border-/.test(cls) &&
+          !/^focus:/.test(cls) &&
+          !/^ring-/.test(cls) &&
+          !/^shadow-/.test(cls) &&
+          !/^!?text-(slate|gray|zinc|neutral|stone|black|white|red|emerald|blue|amber)/.test(cls)
+      )
+      .join(" ");
+  }, [inputClassName]);
 
   const topSuggestion = suggestions[0];
   const ghostRemainder = useMemo(() => {
     if (!focused || !topSuggestion) return "";
+    if (!value) return topSuggestion.text;
+    if (topSuggestion.replaceLength <= 0) {
+      return topSuggestion.text;
+    }
+    const typedTail = value.slice(Math.max(0, value.length - topSuggestion.replaceLength));
+    if (topSuggestion.text.toLowerCase().startsWith(typedTail.toLowerCase())) {
+      return topSuggestion.text.slice(typedTail.length);
+    }
     const head = value.slice(0, Math.max(0, value.length - topSuggestion.replaceLength));
     const full = head + topSuggestion.text;
     if (full.toLowerCase().startsWith(value.toLowerCase()) && full.length > value.length) {
       return full.slice(value.length);
     }
-    if (!value) return topSuggestion.text;
     return "";
   }, [focused, topSuggestion, value]);
 
@@ -240,7 +266,7 @@ export function AutoSuggestField({
     required,
     disabled,
     readOnly,
-    style,
+    style: { ...style, backgroundColor: "transparent" },
     "data-testid": dataTestId,
     placeholder: ghostVisible ? "" : placeholder,
     onChange: handleChange,
@@ -260,13 +286,35 @@ export function AutoSuggestField({
       {ghostVisible && (
         <div
           aria-hidden="true"
+          style={{
+            borderWidth: "1.5px",
+            borderColor: "transparent",
+            borderStyle: "solid",
+            fontSize: "15px",
+            lineHeight: "1.45",
+          }}
           className={cn(
-            "pointer-events-none select-none absolute inset-0 z-0 overflow-hidden px-3 py-2 text-xs sm:text-sm font-sans border border-transparent rounded-lg",
+            "cms-autosuggest-mirror pointer-events-none select-none absolute inset-0 z-0 overflow-hidden m-0",
+            "w-full px-3 py-2 rounded-lg font-sans",
+            mirrorTypographyClasses,
             as === "textarea" ? "whitespace-pre-wrap break-words" : "whitespace-pre"
           )}
         >
-          <span className="text-transparent">{value}</span>
-          <span className="text-slate-400/75 dark:text-slate-400/60">{ghostRemainder}</span>
+          <span
+            className="text-transparent"
+            style={{ font: "inherit", letterSpacing: "inherit", lineHeight: "inherit" }}
+          >
+            {value}
+          </span>
+          <span
+            className="text-slate-400 dark:text-slate-400"
+            style={{ font: "inherit", letterSpacing: "inherit", lineHeight: "inherit" }}
+          >
+            {ghostRemainder}
+          </span>
+          <span className="ml-1.5 inline-block rounded border border-slate-300 bg-slate-100 px-1 py-0 font-mono text-[10px] leading-tight text-slate-500 align-baseline">
+            Tab ⇥
+          </span>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { recordedCalendarDate } from "@/lib/dataIntegrity";
 import { complaintRelationFromSource, relativePrefix } from "@/lib/complaintRelation";
 import React, { useState, useRef, useEffect } from "react";
@@ -408,10 +408,13 @@ export default function RegisterComplaintPage() {
   const isMhc = currentUser ? (isMhcOrMmRole(currentUser.role)) : false;
   const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
   const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSuperior) && !isMhc) : false;
-  // Assigning the Enquiry Officer is the SHO's own power (PPR 22.48/22.49);
-  // superior officers and MHC cannot allocate an EO.
-  const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1") && !isMhc : false;
-  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
+  const isSupervisoryRegistrar = isSpOrUnallottedDsp(currentUser);
+  const effectiveStationName = isSupervisoryRegistrar
+    ? `SP Office ${currentUser?.district || ""}`.trim()
+    : currentUser?.stationName || "";
+  // SHO, SP, Super Admin, and unallotted DSP/ASP can register complaints and assign EO/IO.
+  const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSupervisoryRegistrar) && !isMhc : false;
+  const canRegisterComplaint = canRegisterComplaintRole(currentUser);
   const [shouldAssignEoNow, setShouldAssignEoNow] = useState(false);
   const [selectedEoId, setSelectedEoId] = useState("");
   const [showEoDropdown, setShowEoDropdown] = useState(false);
@@ -550,13 +553,13 @@ export default function RegisterComplaintPage() {
   const [typeOfIncident, setTypeOfIncident] = useState("");
   const [incidentApproxPeriod, setIncidentApproxPeriod] = useState("");
   const [incidentCategoryOther, setIncidentCategoryOther] = useState("");
-  const [incidentCategory, setIncidentCategory] = useState<string>("FINANCIAL_FRAUD_CHEATING");
+  const [incidentCategory, setIncidentCategory] = useState<string>("");
   const [incidentDetails, setIncidentDetails] = useState("");
   const [attachments, setAttachments] = useState<ComplaintEvidenceAttachment[]>([]);
 
   // 4. Complaint Details
   const [dateOfComplaint, setDateOfComplaint] = useState(() => getTodayIsoIST());
-  const [intakeMode, setIntakeMode] = useState<string>("WALK_IN_STATION");
+  const [intakeMode, setIntakeMode] = useState<string>("");
   const [complaintSubject, setComplaintSubject] = useState<string>("");
   const [complaintDescription, setComplaintDescription] = useState<string>("");
   const [complaintRemarks, setComplaintRemarks] = useState<string>("");
@@ -1099,7 +1102,7 @@ export default function RegisterComplaintPage() {
     setFirDate("");
     setComplaintAgeType("FRESH");
     setComplaintClassification("COGNIZABLE_OFFENCE");
-    setComplaintPurpose("PRELIMINARY_ENQUIRY_BNSS_173");
+    setComplaintPurpose("");
 
     // 5. Reset Intel & Validation states
     setValidationErrors({});
@@ -1304,10 +1307,22 @@ export default function RegisterComplaintPage() {
 
     // Clear validation error if any
     const errorKey = `comp_${index}_${field}`;
-    if (validationErrors[errorKey]) {
+    const linkedKeys: string[] = [errorKey];
+    if (field === "firstName" || field === "middleName" || field === "lastName") {
+      linkedKeys.push(`comp_${index}_name`);
+    }
+    if (field === "houseNo" || field === "streetName" || field === "colonyLocalityArea") {
+      linkedKeys.push(`comp_${index}_presentAddress`);
+    }
+    if (field === "permHouseNo" || field === "permStreetName" || field === "permColonyLocalityArea") {
+      linkedKeys.push(`comp_${index}_permanentAddress`);
+    }
+    if (linkedKeys.some((k) => validationErrors[k])) {
       setValidationErrors((prev) => {
         const next = { ...prev };
-        delete next[errorKey];
+        for (const k of linkedKeys) {
+          delete next[k];
+        }
         return next;
       });
     }
@@ -2289,9 +2304,6 @@ export default function RegisterComplaintPage() {
       if (comp.nationalityChoice === "Other" && !comp.otherNationality.trim()) {
         errors[`comp_${idx}_otherNationality`] = `Complainant ${idx + 1}: Please specify nationality`;
       }
-      if (!comp.presentAddress.trim()) {
-        errors[`comp_${idx}_presentAddress`] = `Complainant ${idx + 1}: Present address is required`;
-      }
       if (!comp.presentCity.trim()) {
         errors[`comp_${idx}_presentCity`] = `Complainant ${idx + 1}: Village / City is required`;
       }
@@ -2310,9 +2322,6 @@ export default function RegisterComplaintPage() {
 
       // Permanent address if unchecked
       if (!comp.isPermanentSameAsPresent) {
-        if (!comp.permanentAddress.trim()) {
-          errors[`comp_${idx}_permanentAddress`] = `Complainant ${idx + 1}: Permanent address is required`;
-        }
         if (!comp.permanentCity.trim()) {
           errors[`comp_${idx}_permanentCity`] = `Complainant ${idx + 1}: Permanent city is required`;
         }
@@ -2327,6 +2336,12 @@ export default function RegisterComplaintPage() {
         }
       }
 
+      if (!comp.sourceOfComplaint?.trim()) {
+        errors[`comp_${idx}_sourceOfComplaint`] = `Complainant ${idx + 1}: Source of Complaint is required`;
+      }
+      if (!comp.typeOfAccused?.trim()) {
+        errors[`comp_${idx}_typeOfAccused`] = `Complainant ${idx + 1}: Type of Accused is required`;
+      }
       // Mobile validation:
       if (comp.nationalityChoice === "Indian") {
         if (!comp.mobile.trim() || !/^[6-9]\d{9}$/.test(comp.mobile)) {
@@ -2342,6 +2357,21 @@ export default function RegisterComplaintPage() {
     // 2. Accused fields in CCTNS (ComplaintAccused.aspx) are all optional (no mandatory * signs)
 
     // 3. Validate Incident Details
+    if (!intakeMode.trim() || intakeMode === "WALK_IN_STATION") {
+      errors["intakeMode"] = "Mode of Receipt is required";
+    }
+    if (!incidentCategory.trim() || incidentCategory === "FINANCIAL_FRAUD_CHEATING") {
+      errors["incidentCategory"] = "Class of Incident is required";
+    }
+    if (!typeOfComplaint.trim()) {
+      errors["typeOfComplaint"] = "Type of Complaint is required";
+    }
+    if (!typeOfComplainant.trim()) {
+      errors["typeOfComplainant"] = "Type of Complainant is required";
+    }
+    if (!complaintPurpose.trim() || complaintPurpose === "PRELIMINARY_ENQUIRY_BNSS_173") {
+      errors["complaintPurpose"] = "Complaint Purpose is required";
+    }
     if (!incidentPlace.trim()) {
       errors["incidentPlace"] = "Place of incident is required";
     }
@@ -2381,15 +2411,30 @@ export default function RegisterComplaintPage() {
     return {
       sourceChannel,
       priorityLevel,
+      dateOfComplaint,
+      intakeMode,
+      typeOfComplaint,
+      typeOfComplainant,
+      complaintAgeType,
       complainants: complainants.map((c) => ({
-        name: c.name,
+        name: [c.firstName, c.middleName, c.lastName].filter(Boolean).join(" ").trim() || c.name,
+        uid: c.uid,
+        firstName: c.firstName,
+        middleName: c.middleName,
+        lastName: c.lastName,
+        alias: c.alias,
         relationType: c.relationType,
         relativeName: c.relativeName,
+        sourceOfComplaint: c.sourceOfComplaint,
+        typeOfAccused: c.typeOfAccused,
         gender: c.gender,
         age: c.age,
         nationalityChoice: c.nationalityChoice,
         otherNationality: c.otherNationality,
         mobile: c.nationalityChoice === "Indian" ? c.mobile : `${c.countryCode} ${c.mobile}`.trim(),
+        landlineStd: c.landlineStd,
+        landlineNumber: c.landlineNumber,
+        email: c.email,
         presentAddress: c.presentAddress,
         presentCity: c.presentCity,
         presentDistrict: c.presentDistrict,
@@ -2423,7 +2468,7 @@ export default function RegisterComplaintPage() {
       selectedEoPno: selectedEo?.pno,
       assignedDirections: selectedEoId ? assignedDirections : undefined,
       targetDays: selectedEoId ? targetDays : undefined,
-      policeStation: currentUser.stationName,
+      policeStation: effectiveStationName,
       district: currentUser.district,
       registeredBy: currentUser.name,
     };
@@ -2879,7 +2924,7 @@ export default function RegisterComplaintPage() {
           beltNumber: (createdComplaint as any).assignedEoBeltNumber || (currentUser as any).beltNumber || "Station Staff",
           pno: createdComplaint.assignedEoPno || currentUser.pno || "00000000",
         },
-        policeStation: currentUser.stationName || "PS City Panipat",
+        policeStation: effectiveStationName || "PS City Panipat",
         district: currentUser.district || "Panipat",
         relatedRecords: {
           complaintNumber: createdComplaint.complaintNumber,
@@ -3836,7 +3881,11 @@ export default function RegisterComplaintPage() {
                         <select
                           value={comp.sourceOfComplaint || ""}
                           onChange={(e) => handleComplainantChange(idx, "sourceOfComplaint", e.target.value)}
-                          className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
+                          className={`w-full h-10 px-2.5 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800 ${
+                            validationErrors[`comp_${idx}_sourceOfComplaint`]
+                              ? "border-red-500 bg-red-50"
+                              : "bg-slate-50 border border-slate-300"
+                          }`}
                         >
                           <option value="">Select</option>
                           <option value="ACS (H)">ACS (H)</option>
@@ -3909,7 +3958,11 @@ export default function RegisterComplaintPage() {
                         <select
                           value={comp.typeOfAccused || ""}
                           onChange={(e) => handleComplainantChange(idx, "typeOfAccused", e.target.value)}
-                          className="w-full h-10 px-2.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800"
+                          className={`w-full h-10 px-2.5 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] font-semibold text-slate-800 ${
+                            validationErrors[`comp_${idx}_typeOfAccused`]
+                              ? "border-red-500 bg-red-50"
+                              : "bg-slate-50 border border-slate-300"
+                          }`}
                         >
                           <option value="">Select</option>
                           <option value="Against Army and Paramilitary force">Against Army and Paramilitary force</option>
@@ -4207,18 +4260,11 @@ export default function RegisterComplaintPage() {
                           }}
                           placeholder="e.g. Mohan Nagar"
                           className={`w-full h-10 px-3 py-2 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all ${
-                            validationErrors[`comp_${idx}_presentAddress`]
-                              ? "border-red-500 bg-red-50"
-                              : isAutofilled("complainantPresentAddress") && idx === 0
+                            isAutofilled("complainantPresentAddress") && idx === 0
                               ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                               : "bg-slate-50 border border-slate-300"
                           }`}
                         />
-                        {validationErrors[`comp_${idx}_presentAddress`] && (
-                          <p className="text-[11px] text-red-600 mt-0.5">
-                            {validationErrors[`comp_${idx}_presentAddress`]}
-                          </p>
-                        )}
                       </div>
 
                       {/* Village/Town/City * */}
@@ -4606,17 +4652,8 @@ export default function RegisterComplaintPage() {
                               value={comp.permColonyLocalityArea ?? (comp.permHouseNo || comp.permStreetName ? "" : comp.permanentAddress)}
                               onChange={(e) => handleComplainantChange(idx, "permColonyLocalityArea", e.target.value)}
                               placeholder="e.g. Mohan Nagar"
-                              className={`w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border rounded-lg focus:ring-2 focus:ring-[#0b192c] ${
-                                validationErrors[`comp_${idx}_permanentAddress`]
-                                  ? "border-red-500 bg-red-50"
-                                  : "border-slate-300"
-                              }`}
+                              className="w-full h-10 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
                             />
-                            {validationErrors[`comp_${idx}_permanentAddress`] && (
-                              <p className="text-[11px] text-red-600 mt-0.5">
-                                {validationErrors[`comp_${idx}_permanentAddress`]}
-                              </p>
-                            )}
                           </div>
 
                           {/* Village/Town/City * */}
@@ -5727,9 +5764,16 @@ export default function RegisterComplaintPage() {
                             onChange={(e: any) => {
                               setIncidentCategory(e.target.value);
                               markFieldAsEdited("incidentCategory");
+                              setValidationErrors((prev) => {
+                                const next = { ...prev };
+                                delete next["incidentCategory"];
+                                return next;
+                              });
                             }}
                             className={`h-10 px-3 py-2 text-xs sm:text-sm border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium transition-all flex-1 min-w-0 ${
-                              isAutofilled("incidentCategory")
+                              validationErrors["incidentCategory"]
+                                ? "border-red-500 bg-red-50"
+                                : isAutofilled("incidentCategory")
                                 ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                                 : "bg-white border-slate-300"
                             }`}
@@ -5937,9 +5981,16 @@ export default function RegisterComplaintPage() {
                       setIntakeMode(e.target.value);
                       setSourceChannel(e.target.value as any);
                       markFieldAsEdited("intakeMode");
+                      setValidationErrors((prev) => {
+                        const next = { ...prev };
+                        delete next["intakeMode"];
+                        return next;
+                      });
                     }}
                     className={`w-full px-2.5 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium transition-all ${
-                      isAutofilled("intakeMode")
+                      validationErrors["intakeMode"]
+                        ? "border-red-500 bg-red-50"
+                        : isAutofilled("intakeMode")
                         ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                         : "bg-white border-slate-300"
                     }`}
@@ -5969,8 +6020,17 @@ export default function RegisterComplaintPage() {
                     onChange={(e) => {
                       setTypeOfComplaint(e.target.value);
                       setComplaintClassification(e.target.value);
+                      setValidationErrors((prev) => {
+                        const next = { ...prev };
+                        delete next["typeOfComplaint"];
+                        return next;
+                      });
                     }}
-                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                    className={`w-full px-2.5 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium ${
+                      validationErrors["typeOfComplaint"]
+                        ? "border-red-500 bg-red-50"
+                        : "bg-white border-slate-300"
+                    }`}
                   >
                     <option value="">Select</option>
                     <option value="Fresh complaint">Fresh complaint</option>
@@ -5987,8 +6047,19 @@ export default function RegisterComplaintPage() {
                   </label>
                   <select
                     value={typeOfComplainant}
-                    onChange={(e) => setTypeOfComplainant(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                    onChange={(e) => {
+                      setTypeOfComplainant(e.target.value);
+                      setValidationErrors((prev) => {
+                        const next = { ...prev };
+                        delete next["typeOfComplainant"];
+                        return next;
+                      });
+                    }}
+                    className={`w-full px-2.5 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium ${
+                      validationErrors["typeOfComplainant"]
+                        ? "border-red-500 bg-red-50"
+                        : "bg-white border-slate-300"
+                    }`}
                   >
                     <option value="">Select</option>
                     <option value="Anonymous">Anonymous</option>
@@ -6142,8 +6213,19 @@ export default function RegisterComplaintPage() {
                   </label>
                   <select
                     value={complaintPurpose}
-                    onChange={(e) => setComplaintPurpose(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium"
+                    onChange={(e) => {
+                      setComplaintPurpose(e.target.value);
+                      setValidationErrors((prev) => {
+                        const next = { ...prev };
+                        delete next["complaintPurpose"];
+                        return next;
+                      });
+                    }}
+                    className={`w-full px-2.5 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-[#0b192c] font-medium ${
+                      validationErrors["complaintPurpose"]
+                        ? "border-red-500 bg-red-50"
+                        : "bg-white border-slate-300"
+                    }`}
                   >
                     <option value="">Select</option>
                     <option value="Enquiry">Enquiry</option>

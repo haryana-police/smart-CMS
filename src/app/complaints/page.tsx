@@ -1,6 +1,7 @@
 "use client";
 
-import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { SupervisoryTransferModal, type SupervisoryTransferTarget } from "@/components/common/SupervisoryTransferModal";
 import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
@@ -75,6 +76,7 @@ import { LinkDelinkComplaintsModal } from "@/components/complaints/LinkDelinkCom
 
 type ComplaintSortField =
   | "complaintNumber"
+  | "policeStation"
   | "createdAt"
   | "complainantName"
   | "categoryDisplay"
@@ -205,7 +207,24 @@ function ComplaintListContent() {
   const isSho = currentUser.role === "SHO" || currentUser.id === "usr_sho_1";
   const isSuperior = currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN";
   const isEo = currentUser.role === "ENQUIRY_OFFICER" || (!isSho && !isMhc && !isSuperior);
-  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
+  const canRegisterComplaint = canRegisterComplaintRole(currentUser);
+  const canSupervisoryTransfer = isSpOrUnallottedDsp(currentUser);
+  const [transferUnits, setTransferUnits] = useState<Array<{ id: string; name: string; district: string }>>([]);
+  const [supervisoryModalState, setSupervisoryModalState] = useState<{
+    open: boolean;
+    mode: "TRANSFER" | "ASSIGN_IO";
+    target: SupervisoryTransferTarget | null;
+  }>({ open: false, mode: "TRANSFER", target: null });
+
+  useEffect(() => {
+    if (!canSupervisoryTransfer) return;
+    fetch("/api/record-transfers?unitsOnly=1", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.units)) setTransferUnits(data.units);
+      })
+      .catch(() => {});
+  }, [canSupervisoryTransfer]);
   const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   const eoFilterParam = isEo ? (currentUser.pno || currentUser.name) : undefined;
 
@@ -228,6 +247,7 @@ function ComplaintListContent() {
   const DEFAULT_COMPLAINT_VISIBLE_COLUMNS: Record<string, boolean> = {
     srNo: false,
     complaintId: true,
+    policeStation: true,
     dateTime: true,
     complainant: true,
     categoryLocation: false,
@@ -255,6 +275,7 @@ function ComplaintListContent() {
   const DEFAULT_COMPLAINT_COLUMN_ORDER: ComplaintColKey[] = [
     "srNo",
     "complaintId",
+    "policeStation",
     "dateTime",
     "complainant",
     "categoryLocation",
@@ -265,6 +286,7 @@ function ComplaintListContent() {
 
   const COMPLAINT_COL_TO_SORT_FIELD: Record<string, ComplaintSortField> = {
     complaintId: "complaintNumber",
+    policeStation: "policeStation",
     dateTime: "createdAt",
     complainant: "complainantName",
     categoryLocation: "categoryDisplay",
@@ -276,6 +298,7 @@ function ComplaintListContent() {
   const COMPLAINT_COL_LABELS: Record<string, string> = {
     srNo: "Sr No.",
     complaintId: "Complaint ID",
+    policeStation: "Police Station",
     dateTime: "Date & Time",
     complainant: "Complainant",
     categoryLocation: "Category & Incident Location",
@@ -296,7 +319,13 @@ function ComplaintListContent() {
         const saved = localStorage.getItem("cms_complaint_column_order");
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length >= DEFAULT_COMPLAINT_COLUMN_ORDER.length) {
+          if (Array.isArray(parsed) && parsed.length >= 4) {
+            if (!parsed.includes("policeStation")) {
+              const idIdx = parsed.indexOf("complaintId");
+              const next = [...parsed];
+              next.splice(idIdx >= 0 ? idIdx + 1 : 0, 0, "policeStation");
+              return next;
+            }
             return parsed;
           }
         }
@@ -1118,7 +1147,9 @@ function ComplaintListContent() {
   const pageCount=Math.max(1,Math.ceil(sortedComplaints.length/20));
   const page=registerPage.key===pageKey?Math.min(registerPage.page,pageCount):1;
   const pageComplaints=sortedComplaints.slice((page-1)*20,page*20);
-  const visibleColumnCount = columnOrder.filter((col) => visibleColumns[col]).length
+  const isColumnShown = (col: string) =>
+    col === "policeStation" ? isSuperior && Boolean(visibleColumns[col]) : Boolean(visibleColumns[col]);
+  const visibleColumnCount = columnOrder.filter((col) => isColumnShown(col)).length
     + (visibleColumns.action ? 1 : 0);
   const hasColumnSearch = Object.values(columnSearch).some((term) => term.trim());
 
@@ -1327,7 +1358,7 @@ function ComplaintListContent() {
                 </span>
               )}
             </div>
-            {c.policeStation && (
+            {!isSuperior && c.policeStation && (
               <span className="text-[10px] text-slate-400 block font-sans">
                 {c.policeStation}
               </span>
@@ -1354,6 +1385,15 @@ function ComplaintListContent() {
                 )}
               </div>
             )}
+          </td>
+        );
+
+      case "policeStation":
+        return (
+          <td key="policeStation" className="py-3 px-4">
+            <span className="font-semibold text-slate-800 block whitespace-nowrap">
+              {c.policeStation || "—"}
+            </span>
           </td>
         );
 
@@ -1424,10 +1464,80 @@ function ComplaintListContent() {
               <div className="space-y-0.5">
                 <p className="font-semibold text-slate-900">{c.assignedEoName}</p>
                 <p className="text-[10px] text-slate-500 font-mono">UPC: {c.assignedEoPno}</p>
+                {canSupervisoryTransfer && (
+                  <div className="flex items-center gap-1 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSupervisoryModalState({
+                          open: true,
+                          mode: "ASSIGN_IO",
+                          target: {
+                            kind: "COMPLAINT",
+                            id: c.id,
+                            reference: c.complaintNumber,
+                            policeStation: c.policeStation,
+                            district: c.district,
+                            currentOfficerName: c.assignedEoName,
+                            recordTransfers: c.recordTransfers,
+                          },
+                        })
+                      }
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                    >
+                      Change IO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModalPreselectedComplaintId(c.id);
+                        setIsTransferModalOpen(true);
+                      }}
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+                    >
+                      Transfer
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-1">
-                {isSho && !isMhc && !c.directSendToFir && c.status !== "FIR_REGISTERED" && c.workflowState !== "FIR_REGISTERED" && (
+                {canSupervisoryTransfer && !c.directSendToFir && c.status !== "FIR_REGISTERED" && c.workflowState !== "FIR_REGISTERED" && (
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSupervisoryModalState({
+                          open: true,
+                          mode: "ASSIGN_IO",
+                          target: {
+                            kind: "COMPLAINT",
+                            id: c.id,
+                            reference: c.complaintNumber,
+                            policeStation: c.policeStation,
+                            district: c.district,
+                            recordTransfers: c.recordTransfers,
+                          },
+                        })
+                      }
+                      className="text-xs font-bold text-white bg-[#0b192c] hover:bg-slate-800 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                    >
+                      <UserCheck className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Assign IO</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModalPreselectedComplaintId(c.id);
+                        setIsTransferModalOpen(true);
+                      }}
+                      className="text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-1 rounded-lg cursor-pointer"
+                    >
+                      Transfer
+                    </button>
+                  </div>
+                )}
+                {isSho && !isMhc && !canSupervisoryTransfer && !c.directSendToFir && c.status !== "FIR_REGISTERED" && c.workflowState !== "FIR_REGISTERED" && (
                   <div className="relative inline-block mt-1" data-assign-dropdown>
                     <button
                       type="button"
@@ -2428,7 +2538,7 @@ function ComplaintListContent() {
                 <thead className="!bg-[#203c88] [&_tr]:!bg-[#203c88] [&_th]:!bg-[#203c88] text-white font-bold border-b border-[#172e70] sticky top-0 z-20 shadow-2xs [&_th]:!text-white [&_span]:!text-white [&_div]:!text-white [&_button]:!text-white [&_svg]:!text-white">
                   <tr>
                     {columnOrder.map((col) => {
-                      if (!visibleColumns[col]) return null;
+                      if (!isColumnShown(col)) return null;
                       const isDragging = draggedCol === col;
                       const isOver = dragOverCol === col;
 
@@ -2505,7 +2615,7 @@ function ComplaintListContent() {
                       className="hover:bg-slate-50/90 transition-colors cursor-pointer"
                     >
                       {columnOrder.map((col) => {
-                        if (!visibleColumns[col]) return null;
+                        if (!isColumnShown(col)) return null;
                         return renderComplaintCell(col, c, (page-1)*20+idx);
                       })}
 
@@ -3556,6 +3666,19 @@ function ComplaintListContent() {
           fetchComplaints();
         }}
         preSelectedComplaintId={modalPreselectedComplaintId}
+      />
+
+      {/* SP / Unallotted DSP Direct Transfer & Assign IO Modal (with Station/CIA -> Officer marking + DB history) */}
+      <SupervisoryTransferModal
+        isOpen={supervisoryModalState.open}
+        mode={supervisoryModalState.mode}
+        target={supervisoryModalState.target}
+        units={transferUnits}
+        defaultDistrict={currentUser?.district}
+        onClose={() => setSupervisoryModalState((prev) => ({ ...prev, open: false }))}
+        onSuccess={() => {
+          fetchComplaints();
+        }}
       />
 
       {/* Link & Delink Complaints Modal */}

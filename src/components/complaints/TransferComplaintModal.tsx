@@ -24,6 +24,15 @@ import {
 import { ComplaintItem, ComplaintTransferRecord } from "@/types";
 import { ComplaintService } from "@/services/complaintService";
 import { useAuth } from "@/context/AuthContext";
+import { isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+import {
+  classifyUnitCategory,
+  getUnitCategoryOptions,
+  formatRoleBadge,
+  type HrmsUnitCategoryKey,
+  type HierarchyUnit,
+} from "@/lib/unitHierarchy";
 import { formatDate, getTodayIsoIST } from "@/lib/utils";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
@@ -131,10 +140,73 @@ export function TransferComplaintModal({
 
   // History State & Record Custody Units
   const [transferHistoryList, setTransferHistoryList] = useState<ComplaintTransferRecord[]>([]);
-  const [recordTransferUnits, setRecordTransferUnits] = useState<Array<{ id: string; name: string; district: string }>>([]);
+  const [recordTransferUnits, setRecordTransferUnits] = useState<HierarchyUnit[]>([]);
   const [historySearchQuery, setHistorySearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  // SP / ASP / Unallotted DSP: 3-step hierarchy transfer inside "Other Station (Same District)" tab
+  const canDirectTransfer = isSpOrUnallottedDsp(currentUser);
+  const [selectedUnitCategory, setSelectedUnitCategory] = useState<HrmsUnitCategoryKey | "">("");
+  const [destOfficers, setDestOfficers] = useState<Array<{ id: string; name: string; rank?: string; pno?: string; role?: string }>>([]);
+  const [destOfficersLoading, setDestOfficersLoading] = useState(false);
+  const [selectedMarkedOfficerId, setSelectedMarkedOfficerId] = useState("");
+
+  const districtUnitsForHierarchy = useMemo(() => {
+    const dist = (targetDistrict || currentUser?.district || "").trim().toLowerCase();
+    return recordTransferUnits.filter(
+      (u) => !dist || u.district.trim().toLowerCase() === dist
+    );
+  }, [recordTransferUnits, targetDistrict, currentUser?.district]);
+
+  const unitCategoryOptions = useMemo(
+    () => getUnitCategoryOptions(targetDistrict || currentUser?.district || ""),
+    [targetDistrict, currentUser?.district]
+  );
+
+  const liveDistrictStationOptions = useMemo(() => {
+    if (canDirectTransfer && selectedUnitCategory) {
+      return districtUnitsForHierarchy
+        .filter((u) => classifyUnitCategory(u) === selectedUnitCategory)
+        .map((u) => u.name);
+    }
+    const list = districtUnitsForHierarchy.length > 0
+      ? districtUnitsForHierarchy.map((u) => u.name)
+      : getStationsForDistrict(targetDistrict);
+    return Array.from(new Set(list));
+  }, [canDirectTransfer, selectedUnitCategory, districtUnitsForHierarchy, targetDistrict]);
+
+  useEffect(() => {
+    if (!isOpen || !canDirectTransfer || transferType !== "OTHER_STATION" || !targetPoliceStation || targetPoliceStation === "OTHER_CUSTOM") {
+      setDestOfficers([]);
+      setSelectedMarkedOfficerId("");
+      return;
+    }
+    let cancelled = false;
+    setDestOfficersLoading(true);
+    setSelectedMarkedOfficerId("");
+    const params = new URLSearchParams({
+      purpose: "transfer",
+      station: targetPoliceStation,
+      district: targetDistrict || currentUser?.district || "",
+    });
+    fetch(`/api/fir/io-roster?${params.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { officers: [] }))
+      .then((data) => {
+        if (!cancelled) {
+          setDestOfficers(sortOfficersByRankAndName(Array.isArray(data?.officers) ? data.officers : []));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDestOfficers([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDestOfficersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, canDirectTransfer, transferType, targetPoliceStation, targetDistrict, currentUser?.district]);
 
   // Sync pre-selected complaint & active user district defaults
   useEffect(() => {
@@ -174,7 +246,7 @@ export function TransferComplaintModal({
   useEffect(() => {
     if (isOpen) {
       loadHistory();
-      fetch("/api/record-transfers", { cache: "no-store" })
+      fetch("/api/record-transfers?unitsOnly=1", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data && Array.isArray(data.units)) {
@@ -290,6 +362,57 @@ export function TransferComplaintModal({
 
     setIsSubmitting(true);
     try {
+      // SP / ASP / Unallotted DSP: direct transfer inside Same District (with optional/selected IO/SHO/Incharge mark + PostgreSQL history)
+      if (canDirectTransfer && transferType === "OTHER_STATION" && recordTransferUnits.length > 0) {
+        const destUnit = recordTransferUnits.find(
+          (u) =>
+            u.name.trim().toLowerCase() === finalStation.toLowerCase() &&
+            (!targetDistrict.trim() || u.district.trim().toLowerCase() === targetDistrict.trim().toLowerCase())
+        );
+        if (destUnit) {
+          if (!selectedMarkedOfficerId) {
+            alert("Please select an IO / SHO / Incharge to mark this complaint to.");
+            setIsSubmitting(false);
+            return;
+          }
+          const markedOfficer = destOfficers.find((o) => o.id === selectedMarkedOfficerId);
+          const rtRes = await fetch("/api/record-transfers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "direct",
+              kind: "COMPLAINT",
+              recordId: selectedComplaint.id,
+              destinationId: destUnit.id,
+              reason: transferReason.trim(),
+              markedTo: markedOfficer
+                ? {
+                    id: markedOfficer.id,
+                    name: markedOfficer.name,
+                    role: markedOfficer.role,
+                    rank: markedOfficer.rank,
+                    pno: markedOfficer.pno,
+                  }
+                : undefined,
+            }),
+          });
+          const rtData = await rtRes.json().catch(() => ({}));
+          if (!rtRes.ok) {
+            throw new Error(rtData?.error || "Direct transfer failed.");
+          }
+          setSuccessToast(
+            `Complaint transferred to ${destUnit.name}${markedOfficer ? ` & marked to ${markedOfficer.name}` : ""}.`
+          );
+          onTransferSuccess(selectedComplaint);
+          setIsSubmitting(false);
+          setTimeout(() => {
+            setSuccessToast(null);
+            onClose();
+          }, 1200);
+          return;
+        }
+      }
+
       const updated = await ComplaintService.transferComplaintFull({
         complaintId: selectedComplaint.id,
         transferType,
@@ -721,38 +844,128 @@ export function TransferComplaintModal({
                   )}
                 </div>
 
-                {/* Police Station */}
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Destination Police Station <span className="text-red-500">*</span>
-                  </label>
-                  {transferType === "OTHER_STATION" ? (
+                {/* Step 3a (SP/ASP/DSP): Unit Type / Category */}
+                {canDirectTransfer && transferType === "OTHER_STATION" && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Unit Type / Category <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={selectedUnitCategory}
+                      onChange={(e) => {
+                        setSelectedUnitCategory(e.target.value as HrmsUnitCategoryKey | "");
+                        setTargetPoliceStation("");
+                        setSelectedMarkedOfficerId("");
+                      }}
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    >
+                      <option value="">-- Select Unit Type --</option>
+                      {unitCategoryOptions.map((cat) => (
+                        <option key={cat.key} value={cat.key}>
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Police Station / Unit */}
+                {!(canDirectTransfer && transferType === "OTHER_STATION") && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Destination Police Station <span className="text-red-500">*</span>
+                    </label>
+                    {transferType === "OTHER_STATION" ? (
+                      <select
+                        value={targetPoliceStation}
+                        onChange={(e) => setTargetPoliceStation(e.target.value)}
+                        className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      >
+                        <option value="">-- Select Station --</option>
+                        {getStationsForDistrict(targetDistrict)
+                          .filter((ps) => ps.toLowerCase() !== (selectedComplaint?.policeStation || "").toLowerCase())
+                          .map((ps) => (
+                            <option key={ps} value={ps}>
+                              {ps}
+                            </option>
+                          ))}
+                        <option value="OTHER_CUSTOM">Other Station (Enter custom name)...</option>
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={targetPoliceStation}
+                        onChange={(e) => setTargetPoliceStation(e.target.value)}
+                        placeholder="e.g. PS Cyber Crime / PS Sector 12"
+                        className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* SP / ASP / Unallotted DSP: Destination Station/Unit + Mark To side-by-side */}
+              {canDirectTransfer && transferType === "OTHER_STATION" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Destination Station / Unit <span className="text-red-500">*</span>
+                    </label>
                     <select
                       value={targetPoliceStation}
                       onChange={(e) => setTargetPoliceStation(e.target.value)}
-                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      disabled={!selectedUnitCategory}
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 disabled:bg-slate-100"
                     >
-                      <option value="">-- Select Station --</option>
-                      {getStationsForDistrict(targetDistrict)
+                      <option value="">
+                        {!selectedUnitCategory
+                          ? "-- Select Unit Type first --"
+                          : "-- Select Station / Unit --"}
+                      </option>
+                      {liveDistrictStationOptions
                         .filter((ps) => ps.toLowerCase() !== (selectedComplaint?.policeStation || "").toLowerCase())
                         .map((ps) => (
                           <option key={ps} value={ps}>
                             {ps}
                           </option>
                         ))}
-                      <option value="OTHER_CUSTOM">Other Station (Enter custom name)...</option>
                     </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={targetPoliceStation}
-                      onChange={(e) => setTargetPoliceStation(e.target.value)}
-                      placeholder="e.g. PS Cyber Crime / PS Sector 12"
-                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                    />
-                  )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Mark To (Officer / SHO / Incharge / IO) <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={selectedMarkedOfficerId}
+                      onChange={(e) => setSelectedMarkedOfficerId(e.target.value)}
+                      disabled={!targetPoliceStation || targetPoliceStation === "OTHER_CUSTOM" || destOfficersLoading}
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 disabled:bg-slate-100"
+                    >
+                      <option value="">
+                        {!targetPoliceStation || targetPoliceStation === "OTHER_CUSTOM"
+                          ? "-- Select Destination Station / Unit first --"
+                          : destOfficersLoading
+                          ? "Loading officers..."
+                          : destOfficers.length === 0
+                          ? "No active officers found"
+                          : "-- Select Officer / SHO / Incharge / IO --"}
+                      </option>
+                      {destOfficers.map((officer) => {
+                        const roleBadge = formatRoleBadge(officer.role, selectedUnitCategory);
+                        return (
+                          <option key={officer.id} value={officer.id}>
+                            {officer.name}
+                            {officer.rank ? ` (${officer.rank})` : ""}
+                            {roleBadge ? ` — ${roleBadge}` : ""}
+                            {officer.pno ? ` [${officer.pno}]` : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* If Custom Station selected */}
               {targetPoliceStation === "OTHER_CUSTOM" && (

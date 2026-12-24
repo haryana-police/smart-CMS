@@ -1,4 +1,4 @@
-import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { isMhcOrMmRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { MOCK_ENQUIRY_OFFICERS } from '@/lib/mockData';
 import {
   UserSession,
@@ -101,12 +101,9 @@ export function canViewComplaint(user: AuthUserContext, complaint: ComplaintItem
   const jurisdiction=complaint.custodyUnit ? {district:complaint.custodyUnit.district,policeStation:complaint.custodyUnit.name} : complaint;
   if(user.unitId && (!norm(user.district) || norm(user.district)!==norm(jurisdiction.district))) return {allowed:false,reason:'Complaint is outside your district.'};
   if(user.role==='DSP_SUBDIV' && user.unitId){
-    // An ASP is the district-wide supervisory officer (FIR visibility already
-    // treats the ASP rank that way). Matching the ASP account against a
-    // sub-division station list would hide the whole district register, so the
-    // district itself is the boundary here.
-    const rank = String(user.rank || '').toUpperCase().replace(/[^A-Z]+/g, '_');
-    if(rank.startsWith('ASP') || rank.includes('ADDITIONAL_SP') || rank.includes('ADDL_SP')){
+    // An ASP or a DSP without HRMS-allotted jurisdiction stations has district-wide
+    // supervisory charge until specific stations are allotted in HRMS.
+    if(isSpOrUnallottedDsp(user)){
       return {allowed:Boolean(norm(user.district)&&norm(jurisdiction.district)&&norm(user.district)===norm(jurisdiction.district)),reason:'Complaint is outside your district.'};
     }
     return {allowed:Boolean(user.jurisdictionUnits?.some((name:string)=>norm(name)===norm(jurisdiction.policeStation))),reason:'Complaint is outside your subdivision.'};
@@ -287,14 +284,15 @@ export function canReassignEO(user: AuthUserContext, complaint: ComplaintItem): 
     };
   }
 
-  // Only the Station House Officer assigns: no supervisory override, no MHC.
-  if (user.role === "SHO" || user.id === "usr_sho_1") {
+  // SHO of the station (even if record is marked to an IO/EO of that station),
+  // SP, Super Admin, and unallotted DSP/ASP may assign or reassign EO/IO.
+  if (user.role === "SHO" || user.id === "usr_sho_1" || isSpOrUnallottedDsp(user)) {
     return { allowed: true };
   }
 
   return {
     allowed: false,
-    reason: "Access Denied: Only the SHO can assign or reassign an EO/IO.",
+    reason: "Access Denied: Only the SHO, SP, or authorized supervisory officer can assign or reassign an EO/IO.",
   };
 }
 

@@ -1132,7 +1132,7 @@ function ZimniWorkspaceContent() {
                       className="text-[11px] font-bold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>+ नई बायीं पंक्ति जोड़ें</span>
+                      <span>{globalLang === "hi" ? "नई बायीं पंक्ति जोड़ें" : "Add Left Row"}</span>
                     </button>
                   </div>
                 </div>
@@ -1164,7 +1164,7 @@ function ZimniWorkspaceContent() {
                       className="text-[11px] font-bold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>+ नई दायीं पंक्ति जोड़ें</span>
+                      <span>{globalLang === "hi" ? "नई दायीं पंक्ति जोड़ें" : "Add Right Row"}</span>
                     </button>
                   </div>
                 </div>
@@ -1244,7 +1244,7 @@ function ZimniWorkspaceContent() {
                       rows={2}
                       value={data.stateLine}
                       onChange={(e) => setData((p) => ({ ...p, stateLine: e.target.value }))}
-                      placeholder="राज्य द्वारा:- ..."
+                      placeholder={globalLang === "hi" ? "राज्य द्वारा:- ..." : "State by:- ..."}
                       className="w-full font-bold text-slate-900 bg-transparent hover:bg-amber-50/40 focus:bg-white border border-transparent hover:border-slate-300 focus:border-amber-500 rounded p-1 outline-none resize-y leading-relaxed"
                     />
                     <VoiceInputButton
@@ -1261,7 +1261,7 @@ function ZimniWorkspaceContent() {
                       rows={1}
                       value={data.accusedLine}
                       onChange={(e) => setData((p) => ({ ...p, accusedLine: e.target.value }))}
-                      placeholder="बनाम:- ..."
+                      placeholder={globalLang === "hi" ? "बनाम:- ..." : "Versus:- ..."}
                       className="w-full font-bold text-slate-900 bg-transparent hover:bg-amber-50/40 focus:bg-white border border-transparent hover:border-slate-300 focus:border-amber-500 rounded p-1 outline-none resize-y"
                     />
                     <VoiceInputButton
@@ -1278,7 +1278,7 @@ function ZimniWorkspaceContent() {
                       rows={1}
                       value={data.ioLine}
                       onChange={(e) => setData((p) => ({ ...p, ioLine: e.target.value }))}
-                      placeholder="अनुसन्धानकर्ता:- ..."
+                      placeholder={globalLang === "hi" ? "अनुसन्धानकर्ता:- ..." : "Investigating Officer:- ..."}
                       className="w-full font-bold text-slate-900 bg-transparent hover:bg-amber-50/40 focus:bg-white border border-transparent hover:border-slate-300 focus:border-amber-500 rounded p-1 outline-none resize-y"
                     />
                     <VoiceInputButton
@@ -1295,16 +1295,18 @@ function ZimniWorkspaceContent() {
                       type="text"
                       value={data.salutation}
                       onChange={(e) => setData((p) => ({ ...p, salutation: e.target.value }))}
-                      placeholder="श्रीमान जी,"
+                      placeholder={globalLang === "hi" ? "श्रीमान जी," : "Respected Sir,"}
                       className="font-bold text-slate-950 bg-transparent hover:bg-amber-50/40 focus:bg-white border border-transparent hover:border-slate-300 focus:border-amber-500 rounded px-1 py-0.5 outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => handleToggleHorizontalBorder("caseHeadingBottom")}
                       className="no-print text-[10px] font-bold px-2 py-0.5 rounded border border-slate-300 hover:bg-amber-50 text-slate-600"
-                      title="इस विवरण के नीचे क्षैतिज रेखा चालू या बंद करें"
+                      title={globalLang === "hi" ? "इस विवरण के नीचे क्षैतिज रेखा चालू या बंद करें" : "Toggle bottom line below this heading"}
                     >
-                      नीचे रेखा: {data.horizontalBorders?.caseHeadingBottom ? "ऑन" : "ऑफ"}
+                      {globalLang === "hi"
+                        ? `नीचे रेखा: ${data.horizontalBorders?.caseHeadingBottom ? "ऑन" : "ऑफ"}`
+                        : `Bottom Line: ${data.horizontalBorders?.caseHeadingBottom ? "On" : "Off"}`}
                     </button>
                   </div>
                 </div>
@@ -1331,7 +1333,7 @@ function ZimniWorkspaceContent() {
                     rows={Math.max(2, (entry.dateTime || "").split("\n").length)}
                     value={entry.dateTime}
                     onChange={(e) => handleUpdateEntry(entry.id, "dateTime", e.target.value)}
-                    placeholder={"दिनांक\n..\nसमय\n.."}
+                    placeholder={globalLang === "hi" ? "दिनांक\n..\nसमय\n.." : "Date\n..\nTime\n.."}
                     className="w-full text-xs sm:text-sm font-bold text-slate-900 bg-transparent hover:bg-amber-50/40 focus:bg-white border border-transparent hover:border-slate-300 focus:border-amber-500 rounded p-1 outline-none resize-y leading-tight whitespace-pre-line"
                   />
                   <div className="no-print absolute top-1 right-1 opacity-0 group-hover/col1:opacity-100 transition-opacity">
@@ -1371,7 +1373,7 @@ function ZimniWorkspaceContent() {
                       rows={Math.max(4, Math.ceil((entry.narration || "").length / 85))}
                       value={entry.narration}
                       onChange={(val) => handleUpdateEntry(entry.id, "narration", val)}
-                      placeholder="अनुसंधान का विस्तृत विवरण दर्ज करें..."
+                      placeholder={globalLang === "hi" ? "अनुसंधान का विस्तृत विवरण दर्ज करें..." : "Enter detailed investigation proceedings..."}
                       inputClassName="text-justify text-slate-950 bg-transparent hover:bg-amber-50/40 focus:bg-white border-transparent hover:border-slate-300 focus:border-amber-500 rounded p-1 outline-none resize-y leading-relaxed font-serif"
                     />
 
@@ -1402,8 +1404,12 @@ function ZimniWorkspaceContent() {
                         }`}
                         title="इस पंक्ति के नीचे क्षैतिज रेखा जोड़ें या हटाएं"
                       >
-                        <span>नीचे रेखा:</span>
-                        <span>{entry.hasBottomBorder ? "✓ ऑन" : "✕ ऑफ"}</span>
+                        <span>{globalLang === "hi" ? "नीचे रेखा:" : "Bottom Line:"}</span>
+                        <span>
+                          {globalLang === "hi"
+                            ? entry.hasBottomBorder ? "✓ ऑन" : "✕ ऑफ"
+                            : entry.hasBottomBorder ? "✓ On" : "✕ Off"}
+                        </span>
                       </button>
                     </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { isMhcOrMmRole, canRegisterComplaintRole } from "@/lib/officerRoles";
 import React, { Suspense, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
@@ -129,7 +129,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
   const isMhc = isMhcOrMmRole(currentUser?.role);
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const isSuperior = currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN";
-  const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
+  const canRegisterComplaint = canRegisterComplaintRole(currentUser);
 
   return (
     <div className="cms-shell min-h-screen max-w-full overflow-x-clip bg-white flex flex-col lg:flex-row antialiased text-slate-800">

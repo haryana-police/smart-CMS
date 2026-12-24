@@ -18,7 +18,7 @@ export function scopeAllowed(user: UserSession, record: {district?: string;polic
   // so the rank is what distinguishes it from a sub-division DSP here.
   const rank = String(user.rank || '').toUpperCase().replace(/[^A-Z]+/g, '_');
   if (rank.startsWith('ASP') || rank.includes('ADDITIONAL_SP') || rank.includes('ADDL_SP')) return true;
-  if (user.role === 'DSP_SUBDIV' && user.unitId) return Boolean(user.jurisdictionUnits?.some(name => norm(name) === norm(record.policeStation || record.stationName)));
+  if (user.role === 'DSP_SUBDIV' && user.unitId && user.jurisdictionUnits?.length) return Boolean(user.jurisdictionUnits.some(name => norm(name) === norm(record.policeStation || record.stationName)));
   if (['SP_DISTRICT','DSP_SUBDIV','ASP_HQ','ASP'].includes(user.role)) return true;
   return !!norm(user.stationName) && norm(user.stationName)===norm(record.policeStation || record.stationName);
 }

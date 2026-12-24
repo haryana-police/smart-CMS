@@ -28,10 +28,46 @@ interface AccountsStoreData {
 const usesUserTable = () => usesPostgresStore();
 
 export async function getActiveStationOfficers(station: string, district: string) {
+  const cleanStation = station.trim();
+  const cleanDistrict = district.trim();
+  if (usesUserTable()) {
+    const rows = await prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        unit: {
+          name: { equals: cleanStation, mode: 'insensitive' },
+          district: { equals: cleanDistrict, mode: 'insensitive' },
+        },
+      },
+      select: {
+        id: true,
+        pno: true,
+        beltNumber: true,
+        fullName: true,
+        rank: true,
+        role: true,
+        mobileNumber: true,
+        unit: { select: { name: true, district: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      pno: row.pno,
+      beltNumber: row.beltNumber || row.pno,
+      fullName: row.fullName,
+      rank: row.rank,
+      rankDisplay: row.rank,
+      role: row.role,
+      mobileNumber: row.mobileNumber || undefined,
+      policeStation: row.unit.name,
+      district: row.unit.district,
+      status: 'ACTIVE' as const,
+    }));
+  }
   const normalize = (value: string) => value.trim().toLowerCase();
   return (await getAllAccounts()).filter(account => account.status === 'ACTIVE' &&
-    normalize(account.policeStation) === normalize(station) &&
-    normalize(account.district) === normalize(district));
+    normalize(account.policeStation) === normalize(cleanStation) &&
+    normalize(account.district) === normalize(cleanDistrict));
 }
 
 type DbAccountRow = {

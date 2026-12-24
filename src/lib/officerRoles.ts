@@ -14,3 +14,23 @@ export function normalizeOfficerRole(role: string) {
 export function isMhcOrMmRole(role?: string) {
   return role === 'MHC_GD_INCHARGE' || role === 'MM';
 }
+
+export function isUnallottedDsp(user?: { role?: string; jurisdictionUnits?: string[] } | null): boolean {
+  return user?.role === 'DSP_SUBDIV' && !(user.jurisdictionUnits && user.jurisdictionUnits.length > 0);
+}
+
+export function isSpOrUnallottedDsp(user?: { role?: string; rank?: string; jurisdictionUnits?: string[] } | null): boolean {
+  if (!user) return false;
+  if (user.role === 'SUPER_ADMIN' || user.role === 'SP_DISTRICT') return true;
+  if (user.role === 'DSP_SUBDIV') {
+    const rank = String(user.rank || '').toUpperCase().replace(/[^A-Z]+/g, '_');
+    if (rank.startsWith('ASP') || rank.includes('ADDITIONAL_SP') || rank.includes('ADDL_SP')) return true;
+    return isUnallottedDsp(user);
+  }
+  return false;
+}
+
+export function canRegisterComplaintRole(user?: { role?: string; rank?: string; jurisdictionUnits?: string[] } | null): boolean {
+  if (!user) return false;
+  return user.role === 'SHO' || isSpOrUnallottedDsp(user);
+}

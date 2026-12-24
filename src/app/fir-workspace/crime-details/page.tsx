@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
@@ -13,6 +14,7 @@ import { canFillIifForms } from "@/lib/recordOwnership";
 
 function CrimeDetailsPageContent() {
   const { currentUser } = useAuth();
+  const { isHindi } = useLanguage();
   const searchParams = useSearchParams();
   const firIdParam = searchParams.get("firId");
 
@@ -93,10 +95,12 @@ function CrimeDetailsPageContent() {
             <Sparkles className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-800">
-            कृपया सक्रिय अभियोग (FIR) चुनें
+            {isHindi ? "कृपया सक्रिय अभियोग (FIR) चुनें" : "Please Select an Active FIR"}
           </h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Crime Details Form (IIF-II) भरने और प्रीव्यू देखने के लिए ऊपर दिए गए ड्रॉपडाउन से सक्रिय FIR केस का चयन करें।
+            {isHindi
+              ? "Crime Details Form (IIF-II) भरने और प्रीव्यू देखने के लिए ऊपर दिए गए ड्रॉपडाउन से सक्रिय FIR केस का चयन करें।"
+              : "Select an active FIR case from the dropdown above to fill and preview the Crime Details Form (IIF-II)."}
           </p>
         </div>
       )}

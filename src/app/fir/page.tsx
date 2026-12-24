@@ -1,6 +1,7 @@
 "use client";
 
-import { isMhcOrMmRole } from "@/lib/officerRoles";
+import { isMhcOrMmRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { SupervisoryTransferModal, type SupervisoryTransferTarget } from "@/components/common/SupervisoryTransferModal";
 import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
@@ -238,6 +239,23 @@ function FIRRegisterPageContent() {
     currentUser.role === "SP_DISTRICT" ||
     currentUser.role === "SUPER_ADMIN";
   const isMhc = isMhcOrMmRole(currentUser.role);
+  const canSupervisoryTransfer = isSpOrUnallottedDsp(currentUser);
+  const [transferUnits, setTransferUnits] = useState<Array<{ id: string; name: string; district: string }>>([]);
+  const [supervisoryModalState, setSupervisoryModalState] = useState<{
+    open: boolean;
+    mode: "TRANSFER" | "ASSIGN_IO";
+    target: SupervisoryTransferTarget | null;
+  }>({ open: false, mode: "TRANSFER", target: null });
+
+  useEffect(() => {
+    if (!canSupervisoryTransfer) return;
+    fetch("/api/record-transfers?unitsOnly=1", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.units)) setTransferUnits(data.units);
+      })
+      .catch(() => {});
+  }, [canSupervisoryTransfer]);
   const isIo = currentUser.role === "ENQUIRY_OFFICER" || (!isSho && !isMhc && !isSuperior);
 
   // Column visibility
@@ -1256,7 +1274,7 @@ function FIRRegisterPageContent() {
         return (
           <td key="assignedIo" className="py-2.5 px-2.5 align-top max-w-[160px]">
             {fir.assignedIoName ? (
-              <div>
+              <div className="space-y-1">
                 <div className="font-bold text-slate-800 flex items-center gap-1">
                   <UserCheck className="w-3.5 h-3.5 text-blue-600" />
                   <span>{fir.assignedIoName}</span>
@@ -1264,6 +1282,102 @@ function FIRRegisterPageContent() {
                 <div className="text-[10px] text-slate-500 font-mono">
                   {formatPoliceRank(fir.assignedIoRank) || "IO"} {fir.assignedIoBeltNumber ? `(${fir.assignedIoBeltNumber})` : ""}
                 </div>
+                {canSupervisoryTransfer && !completed && (
+                  <div className="flex items-center gap-1 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSupervisoryModalState({
+                          open: true,
+                          mode: "ASSIGN_IO",
+                          target: {
+                            kind: "FIR",
+                            id: fir.id,
+                            reference: fir.firNumber,
+                            policeStation: fir.policeStation,
+                            district: fir.district,
+                            currentOfficerName: fir.assignedIoName,
+                            recordTransfers: fir.recordTransfers,
+                          },
+                        })
+                      }
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                    >
+                      Change IO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSupervisoryModalState({
+                          open: true,
+                          mode: "TRANSFER",
+                          target: {
+                            kind: "FIR",
+                            id: fir.id,
+                            reference: fir.firNumber,
+                            policeStation: fir.policeStation,
+                            district: fir.district,
+                            currentOfficerName: fir.assignedIoName,
+                            recordTransfers: fir.recordTransfers,
+                          },
+                        })
+                      }
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+                    >
+                      Transfer
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : canSupervisoryTransfer ? (
+              <div className="flex items-center gap-1 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSupervisoryModalState({
+                      open: true,
+                      mode: "ASSIGN_IO",
+                      target: {
+                        kind: "FIR",
+                        id: fir.id,
+                        reference: fir.firNumber,
+                        policeStation: fir.policeStation,
+                        district: fir.district,
+                        recordTransfers: fir.recordTransfers,
+                      },
+                    })
+                  }
+                  disabled={completed}
+                  className={`inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-200 transition-colors ${
+                    completed ? "opacity-40 cursor-not-allowed" : "hover:bg-blue-100 cursor-pointer"
+                  }`}
+                >
+                  <UserCheck className="w-3 h-3" />
+                  <span>Assign IO</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSupervisoryModalState({
+                      open: true,
+                      mode: "TRANSFER",
+                      target: {
+                        kind: "FIR",
+                        id: fir.id,
+                        reference: fir.firNumber,
+                        policeStation: fir.policeStation,
+                        district: fir.district,
+                        recordTransfers: fir.recordTransfers,
+                      },
+                    })
+                  }
+                  disabled={completed}
+                  className={`inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-200 transition-colors ${
+                    completed ? "opacity-40 cursor-not-allowed" : "hover:bg-amber-100 cursor-pointer"
+                  }`}
+                >
+                  <span>Transfer</span>
+                </button>
               </div>
             ) : isSho ? (
               <button
@@ -2361,6 +2475,19 @@ function FIRRegisterPageContent() {
           fetchFirs();
         }}
         preSelectedFirId={selectedFirForAction}
+      />
+
+      {/* SP / Unallotted DSP Direct Transfer & Assign IO Modal (with Station/CIA -> Officer marking + DB history) */}
+      <SupervisoryTransferModal
+        isOpen={supervisoryModalState.open}
+        mode={supervisoryModalState.mode}
+        target={supervisoryModalState.target}
+        units={transferUnits}
+        defaultDistrict={currentUser?.district}
+        onClose={() => setSupervisoryModalState((prev) => ({ ...prev, open: false }))}
+        onSuccess={() => {
+          firPersistence.refresh().catch(() => {}).finally(() => fetchFirs());
+        }}
       />
 
       {/* Link / Duplicate FIR Modal */}
