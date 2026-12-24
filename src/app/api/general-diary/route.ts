@@ -278,7 +278,7 @@ async function resequenceDay(gdDate: Date, policeStation: string = DEFAULT_STATI
 
 // Resolve the officer-selected activity date/time (back-dating allowed).
 // Falls back to the server clock when the form sends nothing.
-function resolveEntryDateTime(body: Record<string, unknown>): Date {
+function resolveEntryDateTime(body: Record<string, unknown>, allowFuture = false): Date {
   const dateStr = String(body.activityDate || "").trim();
   const timeStr = String(body.activityTime || "").trim();
   const now = new Date();
@@ -286,8 +286,8 @@ function resolveEntryDateTime(body: Record<string, unknown>): Date {
     const [y, m, d] = dateStr.split("-").map(Number);
     const [hh, mm] = timeStr.split(":").map(Number);
     const dt = new Date(y, m - 1, d, hh, mm, 0, 0);
-    // Guard: an entry can never be stamped in the future
-    if (dt.getTime() > now.getTime() + 5 * 60 * 1000) {
+    // Guard: locked entries can never be stamped in the future (drafts may use future dates/times)
+    if (!allowFuture && dt.getTime() > now.getTime() + 5 * 60 * 1000) {
       throw new Error(
         "GD entry date/time cannot be in the future. Please pick the actual date & time of the activity."
       );
@@ -445,7 +445,7 @@ async function saveDraftEntry(body: Record<string, unknown>, locations: MasterLo
   // Officer-assigned activity date/time (back-dating allowed) — stored on the
   // draft so "Add to GD" later files it at exactly that moment.
   const hasActivity = /^\d{4}-\d{2}-\d{2}$/.test(String(body.activityDate || "").trim());
-  const entryDateTime = hasActivity ? resolveEntryDateTime(body) : now;
+  const entryDateTime = hasActivity ? resolveEntryDateTime(body, true) : now;
   const draftGdDate = startOfDay(entryDateTime);
 
   if (existingId) {

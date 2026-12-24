@@ -267,18 +267,18 @@ export default function PreventiveActionPage() {
 
       {/* Single-Row Horizontal Filter Bar */}
       <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-          <div className="relative w-full lg:w-1/2 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="relative w-full lg:w-[360px] lg:shrink-0 min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Reg No., GD No., Accused/Relative Name, Police Station, Act or Section No..."
+              placeholder="Search Reg No., Accused, Section"
               className="w-full h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-medium text-slate-600">From</span>
               <div className="w-[140px]">

@@ -683,6 +683,98 @@ function NewGDEntryContent() {
   // By default, Subject and GD Brief remain blank for the officer to enter.
   // The optional applyTemplateForType helper is retained for on-demand use if requested.
 
+  // Preserve unsaved "Add New GD Entry" form work across Back / sidebar tab navigation
+  const autosaveKey = `cms_gd_new_unsaved_draft_${currentUser?.id || "anon"}`;
+  const autosaveRestoredRef = useRef(false);
+  const skipNextPersistRef = useRef(false);
+
+  const clearAutosaveDraft = () => {
+    try {
+      sessionStorage.removeItem(autosaveKey);
+    } catch {
+      // Ignore storage errors (private mode / quota)
+    }
+  };
+
+  useEffect(() => {
+    if (editDraftId || autosaveRestoredRef.current) return;
+    autosaveRestoredRef.current = true;
+    try {
+      const raw = sessionStorage.getItem(autosaveKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return;
+      skipNextPersistRef.current = true;
+      if (saved.selectedType) {
+        suppressAutoTemplateRef.current = true;
+        setSelectedType(String(saved.selectedType));
+        setTypeSearchQuery("");
+        setTypeDropdownOpen(false);
+      }
+      if (saved.selectedOfficerId) setSelectedOfficerId(String(saved.selectedOfficerId));
+      if (typeof saved.subject === "string") setSubject(saved.subject);
+      if (typeof saved.narrative === "string") setNarrative(saved.narrative);
+      if (typeof saved.caseType === "string" && saved.caseType) setCaseType(saved.caseType);
+      if (Array.isArray(saved.actsAndSectionsList) && saved.actsAndSectionsList.length > 0) {
+        setActsAndSectionsList(saved.actsAndSectionsList);
+      }
+      if (typeof saved.activityDate === "string" && saved.activityDate) {
+        setActivityDate(saved.activityDate);
+      }
+      if (typeof saved.hourSel === "number") setHourSel(saved.hourSel);
+      if (typeof saved.minuteSel === "number") setMinuteSel(saved.minuteSel);
+    } catch {
+      // Ignore malformed cache
+    }
+  }, [editDraftId, autosaveKey]);
+
+  useEffect(() => {
+    if (editDraftId || !autosaveRestoredRef.current) return;
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
+    const hasContent =
+      Boolean(selectedType) ||
+      Boolean(subject.trim()) ||
+      Boolean(narrative.trim()) ||
+      actsAndSectionsList.length > 0;
+    try {
+      if (!hasContent) {
+        sessionStorage.removeItem(autosaveKey);
+        return;
+      }
+      sessionStorage.setItem(
+        autosaveKey,
+        JSON.stringify({
+          selectedOfficerId,
+          selectedType,
+          subject,
+          narrative,
+          caseType,
+          actsAndSectionsList,
+          activityDate,
+          hourSel,
+          minuteSel,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    editDraftId,
+    autosaveKey,
+    selectedOfficerId,
+    selectedType,
+    subject,
+    narrative,
+    caseType,
+    actsAndSectionsList,
+    activityDate,
+    hourSel,
+    minuteSel,
+  ]);
+
   // Load draft ONCE per editDraftId (never overwrite unsaved edits when stationOfficers loads/updates)
   useEffect(() => {
     if (!editDraftId) {
@@ -778,6 +870,24 @@ function NewGDEntryContent() {
       setError("Please enter the GD Brief (description) for this entry.");
       return;
     }
+    const isCriminalCase =
+      selectedType === "CRIMINAL_CASE" ||
+      selectedTypeLabel.toLowerCase().includes("criminal case");
+    if (isCriminalCase) {
+      if (!caseType.trim()) {
+        setError("Please select the Case Type for this Criminal Case GD entry.");
+        return;
+      }
+      const hasValidActAndSection = actsAndSectionsList.some(
+        (item) => Boolean(item.act?.trim()) && Boolean(item.sections?.trim())
+      );
+      if (!hasValidActAndSection) {
+        setError(
+          "Please add at least one Act and Section before saving & locking a Criminal Case GD entry."
+        );
+        return;
+      }
+    }
     // Guard: an entry can never be filed for a future moment
     const selMs = new Date(`${activityDate}T${activityTime24}:00`).getTime();
     if (selMs > Date.now() + 5 * 60 * 1000) {
@@ -835,6 +945,7 @@ function NewGDEntryContent() {
       if (editDraftId) {
         await GeneralDiaryService.deleteDraft(editDraftId);
       }
+      clearAutosaveDraft();
 
       setSuccessMessage(
         `General Diary entry #${newRecord.sequencePerDay} (${newRecord.gdNumber}) successfully recorded and locked!`
@@ -892,6 +1003,7 @@ function NewGDEntryContent() {
         attachments: attachments.length > 0 ? attachments : undefined,
       });
 
+      clearAutosaveDraft();
       setSuccessMessage("Draft saved successfully!");
       setTimeout(() => {
         router.push("/general-diary?tab=SUGGESTIONS_DRAFTS");
@@ -903,6 +1015,7 @@ function NewGDEntryContent() {
 
   // Clear Form — truly clears all fields (no template re-fill afterwards)
   const handleReset = () => {
+    clearAutosaveDraft();
     setAttachments([]);
     setPreviewDoc(null);
     suppressAutoTemplateRef.current = true;
@@ -1146,112 +1259,114 @@ function NewGDEntryContent() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100 items-start">
-            {/* 1. Entry for Officer */}
-            <div className="space-y-1.5 relative" ref={officerDropdownRef}>
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-blue-600" />
-                <span>Entry for – Officer *</span>
-              </label>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-3.5 pt-2 border-t border-slate-100 items-start">
+            {/* LEFT COLUMN: Who & When (Officer + Date & Time of Activity) */}
+            <div className="space-y-3.5">
+              {/* 1. Entry for Officer */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={officerDropdownRef}>
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[180px] shrink-0 whitespace-nowrap">
+                  <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>Entry for – Officer *</span>
+                </label>
 
-              <button
-                type="button"
-                onClick={() => setOfficerDropdownOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer text-left shadow-2xs"
-              >
-                <div className="truncate">
-                  {currentOfficer.name ? `${currentOfficer.name} (${formatPoliceRank(currentOfficer.rank)}${currentOfficer.beltNumber ? ` - ${currentOfficer.beltNumber}` : ""})` : officersLoading ? "Loading station officers…" : "Select an officer"}
-                </div>
-                <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${officerDropdownOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {/* Custom Dropdown Menu with Ranking Hierarchy & Search */}
-              {officerDropdownOpen && (
-                <div className="absolute z-40 mt-1 w-full bg-white border border-slate-300 rounded-lg shadow-xl overflow-hidden max-h-72 overflow-y-auto animate-in fade-in-50 zoom-in-95 duration-100">
-                  <div className="p-2 border-b border-slate-100 bg-slate-50 sticky top-0 z-10" onClick={(e) => e.stopPropagation()}>
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-                      <input
-                        type="text"
-                        placeholder="Search officer by name, rank, or UPC..."
-                        value={officerSearchQuery}
-                        onChange={(e) => setOfficerSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-7 py-1.5 bg-white rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-[#0b192c]"
-                      />
-                      {officerSearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setOfficerSearchQuery("")}
-                          className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
-                          title="Clear search"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                <div className="relative flex-1 min-w-0 max-w-[268px]">
+                  <button
+                    type="button"
+                    onClick={() => setOfficerDropdownOpen((prev) => !prev)}
+                    className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer text-left shadow-2xs"
+                  >
+                    <div className="truncate">
+                      {currentOfficer.name ? `${currentOfficer.name} (${formatPoliceRank(currentOfficer.rank)}${currentOfficer.beltNumber ? ` - ${currentOfficer.beltNumber}` : ""})` : officersLoading ? "Loading station officers…" : "Select an officer"}
                     </div>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {filteredOfficers.map((o) => (
-                      <div
-                        key={o.id}
-                        onClick={() => {
-                          setSelectedOfficerId(o.id);
-                          setDraftOfficer(null);
-                          setOfficerDropdownOpen(false);
-                          setOfficerSearchQuery("");
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer group ${
-                          o.id === selectedOfficerId
-                            ? "bg-blue-50/80 font-bold text-blue-950"
-                            : "text-slate-800 hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="flex-1 min-w-0 pr-2">
-                          <p className="font-semibold text-slate-900 truncate">{o.name}</p>
-                          <p className="text-[11px] text-slate-500 truncate">
-                            {formatPoliceRank(o.rank)} • {o.role === "ENQUIRY_OFFICER" ? "IO" : o.role === "MHC_GD_INCHARGE" ? "MHC" : o.role} • {o.pno}
-                          </p>
+                    <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform shrink-0 ${officerDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {/* Custom Dropdown Menu with Ranking Hierarchy & Search */}
+                  {officerDropdownOpen && (
+                    <div className="absolute z-40 mt-1 w-full bg-white border border-slate-300 rounded-lg shadow-xl overflow-hidden max-h-72 overflow-y-auto animate-in fade-in-50 zoom-in-95 duration-100">
+                      <div className="p-2 border-b border-slate-100 bg-slate-50 sticky top-0 z-10" onClick={(e) => e.stopPropagation()}>
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                          <input
+                            type="text"
+                            placeholder="Search officer by name, rank, or UPC..."
+                            value={officerSearchQuery}
+                            onChange={(e) => setOfficerSearchQuery(e.target.value)}
+                            className="w-full pl-8 pr-7 py-1.5 bg-white rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-[#0b192c]"
+                          />
+                          {officerSearchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => setOfficerSearchQuery("")}
+                              className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                              title="Clear search"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
+                      <div className="divide-y divide-slate-100">
+                        {filteredOfficers.map((o) => (
+                          <div
+                            key={o.id}
+                            onClick={() => {
+                              setSelectedOfficerId(o.id);
+                              setDraftOfficer(null);
+                              setOfficerDropdownOpen(false);
+                              setOfficerSearchQuery("");
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer group ${
+                              o.id === selectedOfficerId
+                                ? "bg-blue-50/80 font-bold text-blue-950"
+                                : "text-slate-800 hover:bg-slate-50"
+                            }`}
+                          >
+                            <div className="flex-1 min-w-0 pr-2">
+                              <p className="font-semibold text-slate-900 truncate">{o.name}</p>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {formatPoliceRank(o.rank)} • {o.role === "ENQUIRY_OFFICER" ? "IO" : o.role === "MHC_GD_INCHARGE" ? "MHC" : o.role} • {o.pno}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
 
-                  {filteredOfficers.length === 0 && (
-                    <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                      {officerSearchQuery ? `No officers found matching "${officerSearchQuery}".` : (officersLoading ? "Loading station officers…" : officersError || "No active officers at this station.")}
-                    </p>
+                      {filteredOfficers.length === 0 && (
+                        <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                          {officerSearchQuery ? `No officers found matching "${officerSearchQuery}".` : (officersLoading ? "Loading station officers…" : officersError || "No active officers at this station.")}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Date & Time of Activity — user-selectable (back-dating allowed) */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-blue-600" />
-                <span>Date &amp; Time of Activity *</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="relative">
-                  <DatePickerDDMMYYYY
-                    value={activityDate}
-                    max={todayISO}
-                    placeholder="DD/MM/YYYY"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setActivityDate(e.target.value);
-                      }
-                    }}
-                    title="Activity Date (DD/MM/YYYY)"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-1 max-[399px]:gap-0.5">
+              {/* 2. Date & Time of Activity — user-selectable (back-dating allowed) */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[180px] shrink-0 whitespace-nowrap">
+                  <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>Date &amp; Time of Activity *</span>
+                </label>
+                <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                  <div className="w-[140px] shrink-0">
+                    <DatePickerDDMMYYYY
+                      value={activityDate}
+                      placeholder="DD/MM/YYYY"
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setActivityDate(e.target.value);
+                        }
+                      }}
+                      title="Activity Date (DD/MM/YYYY)"
+                    />
+                  </div>
                   <select
                     value={hourSel}
                     onChange={(e) => setHourSel(Number(e.target.value))}
                     aria-label="Hour (24-hour)"
                     title="Hour (00-23)"
-                    className="w-full px-1.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
+                    className="w-[58px] shrink-0 px-1.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
                   >
                     {Array.from({ length: 24 }, (_, i) => i).map((h) => (
                       <option key={h} value={h}>
@@ -1264,7 +1379,7 @@ function NewGDEntryContent() {
                     onChange={(e) => setMinuteSel(Number(e.target.value))}
                     aria-label="Minute"
                     title="Minute (00-59)"
-                    className="w-full px-1.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer max-[399px]:px-0.5! max-[399px]:text-[11px]!"
+                    className="w-[58px] shrink-0 px-1.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
                   >
                     {Array.from({ length: 60 }, (_, i) => i).map((m) => (
                       <option key={m} value={m}>
@@ -1275,251 +1390,213 @@ function NewGDEntryContent() {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* 2. GD Type + 3. Subject — side-by-side in one row */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* GD Type — searchable select (user must choose first) */}
-            <div className="space-y-1.5 relative" ref={typeDropdownRef}>
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-blue-600" />
-                  <span>GD Type – Select *</span>
-                  {!selectedType && (
-                    <span className="text-[11px] font-semibold text-amber-700">
-                      (select type first)
-                    </span>
-                  )}
+            {/* RIGHT COLUMN: What (GD Type + Subject) */}
+            <div className="space-y-3.5">
+              {/* 3. GD Type — searchable select */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={typeDropdownRef}>
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[92px] shrink-0 whitespace-nowrap">
+                  <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>GD Type *</span>
                 </label>
-                <VoiceInputButton
-                  onTranscript={(spoken) => {
-                    const matched = CmsAgentService.matchGDTypeFromQuery(spoken);
-                    if (matched) {
-                      handleSelectType(matched.code);
-                    } else {
-                      setTypeSearchQuery(spoken.trim());
-                      setTypeDropdownOpen(true);
-                    }
-                  }}
-                  fieldLabel="GD Type"
-                  preferredLang="en-IN"
-                />
-              </div>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={
-                    typeSearchQuery ||
-                    (typeDropdownOpen && highlightedTypeIndex >= 0
-                      ? filteredTypes[highlightedTypeIndex]?.nameEn || ""
-                      : typeDropdownOpen
-                      ? ""
-                      : selectedTypeLabel)
-                  }
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setTypeSearchQuery(val);
-                    setTypeDropdownOpen(true);
-                    setHighlightedTypeIndex(-1);
-                    if (!val.trim()) {
-                      setSelectedType("");
-                    }
-                  }}
-                  onFocus={(e) => {
-                    setTypeDropdownOpen(true);
-                    if (selectedType && !typeSearchQuery) {
-                      setTypeSearchQuery(selectedTypeLabel);
-                    }
-                    e.target.select();
-                  }}
-                  onClick={() => {
-                    setTypeDropdownOpen(true);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      setTypeDropdownOpen(true);
-                      setHighlightedTypeIndex((i) =>
-                        i < 0 ? 0 : Math.min(i + 1, Math.max(0, filteredTypes.length - 1))
-                      );
-                    } else if (e.key === "ArrowUp") {
-                      e.preventDefault();
-                      setTypeDropdownOpen(true);
-                      setHighlightedTypeIndex((i) => Math.max(i - 1, 0));
-                    } else if (e.key === "Escape") {
-                      setTypeDropdownOpen(false);
-                    } else if (e.key === "Enter") {
-                      if (typeDropdownOpen && filteredTypes.length > 0) {
-                        e.preventDefault();
-                        const target = filteredTypes[highlightedTypeIndex] || filteredTypes[0];
-                        handleSelectType(target.code);
+                <div className="relative flex-1 min-w-0 flex items-center gap-1.5">
+                  <div className="relative flex-1 min-w-0">
+                    <input
+                      type="text"
+                      value={
+                        typeSearchQuery ||
+                        (typeDropdownOpen && highlightedTypeIndex >= 0
+                          ? filteredTypes[highlightedTypeIndex]?.nameEn || ""
+                          : typeDropdownOpen
+                          ? ""
+                          : selectedTypeLabel)
                       }
-                    } else if (e.key === "Tab" && !e.shiftKey) {
-                      if (typeDropdownOpen && filteredTypes.length > 0 && !selectedType) {
-                        handleSelectType(filteredTypes[0].code);
-                      }
-                    }
-                  }}
-                  placeholder="Type to search from official CMS list…"
-                  className={`w-full pl-3 pr-14 py-2.5 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] ${
-                    selectedType
-                      ? "bg-slate-50 border-slate-300 text-slate-900"
-                      : "bg-amber-50 border-amber-300 text-slate-600"
-                  }`}
-                />
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  {(typeSearchQuery || selectedType) && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedType("");
-                        setTypeSearchQuery("");
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTypeSearchQuery(val);
+                        setTypeDropdownOpen(true);
+                        setHighlightedTypeIndex(-1);
+                        if (!val.trim()) {
+                          setSelectedType("");
+                        }
+                      }}
+                      onFocus={(e) => {
+                        setTypeDropdownOpen(true);
+                        if (selectedType && !typeSearchQuery) {
+                          setTypeSearchQuery(selectedTypeLabel);
+                        }
+                        e.target.select();
+                      }}
+                      onClick={() => {
                         setTypeDropdownOpen(true);
                       }}
-                      className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
-                      title="Clear GD Type"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setTypeDropdownOpen((prev) => !prev);
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setTypeDropdownOpen(true);
+                          setHighlightedTypeIndex((i) =>
+                            i < 0 ? 0 : Math.min(i + 1, Math.max(0, filteredTypes.length - 1))
+                          );
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setTypeDropdownOpen(true);
+                          setHighlightedTypeIndex((i) => Math.max(i - 1, 0));
+                        } else if (e.key === "Escape") {
+                          setTypeDropdownOpen(false);
+                        } else if (e.key === "Enter") {
+                          if (typeDropdownOpen && filteredTypes.length > 0) {
+                            e.preventDefault();
+                            const target = filteredTypes[highlightedTypeIndex] || filteredTypes[0];
+                            handleSelectType(target.code);
+                          }
+                        } else if (e.key === "Tab" && !e.shiftKey) {
+                          if (typeDropdownOpen && filteredTypes.length > 0 && !selectedType) {
+                            handleSelectType(filteredTypes[0].code);
+                          }
+                        }
+                      }}
+                      placeholder="Type to search from official CMS list…"
+                      className="w-full pl-3 pr-14 py-2 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 placeholder:font-normal"
+                    />
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                      {(typeSearchQuery || selectedType) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedType("");
+                            setTypeSearchQuery("");
+                            setTypeDropdownOpen(true);
+                          }}
+                          className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
+                          title="Clear GD Type"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTypeDropdownOpen((prev) => !prev);
+                        }}
+                        className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
+                        title={typeDropdownOpen ? "Close list" : "Open list"}
+                      >
+                        <ChevronDown className={`w-4 h-4 transition-transform ${typeDropdownOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    </div>
+                    {typeDropdownOpen && (
+                      <div
+                        ref={typeListRef}
+                        className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg"
+                        onMouseDown={(e) => e.preventDefault()}
+                      >
+                        {filteredTypes.length === 0 ? (
+                          <p className="px-3 py-2.5 text-xs text-slate-500">
+                            No GD type matches &quot;{typeSearchQuery}&quot;
+                          </p>
+                        ) : (
+                          filteredTypes.map((t, idx) => (
+                            <button
+                              key={t.code}
+                              type="button"
+                              onClick={() => handleSelectType(t.code)}
+                              onMouseEnter={() => setHighlightedTypeIndex(idx)}
+                              className={`w-full text-left px-3 py-2 text-xs transition-colors cursor-pointer ${
+                                idx === highlightedTypeIndex
+                                  ? "bg-blue-100 text-blue-900 font-semibold"
+                                  : t.code === selectedType
+                                  ? "bg-blue-50 font-bold text-blue-900"
+                                  : "text-slate-800 hover:bg-slate-100"
+                              }`}
+                            >
+                              {t.nameEn}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <VoiceInputButton
+                    onTranscript={(spoken) => {
+                      const matched = CmsAgentService.matchGDTypeFromQuery(spoken);
+                      if (matched) {
+                        handleSelectType(matched.code);
+                      } else {
+                        setTypeSearchQuery(spoken.trim());
+                        setTypeDropdownOpen(true);
+                      }
                     }}
-                    className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
-                    title={typeDropdownOpen ? "Close list" : "Open list"}
-                  >
-                    <ChevronDown className={`w-4 h-4 transition-transform ${typeDropdownOpen ? "rotate-180" : ""}`} />
-                  </button>
+                    fieldLabel="GD Type"
+                    preferredLang="en-IN"
+                    iconOnly={true}
+                  />
                 </div>
               </div>
-              {typeDropdownOpen && (
-                <div
-                  ref={typeListRef}
-                  className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg"
-                  onMouseDown={(e) => e.preventDefault()}
-                >
-                  {filteredTypes.length === 0 ? (
-                    <p className="px-3 py-2.5 text-xs text-slate-500">
-                      No GD type matches &quot;{typeSearchQuery}&quot;
-                    </p>
-                  ) : (
-                    filteredTypes.map((t, idx) => (
-                      <button
-                        key={t.code}
-                        type="button"
-                        onClick={() => handleSelectType(t.code)}
-                        onMouseEnter={() => setHighlightedTypeIndex(idx)}
-                        className={`w-full text-left px-3 py-2 text-xs transition-colors cursor-pointer ${
-                          idx === highlightedTypeIndex
-                            ? "bg-blue-100 text-blue-900 font-semibold"
-                            : t.code === selectedType
-                            ? "bg-blue-50 font-bold text-blue-900"
-                            : "text-slate-800 hover:bg-slate-100"
-                        }`}
-                      >
-                        {t.nameEn}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
 
-            {/* Subject */}
-            <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-blue-600" />
-                <span>Subject *</span>
-              </label>
-              <VoiceInputButton
-                onTranscript={(text) => setSubject((prev) => (prev ? `${prev} ${text}` : text))}
-                fieldLabel="GD Subject"
-                preferredLang="en-IN"
-                iconOnly={true}
-              />
-            </div>
-            <input
-              ref={subjectInputRef}
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (narrativeTextareaRef.current) {
-                    narrativeTextareaRef.current.focus();
-                    const len = narrativeTextareaRef.current.value.length;
-                    narrativeTextareaRef.current.setSelectionRange(len, len);
-                  }
-                }
-              }}
-              placeholder="e.g. Aagaz or Ravangi for Investigation"
-              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-950 focus:ring-2 focus:ring-[#0b192c]"
-            />
+              {/* 4. Subject */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[92px] shrink-0 whitespace-nowrap">
+                  <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>Subject *</span>
+                </label>
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <input
+                    ref={subjectInputRef}
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (narrativeTextareaRef.current) {
+                          narrativeTextareaRef.current.focus();
+                          const len = narrativeTextareaRef.current.value.length;
+                          narrativeTextareaRef.current.setSelectionRange(len, len);
+                        }
+                      }
+                    }}
+                    placeholder="e.g. Aagaz or Ravangi for Investigation"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-950 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-[#0b192c]"
+                  />
+                  <VoiceInputButton
+                    onTranscript={(text) => setSubject((prev) => (prev ? `${prev} ${text}` : text))}
+                    fieldLabel="GD Subject"
+                    preferredLang="en-IN"
+                    iconOnly={true}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Criminal Case Specific Fields: Case Type & Acts and Sections Applicable */}
           {(selectedType === "CRIMINAL_CASE" || selectedTypeLabel.toLowerCase().includes("criminal case")) && (
             <div className="space-y-4 animate-in fade-in-50">
-              {/* 1. Case Type dropdown */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                <div className="space-y-0.5">
-                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Scale className="w-3.5 h-3.5 text-red-600" />
-                    <span>Case Type (केस प्रकार) *</span>
-                  </label>
-                  <p className="text-[11px] text-slate-500">
-                    Age &amp; Offender status: Adult, Juvenile or Mixed group
-                  </p>
-                </div>
-                <div className="w-full sm:w-72">
-                  <select
-                    value={caseType}
-                    onChange={(e) => setCaseType(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#0b192c]"
-                  >
-                    <option value="">Select</option>
-                    <option value="ADULT">ADULT</option>
-                    <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
-                    <option value="ONLY JUVENILE">ONLY JUVENILE</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* 2. Acts and Sections Repeatable Panel - Matches FIR Register & Image exactly */}
-              <Card className="border-slate-200 overflow-visible relative z-20">
-                <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
-                  <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                    <Scale className="w-4 h-4 text-red-600" />
-                    ACTS AND SECTIONS APPLICABLE
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      {actsAndSectionsList.length} Act(s) Added
-                    </span>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-4 space-y-4 text-xs overflow-visible">
-                  {/* Inline Acts and Sections Selection */}
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
-                    <div className="md:col-span-5 relative z-50" ref={actDropdownRef}>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="font-bold text-slate-700 block">Select Act</label>
-                        {selectedActId && (
-                          <span className="text-[10px] text-slate-500 font-medium">
-                            {(() => {
-                              const act = unifiedActs.find((a) => a.id === selectedActId);
-                              return act ? `${act.sections.length} Sections available` : "";
-                            })()}
-                          </span>
-                        )}
+              {/* 1 & 2. Combined Single-Row Case Type + Acts and Sections Panel */}
+              <div className="space-y-2 text-xs overflow-visible relative z-20">
+                  {/* Single Compact Inline Row: Case Type * | Act | Sections | Add Act */}
+                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-col lg:flex-row lg:items-center gap-2 relative overflow-visible z-20">
+                    <div className="flex items-center gap-2 shrink-0 lg:pr-2.5 lg:border-r lg:border-slate-200">
+                      <label className="text-xs font-bold text-slate-800 shrink-0 whitespace-nowrap">
+                        Case Type <span className="text-red-500">*</span>
+                      </label>
+                      <div className="w-[182px] shrink-0">
+                        <select
+                          value={caseType}
+                          onChange={(e) => setCaseType(e.target.value)}
+                          className="w-full h-[38px] px-2.5 py-0 leading-[36px] bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#0b192c]"
+                        >
+                          <option value="">Select</option>
+                          <option value="ADULT">ADULT</option>
+                          <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
+                          <option value="ONLY JUVENILE">ONLY JUVENILE</option>
+                        </select>
                       </div>
+                    </div>
+
+                    <div className="flex-1 min-w-0 relative z-50" ref={actDropdownRef}>
 
                       <div
                         role="button"
@@ -1555,7 +1632,7 @@ function NewGDEntryContent() {
                         <div className="flex items-center gap-1.5 flex-1 min-w-0">
                           {(() => {
                             const act = unifiedActs.find((a) => a.id === selectedActId);
-                            if (!act) return <span className="text-slate-400">Select an Act...</span>;
+                            if (!act) return <span className="text-slate-400">Select an Act... <span className="text-red-500">*</span></span>;
                             return (
                               <div className="flex items-center gap-1.5 min-w-0 truncate">
                                 <span className="font-semibold text-slate-800 truncate">
@@ -1693,22 +1770,19 @@ function NewGDEntryContent() {
                       )}
                     </div>
 
-                    <div className="md:col-span-5 relative z-40" ref={sectionDropdownRef}>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="font-bold text-slate-700 block">Select Section &amp; Sub Section</label>
-                        {selectedSections.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedSections([]);
-                            }}
-                            className="text-[10px] text-red-600 hover:underline font-semibold"
-                          >
-                            Clear ({selectedSections.length})
-                          </button>
-                        )}
-                      </div>
+                    <div className="flex-1 min-w-0 relative z-40" ref={sectionDropdownRef}>
+                      {selectedSections.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSections([]);
+                          }}
+                          className="absolute -top-4 right-0 text-[10px] text-red-600 hover:underline font-semibold"
+                        >
+                          Clear ({selectedSections.length})
+                        </button>
+                      )}
 
                       <div
                         role="button"
@@ -1754,7 +1828,7 @@ function NewGDEntryContent() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-slate-400">Click to select sections...</span>
+                            <span className="text-slate-400">Click to select sections... <span className="text-red-500">*</span></span>
                           )}
                         </div>
                         <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1764,7 +1838,7 @@ function NewGDEntryContent() {
                         <div
                           onMouseDown={(e) => e.stopPropagation()}
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute left-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 p-2.5 space-y-2.5"
+                          className="absolute right-0 w-full sm:min-w-[420px] md:min-w-[480px] max-w-[calc(100vw-2.5rem)] top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 p-2.5 space-y-2.5"
                         >
                           <div className="relative">
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
@@ -1867,13 +1941,12 @@ function NewGDEntryContent() {
                       )}
                     </div>
 
-                    <div className="md:col-span-2">
+                    <div className="shrink-0">
                       <Button
                         type="button"
                         onClick={handleAddActSectionInline}
-                        className="w-full bg-[#0b192c] hover:bg-slate-800 text-white text-xs flex items-center justify-center gap-1 h-[38px]"
+                        className="px-4 bg-[#0b192c] hover:bg-slate-800 text-white text-xs flex items-center justify-center h-[38px]"
                       >
-                        <Plus className="w-3.5 h-3.5" />
                         Add Act
                       </Button>
                     </div>
@@ -1920,8 +1993,7 @@ function NewGDEntryContent() {
                       No acts &amp; sections added yet. Click &quot;Add Acts &amp; Sections (Dialog)&quot; or use the inline selector above.
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </div>
           )}
 
@@ -1932,9 +2004,6 @@ function NewGDEntryContent() {
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                   <span>GD Brief (Description) *</span>
                 </label>
-                <span className="text-[11px] text-slate-400 hidden md:inline">
-                  (You can freely edit, speak or upload documents)
-                </span>
               </div>
               <div className="flex items-center gap-2">
 
@@ -2062,7 +2131,7 @@ function NewGDEntryContent() {
               className="w-full justify-center bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-4 py-2.5 shadow-md gap-2 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{isSubmitting ? "Locking..." : "Save & Lock GD Entry"}</span>
+              <span>{isSubmitting ? "Locking..." : "Save & Lock"}</span>
             </Button>
 
             <div className="grid grid-cols-2 gap-2.5 w-full">
@@ -2124,7 +2193,7 @@ function NewGDEntryContent() {
                 className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-6 shadow-md gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>{isSubmitting ? "Locking..." : "Save & Lock GD Entry"}</span>
+                <span>{isSubmitting ? "Locking..." : "Save & Lock"}</span>
               </Button>
             </div>
           </div>

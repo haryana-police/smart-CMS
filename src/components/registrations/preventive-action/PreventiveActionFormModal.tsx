@@ -925,100 +925,97 @@ export function PreventiveActionFormModal({
                   <h3 className="text-sm font-bold text-slate-900">General Information</h3>
                   <span className="text-[11px] font-medium text-red-600">* Mandatory Fields</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* GD Number (Searchable AND directly typeable) */}
-                  <div>
-                    <label className={labelCls}>
-                      GD / SD / DD Number <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        className={inputCls}
-                        disabled={readOnly}
-                        value={form.gdNumber}
-                        onChange={(e) => updateForm({ gdNumber: e.target.value })}
-                        placeholder="Type GD No. directly or click Lookup GD"
-                      />
-                      {!readOnly && (
-                        <Button
-                          type="button"
-                          onClick={() => setShowGdDialog(true)}
-                          className="bg-[#203c88] hover:bg-[#1a3273] text-white h-9 px-3 shrink-0 gap-1.5"
-                        >
-                          <Search className="w-3.5 h-3.5" />
-                          <span className="text-xs">Lookup GD</span>
-                        </Button>
-                      )}
+                <div className="grid grid-cols-1 lg:grid-cols-[max-content_max-content_minmax(220px,1fr)] gap-x-5 gap-y-3.5 items-end">
+                  {/* Row 1, Col 1: GD Number (3-char compact + Search icon) + GD Date & Time */}
+                  <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+                    <div className="shrink-0">
+                      <label className={labelCls}>
+                        GD / SD / DD No. <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-[68px] shrink-0">
+                          <input
+                            type="text"
+                            maxLength={3}
+                            className={`${inputCls} text-center px-2`}
+                            disabled={readOnly}
+                            value={form.gdNumber}
+                            onChange={(e) => updateForm({ gdNumber: e.target.value })}
+                            placeholder="000"
+                          />
+                        </div>
+                        {!readOnly && (
+                          <Button
+                            type="button"
+                            onClick={() => setShowGdDialog(true)}
+                            title="Lookup GD"
+                            aria-label="Lookup GD"
+                            className="bg-[#203c88] hover:bg-[#1a3273] text-white h-9 w-9 p-0 shrink-0"
+                          >
+                            <Search className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0">
+                      <label className={labelCls}>GD Date & Time</label>
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-[140px] shrink-0">
+                          <DatePickerDDMMYYYY
+                            value={form.gdDate}
+                            onValueChange={(v) => updateForm({ gdDate: v })}
+                            disabled={readOnly}
+                          />
+                        </div>
+                        <div className="w-[96px] shrink-0">
+                          <input
+                            type="time"
+                            className={`${inputCls} px-2`}
+                            disabled={readOnly}
+                            value={form.gdTime}
+                            onChange={(e) => updateForm({ gdTime: e.target.value })}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Date / Time of Reporting */}
+                  {/* Row 1, Col 2: Date / Time of Reporting */}
                   <div>
                     <label className={labelCls}>
                       Date / Time of Reporting <span className="text-red-500">*</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="col-span-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-[140px] shrink-0">
                         <DatePickerDDMMYYYY
                           value={form.reportingDate}
                           onValueChange={(v) => updateForm({ reportingDate: v })}
                           disabled={readOnly}
                         />
                       </div>
-                      <input
-                        type="time"
-                        className={inputCls}
-                        disabled={readOnly}
-                        value={form.reportingTime}
-                        onChange={(e) => updateForm({ reportingTime: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  {/* GD Date & Time */}
-                  <div>
-                    <label className={labelCls}>GD Date & Time</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="col-span-2">
-                        <DatePickerDDMMYYYY
-                          value={form.gdDate}
-                          onValueChange={(v) => updateForm({ gdDate: v })}
+                      <div className="w-[96px] shrink-0">
+                        <input
+                          type="time"
+                          className={`${inputCls} px-2`}
                           disabled={readOnly}
+                          value={form.reportingTime}
+                          onChange={(e) => updateForm({ reportingTime: e.target.value })}
                         />
                       </div>
-                      <input
-                        type="time"
-                        className={inputCls}
-                        disabled={readOnly}
-                        value={form.gdTime}
-                        onChange={(e) => updateForm({ gdTime: e.target.value })}
-                      />
                     </div>
                   </div>
 
-                  {/* Place of Incident */}
-                  <div>
-                    <label className={labelCls}>
-                      Place of Incident <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={inputCls}
-                      disabled={readOnly}
-                      value={form.placeOfIncident}
-                      onChange={(e) => updateForm({ placeOfIncident: e.target.value })}
-                      placeholder="e.g. Sector 29 Market, Panipat"
-                    />
-                  </div>
+                  {/* Row 1, Col 3: Spacer */}
+                  <div className="hidden lg:block" aria-hidden="true" />
 
-                  {/* Source of Information */}
+                  {/* Row 2, Col 1: Source of Information (exact width of GD No. + GD Date & Time) */}
                   <div>
                     <label className={labelCls}>
                       Source of Information <span className="text-red-500">*</span>
                     </label>
                     <select
-                      className={inputCls}
+                      className={`${inputCls} py-0 leading-9`}
                       disabled={readOnly}
                       value={form.sourceOfInformation}
                       onChange={(e) => updateForm({ sourceOfInformation: e.target.value })}
@@ -1032,42 +1029,63 @@ export function PreventiveActionFormModal({
                     </select>
                   </div>
 
-                  {/* Date / Time of Incident */}
+                  {/* Row 2, Col 2: Date / Time of Incident (shares exact grid column with Reporting) */}
                   <div>
                     <label className={labelCls}>
                       Date / Time of Incident <span className="text-red-500">*</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="col-span-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-[140px] shrink-0">
                         <DatePickerDDMMYYYY
                           value={form.incidentDate}
                           onValueChange={(v) => updateForm({ incidentDate: v })}
                           disabled={readOnly}
                         />
                       </div>
-                      <input
-                        type="time"
-                        className={inputCls}
-                        disabled={readOnly}
-                        value={form.incidentTime}
-                        onChange={(e) => updateForm({ incidentTime: e.target.value })}
-                      />
+                      <div className="w-[96px] shrink-0">
+                        <input
+                          type="time"
+                          className={`${inputCls} px-2`}
+                          disabled={readOnly}
+                          value={form.incidentTime}
+                          onChange={(e) => updateForm({ incidentTime: e.target.value })}
+                        />
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Row 2, Col 3: Place of Incident */}
+                  <div>
+                    <label className={labelCls}>
+                      Place of Incident <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className={inputCls}
+                      disabled={readOnly}
+                      value={form.placeOfIncident}
+                      onChange={(e) => updateForm({ placeOfIncident: e.target.value })}
+                      placeholder="e.g. Sector 29 Market, Panipat"
+                    />
                   </div>
                 </div>
               </div>
 
               {/* Act & Sections (Exact FIR/NCR searchable combobox UI) */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Act & Sections <span className="text-red-500">*</span>
-                </h3>
+                {readOnly ? (
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Act & Sections <span className="text-red-500">*</span>
+                  </h3>
+                ) : (
+                  <div className="flex flex-col md:flex-row md:items-end gap-3">
+                    <h3 className="text-sm font-bold text-slate-900 shrink-0 md:pb-2 whitespace-nowrap">
+                      Act & Sections <span className="text-red-500">*</span>
+                    </h3>
 
-                {!readOnly && (
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                     {/* Searchable Categorized Act Dropdown */}
-                    <div className="md:col-span-5 relative" ref={actDropdownRef}>
-                      <label className={labelCls}>Act</label>
+                    <div className="flex-1 min-w-0 relative" ref={actDropdownRef}>
+                      <label className={`${labelCls} text-center`}>Act</label>
                       <button
                         type="button"
                         onClick={() => {
@@ -1178,8 +1196,8 @@ export function PreventiveActionFormModal({
                     </div>
 
                     {/* Multi-Select Checkbox Section Dropdown */}
-                    <div className="md:col-span-5 relative" ref={sectionDropdownRef}>
-                      <label className={labelCls}>Section(s)</label>
+                    <div className="flex-1 min-w-0 relative" ref={sectionDropdownRef}>
+                      <label className={`${labelCls} text-center`}>Section(s)</label>
                       <button
                         type="button"
                         disabled={!activeAct}
@@ -1298,13 +1316,13 @@ export function PreventiveActionFormModal({
                       )}
                     </div>
 
-                    <div className="md:col-span-2 pt-5">
+                    <div className="shrink-0">
                       <Button
                         type="button"
                         onClick={handleAddActSection}
-                        className="w-full h-9 bg-[#203c88] hover:bg-[#1a3273] text-white gap-1.5"
+                        className="h-9 px-5 bg-[#203c88] hover:bg-[#1a3273] text-white font-semibold"
                       >
-                        <Plus className="w-4 h-4" /> Add
+                        Add
                       </Button>
                     </div>
                   </div>
@@ -2597,7 +2615,7 @@ export function PreventiveActionFormModal({
               onClick={goNext}
               className="h-9 bg-[#203c88] hover:bg-[#1a3273] text-white gap-1.5"
             >
-              Next: {TABS[tabIdx + 1].shortLabel} <ArrowRight className="w-3.5 h-3.5" />
+              Next <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           ) : !readOnly ? (
             <Button
