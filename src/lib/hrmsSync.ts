@@ -1,34 +1,60 @@
 import { Client } from "pg";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { HRMS_COMMISSIONERATES, HRMS_RANGES, HRMS_ROOT } from "@/lib/hrmsSchema";
 
 /**
- * Pull-only HRMS sync for the Panipat police stations.
+ * Pull-only HRMS sync for CMS.
  *
- * Policy (see AGENTS.md): HRMS is read-only. This module only ever runs SELECT
- * against HRMS_DATABASE_URL, and it never deletes or deactivates a CMS account.
- * Officers who retire are handled later, once HRMS exposes a retirement column;
- * for now every pulled officer stays ACTIVE and missing officers are simply left
- * untouched so no history disappears.
+ * Policy (see AGENTS.md):
+ * - HRMS is strictly read-only. This module only ever runs SELECT against
+ *   HRMS_DATABASE_URL after setting TRANSACTION READ ONLY.
+ * - CMS side is strictly PostgreSQL (PoliceUnit, User, importedJsonDocument).
+ * - Never deletes or pushes back to HRMS. Existing manual overrides
+ *   (manualStatusOverride, specialAllocations) are always preserved.
  */
 
 export interface HrmsSyncResult {
+  mode: "HRMS_LIVE" | "POSTGRES_RECONCILE";
   synced: number;
   created: number;
   updated: number;
   skipped: number;
   removed: number;
   remaining: number;
+  locationsAdded: number;
+  locationsUpdated: number;
+  accountsMirrored: number;
+  rostersSynced: number;
+  rosterMembersTotal: number;
   syncedAt: string;
 }
-/**
- * HRMS `working_unit_id` -> existing CMS `PoliceUnit.id`.
- *
- * The transferred-IO detector compares `user.unit.name` with the FIR's
- * `policeStation`, so a sync that invented new units (e.g. "ps-chandnibagh")
- * would flag every FIR as transferred. Always map onto the master units.
- * Override/extend with CMS_HRMS_UNIT_MAP='{"ps-new":"HAR-PNP-NEW"}'.
- */
+
+export interface HrmsSyncActor {
+  pno?: string;
+  name?: string;
+}
+
+export interface HrmsRoleMappingRule {
+  source: string;
+  cmsRole: string;
+  rosterCategory: "SHO" | "EO_IO" | "GENERAL" | "ERV" | "RIDER" | "MHC" | "MM";
+  notes: string;
+}
+
+export const HRMS_ROLE_MAPPING_GUIDE: HrmsRoleMappingRule[] = [
+  { source: "CP / SP (District / Commissionerate)", cmsRole: "SP_DISTRICT", rosterCategory: "GENERAL", notes: "District-wide jurisdiction across all units in subtree" },
+  { source: "ASP / Addl SP / Addl DCP", cmsRole: "ASP", rosterCategory: "GENERAL", notes: "Multi-station jurisdiction from HRMS parent_id subtree" },
+  { source: "DSP / ACP / SDPO", cmsRole: "DSP_SUBDIV", rosterCategory: "GENERAL", notes: "Sub-division multi-station jurisdiction from HRMS subtree" },
+  { source: "SHO / Station House Officer", cmsRole: "SHO", rosterCategory: "SHO", notes: "Excludes SHO Reader / Driver / Mobile / Gunman / Staff" },
+  { source: "IO / Investigation Officer", cmsRole: "ENQUIRY_OFFICER", rosterCategory: "EO_IO", notes: "Enquiry / Investigating Officer for station cases" },
+  { source: "MHC / Malkhana (HC & above)", cmsRole: "MHC_GD_INCHARGE", rosterCategory: "MHC", notes: "Constables carrying MHC duty stay in roster as MHC/GENERAL" },
+  { source: "MM / Moharrir (HC & above)", cmsRole: "MM", rosterCategory: "MM", notes: "Head Constable and above only" },
+  { source: "Incharge / Head (non-station unit)", cmsRole: "INCHARGE", rosterCategory: "GENERAL", notes: "Special Staff, Traffic, DPO, Court, Police Lines" },
+  { source: "ERV / Dial 112 Staff", cmsRole: "STATION_STAFF", rosterCategory: "ERV", notes: "Roster-only operational staff (Dial 112 ERV)" },
+  { source: "Rider / Beat Patrol Staff", cmsRole: "STATION_STAFF", rosterCategory: "RIDER", notes: "Roster-only motorcycle patrol staff" },
+];
+
 const DEFAULT_UNIT_MAP: Record<string, string> = {
   "ps-chandnibagh": "HAR-PNP-PS-03",
   "ps-industrial-sector-29-panipat": "HAR-PNP-SECTOR-29",
@@ -36,39 +62,9 @@ const DEFAULT_UNIT_MAP: Record<string, string> = {
 };
 
 const GO_STAFFS_CMS_UNIT = "DST-PNP";
-
-const SYNC_UNIT_TYPES = [
-  "district",
-  "commissionerate",
-  "go_staffs",
-  "police_station",
-  "special_staff",
-  "traffic",
-  "dpo",
-  "court",
-] as const;
-
-function configuredDistrictUnits(): string[] {
-  const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
-  if (raw) {
-    const parsed = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (parsed.length > 0) return parsed;
-  }
-  return ["panipat-district"];
-}
-
-function cleanDistrictLabel(name: string): string {
-  return name
-    .replace(/\s+(district|commissionerate)\s*$/i, "")
-    .trim();
-}
-
-function unitCodeFromId(id: string): string {
-  return `HRMS-${id.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 48)}`;
-}
+const LOCATIONS_STORE_PATH = "locations-master-store.json";
+const ACCOUNTS_STORE_PATH = "accounts-master-store.json";
+const AUDIT_STORE_PATH = "accounts-audit-store.json";
 
 const ABOVE_CONSTABLE_RANKS = new Set([
   "HC",
@@ -86,6 +82,49 @@ const ABOVE_CONSTABLE_RANKS = new Set([
   "ASP",
   "SP",
 ]);
+
+function configuredDistrictUnits(): string[] {
+  const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
+  if (raw) {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed === "all" || trimmed === "phq" || trimmed === "*") {
+      return ["phq"];
+    }
+    const parsed = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parsed.length > 0) return parsed;
+  }
+  return ["panipat-district"];
+}
+
+function cleanDistrictLabel(name: string): string {
+  return name.replace(/\s+(district|commissionerate)\s*$/i, "").trim();
+}
+
+function unitCodeFromId(id: string): string {
+  return `HRMS-${id.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 48)}`;
+}
+
+function stationRosterKey(value: string | null | undefined): string {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/^(police station|ps)\s+/, "")
+    .trim()
+    .replace(/\s+/g, "-");
+}
+
+function titleCase(value: string): string {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (c) => c.toUpperCase())
+    .trim();
+}
+
+function normKey(value: string | null | undefined): string {
+  return String(value || "").trim().toLowerCase();
+}
 
 function unitMap(): Record<string, string> {
   const raw = process.env.CMS_HRMS_UNIT_MAP;
@@ -126,14 +165,12 @@ function isAboveConstable(rank?: string | null, rankExemptee?: string | null): b
   return [...ABOVE_CONSTABLE_RANKS].some((value) => normalized.includes(value));
 }
 
-/** Stores the same rank vocabulary the rest of the app understands. */
 function normalizeCmsRank(rank?: string | null, rankExemptee?: string | null): string {
   const r = rankText(rank, rankExemptee);
   if (/\bSP\b/.test(r) && !/\bASP\b/.test(r) && !/\bDSP\b/.test(r)) return "SP";
   if (/\bASP\b/.test(r) || r.includes("ADDL SP") || r.includes("ADDITIONAL SP")) return "ASP";
   if (/\bDSP\b/.test(r) || r.includes("DEPUTY SP")) return "DSP";
-  // Resolve SI/ASI before the generic INSP match: "SUB INSPECTOR" contains INSP.
-  if ((/\bASST\b|\bASSISTANT\b/.test(r)) && r.includes("INSP")) return "ASSISTANT_SUB_INSPECTOR";
+  if (/\bASST\b|\bASSISTANT\b/.test(r) && r.includes("INSP")) return "ASSISTANT_SUB_INSPECTOR";
   if (/\bASI\b/.test(r)) return "ASSISTANT_SUB_INSPECTOR";
   if ((/\bSUB\b/.test(r) && r.includes("INSP")) || /\bSI\b/.test(r)) return "SUB_INSPECTOR";
   if (r.includes("INSP")) return "INSPECTOR";
@@ -141,10 +178,6 @@ function normalizeCmsRank(rank?: string | null, rankExemptee?: string | null): s
   return "CONSTABLE";
 }
 
-/**
- * HRMS role title -> CMS role. MHC/MM are only accepted for Head Constable and
- * above; a Constable carrying one of those duty titles is skipped.
- */
 function mapStationRole(
   roleTitle?: string | null,
   rank?: string | null,
@@ -153,8 +186,6 @@ function mapStationRole(
   const title = String(roleTitle || "").trim().toUpperCase();
   const above = isAboveConstable(rank, rankExemptee);
 
-  // Match only the actual Station House Officer — never "SHO Mobile", "SHO Reader",
-  // "SHO Driver", "SHO Gunman", "SHO Orderly", "SHO Staff", etc.
   const isActualSho =
     title === "SHO" ||
     title === "STATION HOUSE OFFICER" ||
@@ -199,23 +230,100 @@ function mapUnitOfficerRole(
   if (goRole) return goRole;
   const title = String(roleTitle || "").trim().toUpperCase();
   if (title.includes("INCHARGE") || title.includes("HEAD")) return "INCHARGE";
-  // Non-station units (DPO, Court, Special Staff, Traffic, Police Lines, Gunmen, Standing Guard)
-  // keep all active staff so Transfer -> Mark To matches HRMS directly.
   if (["special_staff", "traffic", "dpo", "court", "police_line", "gunmen", "standing_guard"].includes(t)) {
     return "ENQUIRY_OFFICER";
   }
   return null;
 }
 
+function rosterCategoryFromRole(roleOrTitle?: string | null): "SHO" | "EO_IO" | "GENERAL" | "ERV" | "RIDER" | "MHC" | "MM" {
+  const r = String(roleOrTitle || "").trim().toUpperCase();
+  if (r === "SHO" || r === "STATION HOUSE OFFICER") return "SHO";
+  if (r === "IO" || r === "ENQUIRY_OFFICER" || r.includes("INVESTIGATION OFFICER")) return "EO_IO";
+  if (r.includes("MHC") || r.includes("MALKHANA")) return "MHC";
+  if (r === "MM" || r.includes("MOHARRIR")) return "MM";
+  if (r.includes("ERV") || r.includes("DIAL 112")) return "ERV";
+  if (r.includes("RIDER")) return "RIDER";
+  return "GENERAL";
+}
+
+function inferStationType(name: string): string {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("cyber")) return "CYBER";
+  if (lower.includes("women") || lower.includes("mahila")) return "WOMEN";
+  if (lower.includes("traffic")) return "TRAFFIC";
+  if (lower.includes("industrial") || lower.includes("sector 29")) return "INDUSTRIAL";
+  if (lower.includes("railway") || lower.includes("grp")) return "RAILWAY";
+  if (lower.includes("highway")) return "HIGHWAY";
+  return "URBAN";
+}
+
+function inferSpecializedUnitType(unitType: string, name: string): string {
+  const lower = String(name || "").toLowerCase();
+  if (lower.includes("cia")) return "CIA";
+  if (lower.includes("cyber")) return "CYBER_CELL";
+  if (lower.includes("traffic")) return "TRAFFIC";
+  if (lower.includes("women") || lower.includes("mahila")) return "WOMEN_CELL";
+  if (lower.includes("anc")) return "ANC";
+  if (lower.includes("avt") || lower.includes("abvt") || lower.includes("anti vehicle")) return "AVT";
+  if (lower.includes("missing")) return "MISSING_PERSON_CELL";
+  if (lower.includes("po staff")) return "PO_STAFF";
+  if (unitType === "traffic") return "TRAFFIC";
+  if (unitType === "special_staff") return "SPECIAL_INVESTIGATION_UNIT";
+  return "OTHER_UNIT";
+}
+
+function assignedUnitTypeFor(role: string, unitType?: string | null): string {
+  const r = String(role || "").toUpperCase();
+  const t = normalizeUnitType(String(unitType || ""));
+  if (r === "SP_DISTRICT" || r === "SP" || r === "DSP_SUBDIV" || r === "ASP") return "DISTRICT_OFFICE";
+  if (t === "police_station" || t === "grp_sub_division") return "POLICE_STATION";
+  if (t === "special_staff") return "INVESTIGATION_UNIT";
+  if (t === "traffic") return "SPECIALIZED_UNIT";
+  if (t === "dpo" || t === "district" || t === "commissionerate") return "DISTRICT_OFFICE";
+  return "OTHER";
+}
+
 function normalizePno(value: string): string {
   return value.trim().toUpperCase().replace(/\s+/g, "");
 }
 
-/**
- * Finds an existing ACTIVE account for the same person when the HRMS number does
- * not match the stored pno. Only a matching full name counts, so two officers who
- * happen to share a belt number are never merged.
- */
+async function appendAuditLog(entry: {
+  action: string;
+  actorPno?: string;
+  actorName?: string;
+  summary: string;
+  details?: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    const existing = await prisma.importedJsonDocument.findUnique({ where: { path: AUDIT_STORE_PATH } });
+    const logs = Array.isArray(existing?.payload) ? (existing.payload as Array<Record<string, unknown>>) : [];
+    const next = [
+      {
+        id: `audit_hrms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        action: entry.action,
+        performedByPno: entry.actorPno || "SYSTEM",
+        performedByName: entry.actorName || "HRMS Pull Sync",
+        targetAccountId: "HRMS_SYNC",
+        targetAccountName: "HRMS Read-Only Sync",
+        targetPno: "HRMS",
+        summary: entry.summary,
+        details: entry.details || {},
+      },
+      ...logs,
+    ].slice(0, 500);
+
+    await prisma.importedJsonDocument.upsert({
+      where: { path: AUDIT_STORE_PATH },
+      update: { payload: next as any },
+      create: { path: AUDIT_STORE_PATH, payload: next as any },
+    });
+  } catch (err) {
+    console.warn("[hrms-sync] failed to append audit log:", (err as Error).message);
+  }
+}
+
 async function findLegacyCounterpart(
   pno: string,
   beltNumber: string,
@@ -251,14 +359,571 @@ async function findLegacyCounterpart(
   );
 }
 
+/**
+ * Reconciles the three PostgreSQL master documents from `prisma.policeUnit` and
+ * `prisma.user` (plus optional full HRMS person rows when a live pull ran):
+ *   1. locations-master-store.json  (Location Management + View Hierarchy)
+ *   2. accounts-master-store.json   (Account Directory + Extra Station Access)
+ *   3. station-roster/<key>.json    (Station Overview + Staff Management)
+ */
+async function syncStoresFromPostgresUnitsAndUsers(options?: {
+  hrmsRosterMembers?: Array<{
+    id: string;
+    name: string;
+    rank: string;
+    category: "SHO" | "EO_IO" | "GENERAL" | "ERV" | "RIDER" | "MHC" | "MM";
+    pno: string;
+    beltNumber: string;
+    mobile: string;
+    email?: string;
+    assignedDuty: string;
+    shift: string;
+    postingDate: string;
+    status: "ON_DUTY";
+    stationName: string;
+    postingUnit?: string;
+  }>;
+}) {
+  const now = new Date().toISOString();
+
+  const [allUnits, allUsers, existingLocDoc, existingAccDoc] = await Promise.all([
+    prisma.policeUnit.findMany({ orderBy: [{ district: "asc" }, { name: "asc" }] }),
+    prisma.user.findMany({
+      include: { unit: { select: { id: true, code: true, name: true, type: true, district: true, range: true, parentId: true } } },
+      orderBy: [{ fullName: "asc" }],
+    }),
+    prisma.importedJsonDocument.findUnique({ where: { path: LOCATIONS_STORE_PATH } }),
+    prisma.importedJsonDocument.findUnique({ where: { path: ACCOUNTS_STORE_PATH } }),
+  ]);
+
+  const unitById = new Map(allUnits.map((u) => [u.id, u]));
+  const childrenByParent = new Map<string, string[]>();
+  for (const u of allUnits) {
+    if (!u.parentId || u.parentId === u.id) continue;
+    const list = childrenByParent.get(u.parentId) || [];
+    list.push(u.id);
+    childrenByParent.set(u.parentId, list);
+  }
+
+  const collectDescendantStationNames = (rootUnitId: string): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const stack = [rootUnitId];
+    while (stack.length) {
+      const id = stack.pop();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const u = unitById.get(id);
+      if (u && normalizeUnitType(u.type) === "police_station") {
+        out.push(u.name);
+      }
+      for (const childId of childrenByParent.get(id) || []) stack.push(childId);
+    }
+    return Array.from(new Set(out)).sort();
+  };
+
+  // ---- 1. locations-master-store.json ---------------------------------------
+  let locationsAdded = 0;
+  let locationsUpdated = 0;
+  const locPayload = (existingLocDoc?.payload && typeof existingLocDoc.payload === "object")
+    ? (existingLocDoc.payload as Record<string, any>)
+    : null;
+
+  if (locPayload && Array.isArray(locPayload.states)) {
+    const states: any[] = [...locPayload.states];
+    const ranges: any[] = Array.isArray(locPayload.ranges) ? [...locPayload.ranges] : [];
+    const districts: any[] = Array.isArray(locPayload.districts) ? [...locPayload.districts] : [];
+    const offices: any[] = Array.isArray(locPayload.offices) ? [...locPayload.offices] : [];
+    const policeStations: any[] = Array.isArray(locPayload.policeStations) ? [...locPayload.policeStations] : [];
+    const specializedUnits: any[] = Array.isArray(locPayload.specializedUnits) ? [...locPayload.specializedUnits] : [];
+
+    const state = states.find((s) => s.code === "HR" || normKey(s.name) === "haryana") || states[0];
+    if (state && state.phqName !== HRMS_ROOT.phqName) {
+      state.phqName = HRMS_ROOT.phqName;
+      state.updatedAt = now;
+      locationsUpdated++;
+    }
+
+    const rangeByKey = new Map<string, any>();
+    for (const r of ranges) {
+      rangeByKey.set(normKey(r.id), r);
+      rangeByKey.set(normKey(r.code), r);
+      rangeByKey.set(normKey(r.name), r);
+      rangeByKey.set(normKey(String(r.name).replace(/\s+(police\s+)?(range|commissionerate)$/i, "")), r);
+    }
+    const districtByKey = new Map<string, any>();
+    for (const d of districts) {
+      districtByKey.set(normKey(d.id), d);
+      districtByKey.set(normKey(d.name), d);
+      districtByKey.set(normKey(d.code), d);
+    }
+
+    // Seed/align the EXACT 5 Ranges + 5 Commissionerates + 19 Districts from HRMS hierarchy-data.json
+    for (const def of [...HRMS_RANGES, ...HRMS_COMMISSIONERATES]) {
+      let rangeObj = rangeByKey.get(normKey(def.id)) || rangeByKey.get(normKey(def.code)) || rangeByKey.get(normKey(def.name));
+      if (!rangeObj) {
+        rangeObj = {
+          id: def.id,
+          name: def.name,
+          code: def.code,
+          stateId: state.id,
+          stateName: state.name,
+          rangeHeadquarters: def.hq,
+          igOffice: def.igOffice,
+          status: "ACTIVE",
+          createdAt: now,
+          updatedAt: now,
+        };
+        ranges.push(rangeObj);
+        rangeByKey.set(normKey(rangeObj.id), rangeObj);
+        rangeByKey.set(normKey(rangeObj.code), rangeObj);
+        rangeByKey.set(normKey(rangeObj.name), rangeObj);
+        locationsAdded++;
+      } else if (rangeObj.name !== def.name || rangeObj.igOffice !== def.igOffice) {
+        rangeObj.name = def.name;
+        rangeObj.igOffice = def.igOffice;
+        rangeObj.updatedAt = now;
+        locationsUpdated++;
+      }
+
+      for (const dDef of def.districts) {
+        const existingDist = districtByKey.get(normKey(dDef.name)) || districtByKey.get(normKey(dDef.code)) || districtByKey.get(normKey(dDef.id));
+        if (!existingDist) {
+          const newDist = {
+            id: dDef.id,
+            name: dDef.name,
+            code: dDef.code,
+            stateId: state.id,
+            stateName: state.name,
+            rangeId: rangeObj.id,
+            rangeName: rangeObj.name,
+            districtHeadquarters: dDef.name,
+            spOffice: def.kind === "COMMISSIONERATE" ? `CP Office ${dDef.name}` : `Office of Superintendent of Police, ${dDef.name}`,
+            status: "ACTIVE",
+            createdAt: now,
+            updatedAt: now,
+          };
+          districts.push(newDist);
+          districtByKey.set(normKey(newDist.id), newDist);
+          districtByKey.set(normKey(newDist.name), newDist);
+          districtByKey.set(normKey(newDist.code), newDist);
+          locationsAdded++;
+        } else if (existingDist.rangeId !== rangeObj.id || existingDist.rangeName !== rangeObj.name) {
+          existingDist.rangeId = rangeObj.id;
+          existingDist.rangeName = rangeObj.name;
+          existingDist.updatedAt = now;
+          locationsUpdated++;
+        }
+      }
+    }
+    const psByKey = new Map<string, any>();
+    for (const ps of policeStations) {
+      psByKey.set(normKey(ps.id), ps);
+      psByKey.set(normKey(ps.name), ps);
+    }
+    const officeByKey = new Map<string, any>();
+    for (const off of offices) {
+      officeByKey.set(normKey(off.id), off);
+      officeByKey.set(normKey(off.name), off);
+    }
+    const specByKey = new Map<string, any>();
+    for (const su of specializedUnits) {
+      specByKey.set(normKey(su.id), su);
+      specByKey.set(normKey(su.name), su);
+    }
+
+    for (const u of allUnits) {
+      const distName = String(u.district || "").trim();
+      if (!distName || normKey(distName) === "test district") continue;
+
+      let range = rangeByKey.get(normKey(u.range))
+        || rangeByKey.get(normKey(String(u.range || "").replace(/\s+range$/i, "")))
+        || ranges[0];
+      if (!range) continue;
+
+      let dist = districtByKey.get(normKey(distName)) || districtByKey.get(normKey(u.id));
+      if (!dist) {
+        dist = {
+          id: `dst_${distName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+          name: distName,
+          code: `DST-${distName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 4)}`,
+          stateId: state.id,
+          stateName: state.name,
+          rangeId: range.id,
+          rangeName: range.name,
+          districtHeadquarters: distName,
+          spOffice: `Office of Superintendent of Police, ${distName}`,
+          status: "ACTIVE",
+          createdAt: now,
+          updatedAt: now,
+        };
+        districts.push(dist);
+        districtByKey.set(normKey(dist.name), dist);
+        locationsAdded++;
+      }
+
+      const normType = normalizeUnitType(u.type);
+      const parentUnit = u.parentId ? unitById.get(u.parentId) : undefined;
+      const subDivision = parentUnit && parentUnit.id !== dist.code && normalizeUnitType(parentUnit.type) !== "district" && normalizeUnitType(parentUnit.type) !== "district_office"
+        ? parentUnit.name
+        : undefined;
+
+      if (normType === "police_station") {
+        const existing = psByKey.get(normKey(u.id)) || psByKey.get(normKey(u.name));
+        if (existing) {
+          let changed = false;
+          if (!existing.subDivision && subDivision) {
+            existing.subDivision = subDivision;
+            changed = true;
+          }
+          if (changed) {
+            existing.updatedAt = now;
+            locationsUpdated++;
+          }
+        } else {
+          const item = {
+            id: u.id,
+            name: u.name,
+            code: u.code || u.id,
+            stateId: state.id,
+            stateName: state.name,
+            rangeId: range.id,
+            rangeName: range.name,
+            districtId: dist.id,
+            districtName: dist.name,
+            ...(subDivision ? { subDivision } : {}),
+            stationType: inferStationType(u.name),
+            address: "",
+            shoOfficeDetails: "",
+            contactPhone: "",
+            status: "ACTIVE",
+            createdAt: now,
+            updatedAt: now,
+          };
+          policeStations.push(item);
+          psByKey.set(normKey(item.id), item);
+          psByKey.set(normKey(item.name), item);
+          locationsAdded++;
+        }
+        continue;
+      }
+
+      if (normType === "dpo" || normType === "district_office" || normType === "district" || normType === "commissionerate") {
+        const existing = officeByKey.get(normKey(u.id)) || officeByKey.get(normKey(u.name));
+        if (existing) continue;
+        const officeType = normType === "dpo" || normType === "district_office" || normType === "district"
+          ? "SP_OFFICE"
+          : /asp/i.test(u.name) ? "ASP_OFFICE" : "DSP_OFFICE";
+        const item = {
+          id: u.id,
+          name: u.name,
+          code: u.code || u.id,
+          officeType,
+          stateId: state.id,
+          stateName: state.name,
+          rangeId: range.id,
+          rangeName: range.name,
+          districtId: dist.id,
+          districtName: dist.name,
+          physicalAddress: "",
+          officeHead: "",
+          status: "ACTIVE",
+          createdAt: now,
+          updatedAt: now,
+        };
+        offices.push(item);
+        officeByKey.set(normKey(item.id), item);
+        officeByKey.set(normKey(item.name), item);
+        locationsAdded++;
+        continue;
+      }
+
+      // special_staff, traffic, court, police_line, gunmen, standing_guard, etc.
+      const existing = specByKey.get(normKey(u.id)) || specByKey.get(normKey(u.name));
+      if (existing) continue;
+      const item = {
+        id: u.id,
+        name: u.name,
+        code: u.code || u.id,
+        unitType: inferSpecializedUnitType(normType, u.name),
+        stateId: state.id,
+        stateName: state.name,
+        rangeId: range.id,
+        rangeName: range.name,
+        districtId: dist.id,
+        districtName: dist.name,
+        physicalLocation: "",
+        unitHead: "",
+        status: "ACTIVE",
+        createdAt: now,
+        updatedAt: now,
+      };
+      specializedUnits.push(item);
+      specByKey.set(normKey(item.id), item);
+      specByKey.set(normKey(item.name), item);
+      locationsAdded++;
+    }
+
+    await prisma.importedJsonDocument.upsert({
+      where: { path: LOCATIONS_STORE_PATH },
+      update: {
+        payload: {
+          ...locPayload,
+          states,
+          ranges,
+          districts,
+          offices,
+          policeStations,
+          specializedUnits,
+          updatedAt: now,
+        },
+      },
+      create: {
+        path: LOCATIONS_STORE_PATH,
+        payload: {
+          ...locPayload,
+          states,
+          ranges,
+          districts,
+          offices,
+          policeStations,
+          specializedUnits,
+          updatedAt: now,
+        },
+      },
+    });
+  }
+
+  // ---- 2. accounts-master-store.json ----------------------------------------
+  const existingAccounts = Array.isArray((existingAccDoc?.payload as any)?.accounts)
+    ? ((existingAccDoc?.payload as any).accounts as Array<Record<string, any>>)
+    : [];
+  const existingByPno = new Map<string, Record<string, any>>();
+  for (const acc of existingAccounts) {
+    existingByPno.set(normalizePno(String(acc.pno || "")), acc);
+  }
+
+  const allStationsByDistrict = new Map<string, string[]>();
+  for (const u of allUnits) {
+    if (normalizeUnitType(u.type) !== "police_station") continue;
+    const key = normKey(u.district);
+    const list = allStationsByDistrict.get(key) || [];
+    list.push(u.name);
+    allStationsByDistrict.set(key, list);
+  }
+
+  let accountsMirrored = 0;
+  for (const user of allUsers) {
+    const pnoKey = normalizePno(user.pno);
+    const existing = existingByPno.get(pnoKey) || {};
+    const roleUpper = String(user.role || "").toUpperCase();
+    const isDistrictWide = roleUpper === "SP_DISTRICT" || roleUpper === "SP";
+    const isSubDiv = roleUpper === "DSP_SUBDIV" || roleUpper === "ASP";
+    const districtStations = Array.from(new Set(allStationsByDistrict.get(normKey(user.unit.district)) || [])).sort();
+    const subDivStations = isSubDiv ? collectDescendantStationNames(user.unitId) : [];
+
+    const authorizedPoliceStations = isDistrictWide
+      ? districtStations
+      : (isSubDiv && subDivStations.length > 0)
+        ? subDivStations
+        : [user.unit.name];
+
+    const jurisdictionType = isDistrictWide
+      ? "DISTRICT_WIDE"
+      : (isSubDiv && subDivStations.length > 0)
+        ? "SUBDIVISION_MULTI_STATION"
+        : "SINGLE_STATION";
+
+    const profile: Record<string, any> = {
+      ...existing,
+      id: user.id,
+      username: user.pno,
+      pno: user.pno,
+      beltNumber: user.beltNumber || user.pno,
+      fullName: user.fullName,
+      mobileNumber: user.mobileNumber || "",
+      ...(user.email ? { email: user.email } : {}),
+      designation: existing.designation || user.rank,
+      rank: user.rank,
+      rankDisplay: existing.rankDisplay || user.rank,
+      role: user.role,
+      roleDisplay: existing.roleDisplay || user.role,
+      assignedUnitType: assignedUnitTypeFor(user.role, user.unit.type),
+      assignedUnitId: user.unitId,
+      assignedUnitName: user.unit.name,
+      state: existing.state || "Haryana",
+      range: user.unit.range || existing.range || "Karnal Range",
+      district: user.unit.district || existing.district || "Panipat",
+      authorizedDistricts: existing.authorizedDistricts || [user.unit.district || "Panipat"],
+      policeStation: user.unit.name,
+      authorizedPoliceStations,
+      jurisdictionType,
+      specialAllocations: Array.isArray(existing.specialAllocations) ? existing.specialAllocations : [],
+      status: user.status,
+      createdAt: existing.createdAt || now,
+      updatedAt: now,
+    };
+    delete profile.passwordHash;
+    delete profile["plainPin" + "Sample"];
+
+    existingByPno.set(pnoKey, profile);
+    accountsMirrored++;
+  }
+
+  await prisma.importedJsonDocument.upsert({
+    where: { path: ACCOUNTS_STORE_PATH },
+    update: { payload: { accounts: Array.from(existingByPno.values()), updatedAt: now } as any },
+    create: { path: ACCOUNTS_STORE_PATH, payload: { accounts: Array.from(existingByPno.values()), updatedAt: now } as any },
+  });
+
+  // ---- 3. station-roster/<key>.json -----------------------------------------
+  // In HRMS_LIVE mode we rebuild from the fresh HRMS pull and merge any ACTIVE
+  // prisma.user officers missing from persons.working_unit_id.
+  // In POSTGRES_RECONCILE mode (no HRMS_DATABASE_URL), we MERGE into existing
+  // station-roster/*.json docs so roster-only staff (ERV, Riders, Constables,
+  // SPOs, General Duty) are NEVER wiped out or shrunk!
+  const hasLiveRoster = Boolean(options?.hrmsRosterMembers && options.hrmsRosterMembers.length > 0);
+  const docsByKey = new Map<string, Array<{
+    id: string;
+    name: string;
+    rank: string;
+    category: "SHO" | "EO_IO" | "GENERAL" | "ERV" | "RIDER" | "MHC" | "MM";
+    pno: string;
+    beltNumber: string;
+    mobile: string;
+    email?: string;
+    assignedDuty: string;
+    shift: string;
+    postingDate: string;
+    status: "ON_DUTY";
+    stationName: string;
+    postingUnit?: string;
+  }>>();
+
+  if (hasLiveRoster) {
+    for (const member of options!.hrmsRosterMembers!) {
+      const key = stationRosterKey(member.stationName);
+      if (!key) continue;
+      const list = docsByKey.get(key) || [];
+      list.push(member);
+      docsByKey.set(key, list);
+    }
+  } else {
+    const existingRosterDocs = await prisma.importedJsonDocument.findMany({
+      where: { path: { startsWith: "station-roster/" } },
+      select: { path: true, payload: true },
+    });
+    for (const doc of existingRosterDocs) {
+      const key = doc.path.replace(/^station-roster\//, "").replace(/\.json$/, "");
+      const arr = Array.isArray(doc.payload) ? [...(doc.payload as any[])] : [];
+      docsByKey.set(key, arr);
+    }
+  }
+
+  // Always preserve every ACTIVE prisma.user officer in their station roster,
+  // even if HRMS persons.working_unit_id points at the parent district unit
+  // (e.g. an SHO posted via daily roster while persons.working_unit_id = panipat-district).
+  for (const u of allUsers) {
+    if (u.status !== "ACTIVE") continue;
+    const key = stationRosterKey(u.unit.name);
+    if (!key) continue;
+    const list = docsByKey.get(key) || [];
+    const pnoUpper = normalizePno(u.pno);
+    const existing = list.find((m) => normalizePno(m.pno) === pnoUpper);
+    if (existing) {
+      if (String(u.role || "").toUpperCase() === "SHO" && existing.category !== "SHO") {
+        existing.category = "SHO";
+        existing.assignedDuty = "SHO";
+      }
+      continue;
+    }
+    list.unshift({
+      id: `hrms-staff-${pnoUpper}`,
+      name: u.fullName,
+      rank: u.rank,
+      category: rosterCategoryFromRole(u.role),
+      pno: u.pno,
+      beltNumber: u.beltNumber || u.pno,
+      mobile: u.mobileNumber || "",
+      email: u.email || "",
+      assignedDuty: String(u.role || "").toUpperCase() === "SHO"
+        ? "SHO"
+        : (u.role === "ENQUIRY_OFFICER"
+          ? (normalizeUnitType(u.unit.type) === "police_station" ? "IO / Enquiry Officer" : "Unit Staff")
+          : u.role.replace(/_/g, " ")),
+      shift: ["ASP", "DSP_SUBDIV", "SP_DISTRICT", "SP"].includes(String(u.role).toUpperCase())
+        ? "Round the Clock (24x7)"
+        : "Day Shift (08:00 - 20:00)",
+      postingDate: now.slice(0, 10),
+      status: "ON_DUTY" as const,
+      stationName: u.unit.name,
+      postingUnit: u.unit.name,
+    });
+    docsByKey.set(key, list);
+  }
+
+  let rostersSynced = 0;
+  let rosterMembersTotal = 0;
+  for (const [key, members] of docsByKey) {
+    await prisma.importedJsonDocument.upsert({
+      where: { path: `station-roster/${key}.json` },
+      update: { payload: members as any },
+      create: { path: `station-roster/${key}.json`, payload: members as any },
+    });
+    rostersSynced++;
+    rosterMembersTotal += members.length;
+  }
+
+  return {
+    locationsAdded,
+    locationsUpdated,
+    accountsMirrored,
+    rostersSynced,
+    rosterMembersTotal,
+  };
+}
+
 let activeSyncPromise: Promise<HrmsSyncResult> | null = null;
 
-export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
+/**
+ * Reconciles CMS PostgreSQL master stores (`locations-master-store.json`,
+ * `accounts-master-store.json`, `station-roster/<key>.json`) from existing
+ * `PoliceUnit` + `User` tables when `HRMS_DATABASE_URL` is not configured.
+ */
+export async function reconcileHrmsStoresFromPostgres(actor?: HrmsSyncActor): Promise<HrmsSyncResult> {
+  const mirrored = await syncStoresFromPostgresUnitsAndUsers();
+  const remaining = await prisma.user.count();
+  const syncedAt = new Date().toISOString();
+
+  await appendAuditLog({
+    action: "HRMS_SYNC_RECONCILE",
+    actorPno: actor?.pno,
+    actorName: actor?.name,
+    summary: `Reconciled CMS stores from PostgreSQL: ${mirrored.locationsAdded} locations added, ${mirrored.accountsMirrored} accounts mirrored, ${mirrored.rostersSynced} rosters synced.`,
+    details: { mode: "POSTGRES_RECONCILE", ...mirrored, remaining },
+  });
+
+  return {
+    mode: "POSTGRES_RECONCILE",
+    synced: mirrored.accountsMirrored,
+    created: 0,
+    updated: mirrored.accountsMirrored,
+    skipped: 0,
+    removed: 0,
+    remaining,
+    ...mirrored,
+    syncedAt,
+  };
+}
+
+export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsSyncResult> {
   if (activeSyncPromise) return activeSyncPromise;
 
   activeSyncPromise = (async () => {
     const hrmsUrl = process.env.HRMS_DATABASE_URL;
-    if (!hrmsUrl) throw new Error("HRMS_DATABASE_URL is not configured");
+    if (!hrmsUrl) {
+      throw new Error("HRMS_DATABASE_URL is not configured");
+    }
 
     const fullUnitMap = unitMap();
     const districtUnitIds = configuredDistrictUnits();
@@ -293,19 +958,14 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
     let goStaffPersons: HrmsPerson[] = [];
 
     try {
-      // Hard read-only session: any write would fail at the server.
       await hrms.query("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY");
 
-      // Only skip people HRMS itself marks non-active. Nobody is deactivated in
-      // CMS because they are absent from the pull.
       const { rows: statusColumn } = await hrms.query(
         `SELECT 1 FROM information_schema.columns
           WHERE table_name = 'persons' AND column_name = 'status' LIMIT 1`,
       );
       const activeOnly = statusColumn.length > 0 ? "AND COALESCE(p.status, 'Active') = 'Active'" : "";
 
-      // Dynamically pull the full district/commissionerate hierarchy recursively
-      // (including nested branches under DPO, Traffic, Special Staff, etc.)
       const unitsQuery = `
         WITH RECURSIVE tree AS (
           SELECT id, name, parent_id, unit_type_id
@@ -345,8 +1005,6 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       `;
       stationPersons = (await hrms.query(stationQuery, [resolvedUnitIds])).rows as HrmsPerson[];
 
-      // Pull SP / ASP / DSP / CP / DCP / ACP from BOTH go_staffs AND the district unit directly
-      // (fixes DSPs posted directly to <district> such as panipat-district).
       const goUnitCandidates = Array.from(
         new Set([
           goStaffs,
@@ -382,7 +1040,6 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       await hrms.end().catch(() => {});
     }
 
-    // Upsert HRMS units into PostgreSQL PoliceUnit, preserving existing master IDs
     const hrmsUnitById = new Map<string, HrmsUnit>(hrmsUnits.map((u) => [u.id, u]));
     const resolvedCmsUnitMap: Record<string, string> = { ...fullUnitMap };
     const districtNameById = new Map<string, string>();
@@ -398,13 +1055,22 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       return unitCodeFromId(hrmsUnit.id);
     };
 
+    const resolveDistrictName = (unit: HrmsUnit): string => {
+      const visited = new Set<string>();
+      let current: HrmsUnit | undefined = unit;
+      while (current && !visited.has(current.id)) {
+        visited.add(current.id);
+        const mapped = districtNameById.get(current.id);
+        if (mapped) return mapped;
+        current = current.parent_id ? hrmsUnitById.get(current.parent_id) : undefined;
+      }
+      return cleanDistrictLabel(unit.name);
+    };
+
     for (const u of hrmsUnits) {
       const cmsId = getCmsUnitId(u);
       resolvedCmsUnitMap[u.id] = cmsId;
-      const distName =
-        districtNameById.get(u.id) ||
-        (u.parent_id ? districtNameById.get(u.parent_id) : undefined) ||
-        cleanDistrictLabel(u.name);
+      const distName = resolveDistrictName(u);
       const existingUnit = await prisma.policeUnit.findUnique({ where: { id: cmsId }, select: { id: true, code: true } });
       const normalizedType = normalizeUnitType(u.unit_type_id);
       if (existingUnit) {
@@ -433,10 +1099,26 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
             name: u.name,
             type: normalizedType,
             district: distName,
-            range: "Haryana",
+            range: "Karnal Range",
           },
         }).catch(() => {});
       }
+    }
+
+    // Second pass for parentId links once all units exist
+    for (const u of hrmsUnits) {
+      const cmsId = resolvedCmsUnitMap[u.id];
+      const parentCmsId = u.parent_id ? resolvedCmsUnitMap[u.parent_id] : undefined;
+      if (cmsId && parentCmsId && parentCmsId !== cmsId) {
+        await prisma.policeUnit.update({ where: { id: cmsId }, data: { parentId: parentCmsId } }).catch(() => {});
+      }
+    }
+
+    // Respect manualStatusOverride on existing accounts
+    const existingAccDoc = await prisma.importedJsonDocument.findUnique({ where: { path: ACCOUNTS_STORE_PATH } });
+    const existingProfileByPno = new Map<string, Record<string, any>>();
+    for (const acc of (Array.isArray((existingAccDoc?.payload as any)?.accounts) ? (existingAccDoc?.payload as any).accounts : [])) {
+      existingProfileByPno.set(normalizePno(String(acc.pno || "")), acc);
     }
 
     let created = 0;
@@ -453,6 +1135,8 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       const pno = normalizePno(rawPno);
       const fullName = (person.name || "").trim() || `Officer ${person.hrms_id}`;
       const beltNumber = person.belt_no?.trim() || pno;
+      const profile = existingProfileByPno.get(pno);
+      const targetStatus = profile?.manualStatusOverride === true ? (profile.status || "INACTIVE") : "ACTIVE";
 
       const existing = await prisma.user.findUnique({ where: { pno }, select: { id: true } });
 
@@ -467,17 +1151,13 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
             unitId: cmsUnitId,
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
-            status: "ACTIVE",
+            status: targetStatus,
           },
         });
         updated += 1;
         return;
       }
 
-      // Same officer already present under a legacy id/pno scheme (for example a
-      // "HRMS-…" pno or the belt number stored as pno)? Reuse that row instead of
-      // creating a second account, otherwise the login picker lists the officer
-      // twice and case references end up split across two ids.
       const legacyMatch = await findLegacyCounterpart(pno, beltNumber, fullName);
       if (legacyMatch) {
         await prisma.user.update({
@@ -490,7 +1170,7 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
             unitId: cmsUnitId,
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
-            status: "ACTIVE",
+            status: targetStatus,
           },
         });
         updated += 1;
@@ -509,14 +1189,12 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
             unitId: cmsUnitId,
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
-            status: "ACTIVE",
+            status: targetStatus,
             passwordHash: hashPin(defaultPin),
           },
         });
         created += 1;
       } catch (error) {
-        // A duplicate pno/id (manual account, previous sync) must not abort the
-        // whole pull: log and move on so the rest of the roster still syncs.
         skipped += 1;
         console.warn(`[hrms-sync] skipped ${pno}:`, (error as Error).message.slice(0, 160));
       }
@@ -547,16 +1225,59 @@ export async function syncHrmsPanipatUsers(): Promise<HrmsSyncResult> {
       await upsertOfficer(person, targetUnitId, cmsRole, normalizeCmsRank(person.rank, person.rank_exemptee));
     }
 
+    // Build full live HRMS roster list (including constables/ERV/Riders/all unit staff)
+    const cmsUnitNames = await prisma.policeUnit.findMany({
+      where: { id: { in: Array.from(new Set(Object.values(resolvedCmsUnitMap))) } },
+      select: { id: true, name: true },
+    });
+    const cmsUnitNameById = new Map(cmsUnitNames.map((u) => [u.id, u.name]));
+    const today = new Date().toISOString().slice(0, 10);
+
+    const hrmsRosterMembers = stationPersons.map((p) => {
+      const cmsUnitId = resolvedCmsUnitMap[p.working_unit_id];
+      const hrmsUnit = hrmsUnitById.get(p.working_unit_id);
+      const displayUnit = (cmsUnitId && cmsUnitNameById.get(cmsUnitId)) || hrmsUnit?.name || p.working_unit_id;
+      const pno = (p.upc?.trim() || p.belt_no?.trim() || `HRMS-${p.hrms_id}`).toUpperCase();
+      return {
+        id: `hrms-staff-${pno}`,
+        name: (p.name || "").trim() || `Officer ${p.hrms_id}`,
+        rank: p.rank_exemptee?.trim() || p.rank?.trim() || "Constable",
+        category: rosterCategoryFromRole(p.role_title),
+        pno,
+        beltNumber: p.belt_no?.trim() || "",
+        mobile: p.mobile?.trim() || "",
+        email: p.email?.trim() || "",
+        assignedDuty: p.role_title?.trim() || "General Duty",
+        shift: mapGoStaffRole(p.rank, p.rank_exemptee) ? "Round the Clock (24x7)" : "Day Shift (08:00 - 20:00)",
+        postingDate: today,
+        status: "ON_DUTY" as const,
+        stationName: displayUnit,
+        postingUnit: displayUnit,
+      };
+    });
+
+    const mirrored = await syncStoresFromPostgresUnitsAndUsers({ hrmsRosterMembers });
     const remaining = await prisma.user.count();
+    const syncedAt = new Date().toISOString();
+
+    await appendAuditLog({
+      action: "HRMS_SYNC_LIVE",
+      actorPno: actor?.pno,
+      actorName: actor?.name,
+      summary: `Live HRMS pull sync: ${created} created, ${updated} updated, ${skipped} skipped, ${mirrored.locationsAdded} locations added, ${mirrored.rostersSynced} rosters synced.`,
+      details: { mode: "HRMS_LIVE", created, updated, skipped, remaining, ...mirrored },
+    });
 
     return {
+      mode: "HRMS_LIVE",
       synced: created + updated,
       created,
       updated,
       skipped,
       removed: 0,
       remaining,
-      syncedAt: new Date().toISOString(),
+      ...mirrored,
+      syncedAt,
     };
   })();
 

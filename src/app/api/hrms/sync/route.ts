@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { apiAccess } from "@/lib/apiSecurity";
-import { syncHrmsPanipatUsers } from "@/lib/hrmsSync";
+import { reconcileHrmsStoresFromPostgres, syncHrmsPanipatUsers } from "@/lib/hrmsSync";
 
 /**
- * Manual trigger for the HRMS pull sync.
+ * Manual trigger for the pull-only HRMS sync.
  *
- * The sync changes officer assignments of real cases, so it is restricted to the
- * developer/super-admin account instead of being open to any logged-in user.
+ * - When HRMS_DATABASE_URL is configured: pulls read-only SELECT from HRMS into
+ *   PostgreSQL (PoliceUnit, User, locations-master-store, accounts-master-store,
+ *   station-roster/*, and audit logs).
+ * - When HRMS_DATABASE_URL is not configured: reconciles all CMS master stores
+ *   from the existing PostgreSQL PoliceUnit & User tables.
  */
 async function handleSync(req: Request) {
   const user = await apiAccess(req);
@@ -19,8 +22,14 @@ async function handleSync(req: Request) {
     );
   }
 
+  const actor = { pno: user.pno, name: user.name };
+  const modeParam = new URL(req.url).searchParams.get("mode");
+
   try {
-    const result = await syncHrmsPanipatUsers();
+    const result =
+      modeParam === "reconcile" || !process.env.HRMS_DATABASE_URL
+        ? await reconcileHrmsStoresFromPostgres(actor)
+        : await syncHrmsPanipatUsers(actor);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "HRMS sync failed";

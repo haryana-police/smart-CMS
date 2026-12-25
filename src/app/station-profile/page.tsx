@@ -35,7 +35,8 @@ import {
   StaffRoleCategory,
   STAFF_CATEGORY_CONFIG,
 } from "@/types/stationStaff";
-import { stationStaffService, isHrmsStaffMember } from "@/services/stationStaffService";
+import { stationStaffService, isHrmsStaffMember, type StationRosterUnitMeta } from "@/services/stationStaffService";
+import { displayHrmsRank, resolveHrmsWorkMode } from "@/lib/hrmsSchema";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { toDDMMYYYY } from "@/lib/gdDateTime";
 
@@ -88,13 +89,17 @@ export default function StationProfilePage() {
   const { t } = useLanguage();
   const { currentUser } = useAuth();
   const { supervisoryStation } = useSupervisoryStation();
-  const activeStation = (supervisoryStation && !supervisoryStation.startsWith("All Stations")) ? supervisoryStation : currentUser.stationName;
+  const isAllStationsMode = Boolean(supervisoryStation && supervisoryStation.startsWith("All Stations"));
+  const activeStation = isAllStationsMode ? "ALL" : (supervisoryStation || currentUser.stationName);
+  const displayStationTitle = isAllStationsMode ? supervisoryStation : (supervisoryStation || currentUser.stationName);
 
   // Active top-level tab
   const [activeTab, setActiveTab] = useState<"overview" | "staff">("overview");
 
   // Staff Management state
   const [staffList, setStaffList] = useState<StationStaffMember[]>([]);
+  const [unitMeta, setUnitMeta] = useState<StationRosterUnitMeta | null>(null);
+  const [syncingHrms, setSyncingHrms] = useState(false);
   // True when this station has an HRMS roster document: the list is then an
   // exact read-only mirror of HRMS (same people, same count).
   const [rosterSynced, setRosterSynced] = useState(false);
@@ -132,14 +137,39 @@ export default function StationProfilePage() {
     setStaffList(stationStaffService.getStaffForStation(station));
     stationStaffService
       .loadStationRoster(station)
-      .then(({ members, synced }) => {
+      .then(({ members, synced, unitMeta: meta }) => {
         if (controller.signal.aborted) return;
         setRosterSynced(synced);
         setStaffList(members);
+        setUnitMeta(meta);
       })
       .catch(() => {});
     return () => controller.abort();
   }, [currentUser.id, activeStation]);
+
+  const handleHrmsSync = async () => {
+    setSyncingHrms(true);
+    try {
+      const res = await fetch("/api/hrms/sync", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "HRMS sync failed.");
+      }
+      const { members, synced, unitMeta: meta } = await stationStaffService.loadStationRoster(activeStation);
+      setRosterSynced(synced);
+      setStaffList(members);
+      setUnitMeta(meta);
+      showNotification(
+        data.mode === "HRMS_LIVE"
+          ? `Synced ${data.synced} accounts & ${data.rostersSynced} rosters from HRMS.`
+          : `Reconciled ${data.accountsMirrored} accounts & ${data.rostersSynced} rosters from PostgreSQL.`,
+      );
+    } catch (err) {
+      showNotification(err instanceof Error ? err.message : "HRMS sync failed.");
+    } finally {
+      setSyncingHrms(false);
+    }
+  };
 
   const loadStaff = () => {
     const list = stationStaffService.getStaffForStation(activeStation);
@@ -334,15 +364,27 @@ export default function StationProfilePage() {
             Administrative Unit & Police Force Roster
           </span>
           <h1 className="text-2xl font-black text-[#0b192c] tracking-tight">
-            {currentUser.stationName}
+            {displayStationTitle}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Panipat Police District • Karnal Range • Haryana Police
+            {unitMeta?.district || "Panipat"} Police District • {unitMeta?.range || "Karnal Range"} • Haryana Police
           </p>
         </div>
 
         {/* Top-Level Navigation Tabs */}
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 shadow-inner self-start sm:self-auto">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          {currentUser.role === "SUPER_ADMIN" && (
+            <button
+              type="button"
+              onClick={handleHrmsSync}
+              disabled={syncingHrms}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition cursor-pointer disabled:opacity-60"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              {syncingHrms ? "Syncing..." : "Sync HRMS"}
+            </button>
+          )}
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 shadow-inner">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
@@ -375,6 +417,7 @@ export default function StationProfilePage() {
             </span>
           </button>
         </div>
+        </div>
       </div>
 
       {/* ============================================================== */}
@@ -392,22 +435,34 @@ export default function StationProfilePage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs sm:text-sm pt-4">
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Station Code:</span>
-                  <span className="font-mono font-bold text-slate-800">{currentUser.stationCode}</span>
+                  <span className="text-slate-500 font-medium">Station / Unit Code:</span>
+                  <span className="font-mono font-bold text-slate-800">{unitMeta?.code || currentUser.stationCode}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500 font-medium">Station House Officer (SHO):</span>
                   <span className="font-semibold text-slate-900">
-                    {staffList.find((s) => s.category === "SHO")?.name || "Inspector Rajesh Kumar"}
+                    {isAllStationsMode
+                      ? `${staffList.filter((s) => s.category === "SHO").length} SHOs across district`
+                      : (staffList.find((s) => s.category === "SHO")?.name || "Not synced / Vacant")}
                   </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Supervisory Sub-Division:</span>
-                  <span className="font-semibold text-slate-800">Thanesar Sub-Division (DSP)</span>
+                  <span className="text-slate-500 font-medium">Supervisory Unit / Sub-Division:</span>
+                  <span className="font-semibold text-slate-800">
+                    {unitMeta?.parentName || `${unitMeta?.district || "Panipat"} District`}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Control Room Phone:</span>
-                  <span className="font-mono font-bold text-slate-800">01744-220100</span>
+                  <span className="text-slate-500 font-medium">District / Range:</span>
+                  <span className="font-semibold text-slate-800">
+                    {unitMeta?.district || "Panipat"} • {unitMeta?.range || "Karnal Range"}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">HRMS Work Mode:</span>
+                  <span className="font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                    {resolveHrmsWorkMode(unitMeta?.type || "police_station")}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span className="text-slate-500 font-medium">Emergency Helpline:</span>
@@ -688,7 +743,7 @@ export default function StationProfilePage() {
                           </div>
                           <div>
                             <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                              {staff.rank}
+                              [{displayHrmsRank(staff.rank) || staff.rank}] {staff.rank}
                             </span>
                             <h3 className="text-sm font-bold text-slate-900 leading-tight">
                               {staff.name}

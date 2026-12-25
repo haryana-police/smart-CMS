@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
+import { HrmsHierarchyViewer } from "@/components/admin/HrmsHierarchyViewer";
 import type {
   MasterState,
   MasterRange,
@@ -320,6 +321,24 @@ export default function LocationMasterPage() {
     name: string;
   } | null>(null);
   const [deletingEntity, setDeletingEntity] = useState(false);
+  const [syncingHrms, setSyncingHrms] = useState(false);
+
+  const handleHrmsSync = async () => {
+    setSyncingHrms(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/hrms/sync", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "HRMS sync failed.");
+      }
+      await loadData();
+    } catch (err: any) {
+      setError(err.message || "HRMS sync failed.");
+    } finally {
+      setSyncingHrms(false);
+    }
+  };
 
   // Developer Admin Access Check
   const isDeveloper =
@@ -810,13 +829,13 @@ export default function LocationMasterPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={loadData}
-            disabled={loading}
+            onClick={handleHrmsSync}
+            disabled={loading || syncingHrms}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
-            title="Refresh Data"
+            title="Sync Locations & Hierarchy from HRMS (Read-Only Pull)"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-slate-500", loading && "animate-spin")} />
-            <span>Sync</span>
+            <RefreshCw className={cn("w-3.5 h-3.5 text-slate-500", (loading || syncingHrms) && "animate-spin")} />
+            <span>{syncingHrms ? "Syncing..." : "Sync HRMS"}</span>
           </button>
           <Link
             href="/admin/accounts"
@@ -3080,49 +3099,27 @@ export default function LocationMasterPage() {
         </div>
       )}
 
-      {/* TAB 8: ORGANIZATIONAL HIERARCHY TREE EXPLORER */}
+      {/* TAB 8: ORGANIZATIONAL HIERARCHY TREE EXPLORER (EXACT HRMS VIEWER) */}
       {!loading && activeTab === "hierarchy" && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FolderTree className="w-4 h-4 text-[#1e3a8a]" />
-                Organizational Hierarchy Explorer
+              <h2 className="text-lg font-bold text-[#0b192c] font-serif leading-tight">
+                Unit Hierarchy
               </h2>
-              <p className="text-[11px] text-slate-500">
-                Visual tree view: State → PHQ → Range → District → Administrative Offices → Police Stations → Specialized Units.
+              <p className="text-xs text-slate-500">
+                PHQ to police station • CPO PHQ → Commissionerates (5) / Ranges (5) → Districts ({districts.length}) → Stations ({policeStations.length}) &amp; Units ({specializedUnits.length})
               </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={expandAll}
-                className="px-2.5 py-1 text-xs font-semibold rounded border border-slate-200 hover:bg-slate-50 text-slate-700"
-              >
-                Expand All
-              </button>
-              <button
-                type="button"
-                onClick={collapseAll}
-                className="px-2.5 py-1 text-xs font-semibold rounded border border-slate-200 hover:bg-slate-50 text-slate-700"
-              >
-                Collapse All
-              </button>
             </div>
           </div>
 
-          <div className="space-y-2">
-            {hierarchy.map((stateNode) => (
-              <TreeNodeItem
-                key={stateNode.id}
-                node={stateNode}
-                expandedNodes={expandedNodes}
-                onToggle={toggleNode}
-                getEditAction={getHierarchyEditAction}
-                level={0}
-              />
-            ))}
-          </div>
+          <HrmsHierarchyViewer
+            hierarchy={hierarchy}
+            onEditNode={(node) => {
+              const editAction = getHierarchyEditAction(node);
+              if (editAction) editAction();
+            }}
+          />
         </div>
       )}
 

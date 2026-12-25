@@ -23,6 +23,11 @@ function stationKey(value: string): string {
   return String(value || "").toLowerCase().replace(/^(police station|ps)\s*/, "").trim();
 }
 
+function isAllStations(value: string | undefined | null): boolean {
+  const v = String(value || "").trim().toLowerCase();
+  return v === "all" || v.startsWith("all stations");
+}
+
 /**
  * Rows issued by the HRMS sync (`hrms-staff-<upc>`). They are a read-only mirror:
  * role, rank, duty and contact details come from HRMS and are refreshed on every
@@ -102,7 +107,23 @@ function writeLocalExtras(key: string, members: StationStaffMember[]): void {
   }
 }
 
-type RosterPayload = { members: StationStaffMember[]; synced: boolean; source: StationRosterSource };
+export interface StationRosterUnitMeta {
+  id?: string;
+  name: string;
+  code: string;
+  type: string;
+  district: string;
+  range: string;
+  parentName?: string;
+  rosterCount?: number;
+}
+
+type RosterPayload = {
+  members: StationStaffMember[];
+  synced: boolean;
+  source: StationRosterSource;
+  unitMeta?: StationRosterUnitMeta | null;
+};
 
 async function fetchRoster(station?: string): Promise<RosterPayload> {
   const url = station
@@ -115,6 +136,7 @@ async function fetchRoster(station?: string): Promise<RosterPayload> {
     members: Array.isArray(data.members) ? (data.members as StationStaffMember[]) : [],
     synced: Boolean(data.synced),
     source: data.source === "live" ? "live" : "none",
+    unitMeta: (data.unitMeta as StationRosterUnitMeta | null) ?? null,
   };
 }
 
@@ -122,7 +144,9 @@ export const stationStaffService = {
   getStaffMembers: (): StationStaffMember[] => readRoster(),
 
   getStaffForStation: (station: string): StationStaffMember[] =>
-    readRoster().filter((member) => stationKey(member.stationName) === stationKey(station)),
+    isAllStations(station)
+      ? readRoster()
+      : readRoster().filter((member) => stationKey(member.stationName) === stationKey(station)),
 
   getStaffByCategory: (category: StaffRoleCategory | "ALL"): StationStaffMember[] => {
     const list = readRoster();
@@ -136,6 +160,27 @@ export const stationStaffService = {
    */
   syncHrmsRoster(station: string, members: StationStaffMember[], synced: boolean): StationStaffMember[] {
     if (typeof window === "undefined") return [];
+    if (isAllStations(station)) {
+      if (!synced) return [];
+      const seenPnos = new Set<string>();
+      const incoming = members
+        .map((member) =>
+          normalizeStaffCategory({
+            ...member,
+            id: isHrmsStaffMember(member)
+              ? member.id
+              : `${HRMS_MEMBER_ID_PREFIX}${(member.pno || "").trim() || member.id}`,
+          })
+        )
+        .filter((member) => {
+          const pno = (member.pno || "").trim().toUpperCase();
+          if (!pno || seenPnos.has(pno)) return false;
+          seenPnos.add(pno);
+          return true;
+        });
+      writeRoster(incoming);
+      return incoming;
+    }
     const key = stationKey(station);
     const roster = readRoster();
     const isForStation = (member: StationStaffMember) => stationKey(member.stationName) === key;
@@ -185,10 +230,10 @@ export const stationStaffService = {
   },
 
   /** Pull a station roster from PostgreSQL and mirror it locally. */
-  async loadStationRoster(station: string): Promise<{ members: StationStaffMember[]; synced: boolean; source: StationRosterSource }> {
+  async loadStationRoster(station: string): Promise<{ members: StationStaffMember[]; synced: boolean; source: StationRosterSource; unitMeta: StationRosterUnitMeta | null }> {
     const payload = await fetchRoster(station);
     const members = stationStaffService.syncHrmsRoster(station, payload.members, payload.synced);
-    return { members, synced: payload.synced, source: payload.source };
+    return { members, synced: payload.synced, source: payload.source, unitMeta: payload.unitMeta ?? null };
   },
 
   saveStaffMember: (
