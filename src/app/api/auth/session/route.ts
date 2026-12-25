@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {issueSession,sessionUser,sessionPrincipal,viewableOfficer,developerAdminUser,validLogin,sameOrigin,demoEnabled,usesDemoSession,SESSION_DURATION_MS,REMEMBERED_ADMIN_DURATION_MS} from '@/lib/serverSession';
+import { recordLoginAudit } from '@/lib/loginAudit';
 export const runtime='nodejs';
 const cookieOptions=(req:Request,expires:number)=>({httpOnly:true,sameSite:'strict' as const,secure:req.url.startsWith('https://'),path:'/',expires:new Date(expires)});
 export async function GET(req:Request){
@@ -30,6 +31,15 @@ export async function POST(req:Request){
     const target = await viewableOfficer(b.quickLoginId);
     if(!target)return NextResponse.json({error:'Account not found.'},{status:404});
     const expires = Date.now() + 10 * 365 * 24 * 60 * 60 * 1000;
+    await recordLoginAudit({
+      req,
+      action: 'QUICK_LOGIN',
+      userId: target.id,
+      userPno: target.pno,
+      userRole: target.role,
+      entityId: target.id,
+      details: { userName: target.name, rank: target.rank, stationName: target.stationName },
+    });
     const response=NextResponse.json({user:target,sessionUser:target,viewAsActive:false});
     response.cookies.set('cms_session',issueSession(target.id,undefined,usesDemoSession(target),null,expires),cookieOptions(req,expires));
     return response;
@@ -43,20 +53,81 @@ export async function POST(req:Request){
     if(principal.userId!=='cms_developer_admin')return NextResponse.json({error:'Only the Developer Admin can view another officer ID.'},{status:403});
     const developer=developerAdminUser();
     if(!b.viewAs){
+      await recordLoginAudit({
+        req,
+        action: 'VIEW_AS_END',
+        userId: developer.id,
+        userPno: developer.pno,
+        userRole: developer.role,
+        entityId: principal.viewAs || developer.id,
+        details: { userName: developer.name, previousViewAsId: principal.viewAs || null },
+      });
       const response=NextResponse.json({user:developer,sessionUser:developer,viewAsActive:false});
       response.cookies.set('cms_session',issueSession(developer.id,undefined,false,null,principal.expires),cookieOptions(req,principal.expires));return response;
     }
     const target=await viewableOfficer(b.viewAs);
     if(!target)return NextResponse.json({error:'This officer ID could not be opened for viewing.'},{status:403});
+    await recordLoginAudit({
+      req,
+      action: 'VIEW_AS_START',
+      userId: developer.id,
+      userPno: developer.pno,
+      userRole: developer.role,
+      entityId: target.id,
+      details: {
+        userName: developer.name,
+        targetUserId: target.id,
+        targetPno: target.pno,
+        targetName: target.name,
+        targetRole: target.role,
+        targetStation: target.stationName,
+      },
+    });
     const response=NextResponse.json({user:target,sessionUser:developer,viewAsActive:true});
     response.cookies.set('cms_session',issueSession(developer.id,undefined,false,target.id,principal.expires),cookieOptions(req,principal.expires));return response;
   }
   const user = await validLogin(b.pno||'',b.pin||'');
-  if(!user)return NextResponse.json({error:'Invalid PNO or PIN. Production login must be configured.'},{status:401});
-  if(b.station && b.station !== user.stationName)return NextResponse.json({error:'Selected station does not match your assignment.'},{status:403});
+  if(!user){
+    await recordLoginAudit({
+      req,
+      action: 'LOGIN_FAILED',
+      userId: null,
+      userPno: (b.pno || '').trim() || null,
+      userRole: null,
+      entityId: (b.pno || '').trim() || 'unknown',
+      details: { reason: 'Invalid credentials', attemptedStation: b.station || null },
+    });
+    return NextResponse.json({error:'Invalid PNO or PIN. Production login must be configured.'},{status:401});
+  }
+  if(b.station && b.station !== user.stationName){
+    await recordLoginAudit({
+      req,
+      action: 'LOGIN_FAILED',
+      userId: user.id,
+      userPno: user.pno,
+      userRole: user.role,
+      entityId: user.id,
+      details: { reason: 'Station mismatch', userName: user.name, attemptedStation: b.station, assignedStation: user.stationName },
+    });
+    return NextResponse.json({error:'Selected station does not match your assignment.'},{status:403});
+  }
   const rememberAdmin = b.rememberDevice && user.id === 'cms_developer_admin';
   const expires = Date.now() + (rememberAdmin ? REMEMBERED_ADMIN_DURATION_MS : SESSION_DURATION_MS);
+  await recordLoginAudit({
+    req,
+    action: 'LOGIN_SUCCESS',
+    userId: user.id,
+    userPno: user.pno,
+    userRole: user.role,
+    entityId: user.id,
+    details: {
+      userName: user.name,
+      rank: user.rank,
+      stationName: user.stationName,
+      rememberDevice: Boolean(rememberAdmin),
+    },
+  });
   const response=NextResponse.json({user,sessionUser:user,viewAsActive:false});response.cookies.set('cms_session',issueSession(user.id,undefined,usesDemoSession(user),null,expires),cookieOptions(req,expires));return response;
   }catch{return NextResponse.json({error:'Invalid login request'},{status:400});}
 }
-export async function DELETE(req:Request){if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});const r=NextResponse.json({success:true});r.cookies.set('cms_session','',{httpOnly:true,path:'/',maxAge:0});r.cookies.set('cms_dev_origin_session','',{httpOnly:true,path:'/',maxAge:0});return r;}
+export async function DELETE(req:Request){if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});const active=await sessionUser(req);const principal=await sessionPrincipal(req);if(active||principal){await recordLoginAudit({req,action:'LOGOUT',userId:principal?.userId||active?.id||null,userPno:active?.pno||null,userRole:active?.role||null,entityId:active?.id||principal?.userId||'unknown',details:{userName:active?.name||null,stationName:active?.stationName||null,wasViewAs:Boolean(principal?.viewAs)}});}const r=NextResponse.json({success:true});r.cookies.set('cms_session','',{httpOnly:true,path:'/',maxAge:0});r.cookies.set('cms_dev_origin_session','',{httpOnly:true,path:'/',maxAge:0});return r;}
