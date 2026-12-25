@@ -249,22 +249,25 @@ const getRoleSeniority = (roleDisplay: string): number => {
                 </div>
                 <>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-2">
-                        {officerDistricts.map(district => (
-                          <button key={district} type="button" aria-pressed={district === officerDistrict}
-                            onClick={() => { setSelectedDistrict(district); setSelectedStation(""); }}
-                            className={`rounded-md px-2.5 py-1 text-xs font-semibold ${district === officerDistrict ? "bg-[#203c88] text-white" : "bg-slate-100 text-slate-700"}`}>
-                            {district}
-                          </button>
-                        ))}
-                      </div>
+                      {officerDistricts.length > 0 && (
+                        <select
+                          aria-label="District"
+                          value={officerDistrict || ""}
+                          onChange={event => { setSelectedDistrict(event.target.value); setSelectedStation(""); }}
+                          className="w-full sm:w-48 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#203c88] focus:bg-white focus:outline-none"
+                        >
+                          {officerDistricts.map(district => (
+                            <option key={district} value={district}>{district}</option>
+                          ))}
+                        </select>
+                      )}
                       <input
                         type="search"
                         aria-label="Search officer accounts"
                         value={officerSearch}
                         onChange={event => setOfficerSearch(event.target.value)}
                         placeholder="Search officer or role..."
-                        className="w-full sm:w-48 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#203c88] focus:bg-white focus:outline-none"
+                        className="w-full sm:flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#203c88] focus:bg-white focus:outline-none"
                       />
                     </div>
                     {stations.length > 0 && (

@@ -21,6 +21,7 @@ import {
   Bot,
   BrainCircuit,
   AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useModule } from "@/context/ModuleContext";
@@ -34,7 +35,9 @@ import { useSupervisoryStation } from "@/hooks/useSupervisoryStation";
 import { Button } from "@/components/ui/button";
 
 export default function PostLoginPortalPage() {
-  const { currentUser } = useAuth();
+  const { currentUser, sessionUser, isViewAs } = useAuth();
+  const isDeveloperAdmin =
+    (sessionUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN") && !isViewAs;
   const { matchesSupervisoryStation } = useSupervisoryStation();
   const { switchToModule } = useModule();
 
@@ -309,6 +312,27 @@ export default function PostLoginPortalPage() {
             InvestiQ · AI Investigation Workspace
           </p>
         </a>
+
+        {/* MODULE: ADMINISTRATIVE MANAGEMENT (Developer Admin Only) */}
+        {isDeveloperAdmin && (
+          <Link
+            href="/admin"
+            style={{ borderRadius: "24px" }}
+            className="cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl shrink-0 bg-[#1e3a8a] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                Administrative Management
+              </h3>
+            </div>
+            <p className="text-xs font-medium text-indigo-800/80 mt-4">
+              Locations · Accounts · DB Backups · Settings
+            </p>
+          </Link>
+        )}
       </div>
       {/* Police Station Profile Info Strip */}
       <div className="hidden bg-white border border-slate-200/80 rounded-xl p-4 flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]">
