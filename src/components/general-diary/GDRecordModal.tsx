@@ -62,6 +62,9 @@ export function GDRecordModal({
     category: "",
     officerName: "",
     entryDateTime: "",
+    caseType: "",
+    actsAndSections: "",
+    majorAct: "",
   });
   const { isHindi } = useLanguage();
   const { currentUser } = useAuth();
@@ -101,6 +104,9 @@ export function GDRecordModal({
       category: String(record.category || ""),
       officerName: record.actualAuthor?.name || "",
       entryDateTime: toLocalDateTimeInput(record.activityDateTime, record._sortEntryMs),
+      caseType: record.caseType || record.relatedRecords?.caseType || "",
+      actsAndSections: record.actsAndSections || record.relatedRecords?.actsAndSections || "",
+      majorAct: record.majorAct || record.relatedRecords?.majorAct || "",
     });
     setEditing(true);
   }, [record]);
@@ -109,10 +115,39 @@ export function GDRecordModal({
     if (!record || saving) return;
     setSaving(true);
     try {
+      const hasCriminalData = Boolean(
+        record.typeCode === "CRIMINAL_CASE" ||
+        record.typeDisplay?.toLowerCase().includes("criminal case") ||
+        form.typeDisplay.toLowerCase().includes("criminal case") ||
+        record.caseType ||
+        record.actsAndSections ||
+        record.majorAct ||
+        record.relatedRecords?.caseType ||
+        record.relatedRecords?.actsAndSections ||
+        record.relatedRecords?.majorAct ||
+        form.caseType.trim() ||
+        form.actsAndSections.trim() ||
+        form.majorAct.trim()
+      );
+      const payload: Record<string, unknown> = {
+        id: record.id,
+        subject: form.subject,
+        narrative: form.narrative,
+        typeDisplay: form.typeDisplay,
+        typeDisplayHi: form.typeDisplayHi,
+        category: form.category,
+        officerName: form.officerName,
+        entryDateTime: form.entryDateTime,
+      };
+      if (hasCriminalData) {
+        payload.caseType = form.caseType;
+        payload.actsAndSections = form.actsAndSections;
+        payload.majorAct = form.majorAct;
+      }
       const response = await fetch("/api/general-diary", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: record.id, ...form }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || "Save failed.");
@@ -709,6 +744,57 @@ export function GDRecordModal({
               />
             </label>
           </div>
+          {(record.typeCode === "CRIMINAL_CASE" ||
+            record.typeDisplay?.toLowerCase().includes("criminal case") ||
+            form.typeDisplay.toLowerCase().includes("criminal case") ||
+            record.caseType ||
+            record.actsAndSections ||
+            record.majorAct ||
+            record.relatedRecords?.caseType ||
+            record.relatedRecords?.actsAndSections ||
+            record.relatedRecords?.majorAct) && (
+            <div className="p-3 rounded-lg border border-red-200 bg-red-50/40 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">
+                Criminal Case &amp; FIR Specification
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-700">
+                  1. Case Type
+                  <select
+                    aria-label="GD case type"
+                    value={form.caseType}
+                    onChange={(e) => setForm((prev) => ({ ...prev, caseType: e.target.value }))}
+                    className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="">-- Select Case Type --</option>
+                    <option value="ADULT">ADULT</option>
+                    <option value="JUVENILE & ADULT">JUVENILE &amp; ADULT</option>
+                    <option value="ONLY JUVENILE">ONLY JUVENILE</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Major Act
+                  <input
+                    aria-label="GD major act"
+                    value={form.majorAct}
+                    onChange={(e) => setForm((prev) => ({ ...prev, majorAct: e.target.value }))}
+                    placeholder="e.g. Bharatiya Nyaya Sanhita, 2023 (BNS)"
+                    className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">
+                  2. Acts &amp; Sections
+                  <input
+                    aria-label="GD acts and sections"
+                    value={form.actsAndSections}
+                    onChange={(e) => setForm((prev) => ({ ...prev, actsAndSections: e.target.value }))}
+                    placeholder="e.g. Bharatiya Nyaya Sanhita, 2023 (BNS): 305(a)"
+                    className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
           <p className="text-[11px] text-slate-500">
             GD number is re-sequenced automatically if the activity date/time changes. The edit is
             recorded in the audit trail{isDevAdmin ? "; a 24-hour backup is also kept" : ""}.

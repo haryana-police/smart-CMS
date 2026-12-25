@@ -94,6 +94,27 @@ export interface SitrepReopenedCase {
   ioDetails: string;
 }
 
+export interface SitrepFinalReportSubmission {
+  srNo: number;
+  ps: string;
+  firNo: string;
+  firDate: string;
+  dateOfIif5: string;
+  dateOfSubmissionInCourt: string;
+  nameOfCourt: string;
+}
+
+export interface SitrepUnnaturalDeathEntry {
+  srNo: number;
+  gdNoTime: string;
+  ps: string;
+  bodyDetails: string;
+  conditionOfDeadBody: string;
+  detailsOfInjuries: string;
+  postMortemExamination: string;
+  ioDetails: string;
+}
+
 export interface SitrepRukkaEntry {
   srNo: number;
   ps: string;
@@ -116,6 +137,7 @@ export interface CrimeSitrepData {
   officeTitle?: string;
   district: string;
   reportDate: string;
+  auditDate?: string; // Previous-day audit date (DD/MM/YYYY) shown in section headings
   cutoffTime: string;
   generatedDateTime?: string;
   controlRoomIncharge?: string;
@@ -132,6 +154,8 @@ export interface CrimeSitrepData {
   cancellations: SitrepDisposalEntry[];
   untraced: SitrepDisposalEntry[];
   reopenedCases: SitrepReopenedCase[];
+  finalReportSubmissions?: SitrepFinalReportSubmission[];
+  unnaturalDeaths?: SitrepUnnaturalDeathEntry[];
   rukkas: SitrepRukkaEntry[];
   uploadSummaries: SitrepUploadSummary[];
   metadata?: {

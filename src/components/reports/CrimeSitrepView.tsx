@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { printA4Element } from "@/utils/printElement";
 import { ReportsService, formatDisplayDateIn } from "@/services/reportsService";
-import { downloadElementAsPdf } from "@/utils/sitrepPdfGenerator";
+import { downloadSitrepDataAsPdf, printSitrepData } from "@/utils/sitrepPdfGenerator";
 
 interface CrimeSitrepViewProps {
   data: CrimeSitrepData;
@@ -263,10 +263,10 @@ export function CrimeSitrepView({
       }
       setData(snapshot);
 
-      // Download the full styled PDF matching the police template
+      // Download the full official PDF matching the Haryana Police template
       try {
         const filename = `CRIME_SITREP_${data.district}_${data.reportDate.replace(/\//g, "-")}`;
-        await downloadElementAsPdf("printable-sitrep-document", filename);
+        await downloadSitrepDataAsPdf(snapshot, filename);
       } catch (dlErr) {
         console.warn("PDF download skipped:", dlErr);
       }
@@ -761,7 +761,7 @@ export function CrimeSitrepView({
   });
 
   const handlePrint = () => {
-    printA4Element("printable-sitrep-document", `CRIME_SITREP_${data.district}_${data.reportDate.replace(/\//g, "-")}`);
+    printSitrepData(data);
   };
 
   const handleExportCsv = () => {
@@ -946,7 +946,7 @@ export function CrimeSitrepView({
   // 2. Section I: Registration of FIR
   const renderSec1Firs = () => (
     <section key="sec_1" className="mb-8">
-      {renderSectionHeader("sec_1", `Section I: Registration of FIR on ${data.reportDate} (Pages 2–6)`, handleAddFir, "Add FIR Dossier")}
+      {renderSectionHeader("sec_1", `Section I: Registration of FIR on ${data.auditDate || data.reportDate}`, handleAddFir, "Add FIR Dossier")}
       <div className="space-y-4">
         {filteredFirs.length === 0 ? (
           <div className="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 bg-slate-50">
@@ -1145,7 +1145,7 @@ export function CrimeSitrepView({
   // 3. Section II: Accused arrested
   const renderSec2Arrests = () => (
     <section key="sec_2" className="mb-8">
-      {renderSectionHeader("sec_2", `Section II: Accused arrested on ${data.reportDate} (Pages 7–8)`, handleAddArrest, "Add Arrest")}
+      {renderSectionHeader("sec_2", `Section II: Accused arrested on ${data.auditDate || data.reportDate}`, handleAddArrest, "Add Arrest")}
       <div className="overflow-x-auto">
         <table className={`w-full ${cellPaddingClass} border border-slate-300 text-left`}>
           <thead className={`bg-slate-100 font-bold border-b border-slate-300 ${headerPaddingClass}`}>
@@ -1245,7 +1245,7 @@ export function CrimeSitrepView({
   // 4. Section III: Recoveries
   const renderSec3Recoveries = () => (
     <section key="sec_3" className="mb-8">
-      {renderSectionHeader("sec_3", `Section III: Case Property Recovered/Seized on ${data.reportDate} (Pages 8–12)`, handleAddRecovery, "Add Recovery")}
+      {renderSectionHeader("sec_3", `Section III: Case Property Recovered/Seized on ${data.auditDate || data.reportDate}`, handleAddRecovery, "Add Recovery")}
       <div className="overflow-x-auto">
         <table className={`w-full ${cellPaddingClass} border border-slate-300 text-left`}>
           <thead className={`bg-slate-100 font-bold border-b border-slate-300 ${headerPaddingClass}`}>
@@ -2098,7 +2098,7 @@ export function CrimeSitrepView({
             onClick={async () => {
               const filename = `CRIME_SITREP_${data.district}_${data.reportDate.replace(/\//g, "-")}`;
               showToast("PDF तैयार हो रहा है... कृपया प्रतीक्षा करें");
-              await downloadElementAsPdf("printable-sitrep-document", filename);
+              await downloadSitrepDataAsPdf(data, filename);
               showToast("PDF सफलतापूर्वक डाउनलोड हो गया!");
             }}
             className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-2xs transition-colors active:scale-95"

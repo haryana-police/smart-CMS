@@ -1735,6 +1735,16 @@ export interface FIRItem extends TransferableRecord {
   majorAct?: string;
   bnsSections?: string[];
   specialActs?: string;
+  sectionModificationHistory?: Array<{
+    originalSection: string;
+    newSection: string;
+    sectionAdded: string;
+    sectionRemoved: string;
+    dateOfModification: string; // ISO timestamp or YYYY-MM-DD
+    modifiedBy?: string;
+    modifiedById?: string;
+    reason?: string;
+  }>;
 
   // Tab 2: Occurrence
   occurrencesList?: FIROccurrenceItem[];

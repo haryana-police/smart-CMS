@@ -3548,7 +3548,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </div>
                 </div>
 
-                <div className="md:col-span-2">
+                <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">
                       Remarks {Boolean(originalDateTime && originalDateTime.trim()) && <span className="text-red-600">*</span>}

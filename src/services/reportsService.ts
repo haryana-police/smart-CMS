@@ -1,4 +1,5 @@
 import type {FIRItem} from "@/types";
+import { resolveFirBriefFacts } from "@/lib/briefFactsExtractor";
 import {recordedCalendarDate} from "@/lib/dataIntegrity";
 import { stationStaffService } from "./stationStaffService";
 import { isComplaintResolved } from "@/lib/complaintIntegrity";
@@ -143,9 +144,27 @@ export const ReportsService = {
       return isTargetDay && isDistrictMatch;
     });
 
-    if (filterStation && filterStation !== "ALL") {
-      matchedFirs = matchedFirs.filter(
-        (f) => f.policeStation && f.policeStation.toLowerCase().includes(filterStation.toLowerCase())
+    // Hydrate full FIR details for matched day's summary rows so briefFacts/incidentDetails,
+    // accusedList, propertiesList & IO details are present even without opening the FIR page first.
+    if (typeof window !== "undefined" && matchedFirs.length > 0) {
+      matchedFirs = await Promise.all(
+        matchedFirs.map(async (f: any) => {
+          const needsHydration =
+            Boolean(f?._isSummary) ||
+            (!f?.briefFacts && !f?.firContentText && !f?.incidentDetails);
+          if (!needsHydration || !f?.id) return f;
+          try {
+            const res = await fetch(
+              `/api/fir/records/${encodeURIComponent(String(f.id))}`,
+              { cache: "no-store" }
+            );
+            if (!res.ok) return f;
+            const json = await res.json();
+            return json?.record ? { ...f, ...json.record, _isSummary: false } : f;
+          } catch {
+            return f;
+          }
+        })
       );
     }
 
@@ -185,7 +204,7 @@ export const ReportsService = {
         occurrenceTo: f.incidentDateTo ? `${f.incidentDateTo}${f.incidentTimeTo ? ` ${f.incidentTimeTo}` : ""}` : "--",
         totalPropertyAmount: propertyAmt,
         placeOfOccurrence: f.incidentPlace || "--",
-        briefFacts: f.briefFacts || f.incidentDetails || "--",
+        briefFacts: resolveFirBriefFacts(f),
         reasonOfDelay: f.delayReason || f.reasonsForDelay || "Nil",
         ioNameRank: f.actionTakenData?.investigationOfficerName || "--",
         ioMobile: f.actionTakenData?.investigationOfficerMobile || "--",
@@ -209,22 +228,30 @@ export const ReportsService = {
       { srNo: 13, name: "HSGS Act, 2015", check: (f: any) => f.actsAndSections?.toLowerCase().includes("hsgs") },
     ];
 
-    let totalHeinous = 0;
+    const heinousFirIds = new Set<string>();
     const section1HeadCounts: SitrepHeadCount[] = [];
 
     specificHeads.forEach((h) => {
-      const count = matchedFirs.filter(h.check).length;
-      if (h.name === "Murder" || h.name === "Rape" || h.name === "Robbery" || h.name === "Dacoity") {
-        totalHeinous += count;
-      }
+      const hits = matchedFirs.filter(h.check);
+      hits.forEach((f: any, idx: number) => {
+        heinousFirIds.add(String(f.id || f.firNumber || `${h.srNo}-${idx}`));
+      });
       section1HeadCounts.push({
         srNo: h.srNo,
         head: h.name,
-        totalNumber: count > 0 ? count : "--",
+        totalNumber: hits.length > 0 ? hits.length : "--",
       });
     });
 
-    // 14: Total Heinous Crime
+    // Include FIRs explicitly marked heinous even if their section isn't in heads 1–13
+    matchedFirs.forEach((f: any, idx: number) => {
+      if (f.isHeinousCrime === true || f.isHeinous === true) {
+        heinousFirIds.add(String(f.id || f.firNumber || `heinous-flag-${idx}`));
+      }
+    });
+
+    // 14: Total Heinous Crime (ALL unique FIRs matching Heads 1–13 or flagged heinous)
+    const totalHeinous = heinousFirIds.size;
     section1HeadCounts.push({
       srNo: 14,
       head: "Total Heinous Crime",
@@ -232,17 +259,22 @@ export const ReportsService = {
     });
 
     // 15: MV Theft
-    const mvTheftCount = matchedFirs.filter(
+    const mvTheftHits = matchedFirs.filter(
       (f: any) => (new RegExp("(?:^|[^0-9])379(?![0-9])", "i").test(f.actsAndSections || "") || new RegExp("(?:^|[^0-9])303(?![0-9])", "i").test(f.actsAndSections || "")) && (f.category?.toLowerCase().includes("vehicle") || f.categoryDisplay?.toLowerCase().includes("vehicle") || f.briefFacts?.toLowerCase().includes("motorcycle") || f.briefFacts?.toLowerCase().includes("car"))
-    ).length;
+    );
+    const mvTheftIds = new Set(mvTheftHits.map((f: any, idx: number) => String(f.id || f.firNumber || `mv-${idx}`)));
+    const mvTheftCount = mvTheftIds.size;
     section1HeadCounts.push({
       srNo: 15,
       head: "MV Theft",
       totalNumber: mvTheftCount > 0 ? mvTheftCount : "--",
     });
 
-    // 16: Other Crime
-    const otherCrimeCount = Math.max(0, matchedFirs.length - totalHeinous - mvTheftCount);
+    // 16: Other Crime (unique FIRs not counted under Heads 1–13 / heinous or MV Theft)
+    const otherCrimeCount = matchedFirs.filter((f: any, idx: number) => {
+      const key = String(f.id || f.firNumber || `other-${idx}`);
+      return !heinousFirIds.has(key) && !mvTheftIds.has(key);
+    }).length;
     section1HeadCounts.push({
       srNo: 16,
       head: "Other Crime",
@@ -256,12 +288,20 @@ export const ReportsService = {
       totalNumber: matchedFirs.length > 0 ? matchedFirs.length : "--",
     });
 
-    // Dynamic Arrests from actual FIR accused list
+    // Dynamic Arrests from actual FIR accused list (with alternate date field fallbacks)
     const arrests: SitrepArrestEntry[] = [];
+    let undatedArrestsCount = 0;
     scopedFirs.forEach((f: any) => {
       if (f.accusedList && Array.isArray(f.accusedList)) {
         f.accusedList.forEach((acc: any) => {
-          if (parseToIsoDate(acc.arrestDate) === targetAuditDate) {
+          const isArrested = Boolean(acc.isArrested || acc.custodyStatus === "ARRESTED");
+          const rawArrestDate = acc.arrestDate || acc.arrestDateTime || acc.dateOfArrest;
+          const parsedArrestDate = parseToIsoDate(rawArrestDate);
+          if (!parsedArrestDate) {
+            if (isArrested) undatedArrestsCount += 1;
+            return;
+          }
+          if (parsedArrestDate === targetAuditDate) {
             arrests.push({
               srNo: arrests.length + 1,
               gdNoArrestTime: `${acc.arrestGdNo || "--"}\n${acc.arrestTime || "--"}`,
@@ -277,12 +317,19 @@ export const ReportsService = {
       }
     });
 
-    // Dynamic Recoveries from actual FIR property or GD seizures
+    // Dynamic Recoveries from actual FIR property seizures (with alternate date field fallbacks)
     const recoveries: SitrepRecoveryEntry[] = [];
+    let undatedRecoveriesCount = 0;
     scopedFirs.forEach((f: any) => {
       if (f.propertiesList && Array.isArray(f.propertiesList) && f.propertiesList.length > 0) {
         f.propertiesList.forEach((p: any) => {
-          if (!/^(RECOVERED|SEIZED|RETURNED|RESTORED|DISPOSED)$/i.test(p.status || "") || parseToIsoDate(p.recoveredAt) !== targetAuditDate) return;
+          if (!/^(RECOVERED|SEIZED|RETURNED|RESTORED|DISPOSED)$/i.test(p.status || "")) return;
+          const parsedRecoveryDate = parseToIsoDate(p.recoveredAt || p.recoveryDate || p.seizureDate || p.seizedAt);
+          if (!parsedRecoveryDate) {
+            undatedRecoveriesCount += 1;
+            return;
+          }
+          if (parsedRecoveryDate !== targetAuditDate) return;
           recoveries.push({
             srNo: recoveries.length + 1,
             gdNoRecoveryTime: `${f.gdNumber || "--"}\n--`,
@@ -297,8 +344,26 @@ export const ReportsService = {
       }
     });
 
-    // Dynamic Modifications
+    // Dynamic Section IV: Modifications of sections from recorded FIR sectionModificationHistory
     const modifications: SitrepSectionModification[] = [];
+    scopedFirs.forEach((f: any) => {
+      const history = Array.isArray(f.sectionModificationHistory) ? f.sectionModificationHistory : [];
+      history.forEach((evt: any) => {
+        if (parseToIsoDate(evt.dateOfModification) !== targetAuditDate) return;
+        modifications.push({
+          srNo: modifications.length + 1,
+          ps: f.policeStation || "--",
+          firNo: f.firNumber || String(f.id),
+          firDate: f.firDate || auditDisplayDate,
+          originalSection: evt.originalSection || "Nil",
+          sectionAdded: evt.sectionAdded || "Nil",
+          sectionRemoved: evt.sectionRemoved || "Nil",
+          head: f.categoryDisplay || f.majorAct || "General Crime",
+          dateOfModification: evt.dateOfModification || auditDisplayDate,
+          ioDetails: `${f.actionTakenData?.investigationOfficerName || f.assignedIoName || "--"}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+        });
+      });
+    });
 
     // Dynamic Disposals (Challans, Cancellations, Untraced) from actual status
     const completeChallans: SitrepDisposalEntry[] = [];
@@ -384,53 +449,151 @@ export const ReportsService = {
       }
     });
 
-    // Dynamic Upload Summaries by Police Station for the previous day
-    const panipatPoliceStations = [
-      "PS City Panipat",
-      "PS Model Town Panipat",
-      "PS Chandni Bagh Panipat",
-      "PS Samalkha",
-      "PS Industrial Area Panipat",
-      "PS Sadar Panipat",
-      "PS Israna",
-      "PS Matlauda",
-      "PS Bapoli",
-      "PS Sanoli",
-      "PS Sector 29 Panipat",
-    ];
+    // Dynamic Upload Summaries by Police Station from PostgreSQL PoliceUnit (any district)
+    let districtStations: string[] = [];
+    if (typeof window !== "undefined") {
+      try {
+        const res = await fetch(
+          `/api/reports/stations?district=${encodeURIComponent(activeDistrict)}`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.stations)) {
+            districtStations = json.stations
+              .map((s: unknown) => String(s || "").trim())
+              .filter(Boolean);
+          }
+        }
+      } catch {
+        // Fallback to stations observed in scoped FIRs below
+      }
+    }
+
+    if (filterStation && filterStation !== "ALL") {
+      districtStations = [filterStation.trim()];
+    }
 
     const stationMap: Record<string, number> = {};
-    panipatPoliceStations.forEach((ps) => {
+    districtStations.forEach((ps) => {
       stationMap[ps] = 0;
     });
+    // Also include any station seen in scoped FIRs so nothing is dropped
+    scopedFirs.forEach((f: any) => {
+      const ps = String(f.policeStation || "").trim();
+      if (ps && !(ps in stationMap)) stationMap[ps] = 0;
+    });
     matchedFirs.forEach((f: any) => {
-      const ps = f.policeStation || panipatPoliceStations[0];
+      const ps = String(f.policeStation || "").trim() || "Unspecified Station";
       stationMap[ps] = (stationMap[ps] || 0) + 1;
     });
 
-    const uploadSummaries: SitrepUploadSummary[] = Object.keys(stationMap).map((ps) => {
-      const count = stationMap[ps];
-      return {
-        ps,
-        registeredPreviousDay: count,
-        uploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cmsSyncStatus === "SYNCED").length,
-        notUploadedCitizenPortal: matchedFirs.filter(f=>f.policeStation===ps && f.cmsSyncStatus !== "SYNCED").length,
-      };
+    const uploadSummaries: SitrepUploadSummary[] = Object.keys(stationMap)
+      .sort((a, b) => a.localeCompare(b))
+      .map((ps) => {
+        const count = stationMap[ps];
+        return {
+          ps,
+          registeredPreviousDay: count,
+          uploadedCitizenPortal: matchedFirs.filter(f => f.policeStation === ps && f.cmsSyncStatus === "SYNCED").length,
+          notUploadedCitizenPortal: matchedFirs.filter(f => f.policeStation === ps && f.cmsSyncStatus !== "SYNCED").length,
+        };
+      });
+
+    const warnings: string[] = [
+      "Arrest, recovery and disposal tables use recorded event dates, including older FIRs. Undated events are excluded; empty sections do not certify NIL. Upload totals reflect saved sync status only.",
+    ];
+    if (undatedArrestsCount > 0 || undatedRecoveriesCount > 0) {
+      warnings.push(
+        `Skipped undated records: ${undatedArrestsCount} arrest(s), ${undatedRecoveriesCount} recovery/seizure item(s) missing an event date.`
+      );
+    }
+
+    // Dynamic Section VII: Submission of Final Reports (IIF-5) u/s 173 CrPC in Court
+    const finalReportSubmissions: Array<{
+      srNo: number;
+      ps: string;
+      firNo: string;
+      firDate: string;
+      dateOfIif5: string;
+      dateOfSubmissionInCourt: string;
+      nameOfCourt: string;
+    }> = [];
+    scopedFirs.forEach((f: any) => {
+      for (const challan of f.challanRecords || []) {
+        if (!challan.submittedToCourt) continue;
+        const subIso = parseToIsoDate(challan.courtSubmittedAt);
+        if (subIso !== targetAuditDate) continue;
+        finalReportSubmissions.push({
+          srNo: finalReportSubmissions.length + 1,
+          ps: f.policeStation || "--",
+          firNo: `${f.firNumber} u/s ${f.actsAndSections || "--"}`,
+          firDate: f.firDate || auditDisplayDate,
+          dateOfIif5: challan.createdAt ? formatDisplayDateIn(parseToIsoDate(challan.createdAt)) : auditDisplayDate,
+          dateOfSubmissionInCourt: formatDisplayDateIn(subIso),
+          nameOfCourt: challan.courtName || f.courtName || "--",
+        });
+      }
+    });
+
+    // Dynamic Section IX: Unnatural Deaths on targetAuditDate from General Diary
+    const unnaturalDeaths: Array<{
+      srNo: number;
+      gdNoTime: string;
+      ps: string;
+      bodyDetails: string;
+      conditionOfDeadBody: string;
+      detailsOfInjuries: string;
+      postMortemExamination: string;
+      ioDetails: string;
+    }> = [];
+    allGd.forEach((gd) => {
+      const gDate = parseToIsoDate(gd.activityDateTime) || parseToIsoDate(gd.officialCreationTimestamp);
+      if (gDate !== targetAuditDate) return;
+      const gDist = gd.district || "";
+      if (gDist && !gDist.toUpperCase().includes(activeDistrict) && !activeDistrict.includes(gDist.toUpperCase())) {
+        return;
+      }
+      if (filterStation && filterStation !== "ALL" && gd.policeStation !== filterStation) return;
+      const hay = `${gd.typeCode || ""} ${gd.subject || ""} ${gd.narrative || ""}`.toLowerCase();
+      if (
+        hay.includes("unnatural") ||
+        hay.includes("dead body") ||
+        hay.includes("inquest") ||
+        hay.includes("174 crpc") ||
+        hay.includes("194 bnss") ||
+        hay.includes("मर्ग") ||
+        hay.includes("अस्वाभाविक मृत्यु") ||
+        hay.includes("शव")
+      ) {
+        const io = gd.entryForOfficer || gd.actualAuthor;
+        unnaturalDeaths.push({
+          srNo: unnaturalDeaths.length + 1,
+          gdNoTime: `${gd.gdNumber || "--"}/${gd.activityDateTime ? String(gd.activityDateTime).slice(11, 19) : "--"}`,
+          ps: gd.policeStation || "--",
+          bodyDetails: (gd.subject || gd.narrative || "--").slice(0, 140),
+          conditionOfDeadBody: "FOUND DEAD",
+          detailsOfInjuries: "--",
+          postMortemExamination: "--",
+          ioDetails: io?.name ? `${io.name}${io.beltNumber ? `/${io.beltNumber}` : ""}${io.rank ? `/${io.rank}` : ""}` : "--",
+        });
+      }
     });
 
     return {
-      dataQualityWarnings:["Arrest, recovery and disposal tables use recorded event dates, including older FIRs. Undated events are excluded; empty sections do not certify NIL. Upload totals reflect saved sync status only."],
+      dataQualityWarnings: warnings,
       id: `SITREP-${activeDistrict}-${latestDate}`,
       reportTitle: "CRIME SITREP",
       officeTitle: "Superintendent of Police",
       district: activeDistrict,
       reportDate: reportDisplayDate,
+      auditDate: auditDisplayDate,
       cutoffTime: `Up to Midnight of ${auditDisplayDate}`,
       generatedDateTime: new Date().toLocaleString("en-IN"),
       controlRoomIncharge: `Inspector / Incharge Control Room, ${activeDistrict}`,
       officeLocation: `Office of the Superintendent of Police, ${activeDistrict}`,
       pageNumber: 1,
-      totalPages: 19,
+      totalPages: 18,
       section1HeadCounts,
       firEntries,
       arrests,
@@ -441,6 +604,8 @@ export const ReportsService = {
       cancellations,
       untraced,
       reopenedCases,
+      finalReportSubmissions,
+      unnaturalDeaths,
       rukkas,
       uploadSummaries,
     };
@@ -499,7 +664,7 @@ export const ReportsService = {
           head: f.categoryDisplay || "Crime Offence",
           amount: f.totalPropertyEstimatedValue ? String(f.totalPropertyEstimatedValue) : "Nil",
           placeOfOccurrence: f.incidentPlace || "--",
-          briefFacts: f.briefFacts || f.incidentDetails || "--",
+          briefFacts: resolveFirBriefFacts(f),
           noOfAccusedInFir: f.accusedList?.length || 0,
           noOfAccusedArrested: arrestedCount,
           noOfAccusedPendingArrest: pendingCount,

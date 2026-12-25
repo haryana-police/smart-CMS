@@ -423,6 +423,47 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       const newAuditEntries=(proposed.auditTrail || []).filter(a=>!oldAudit.has(a.id)).map(a=>({...a,officerName:user.name,role:user.role}));
       const mergedAuditTrail=[...(old?.auditTrail || []), ...newAuditEntries];
       let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:mergedAuditTrail};
+      if (old) {
+        const prevSec = String(old.actsAndSections || '').trim();
+        const nextSec = String(next.actsAndSections || '').trim();
+        if (prevSec !== nextSec && (prevSec || nextSec)) {
+          const tokenize = (s: string) =>
+            new Set(
+              s
+                .split(/[,;/\n]+/)
+                .map((part) => part.trim())
+                .filter(Boolean),
+            );
+          const prevSet = tokenize(prevSec);
+          const nextSet = tokenize(nextSec);
+          const added = [...nextSet].filter((t) => !prevSet.has(t));
+          const removed = [...prevSet].filter((t) => !nextSet.has(t));
+          const existingHistory = Array.isArray(old.sectionModificationHistory)
+            ? old.sectionModificationHistory
+            : [];
+          const incomingHistory = Array.isArray(next.sectionModificationHistory)
+            ? next.sectionModificationHistory
+            : [];
+          const baseHistory = incomingHistory.length >= existingHistory.length ? incomingHistory : existingHistory;
+          next = {
+            ...next,
+            sectionModificationHistory: [
+              ...baseHistory,
+              {
+                originalSection: prevSec || 'Nil',
+                newSection: nextSec || 'Nil',
+                sectionAdded: added.length ? added.join(', ') : 'Nil',
+                sectionRemoved: removed.length ? removed.join(', ') : 'Nil',
+                dateOfModification: new Date().toISOString(),
+                modifiedBy: user.name,
+                modifiedById: user.id,
+              },
+            ],
+          };
+        } else if (Array.isArray(old.sectionModificationHistory) && !Array.isArray(next.sectionModificationHistory)) {
+          next = { ...next, sectionModificationHistory: old.sectionModificationHistory };
+        }
+      }
       if(!old){
         // Remember who entered this FIR so the creator can always edit it later.
         next={...next,createdById:user.id,createdByName:user.name};

@@ -19,6 +19,15 @@ import {
 import { FIRItem, FIRTransferRecord } from "@/types";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { useAuth } from "@/context/AuthContext";
+import { isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+import {
+  classifyUnitCategory,
+  getUnitCategoryOptions,
+  formatRoleBadge,
+  type HrmsUnitCategoryKey,
+  type HierarchyUnit,
+} from "@/lib/unitHierarchy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { formatDate, getTodayIsoIST } from "@/lib/utils";
@@ -108,6 +117,92 @@ export function TransferFIRModal({
   const [orderNumber, setOrderNumber] = useState("");
   const [dispatchDate, setDispatchDate] = useState(() => getTodayIsoIST());
   const [transferredBy, setTransferredBy] = useState(currentUser?.name || "Station House Officer (SHO)");
+
+  // SP / ASP / Unallotted DSP: Same District 3-step cascading direct transfer
+  const canDirectTransfer = isSpOrUnallottedDsp(currentUser);
+  const [transferScope, setTransferScope] = useState<"SAME_DISTRICT" | "INTER_STATE">(() =>
+    isSpOrUnallottedDsp(currentUser) ? "SAME_DISTRICT" : "INTER_STATE"
+  );
+  const [recordTransferUnits, setRecordTransferUnits] = useState<HierarchyUnit[]>([]);
+  const [selectedUnitCategory, setSelectedUnitCategory] = useState<HrmsUnitCategoryKey | "">("");
+  const [destOfficers, setDestOfficers] = useState<Array<{ id: string; name: string; rank?: string; pno?: string; role?: string }>>([]);
+  const [destOfficersLoading, setDestOfficersLoading] = useState(false);
+  const [selectedMarkedOfficerId, setSelectedMarkedOfficerId] = useState("");
+
+  useEffect(() => {
+    if (isOpen && canDirectTransfer) {
+      setTransferScope("SAME_DISTRICT");
+    } else if (isOpen && !canDirectTransfer) {
+      setTransferScope("INTER_STATE");
+    }
+  }, [isOpen, canDirectTransfer]);
+
+  useEffect(() => {
+    if (!isOpen || !canDirectTransfer) return;
+    fetch("/api/record-transfers?unitsOnly=1", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.units)) {
+          setRecordTransferUnits(data.units);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, canDirectTransfer]);
+
+  const activeDistrict = (currentUser?.district || "Panipat").trim();
+
+  const districtUnitsForHierarchy = useMemo(() => {
+    const dist = activeDistrict.toLowerCase();
+    return recordTransferUnits.filter(
+      (u) => !dist || u.district.trim().toLowerCase() === dist
+    );
+  }, [recordTransferUnits, activeDistrict]);
+
+  const unitCategoryOptions = useMemo(
+    () => getUnitCategoryOptions(activeDistrict),
+    [activeDistrict]
+  );
+
+  const liveDistrictStationOptions = useMemo(() => {
+    if (canDirectTransfer && selectedUnitCategory) {
+      return districtUnitsForHierarchy
+        .filter((u) => classifyUnitCategory(u) === selectedUnitCategory)
+        .map((u) => u.name);
+    }
+    return Array.from(new Set(districtUnitsForHierarchy.map((u) => u.name)));
+  }, [canDirectTransfer, selectedUnitCategory, districtUnitsForHierarchy]);
+
+  useEffect(() => {
+    if (!isOpen || !canDirectTransfer || transferScope !== "SAME_DISTRICT" || !commonStation) {
+      setDestOfficers([]);
+      setSelectedMarkedOfficerId("");
+      return;
+    }
+    let cancelled = false;
+    setDestOfficersLoading(true);
+    setSelectedMarkedOfficerId("");
+    const params = new URLSearchParams({
+      purpose: "transfer",
+      station: commonStation,
+      district: activeDistrict,
+    });
+    fetch(`/api/fir/io-roster?${params.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { officers: [] }))
+      .then((data) => {
+        if (!cancelled) {
+          setDestOfficers(sortOfficersByRankAndName(Array.isArray(data?.officers) ? data.officers : []));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDestOfficers([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDestOfficersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, canDirectTransfer, transferScope, commonStation, activeDistrict]);
 
   // History & toast
   const [historyList, setHistoryList] = useState<FIRTransferRecord[]>([]);
@@ -274,6 +369,83 @@ export function TransferFIRModal({
     e.preventDefault();
     if (selectedFirIds.length === 0) {
       alert("कृपया कम से कम एक FIR चुनें (Please select at least one FIR).");
+      return;
+    }
+
+    if (canDirectTransfer && transferScope === "SAME_DISTRICT") {
+      if (!selectedUnitCategory) {
+        alert("Please select Unit Type / Category.");
+        return;
+      }
+      if (!commonStation.trim()) {
+        alert("Please select Destination Station / Unit.");
+        return;
+      }
+      const destUnit = recordTransferUnits.find(
+        (u) =>
+          u.name.trim().toLowerCase() === commonStation.trim().toLowerCase() &&
+          (!activeDistrict || u.district.trim().toLowerCase() === activeDistrict.toLowerCase())
+      );
+      if (!destUnit) {
+        alert("Selected destination station/unit could not be resolved. Please re-select.");
+        return;
+      }
+      if (!selectedMarkedOfficerId) {
+        alert("Please select an Officer / SHO / Incharge / IO to mark the FIR to.");
+        return;
+      }
+      const markedOfficer = destOfficers.find((o) => o.id === selectedMarkedOfficerId);
+      setSubmitting(true);
+      try {
+        const updatedList: FIRItem[] = [];
+        for (const firId of selectedFirIds) {
+          const rtRes = await fetch("/api/record-transfers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "direct",
+              kind: "FIR",
+              recordId: firId,
+              destinationId: destUnit.id,
+              reason: ground.trim(),
+              markedTo: markedOfficer
+                ? {
+                    id: markedOfficer.id,
+                    name: markedOfficer.name,
+                    role: markedOfficer.role,
+                    rank: markedOfficer.rank,
+                    pno: markedOfficer.pno,
+                  }
+                : undefined,
+            }),
+          });
+          const rtData = await rtRes.json().catch(() => ({}));
+          if (!rtRes.ok) {
+            throw new Error(rtData?.error || "Direct transfer failed.");
+          }
+          const orig = firs.find((f) => f.id === firId);
+          if (orig) {
+            updatedList.push({
+              ...orig,
+              policeStation: destUnit.name,
+              district: destUnit.district || orig.district,
+            });
+          }
+        }
+        setToast(
+          `${selectedFirIds.length} FIR(s) transferred to ${destUnit.name}${markedOfficer ? ` & marked to ${markedOfficer.name}` : ""}.`
+        );
+        loadHistory();
+        onSuccess(updatedList);
+        setTimeout(() => {
+          setToast(null);
+          onClose();
+        }, 1200);
+      } catch (err: any) {
+        alert(`Error: ${err.message || "Failed to transfer FIR"}`);
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -548,37 +720,167 @@ export function TransferFIRModal({
                 )}
               </div>
 
-              {/* 2. Destination (Same or Different) */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between">
+              {/* 2. Destination (Same District 3-step for SP/ASP/DSP or Inter-State) */}
+              <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-800">
-                    2. Destination Station & District:
+                    2. Destination Station &amp; District:
                   </label>
-                  {selectedFirIds.length > 1 && (
-                    <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
-                      <button
-                        type="button"
-                        onClick={() => setDestMode("SAME")}
-                        className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
-                          destMode === "SAME" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
-                        }`}
-                      >
-                        Same for All
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDestMode("DIFFERENT")}
-                        className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
-                          destMode === "DIFFERENT" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
-                        }`}
-                      >
-                        Different per FIR
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canDirectTransfer && (
+                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTransferScope("SAME_DISTRICT");
+                            setCommonStation("");
+                            setSelectedMarkedOfficerId("");
+                          }}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
+                            transferScope === "SAME_DISTRICT" ? "bg-white text-blue-900 shadow-2xs" : "text-slate-500"
+                          }`}
+                        >
+                          Same District ({activeDistrict})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTransferScope("INTER_STATE")}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
+                            transferScope === "INTER_STATE" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                          }`}
+                        >
+                          Inter-State / Other
+                        </button>
+                      </div>
+                    )}
+                    {transferScope === "INTER_STATE" && selectedFirIds.length > 1 && (
+                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
+                        <button
+                          type="button"
+                          onClick={() => setDestMode("SAME")}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
+                            destMode === "SAME" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                          }`}
+                        >
+                          Same for All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDestMode("DIFFERENT")}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
+                            destMode === "DIFFERENT" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                          }`}
+                        >
+                          Different per FIR
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {destMode === "SAME" || selectedFirIds.length <= 1 ? (
+                {canDirectTransfer && transferScope === "SAME_DISTRICT" ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">Target State *</span>
+                        <input
+                          type="text"
+                          value="Haryana"
+                          readOnly
+                          className="w-full p-2 bg-slate-100 border border-slate-300 rounded-md text-xs text-slate-700 font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">Target District *</span>
+                        <input
+                          type="text"
+                          value={activeDistrict}
+                          readOnly
+                          className="w-full p-2 bg-slate-100 border border-slate-300 rounded-md text-xs text-slate-700 font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">
+                          Unit Type / Category <span className="text-red-500">*</span>
+                        </span>
+                        <select
+                          value={selectedUnitCategory}
+                          onChange={(e) => {
+                            setSelectedUnitCategory(e.target.value as HrmsUnitCategoryKey | "");
+                            setCommonStation("");
+                            setSelectedMarkedOfficerId("");
+                          }}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                        >
+                          <option value="">-- Select Unit Type --</option>
+                          {unitCategoryOptions.map((cat) => (
+                            <option key={cat.key} value={cat.key}>
+                              {cat.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">
+                          Destination Station / Unit <span className="text-red-500">*</span>
+                        </span>
+                        <select
+                          value={commonStation}
+                          onChange={(e) => setCommonStation(e.target.value)}
+                          disabled={!selectedUnitCategory}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 disabled:bg-slate-100"
+                        >
+                          <option value="">
+                            {!selectedUnitCategory
+                              ? "-- Select Unit Type first --"
+                              : "-- Select Station / Unit --"}
+                          </option>
+                          {liveDistrictStationOptions.map((ps) => (
+                            <option key={ps} value={ps}>
+                              {ps}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">
+                          Mark To (Officer / SHO / Incharge / IO) <span className="text-red-500">*</span>
+                        </span>
+                        <select
+                          value={selectedMarkedOfficerId}
+                          onChange={(e) => setSelectedMarkedOfficerId(e.target.value)}
+                          disabled={!commonStation || destOfficersLoading}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 disabled:bg-slate-100"
+                        >
+                          <option value="">
+                            {!commonStation
+                              ? "-- Select Destination Station / Unit first --"
+                              : destOfficersLoading
+                              ? "Loading officers..."
+                              : destOfficers.length === 0
+                              ? "No active officers found"
+                              : "-- Select Officer / SHO / Incharge / IO --"}
+                          </option>
+                          {destOfficers.map((officer) => {
+                            const roleBadge = formatRoleBadge(officer.role, selectedUnitCategory);
+                            return (
+                              <option key={officer.id} value={officer.id}>
+                                {officer.name}
+                                {officer.rank ? ` (${officer.rank})` : ""}
+                                {roleBadge ? ` — ${roleBadge}` : ""}
+                                {officer.pno ? ` [${officer.pno}]` : ""}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                ) : destMode === "SAME" || selectedFirIds.length <= 1 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">State / UT:</span>

@@ -1365,8 +1365,8 @@ function GeneralDiaryContent() {
           </div>
         </div>
 
-        {/* Export PDF — own grid cell so it never hides or clips when the sidebar/filters expand */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-2 flex items-center justify-end gap-2 min-w-0">
+        {/* Export PDF — own grid cell so it never hides or clips when the sidebar/filters expand (desktop only; mobile/tablet use bottom nav) */}
+        <div className="hidden lg:flex lg:col-span-2 items-center justify-end gap-2 min-w-0">
           <Button
             type="button"
             variant="primary"
