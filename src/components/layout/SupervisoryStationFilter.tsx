@@ -26,8 +26,17 @@ export function SupervisoryStationFilter() {
     const units = currentUser?.jurisdictionUnits?.length
       ? currentUser.jurisdictionUnits
       : ["PS Chandni Bagh Panipat", "PS Industrial Sector 29 Panipat", "PS Cyber Crime Panipat"];
-    return Array.from(new Set(units));
-  }, [currentUser?.jurisdictionUnits]);
+    const district = (currentUser?.district || "").trim();
+    const extras: string[] = [];
+    if (district) {
+      extras.push(`SP Office ${district}`);
+      extras.push(`ASP Office ${district}`);
+    }
+    if (currentUser?.stationName) {
+      extras.push(currentUser.stationName);
+    }
+    return Array.from(new Set([...extras, ...units].map((s) => String(s || "").trim()).filter(Boolean)));
+  }, [currentUser?.jurisdictionUnits, currentUser?.district, currentUser?.stationName]);
 
   useEffect(() => {
     setSelected(readSupervisoryStations());

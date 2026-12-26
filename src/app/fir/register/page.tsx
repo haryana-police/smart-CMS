@@ -6046,7 +6046,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       placeholder="Details of physical injuries, wounds, fractures, MLR number, Hospital admitted"
                       value={injuryDescription}
                       onChange={(val) => setInjuryDescription(val)}
-                      inputClassName="w-full p-2.5 rounded border border-slate-300 bg-white text-xs overflow-hidden transition-[height] duration-75"
+                      inputClassName="w-full p-2.5 rounded border border-slate-300 bg-white text-xs overflow-hidden"
                       enableGhost={false}
                       showAcceptBadge={false}
                     />

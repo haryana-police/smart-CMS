@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { apiAccess, forbidden } from '@/lib/apiSecurity';
+import { resolveFeatureRuntime } from '@/lib/aiConfig';
 import {
   askCrimeGpt,
   getCrimeGptModelCandidates,
@@ -90,9 +91,16 @@ export async function GET(req: Request) {
 
   const actorKey = actor.id || 'cms_developer_admin';
   const stored = await listCrimeGptSessions(actorKey);
+  const runtime = await resolveFeatureRuntime('crimegpt').catch(() => null);
+  const configured = Boolean(runtime?.apiKey && runtime.enabled) || isCrimeGptConfigured();
+  const models = runtime
+    ? [runtime.model, ...runtime.fallbackModels].filter(
+        (m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx
+      )
+    : getCrimeGptModelCandidates();
   return jsonNoStore({
-    configured: isCrimeGptConfigured(),
-    models: getCrimeGptModelCandidates(),
+    configured,
+    models,
     sessions: stored.sessions,
     lastActiveSessionId: stored.lastActiveSessionId,
   });
@@ -160,8 +168,15 @@ export async function POST(req: Request) {
       return await handleRerunPost(actorKey, parsed);
     }
 
-    if (!isCrimeGptConfigured()) {
-      return jsonNoStore({ error: 'OPENROUTER_API_KEY is not configured in .env.local.' }, 503);
+    const runtime = await resolveFeatureRuntime('crimegpt').catch(() => null);
+    if (runtime && !runtime.enabled) {
+      return jsonNoStore({ error: 'CrimeGPT is currently disabled in Administrative Management → AI Features.' }, 503);
+    }
+    if (!runtime?.apiKey && !isCrimeGptConfigured()) {
+      return jsonNoStore(
+        { error: 'No API key configured for CrimeGPT. Add one in Administrative Management → AI Features or set OPENROUTER_API_KEY in .env.local.' },
+        503
+      );
     }
 
     const askInput = parsed as z.infer<typeof askSchema>;

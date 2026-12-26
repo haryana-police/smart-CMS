@@ -8,6 +8,7 @@ import { diaryRowPercents,fitDiaryRow,fitDiaryRowMinimums,diaryContentPixels } f
 import { calculateGridFormulas } from '@/lib/weeklyDiaryFormulaGrid';
 import { readDiaryClipboard,writeDiaryClipboard } from '@/lib/weeklyDiaryClipboard';
 import { calculateDiary,diaryFormula } from '@/lib/weeklyDiaryCalculations';
+import { autoResizeTextarea } from '@/components/ui/auto-resize-textarea';
 
 type RowResize={table?:{sheet:string;header:number;columns:number[][];rows:string[]};keys:string[];weights:number[];width:number;index:number;rowKey:string;cellKey:string;height:number;custom?:{sheet:string;id:string}};
 function DiaryResizeHandles({info,disabled,start,move,end}:{info:RowResize;disabled:boolean;start:(e:ReactPointerEvent<HTMLElement>,info:RowResize,axis:'x'|'y'|'both')=>void;move:(e:ReactPointerEvent<HTMLElement>)=>void;end:(e:ReactPointerEvent<HTMLElement>)=>void}) {
@@ -387,7 +388,7 @@ export function WeeklyDiaryWorkbook() {
       </select>;
     }
     return <textarea aria-label={key} data-diary-field={key} title={formula || (diaryFormula(key)?'Formula: '+diaryFormula(key):undefined)} value={formula?formulaResults[key] || '':v?.value || ''} readOnly={!!(formula || diaryFormula(key))} disabled={!matching || loading || busy}
-      rows={1} ref={node=>{if(node){node.style.height='auto';node.style.height=Math.max(node.scrollHeight,layout.fieldSizes[key]?.height || 24)+'px';}}}
+      rows={1} ref={node=>{if(node)autoResizeTextarea(node);}}
       onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();resizeStart.current={width:box.width,height:box.height,groupWidth:e.currentTarget.closest('table')?.getBoundingClientRect().width};}}
       onPointerUp={e=>{const start=resizeStart.current;resizeStart.current=null;const box=e.currentTarget.getBoundingClientRect();if(start&&(Math.abs(start.width-box.width)>2 || Math.abs(start.height-box.height)>2)){
         if(group){const width=start.groupWidth || group.width,info={...group,index:group.keys.indexOf(key),cellKey:key,width,weights:group.weights.map(w=>w*width/group.width)};applyRowResize(info,Math.abs(start.width-box.width)>2?fitDiaryRow(info.weights,info.index,box.width+6,width):null,Math.abs(start.height-box.height)>2?Math.min(4000,Math.max(20,box.height+6)):null);}
@@ -449,7 +450,7 @@ export function WeeklyDiaryWorkbook() {
         {(cell.editable || block) && field(key,data,mergeSpan===1?group:undefined)}
         {(layout.extraFields[key] || []).map(extra=><div key={extra.id} style={{marginTop:6}}>
           <input data-diary-label aria-label="Added field label" value={extra.label} disabled={!matching || busy || loading} onChange={e=>editLayout(old=>({...old,extraFields:{...old.extraFields,[key]:old.extraFields[key].map(f=>f.id===extra.id?{...f,label:e.target.value}:f)}}))} style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',font:'inherit',fontWeight:700}} />
-          <textarea aria-label={extra.label} value={extra.value} disabled={!matching || busy || loading} rows={1} ref={node=>{if(node){node.style.height='auto';if(node.scrollHeight)node.style.height=node.scrollHeight+'px';}}} onChange={e=>editLayout(old=>({...old,extraFields:{...old.extraFields,[key]:old.extraFields[key].map(f=>f.id===extra.id?{...f,value:e.target.value}:f)}}))} style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',resize:'vertical',font:'inherit',overflow:'auto'}} />
+          <textarea aria-label={extra.label} value={extra.value} disabled={!matching || busy || loading} rows={1} ref={node=>{if(node)autoResizeTextarea(node);}} onChange={e=>editLayout(old=>({...old,extraFields:{...old.extraFields,[key]:old.extraFields[key].map(f=>f.id===extra.id?{...f,value:e.target.value}:f)}}))} style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',resize:'vertical',font:'inherit',overflow:'auto'}} />
           <button type="button" className="no-print text-red-700 text-xs" onClick={()=>editLayout(old=>({...old,extraFields:{...old.extraFields,[key]:old.extraFields[key].filter(f=>f.id!==extra.id)}}))}>Remove added field</button>
         </div>)}
         {selected?.key===key && editable(key) && matching && !loading && !busy &&
@@ -778,7 +779,7 @@ export function WeeklyDiaryWorkbook() {
             const width=diaryContentPixels(sheet.columns.length),percentages=diaryRowPercents(row.cells.map(c=>c.width));
             const info:RowResize={keys:row.cells.map((_,i)=>sheet.name+'!custom:'+row.id+':'+i),weights:percentages.map(p=>p*width/100),width,index:0,rowKey:sheet.name+'!custom:'+row.id,cellKey:'',height:24,custom:{sheet:sheet.name,id:row.id}};
             return <tr key={row.id} data-row-number={activeRows.length+(layout.customRows[sheet.name] || []).indexOf(row)+1}><td colSpan={sheet.columns.length} style={{padding:0,border:0}}><table style={{width:'100%',tableLayout:'fixed',borderCollapse:'collapse'}}><colgroup>{percentages.map((p,i)=><col key={i} style={{width:p+'%'}} />)}</colgroup><tbody><tr>{row.cells.map((cell,col)=><td key={col} data-diary-column={col+1} style={{border:'1px solid #475569',padding:3,verticalAlign:'top',position:'relative',overflowWrap:'anywhere'}}>
-              <textarea aria-label={`Added row ${col+1}`} rows={1} value={cell.value} disabled={!matching || busy || loading} style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',minHeight:cell.height,font:'inherit',resize:'vertical',overflow:'auto'}} ref={node=>{if(node){node.style.height='auto';node.style.height=Math.max(node.scrollHeight,cell.height)+'px';}}}
+              <textarea aria-label={`Added row ${col+1}`} rows={1} value={cell.value} disabled={!matching || busy || loading} style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',minHeight:cell.height,font:'inherit',resize:'vertical',overflow:'auto'}} ref={node=>{if(node)autoResizeTextarea(node);}}
                 onChange={e=>editLayout(old=>({...old,customRows:{...old.customRows,[sheet.name]:old.customRows[sheet.name].map(r=>r.id===row.id?{...r,cells:r.cells.map((c,i)=>i===col?{...c,value:e.target.value}:c)}:r)}}))} />
               {col===0&&<button type="button" className="no-print text-xs text-red-700" onClick={()=>editLayout(old=>({...old,customRows:{...old.customRows,[sheet.name]:old.customRows[sheet.name].filter(r=>r.id!==row.id)}}))}>Delete added row</button>}
               {<DiaryResizeHandles info={{...info,index:col,cellKey:info.keys[col],height:cell.height}} disabled={!matching || loading || busy} start={startResize} move={moveResize} end={endResize} />}

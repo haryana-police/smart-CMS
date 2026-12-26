@@ -1745,6 +1745,15 @@ export interface FIRItem extends TransferableRecord {
     modifiedById?: string;
     reason?: string;
   }>;
+  statusHistory?: Array<{
+    status: string;
+    previousStatus?: string;
+    date: string;
+    timestamp?: string;
+    changedBy?: string;
+    changedById?: string;
+    source?: string;
+  }>;
 
   // Tab 2: Occurrence
   occurrencesList?: FIROccurrenceItem[];

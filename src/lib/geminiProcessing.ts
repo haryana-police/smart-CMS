@@ -1,5 +1,6 @@
 import 'server-only';
 import { officeText, type ProcessingPart } from '@/lib/openRouter';
+import { resolveProviderCredentials } from '@/lib/aiConfig';
 
 export const PROCESSING_MODEL = process.env.CMS_GEMINI_MODEL?.trim() || process.env.CMS_CASE_ANALYSIS_MODEL?.trim() || process.env.CMS_EVIDENCE_MODEL?.trim() || 'gemini-3.8-flash';
 
@@ -16,7 +17,14 @@ export async function processWithAI(parts: ProcessingPart[], options: {
   system?: string;
   retryTransient?: boolean;
 } = {}) {
-  if (!processingAIAvailable()) throw new Error('Gemini is unavailable. Check the server AI settings.');
+  const creds = await resolveProviderCredentials('gemini').catch(() => null);
+  const apiKey = creds?.apiKey || process.env.GEMINI_API_KEY?.trim();
+  const externalAllowed =
+    process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true';
+  if (!apiKey || !externalAllowed) {
+    throw new Error('Gemini is unavailable. Check the server AI settings.');
+  }
+  const baseUrl = (creds?.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
   let inlineBytes = 0;
   const normalized = parts.map(part => {
     if ('text' in part) return part;
@@ -49,20 +57,21 @@ export async function processWithAI(parts: ProcessingPart[], options: {
     },
   };
   const fallbackModels = [
+    creds?.models?.[0] || PROCESSING_MODEL,
     PROCESSING_MODEL,
     'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
     'gemini-flash-latest'
-  ].filter((v, idx, arr) => arr.indexOf(v) === idx);
+  ].filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx);
 
   let lastStatus = 0;
   for (const modelCandidate of fallbackModels) {
     try {
       response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelCandidate) + ':generateContent',
+        baseUrl + '/models/' + encodeURIComponent(modelCandidate) + ':generateContent',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim() },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           cache: 'no-store',
           signal,
           body: JSON.stringify(requestPayload),

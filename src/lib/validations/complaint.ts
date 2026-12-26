@@ -1,27 +1,8 @@
 import { z } from "zod";
 
 export const complaintRegistrationSchema = z.object({
-  source: z.enum([
-    "WALK_IN_STATION",
-    "CM_WINDOW_HARYANA",
-    "CITIZEN_PORTAL_HARPATH",
-    "EMERGENCY_112",
-    "SP_OFFICE_REFERENCE",
-    "POSTAL_APPLICATION",
-  ]),
-  category: z.enum([
-    "CYBER_CRIME",
-    "PROPERTY_THEFT_BURGLARY",
-    "FINANCIAL_FRAUD_CHEATING",
-    "LAND_PROPERTY_DISPUTE",
-    "PHYSICAL_ASSAULT_AFFRAY",
-    "DOMESTIC_VIOLENCE_DOWRY",
-    "PUBLIC_NUISANCE",
-    "MISSING_PERSON",
-    "NARCOTICS_DRUGS_INFO",
-    "HARASSMENT_STALKING",
-    "OTHER_GENERAL",
-  ]),
+  source: z.string().trim().min(1, "Mode of Receipt / Source is required").max(200),
+  category: z.string().trim().min(1, "Class of Incident is required").max(200),
   subCategory: z.string().max(120).optional(),
   priority: z.enum(["ROUTINE", "URGENT", "CRITICAL_SENSITIVE", "CM_WINDOW_VIP"]),
   
@@ -35,7 +16,14 @@ export const complaintRegistrationSchema = z.object({
     
   // Complainant Details
   complainantName: z.string().min(2, "Complainant name is required"),
-  complainantRelationType: z.preprocess(value => typeof value === "string" ? value.trim().toUpperCase() || undefined : value, z.enum(["S/O", "D/O", "W/O", "C/O"], { error: "Select a valid relation or leave it blank." }).optional()),
+  complainantRelationType: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim().toUpperCase() || undefined : value),
+    z
+      .enum(["S/O", "D/O", "W/O", "C/O", "FATHER", "MOTHER", "HUSBAND", "WIFE", "GUARDIAN"], {
+        error: "Select a valid relation or leave it blank.",
+      })
+      .optional(),
+  ),
   complainantRelativeName: z.string().optional(),
   complainantFatherSpouse: z.string().optional(),
   complainantGender: z.enum(["MALE", "FEMALE", "TRANSGENDER", "OTHER"]).optional().default("MALE"),

@@ -56,15 +56,24 @@ export function rebaseDiaryOverrides(old:DiaryPacket,next:DiaryPacket) {
         const [index,col]=tail.slice(prefix.length).split(':').map(Number),prior=old.blocks[part.key!]?.[index];
         if(!prior){const nextIndex=(next.blocks[part.key!]?.length || 0)+Math.max(0,index-(old.blocks[part.key!]?.length || 0));rebased[dataKey(sheet.name,part.key!,nextIndex,col)]=value;mapped=true;break;}
         const id=prior['2']?.sourceId;
+        // Manual rows without a backend sourceId (e.g. PARCHA-12) stay safely at their original key.
+        if(!id){rebased[key]=value;mapped=true;break;}
         const matches:{block:string;row:number}[]=[];
         for(const candidate of sheet.parts.filter(p=>p.kind==='data'&&p.key)) {
           (next.blocks[candidate.key!] || []).forEach((r,i)=>{
-            if(id && r['2']?.sourceId===id)matches.push({block:candidate.key!,row:i});
+            if(r['2']?.sourceId===id)matches.push({block:candidate.key!,row:i});
           });
         }
         const exact=matches.length>1?matches.filter(m=>Object.entries(prior).filter(([c])=>c!=='1').every(([c,v])=>next.blocks[m.block][m.row][c]?.value===v.value)):matches;
-        if(exact.length!==1)throw Error('A manually edited case changed table or is no longer in this period. Its saved diary was retained; review or clear its manual edits before refreshing.');
-        rebased[dataKey(sheet.name,exact[0].block,exact[0].row,col)]=value;mapped=true;break;
+        if(exact.length===1){
+          rebased[dataKey(sheet.name,exact[0].block,exact[0].row,col)]=value;
+        }else if(matches.length>=1){
+          rebased[dataKey(sheet.name,matches[0].block,matches[0].row,col)]=value;
+        }else{
+          // Preserve manual edit safely instead of crashing the whole diary rebuild.
+          rebased[key]=value;
+        }
+        mapped=true;break;
       }
     }
     if(!mapped)rebased[key]=value;

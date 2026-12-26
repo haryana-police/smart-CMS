@@ -424,6 +424,28 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       const mergedAuditTrail=[...(old?.auditTrail || []), ...newAuditEntries];
       let next={...proposed,persistenceVersion:change.expectedVersion+1,auditTrail:mergedAuditTrail};
       if (old) {
+        const existingStatusHistory = Array.isArray((old as any).statusHistory) ? (old as any).statusHistory : [];
+        const incomingStatusHistory = Array.isArray((next as any).statusHistory) ? (next as any).statusHistory : [];
+        const baseStatusHistory = incomingStatusHistory.length >= existingStatusHistory.length ? incomingStatusHistory : existingStatusHistory;
+        if (String(old.status || '').trim() !== String(next.status || '').trim()) {
+          const nowIso = new Date().toISOString();
+          next = {
+            ...next,
+            statusHistory: [
+              ...baseStatusHistory,
+              {
+                status: next.status,
+                previousStatus: old.status,
+                date: nowIso,
+                timestamp: nowIso,
+                changedBy: user.name,
+                changedById: user.id,
+              },
+            ],
+          };
+        } else if (baseStatusHistory.length > 0 && !Array.isArray((next as any).statusHistory)) {
+          next = { ...next, statusHistory: baseStatusHistory };
+        }
         const prevSec = String(old.actsAndSections || '').trim();
         const nextSec = String(next.actsAndSections || '').trim();
         if (prevSec !== nextSec && (prevSec || nextSec)) {
@@ -466,7 +488,20 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       }
       if(!old){
         // Remember who entered this FIR so the creator can always edit it later.
-        next={...next,createdById:user.id,createdByName:user.name};
+        const initialNowIso = new Date().toISOString();
+        const existingInitStatus = Array.isArray((next as any).statusHistory) ? (next as any).statusHistory : [];
+        next={
+          ...next,
+          createdById:user.id,
+          createdByName:user.name,
+          statusHistory: existingInitStatus.length > 0 ? existingInitStatus : [{
+            status: next.status,
+            date: next.firDate || initialNowIso,
+            timestamp: initialNowIso,
+            changedBy: user.name,
+            changedById: user.id,
+          }],
+        };
         let peers = yearNumberPeers.get(next.firYear);
         if (!peers) {
           if (db) {

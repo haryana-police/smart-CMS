@@ -37,13 +37,73 @@ export function autoResizeTextarea(textarea: HTMLTextAreaElement | null | undefi
   }
   if (!minHeight || isNaN(minHeight)) minHeight = 60;
 
-  // Temporarily reset height to auto to recalculate true scrollHeight (handles shrink on backspace/deletion)
+  // Preserve scroll positions for BOTH the window and every scrollable ancestor
+  // before momentarily collapsing height to "auto" to measure true scrollHeight.
+  // Without this, typing inside a tall form shrinks the page for one frame and
+  // the browser clamps scrollTop/scrollY upward toward the top.
+  const savedWindowX = window.scrollX;
+  const savedWindowY = window.scrollY;
+  const savedAncestors: Array<{ el: HTMLElement; top: number; left: number }> = [];
+  let parent: HTMLElement | null = textarea.parentElement;
+  while (parent && parent !== document.body && parent !== document.documentElement) {
+    if (parent.scrollTop > 0 || parent.scrollLeft > 0) {
+      savedAncestors.push({ el: parent, top: parent.scrollTop, left: parent.scrollLeft });
+    }
+    parent = parent.parentElement;
+  }
+
+  const prevHeight = textarea.getBoundingClientRect().height;
+  const prevTransition = textarea.style.transition;
+  textarea.style.transition = "none";
   textarea.style.height = "auto";
   const newHeight = Math.max(textarea.scrollHeight, minHeight);
 
   textarea.style.height = `${newHeight}px`;
   // Ensure typed content is never clipped or hidden behind an inner vertical scrollbar
   textarea.style.overflowY = "hidden";
+  textarea.style.transition = prevTransition;
+
+  // Restore any scroll offset the browser clamped during the height recalculation.
+  for (const item of savedAncestors) {
+    if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+    if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+  }
+  if (Math.abs(window.scrollY - savedWindowY) > 1 || Math.abs(window.scrollX - savedWindowX) > 1) {
+    window.scrollTo({ left: savedWindowX, top: savedWindowY, behavior: "instant" as ScrollBehavior });
+  }
+
+  // When the user presses Backspace inside a tall, focused textarea whose top
+  // is scrolled above the viewport / sticky header, keep the deleted area in
+  // view by scrolling up by the shrink delta (never past the textarea top).
+  const shrinkDelta = prevHeight - newHeight;
+  if (shrinkDelta > 1 && document.activeElement === textarea) {
+    const header = document.querySelector<HTMLElement>("header");
+    const headerRect = header ? header.getBoundingClientRect() : null;
+    const stickyHeaderBottom =
+      headerRect && headerRect.top <= 4 && headerRect.bottom > 0 && headerRect.bottom < 160
+        ? headerRect.bottom
+        : 0;
+    const rect = textarea.getBoundingClientRect();
+    const scrollTarget = savedAncestors[0];
+    if (scrollTarget) {
+      const containerTop = scrollTarget.el.getBoundingClientRect().top;
+      const visibleTop = Math.max(containerTop, stickyHeaderBottom) + 12;
+      if (rect.top < visibleTop) {
+        const adjust = Math.min(shrinkDelta, visibleTop - rect.top);
+        scrollTarget.el.scrollTop = Math.max(0, scrollTarget.el.scrollTop - adjust);
+      }
+    } else {
+      const visibleTop = stickyHeaderBottom + 12;
+      if (rect.top < visibleTop) {
+        const adjust = Math.min(shrinkDelta, visibleTop - rect.top);
+        window.scrollTo({
+          left: window.scrollX,
+          top: Math.max(0, window.scrollY - adjust),
+          behavior: "instant" as ScrollBehavior,
+        });
+      }
+    }
+  }
 }
 
 /**
@@ -147,7 +207,7 @@ export const AutoResizeTextarea = forwardRef<HTMLTextAreaElement, AutoResizeText
         onChange={handleInputChange}
         onInput={handleInputEvent}
         className={cn(
-          "w-full transition-[height] duration-75 ease-out resize-none leading-relaxed",
+          "w-full resize-none leading-relaxed",
           className
         )}
         {...props}
@@ -199,31 +259,33 @@ export function initGlobalAutoResize(): () => void {
   };
   window.addEventListener("cms-textarea-autoresize", onCustomTrigger);
 
-  // 3. MutationObserver for dynamically rendered textareas (e.g., Modals, Tab switches, New forms)
+  // 3. MutationObserver for newly mounted textareas only (e.g., Modals, Tab switches, New forms).
+  // Avoid calling resizeAllVisible() on unrelated DOM class/style changes, which collapsed
+  // every textarea on the page and caused scroll jumps while typing or hovering.
   let rafId: number | null = null;
+  const pendingTextareas = new Set<HTMLTextAreaElement>();
   const observer = new MutationObserver((mutations) => {
-    let hasRelevantMutation = false;
     for (const m of mutations) {
-      if (m.type === "childList" && m.addedNodes.length > 0) {
-        hasRelevantMutation = true;
-        break;
-      }
-      if (m.type === "attributes" && m.attributeName === "style" && m.target instanceof HTMLTextAreaElement) {
-        // Ignore the height/overflow writes performed by autoResizeTextarea itself.
-        // Watching those writes re-triggers this observer every frame and causes
-        // continuous layout work (scroll jank) even while the user is not typing.
-        continue;
-      }
-      if (m.type === "attributes" && (m.attributeName === "class" || m.attributeName === "style")) {
-        hasRelevantMutation = true;
-        break;
+      if (m.type !== "childList" || m.addedNodes.length === 0) continue;
+      for (const node of m.addedNodes) {
+        if (node instanceof HTMLTextAreaElement) {
+          pendingTextareas.add(node);
+        } else if (node instanceof HTMLElement) {
+          node.querySelectorAll<HTMLTextAreaElement>("textarea").forEach((ta) => pendingTextareas.add(ta));
+        }
       }
     }
 
-    if (hasRelevantMutation) {
+    if (pendingTextareas.size > 0) {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
-        resizeAllVisible();
+        const batch = Array.from(pendingTextareas);
+        pendingTextareas.clear();
+        for (const ta of batch) {
+          if (ta.isConnected && (ta.offsetParent !== null || ta.scrollHeight > 0)) {
+            autoResizeTextarea(ta);
+          }
+        }
       });
     }
   });
@@ -232,8 +294,6 @@ export function initGlobalAutoResize(): () => void {
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ["class", "style", "data-state", "open"],
     });
   }
 

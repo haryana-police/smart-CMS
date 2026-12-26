@@ -48,6 +48,7 @@ import { ActsService } from "@/services/actsService";
 import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cmsActsData";
 import { FIRActSectionEntry } from "@/types";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
+import { autoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
@@ -361,16 +362,8 @@ function NewGDEntryContent() {
   const adjustTextareaHeight = () => {
     const el = narrativeTextareaRef.current;
     if (!el) return;
-    // Preserve the page scroll position. Setting height to "auto" momentarily
-    // collapses the textarea (and the document), which makes the browser clamp
-    // scrollY back to 0 — the "page jumps to the top" symptom on long briefs.
-    const scrollY = window.scrollY;
-    el.style.height = "auto";
-    const newHeight = Math.max(130, el.scrollHeight + 4);
-    el.style.height = `${newHeight}px`;
-    if (Math.abs(window.scrollY - scrollY) > 1) {
-      window.scrollTo(0, scrollY);
-    }
+    if (!el.style.minHeight) el.style.minHeight = "130px";
+    autoResizeTextarea(el);
   };
 
   useEffect(() => {

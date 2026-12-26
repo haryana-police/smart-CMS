@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   ShieldCheck,
   Globe,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { DEVELOPER_ADMIN_ID } from "@/lib/developerAdmin";
@@ -77,6 +78,19 @@ const STRICT_DEVELOPER_LOGIN_AUDIT_TAB = {
   subLinks: [],
 };
 
+const STRICT_DEVELOPER_AI_FEATURES_TAB = {
+  key: "ai-features",
+  label: "AI Features",
+  href: "/admin/ai-features",
+  icon: Sparkles,
+  match: (path: string) => path.startsWith("/admin/ai-features"),
+  activeClass: "bg-indigo-700 text-white shadow-xs",
+  subLinks: [
+    { label: "CrimeGPT", href: "/admin/ai-features?tab=crimegpt", tab: "crimegpt" },
+    { label: "Other AI Features", href: "/admin/ai-features?tab=other", tab: "other" },
+  ],
+};
+
 export function AdminModuleTabs() {
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
@@ -90,7 +104,7 @@ export function AdminModuleTabs() {
   if (pathname.startsWith("/admin/crimegpt")) return null;
 
   const visibleTabs = isStrictDeveloperAdmin
-    ? [...ADMIN_TABS, STRICT_DEVELOPER_LOGIN_AUDIT_TAB]
+    ? [...ADMIN_TABS, STRICT_DEVELOPER_LOGIN_AUDIT_TAB, STRICT_DEVELOPER_AI_FEATURES_TAB]
     : ADMIN_TABS;
 
   const currentTabParam = searchParams.get("tab") || "";

@@ -27,9 +27,9 @@ export function calculateDiary(packet:DiaryPacket,edits:Record<string,string>={}
   const overrides=Object.fromEntries(Object.entries(packet.overrides).filter(([key])=>!diaryFormula(key)));
   const indexes=[...Object.keys(overrides),...Object.keys(edits)].filter(k=>k.startsWith('PARCHA-12!parcha:')).map(k=>Number(k.split(':')[1])+1);
   blocks.parcha=Array.from({length:indexes.reduce((max,n)=>Math.max(max,n),Math.max(1,parcha.length))},(_,row)=>{
-    const result={...parcha[row]};let total=0,complete=true;
-    for(let c=3;c<=24;c++){const n=number(dataKey('PARCHA-12','parcha',row,c),result[String(c)]);if(n===null){complete=false;break;}total+=n;}
-    if(complete)result['25']=calculated(total,'SUM(C:X)');else delete result['25'];return result;
+    const result={...parcha[row]};let total=0,anyNumeric=false;
+    for(let c=3;c<=24;c++){const n=number(dataKey('PARCHA-12','parcha',row,c),result[String(c)]);if(n!==null){total+=n;anyNumeric=true;}}
+    if(anyNumeric)result['25']=calculated(total,'SUM(C:X)');else delete result['25'];return result;
   });
   return {...packet,fixed,blocks,overrides};
 }

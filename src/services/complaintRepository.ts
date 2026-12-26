@@ -52,7 +52,7 @@ function patchComplaintReadCache(updated:ComplaintItem[]){
 function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,registeredFir=false){
   // Developer Admin (SUPER_ADMIN) has full override across every module.
   if(user.role==='SUPER_ADMIN')return;
-  const canRegisterOrAssign = user.role === 'SHO' || user.id === 'usr_sho_1' || isSpOrUnallottedDsp(user);
+  const canRegisterOrAssign = user.role === 'SHO' || user.id === 'usr_sho_1' || user.role === 'DSP_SUBDIV' || isSpOrUnallottedDsp(user);
   if(!old){if(user.unitId && user.role==='DSP_SUBDIV' && user.jurisdictionUnits?.length && !canViewComplaint(user,next).allowed)throw new ComplaintAccessError('Registration outside your subdivision.');if(!canRegisterOrAssign&&(next.assignedEoId||next.assignedEoName||next.assignedEoPno))throw new ComplaintAccessError('Only the SHO, SP, or authorized supervisory officer can assign an EO.');if(next.shoDecision||next.shoApprovedAt||next.isFirApprovedBySho||next.isSentToSho||next.isSentToSo||next.soDecision||next.isFirApprovedBySo)throw new ComplaintAccessError('New complaints must start at intake without approval.');if(!canRegisterOrAssign)throw new ComplaintAccessError('Only the SHO, SP, or authorized supervisory officer can register complaints.');if(user.role!=='SUPER_ADMIN'&&(user.district!==next.district||(!isShoOrSuperior(user.role)||user.role==='SHO')&&user.stationName!==next.policeStation))throw new ComplaintAccessError('Registration outside your jurisdiction.');return;}
  // The officer who entered this complaint can always correct its content.
  const creator=Boolean(old&&isRecordCreator(user,old));
@@ -118,13 +118,22 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  const station = old?.custodyUnit?.name || next.policeStation;
  const district = old?.custodyUnit?.district || next.district;
  if (db && assignmentChanged && (next.assignedEoId || next.assignedEoPno || next.assignedEoName)) {
-   const officer = (await getActiveStationOfficers(station, district)).find(account =>
-     account.id === next.assignedEoId && account.role === 'ENQUIRY_OFFICER' && account.pno === next.assignedEoPno);
-   if (!officer) {
-     throw new ComplaintAccessError('Select an active EO/IO from the complaint’s current station.');
+   const isSupervisorySelfAssign =
+     (user.role === 'DSP_SUBDIV' || user.role === 'SP_DISTRICT' || user.role === 'ASP' || user.role === 'SUPER_ADMIN') &&
+     next.assignedEoId === user.id &&
+     next.assignedEoPno === user.pno;
+   if (isSupervisorySelfAssign) {
+     next = {...next, assignedEoName: user.name, assignedEoRank: user.rankDisplay || user.rank,
+       assignedEoBeltNumber: user.beltNumber};
+   } else {
+     const officer = (await getActiveStationOfficers(station, district)).find(account =>
+       account.id === next.assignedEoId && account.role === 'ENQUIRY_OFFICER' && account.pno === next.assignedEoPno);
+     if (!officer) {
+       throw new ComplaintAccessError('Select an active EO/IO from the complaint’s current station.');
+     }
+     next = {...next, assignedEoName: officer.fullName, assignedEoRank: officer.rankDisplay || officer.rank,
+       assignedEoBeltNumber: officer.beltNumber, assignedEoPhone: officer.mobileNumber};
    }
-   next = {...next, assignedEoName: officer.fullName, assignedEoRank: officer.rankDisplay || officer.rank,
-     assignedEoBeltNumber: officer.beltNumber, assignedEoPhone: officer.mobileNumber};
  }
  if(!old){
   if (next.submissionToken) {
@@ -157,7 +166,50 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  const desk = roster.find(account => account.id === user.id && isMhcOrMmRole(account.role)) ||
    roster.find(account => account.role === 'MHC_GD_INCHARGE') || roster.find(account => account.role === 'MM');
  next={...next,createdById:user.id,createdByName:user.name,registeredBy:user.name,mhcName:desk?.fullName,mhcRank:desk?.rankDisplay || desk?.rank,
-   mhcBeltNumber:desk?.beltNumber,mhcPhone:desk?.mobileNumber};}
+   mhcBeltNumber:desk?.beltNumber,mhcPhone:desk?.mobileNumber};
+ // Auto-mark supervisory registrations when no manual EO was chosen:
+ // - If registered at the officer's default office (e.g., SP Office / DSP office), mark to the registering officer.
+ // - If marked to a specific target Police Station, assign to that station's active SHO / Incharge.
+ const isSupervisoryCreator = user.role === 'DSP_SUBDIV' || user.role === 'SP_DISTRICT' || user.role === 'ASP' || user.role === 'SUPER_ADMIN';
+ const defaultOffice = isSpOrUnallottedDsp(user)
+   ? `SP Office ${user.district || ''}`.trim().toLowerCase()
+   : (user.stationName || '').trim().toLowerCase();
+ if (isSupervisoryCreator && !next.assignedEoId && !next.assignedEoPno) {
+   const targetIsDefaultOffice = (next.policeStation || '').trim().toLowerCase() === defaultOffice;
+   if (!targetIsDefaultOffice && roster.length > 0) {
+     const sho = roster.find(account => account.role === 'SHO');
+     if (sho) {
+       const nowIso = new Date().toISOString();
+       next = {
+         ...next,
+         assignedEoId: sho.id,
+         assignedEoName: sho.fullName,
+         assignedEoRank: sho.rankDisplay || sho.rank,
+         assignedEoPno: sho.pno,
+         assignedEoBeltNumber: sho.beltNumber,
+         assignedEoPhone: sho.mobileNumber,
+         assignedAt: nowIso,
+         assignedDirections: next.assignedDirections || 'Forwarded to Station House Officer / Incharge for necessary action & enquiry.',
+         status: 'PENDING',
+         workflowState: 'PENDING',
+       };
+     }
+   } else if (targetIsDefaultOffice) {
+     const nowIso = new Date().toISOString();
+     next = {
+       ...next,
+       assignedEoId: user.id,
+       assignedEoName: user.name,
+       assignedEoRank: user.rankDisplay || user.rank,
+       assignedEoPno: user.pno,
+       assignedEoBeltNumber: user.beltNumber,
+       assignedAt: nowIso,
+       assignedDirections: next.assignedDirections || 'Registered and retained by the officer for supervision / enquiry.',
+       status: 'PENDING',
+       workflowState: 'PENDING',
+     };
+   }
+ }}
  const oldDocuments=new Set(old?.documents?.map(d=>d.id)||[]),oldReports=new Set(old?.reports?.map(r=>r.id)||[]);
  next={...next,documents:next.documents?.map(d=>oldDocuments.has(d.id)?d:{...d,createdByUserId:user.id,uploadedBy:user.name}),reports:next.reports?.map(r=>oldReports.has(r.id)?r:{...r,createdByUserId:user.id,officerName:user.name,createdByName:user.name,createdByRole:user.role})};
  const auditIds=new Set(old?.auditTrail?.map(a=>a.id)||[]),timelineIds=new Set(old?.timeline?.map(t=>t.id)||[]);

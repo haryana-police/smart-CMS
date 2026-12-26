@@ -111,8 +111,8 @@ export async function POST(req:Request){
     });
     return NextResponse.json({error:'Selected station does not match your assignment.'},{status:403});
   }
-  const rememberAdmin = b.rememberDevice && user.id === 'cms_developer_admin';
-  const expires = Date.now() + (rememberAdmin ? REMEMBERED_ADMIN_DURATION_MS : SESSION_DURATION_MS);
+  const rememberDevice = b.rememberDevice ?? true;
+  const expires = Date.now() + (rememberDevice ? REMEMBERED_ADMIN_DURATION_MS : 8 * 60 * 60 * 1000);
   await recordLoginAudit({
     req,
     action: 'LOGIN_SUCCESS',
@@ -124,7 +124,7 @@ export async function POST(req:Request){
       userName: user.name,
       rank: user.rank,
       stationName: user.stationName,
-      rememberDevice: Boolean(rememberAdmin),
+      rememberDevice,
     },
   });
   const response=NextResponse.json({user,sessionUser:user,viewAsActive:false});response.cookies.set('cms_session',issueSession(user.id,undefined,usesDemoSession(user),null,expires),cookieOptions(req,expires));return response;

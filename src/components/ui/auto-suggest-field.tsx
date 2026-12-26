@@ -287,11 +287,9 @@ export function AutoSuggestField({
         <div
           aria-hidden="true"
           style={{
-            borderWidth: "1.5px",
+            borderWidth: "1px",
             borderColor: "transparent",
             borderStyle: "solid",
-            fontSize: "15px",
-            lineHeight: "1.45",
           }}
           className={cn(
             "cms-autosuggest-mirror pointer-events-none select-none absolute inset-0 z-0 overflow-hidden m-0",
@@ -325,7 +323,7 @@ export function AutoSuggestField({
           ref={controlRef as React.RefObject<HTMLTextAreaElement>}
           className={cn(
             sharedClasses,
-            "resize-none overflow-hidden transition-[height] duration-75"
+            "resize-none overflow-hidden"
           )}
         />
       ) : (

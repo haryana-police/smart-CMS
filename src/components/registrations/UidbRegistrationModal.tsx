@@ -38,6 +38,7 @@ import { RegistrationService } from "@/services/registrationService";
 import { compressImage } from "@/utils/imageCompressor";
 import { useLanguage } from "@/context/LanguageContext";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
+import { autoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import type { GeneralDiaryRecord } from "@/types/generalDiary";
 import { useAuth } from "@/context/AuthContext";
@@ -3209,11 +3210,7 @@ export function UidbRegistrationModal({
                         rows={1}
                         value={formData.detailOfStain || ""}
                         onChange={(e) => updateField("detailOfStain", e.target.value)}
-                        onInput={(e) => {
-                          const el = e.currentTarget;
-                          el.style.height = "auto";
-                          el.style.height = `${el.scrollHeight}px`;
-                        }}
+                        onInput={(e) => autoResizeTextarea(e.currentTarget)}
                         placeholder={t("दाग का विवरण लिखें...", "Enter detail of stain...")}
                         className="w-full min-h-[32px] px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white overflow-hidden resize-none"
                       />

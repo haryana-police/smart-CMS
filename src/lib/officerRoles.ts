@@ -32,5 +32,5 @@ export function isSpOrUnallottedDsp(user?: { role?: string; rank?: string; juris
 
 export function canRegisterComplaintRole(user?: { role?: string; rank?: string; jurisdictionUnits?: string[] } | null): boolean {
   if (!user) return false;
-  return user.role === 'SHO' || isSpOrUnallottedDsp(user);
+  return user.role === 'SHO' || user.role === 'DSP_SUBDIV' || isSpOrUnallottedDsp(user);
 }

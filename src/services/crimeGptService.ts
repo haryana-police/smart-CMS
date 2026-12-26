@@ -1,5 +1,10 @@
 ﻿import 'server-only';
 import { prisma } from '@/lib/prisma';
+import {
+  callUnifiedTextModel,
+  resolveFeatureRuntime,
+  resolveProviderCredentials,
+} from '@/lib/aiConfig';
 
 export interface CrimeGptTurn {
   role: 'user' | 'assistant';
@@ -147,53 +152,66 @@ async function callCrimeGptModel(params: {
   maxTokens?: number;
   model?: string;
 }): Promise<{ text: string; model: string }> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  const runtime = await resolveFeatureRuntime('crimegpt');
+  const fallbackCreds = !runtime ? await resolveProviderCredentials('openrouter') : null;
+  const apiKey = runtime?.apiKey || fallbackCreds?.apiKey || process.env.OPENROUTER_API_KEY?.trim();
+  const protocol = runtime?.protocol || fallbackCreds?.protocol || 'openai_chat';
+  const baseUrl = runtime?.baseUrl || fallbackCreds?.baseUrl || 'https://openrouter.ai/api/v1';
+
+  if (runtime && !runtime.enabled) {
+    throw new Error('CrimeGPT is currently disabled in Administrative Management → AI Features.');
+  }
   if (!apiKey) {
-    throw new Error('OPENROUTER_API_KEY is not configured. CrimeGPT runs on OpenRouter models only.');
+    throw new Error(
+      'No API key configured for CrimeGPT. Add one in Administrative Management → AI Features or set OPENROUTER_API_KEY in .env.'
+    );
   }
 
-  const candidates = getOrderedModelCandidates(params.model);
+  const configuredCandidates = runtime
+    ? [params.model?.trim(), runtime.model, ...runtime.fallbackModels].filter(
+        (m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx
+      )
+    : getOrderedModelCandidates(params.model);
+
+  const candidates =
+    stickyHealthyModel && Date.now() < stickyHealthyModel.expiresAt && configuredCandidates.includes(stickyHealthyModel.name)
+      ? [stickyHealthyModel.name, ...configuredCandidates.filter((m) => m !== stickyHealthyModel?.name)]
+      : configuredCandidates;
+
   let lastStatus = 0;
   let lastErrorText = '';
 
   for (const model of candidates) {
     try {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-          'X-Title': 'Smart CMS CrimeGPT',
-        },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          max_tokens: params.maxTokens ?? 8192,
-          ...(params.json ? { response_format: { type: 'json_object' } } : {}),
-          messages: [
-            { role: 'system', content: params.system },
-            { role: 'user', content: params.userPrompt },
-          ],
-        }),
+      const result = await callUnifiedTextModel({
+        protocol,
+        baseUrl,
+        apiKey,
+        model,
+        system: params.system,
+        userPrompt: params.userPrompt,
+        json: params.json,
+        temperature: 0,
+        maxTokens: params.maxTokens ?? 8192,
+        timeoutMs: PER_MODEL_TIMEOUT_MS,
+        extraHeaders:
+          protocol === 'openai_chat' && baseUrl.includes('openrouter.ai')
+            ? { 'X-Title': 'Smart CMS CrimeGPT' }
+            : undefined,
       });
 
-      lastStatus = response.status;
-      if (response.ok) {
-        const body = await response.json();
-        const text = (body.choices?.[0]?.message?.content || '').trim();
-        if (!text) throw new Error(`OpenRouter model ${model} returned an empty response.`);
+      lastStatus = result.status;
+      if (result.status >= 200 && result.status < 300) {
+        if (!result.text) {
+          throw new Error(`Model ${model} returned an empty response.`);
+        }
         stickyHealthyModel = { name: model, expiresAt: Date.now() + STICKY_MODEL_TTL_MS };
-        return {
-          text: params.json ? text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim() : text,
-          model,
-        };
+        return { text: result.text, model };
       }
 
       if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
-      lastErrorText = await response.text().catch(() => '');
-      if ([404, 429, 500, 502, 503, 504].includes(response.status)) continue;
+      lastErrorText = result.text || '';
+      if ([404, 429, 500, 502, 503, 504].includes(result.status)) continue;
       break;
     } catch (err) {
       if (stickyHealthyModel?.name === model) stickyHealthyModel = null;
@@ -207,7 +225,7 @@ async function callCrimeGptModel(params: {
   }
 
   if (lastStatus === 429) {
-    throw new Error('OpenRouter is rate-limiting CrimeGPT right now. Try the other model or retry shortly.');
+    throw new Error('AI provider is rate-limiting CrimeGPT right now. Try the other model or retry shortly.');
   }
   if (lastStatus === 503 || lastStatus === 504) {
     throw new Error(
@@ -215,7 +233,7 @@ async function callCrimeGptModel(params: {
     );
   }
   throw new Error(
-    `OpenRouter request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`
+    `CrimeGPT AI request failed (HTTP ${lastStatus || 500})${lastErrorText ? `: ${lastErrorText.slice(0, 200)}` : ''}`
   );
 }
 

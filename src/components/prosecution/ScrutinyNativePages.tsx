@@ -1,6 +1,7 @@
 'use client';
 import type { CSSProperties, ReactNode } from 'react';
 import { SCRUTINY_FIELDS, type ScrutinyValues } from '@/lib/scrutinyPdfTemplate';
+import { autoResizeTextarea } from '@/components/ui/auto-resize-textarea';
 
 const labels = [
 'इंडेक्स लगा हुआ है','फाइल की पेजिंग इंडेक्स के अनुसार है','नक्शा स्केली','नक्शा मौका नजरी','चोट एवं इस्तेमाल हुए हथियार की डॉक्टरी राय','माल मुकदमे की सुपुरदारी की आदेश कॉपी','सम्बन्धित अभियोग में मैकेनिक मुलाहजा की प्रति','Accident cases में FAR, IAR & DAR फार्म की प्रति','Accident cases में मौका घटनास्थल के फोटो व नोटिस 133 MV Act','CDR/CCTV अथवा अन्य इलेक्ट्रॉनिक दस्तावेजों की 65B सर्टिफिकेट','अभियोग में बरामद नोट की सूची व उसकी फोटो कॉपी','SC/ST केस में पीड़ित/शिकायतकर्ता का जाति प्रमाण पत्र','SC/ST केस में जाति प्रमाण पत्र की वेरिफिकेशन / प्रमाणित','Arms Act व PC Act में सैंक्शन आदेश की प्रति','Arms Act में Armourer की टेस्ट रिपोर्ट','Excise Act में Chemical Examiner की रिपोर्ट','अभियोग दर्ज कराने वाला आवेदन पत्र','संगीन अपराध केसों में Session कलन्दरा','आरोपी (गिरफ्तार/शामिल तफ्तीश) पूछताछ प्रोफार्मा','शिकायतकर्ता पूछताछ प्रोफार्मा','पीड़ित पूछताछ प्रोफार्मा','चश्मदीद गवाह पूछताछ प्रोफार्मा','CWC काउंसलिंग रिपोर्ट','Legal Aid काउंसलर की रिपोर्ट','मौका घटनास्थल व पीड़ित की चोटों के फोटो',
@@ -20,7 +21,7 @@ export function ScrutinyNativePages({values,page,busy,update,onSource,onPhoto}:{
       <input type="file" data-no-print accept="image/png,image/jpeg,image/webp" disabled={busy} aria-label="आरोपी फोटोग्राफ" onChange={e=>{const file=e.target.files?.[0];if(file)onPhoto?.(file);}} style={{width:'100%',fontSize:'7pt'}} />
     </div>;
     return <textarea aria-label={def?.label || id} data-scrutiny-field={id} value={data?.value || ''} disabled={busy} rows={rows}
-      ref={node=>{if(node){node.style.height='auto';if(node.scrollHeight)node.style.height=node.scrollHeight+'px';}}}
+      ref={node=>{if(node)autoResizeTextarea(node);}}
       onFocus={()=>onSource(data?.sourceName?`${def?.label || id} · ${data.sourceName}${data.quote?' · '+data.quote:''}`:def?.label || id)}
       onChange={e=>update(id,e.target.value)} style={{display:'block',width:'100%',minWidth:0,boxSizing:'border-box',resize:'none',overflow:'hidden',padding:'2px 3px',margin:0,minHeight:rows*4.5+'mm',border:auto?'1px solid #16a34a':'1px dotted #aaa',background:auto?'#f0fdf4':'transparent',boxShadow:auto?'0 0 5px #4ade8099':'none',color:'#111',font:'inherit',lineHeight:1.3}} />;
   };

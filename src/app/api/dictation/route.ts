@@ -87,15 +87,19 @@ async function transcribeWithGemini(
   language: string,
   signal: AbortSignal
 ): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+  const { resolveFeatureRuntime } = await import("@/lib/aiConfig");
+  const runtime = await resolveFeatureRuntime("dictation").catch(() => null);
+  const apiKey = runtime?.apiKey || process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || (runtime && !runtime.enabled)) return null;
 
   // gemini-3.5-flash-lite is the current published id (2.5-* are closed to new
   // keys). Keep it overridable so a model rotation never needs a rebuild.
   const model =
+    runtime?.model ||
     process.env.CMS_DICTATION_MODEL?.trim() ||
     process.env.CMS_EVIDENCE_MODEL?.trim() ||
     "gemini-3.5-flash-lite";
+  const baseUrl = (runtime?.baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
   const mimeType = rawMime.includes("wav")
     ? "audio/wav"
     : rawMime.includes("mp4")
@@ -112,7 +116,7 @@ async function transcribeWithGemini(
   const combinedSignal = (AbortSignal as any).any ? (AbortSignal as any).any([signal, timeoutSignal]) : signal;
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`,
+    `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -5,6 +5,8 @@ import { isFirVisibleToUser } from '@/lib/firIntegrity';
 import { canViewComplaint } from '@/utils/complaintPermissions';
 import { readFirRecords } from '@/services/firRepository';
 import { readComplaints } from '@/services/complaintRepository';
+import { prisma } from '@/lib/prisma';
+import { isSpOrUnallottedDsp } from '@/lib/officerRoles';
 import { buildWeeklyDiary } from '@/lib/weeklyDiaryEngine';
 import { validDiaryPeriod,validDiaryKey,rebaseDiaryOverrides,emptyDiaryLayout,type DiaryValue } from '@/lib/weeklyDiary';
 import { readDiary,saveDiary } from '@/services/weeklyDiaryRepository';
@@ -15,9 +17,23 @@ import { validateDiaryLayout,rebaseDiaryLayout } from '@/lib/weeklyDiaryLayout';
 export const runtime='nodejs';
 async function scoped(req:Request) {
   const user=await apiAccess(req);if(user instanceof Response)return user;
-  const [allFirs,allComplaints]=await Promise.all([readFirRecords(),readComplaints()]);
+  const isDistrictWide=user.role==='SUPER_ADMIN'||isSpOrUnallottedDsp(user);
+  const [allFirs,allComplaints,dbUnits]=await Promise.all([
+    readFirRecords(),
+    readComplaints(),
+    isDistrictWide
+      ? prisma.policeUnit.findMany({
+          where:user.district?{district:{equals:user.district,mode:'insensitive'}}:undefined,
+          select:{name:true,type:true},
+        }).catch(()=>[])
+      : Promise.resolve([]),
+  ]);
   const firs=allFirs.filter(f=>isFirVisibleToUser(user,f)),complaints=allComplaints.filter(c=>canViewComplaint(user,c).allowed);
-  const stations=[...new Set([...firs.map(f=>f.policeStation),...complaints.map(c=>c.policeStation),user.stationName].filter(Boolean))].sort();
+  const unitStations=dbUnits
+    .filter(u=>/^(police_station|ps|station)$/i.test(String(u.type||'')))
+    .map(u=>String(u.name||'').trim())
+    .filter(Boolean);
+  const stations=[...new Set([...unitStations,...firs.map(f=>f.policeStation),...complaints.map(c=>c.policeStation),user.stationName].filter(Boolean))].sort();
   return {user,firs,complaints,stations};
 }
 export async function GET(req:Request) {

@@ -55,7 +55,7 @@ export function developerAdminUser(): UserSession {
     stationName: 'CMS Administration', stationCode: 'CMS-ADMIN', district: 'All Districts', isDeveloper: true };
 }
 
-export const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
+export const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 export const REMEMBERED_ADMIN_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function issueSession(userId: string, _legacyStation?: string, demo = false, viewAs?: string | null, expires = Date.now() + SESSION_DURATION_MS) {

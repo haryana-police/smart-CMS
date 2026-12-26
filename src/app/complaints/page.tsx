@@ -1022,12 +1022,13 @@ function ComplaintListContent() {
       list = list.filter((c) => supervisoryStations.includes(c.policeStation || ""));
     }
 
-    // Enquiry Officer filter.
+    // Enquiry Officer / My complaints filter.
     if (eoFilter === "MINE") {
       list = list.filter(
         (c) =>
           (!!c.assignedEoId && c.assignedEoId === currentUser?.id) ||
-          (!!currentUser?.name && c.assignedEoName === currentUser.name)
+          (!!currentUser?.name && c.assignedEoName === currentUser.name) ||
+          (!!c.createdById && c.createdById === currentUser?.id)
       );
     } else if (eoFilter !== "ALL") {
       list = list.filter((c) => (c.assignedEoName || "") === eoFilter);

@@ -3,7 +3,7 @@
 import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { recordedCalendarDate } from "@/lib/dataIntegrity";
 import { complaintRelationFromSource, relativePrefix } from "@/lib/complaintRelation";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -383,7 +383,58 @@ export default function RegisterComplaintPage() {
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
-  const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(currentUser.stationName, currentUser.district, currentUser.role === "SHO");
+
+  // Permissions: SHO, SP, ASP, Super Admin, and DSP can register complaints
+  const isMhc = currentUser ? (isMhcOrMmRole(currentUser.role)) : false;
+  const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
+  const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSuperior) && !isMhc) : false;
+  const isSupervisoryRegistrar = isSpOrUnallottedDsp(currentUser);
+  const isAllottedDsp = Boolean(currentUser?.role === "DSP_SUBDIV" && !isSupervisoryRegistrar);
+  const showTargetStationPicker = isSupervisoryRegistrar || isAllottedDsp;
+  const defaultTargetStation = isSupervisoryRegistrar
+    ? `SP Office ${currentUser?.district || ""}`.trim()
+    : currentUser?.stationName || "";
+  const [selectedTargetStation, setSelectedTargetStation] = useState<string>("");
+  const [districtStations, setDistrictStations] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!isSupervisoryRegistrar || !currentUser?.district) return;
+    let active = true;
+    fetch(`/api/reports/stations?district=${encodeURIComponent(currentUser.district)}`)
+      .then((res) => (res.ok ? res.json() : { stations: [] }))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data?.stations)
+          ? data.stations.map((s: unknown) => String(s || "").trim()).filter(Boolean)
+          : [];
+        setDistrictStations(list);
+      })
+      .catch(() => {
+        if (active) setDistrictStations([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSupervisoryRegistrar, currentUser?.district]);
+
+  const targetStationOptions = useMemo(() => {
+    const raw = isSupervisoryRegistrar
+      ? [defaultTargetStation, ...districtStations]
+      : isAllottedDsp
+      ? [currentUser?.stationName || "", ...(currentUser?.jurisdictionUnits || [])]
+      : [currentUser?.stationName || ""];
+    return Array.from(new Set(raw.map((s) => String(s || "").trim()).filter(Boolean)));
+  }, [isSupervisoryRegistrar, isAllottedDsp, defaultTargetStation, districtStations, currentUser?.stationName, currentUser?.jurisdictionUnits]);
+
+  const effectiveStationName =
+    showTargetStationPicker && selectedTargetStation && targetStationOptions.includes(selectedTargetStation)
+      ? selectedTargetStation
+      : defaultTargetStation;
+
+  // SHO, SP, ASP, Super Admin, and DSP (allotted & unallotted) can register complaints and assign EO/IO.
+  const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || currentUser.role === "DSP_SUBDIV" || isSupervisoryRegistrar) && !isMhc : false;
+  const canRegisterComplaint = canRegisterComplaintRole(currentUser);
+  const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(effectiveStationName, currentUser.district, canAssignEo);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -403,18 +454,6 @@ export default function RegisterComplaintPage() {
   const [previewVerificationData, setPreviewVerificationData] = useState<ComplaintPreviewData | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [voiceLang, setVoiceLang] = useState<"hi-IN" | "en-IN">("hi-IN");
-
-  // Permissions: Only MHC, SHO, and Superior officers can register complaints
-  const isMhc = currentUser ? (isMhcOrMmRole(currentUser.role)) : false;
-  const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
-  const isSho = currentUser ? ((currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSuperior) && !isMhc) : false;
-  const isSupervisoryRegistrar = isSpOrUnallottedDsp(currentUser);
-  const effectiveStationName = isSupervisoryRegistrar
-    ? `SP Office ${currentUser?.district || ""}`.trim()
-    : currentUser?.stationName || "";
-  // SHO, SP, Super Admin, and unallotted DSP/ASP can register complaints and assign EO/IO.
-  const canAssignEo = currentUser ? (currentUser.role === "SHO" || currentUser.id === "usr_sho_1" || isSupervisoryRegistrar) && !isMhc : false;
-  const canRegisterComplaint = canRegisterComplaintRole(currentUser);
   const [shouldAssignEoNow, setShouldAssignEoNow] = useState(false);
   const [selectedEoId, setSelectedEoId] = useState("");
   const [showEoDropdown, setShowEoDropdown] = useState(false);
@@ -478,7 +517,7 @@ export default function RegisterComplaintPage() {
     let active = true;
     const computeNext = async () => {
       try {
-        const ps = currentUser?.stationName || "PS City Panipat";
+        const ps = effectiveStationName || currentUser?.stationName || "PS City Panipat";
         await ComplaintService.getComplaints({ viewerRole: currentUser?.role, viewerStation: ps });
         if (!active) return;
         const nextNo = ComplaintService.generateNextComplaintNumber(ps, undefined, currentUser?.district);
@@ -496,7 +535,7 @@ export default function RegisterComplaintPage() {
       active = false;
       window.removeEventListener("complaints_updated", handleRefresh);
     };
-  }, [currentUser?.stationName, currentUser?.district, currentUser?.role]);
+  }, [effectiveStationName, currentUser?.stationName, currentUser?.district, currentUser?.role]);
 
   // 1. Complainant Details (Supports multiple complainants)
   const [complainants, setComplainants] = useState<ComplainantFormItem[]>([
@@ -2729,7 +2768,7 @@ export default function RegisterComplaintPage() {
           processedDocuments: pendingProcessedRecords.filter(r => attachments.some(a => a.id === r.documentId || a.name === r.rawDocument.fileName)),
         } as any,
         currentUser.name,
-        currentUser.stationName,
+        effectiveStationName,
         currentUser.district,
         currentUser.pno
       );
@@ -2831,7 +2870,7 @@ export default function RegisterComplaintPage() {
       setShowVerificationModal(false);
 
       if (canAssignEo && selectedEoId) {
-        // If registered by SHO with an EO selected, immediately allocate to selected officer
+        // If registered with an EO selected, immediately allocate to selected officer
         const eo = eoRoster.find((o) => o.id === selectedEoId);
         if (eo) {
           const assignRes = await ComplaintService.assignEnquiryOfficer(
@@ -2851,7 +2890,9 @@ export default function RegisterComplaintPage() {
           setShowReceiptModal(true);
         }
       } else {
-        // Registered without immediate EO assignment: show success view and generate official receipt with SHO supervision & IO not assigned
+        // Registered without manual EO selection: backend auto-marks either to the
+        // registering supervisory officer (no station selected) or to the selected
+        // station's SHO / Incharge.
         setCreatedComplaint(complaint);
         setShowReceiptModal(true);
       }
@@ -3357,7 +3398,7 @@ export default function RegisterComplaintPage() {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-slate-500 font-sans font-semibold">{t("थाना रजिस्टर अगला क्रमांक:", "Station Register Next No:")}</span>
               <span className="text-slate-900 font-bold">{autoStationComplaintNo || t("लोड हो रहा है...", "Loading...")}</span>
-              <span className="hidden text-[10px] text-slate-400 font-sans">({currentUser?.stationName || "PS City Panipat"})</span>
+              <span className="hidden text-[10px] text-slate-400 font-sans">({effectiveStationName || "PS City Panipat"})</span>
             </span>
           </div>
           </div>
@@ -3549,8 +3590,8 @@ export default function RegisterComplaintPage() {
       )}
 
 
-      <Card className="border-0 shadow-none bg-transparent min-[1030px]:border min-[1030px]:border-slate-200 min-[1030px]:bg-white min-[1030px]:shadow-xs">
-        <CardContent className="p-0 min-[1030px]:p-7">
+      <Card className="border-0 shadow-none bg-transparent">
+        <CardContent className="p-0">
           <form
             onSubmit={handleInitiateRegister}
             onKeyDown={(e) => {
@@ -3567,8 +3608,8 @@ export default function RegisterComplaintPage() {
             {/* =========================================================================
                 1. COMPLAINANT DETAILS
                ========================================================================= */}
-            <div id="sec-complainant" className="space-y-3 sm:space-y-4 p-2.5 sm:p-6 bg-sky-50/60 dark:bg-slate-900/60 border border-sky-200 dark:border-slate-700 rounded-2xl shadow-2xs">
-              <div className="border-b border-sky-200/80 dark:border-slate-700 pb-2.5 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+            <div id="sec-complainant" className="space-y-3 sm:space-y-4 p-3 sm:p-5 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs">
+              <div className="border-b border-slate-200 dark:border-slate-700 pb-2.5 sm:pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#0b192c] dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
                     <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -3638,8 +3679,8 @@ export default function RegisterComplaintPage() {
                   key={comp.id}
                   className={`space-y-4 transition-colors ${
                     complainants.length > 1
-                      ? "p-2.5 sm:p-5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-slate-300"
-                      : "p-0 border-0 bg-transparent shadow-none sm:p-5 sm:bg-white sm:border sm:border-slate-200 sm:rounded-xl sm:shadow-xs sm:hover:border-slate-300"
+                      ? "p-3 sm:p-4 bg-slate-50/60 border border-slate-200 rounded-lg"
+                      : "p-0 border-0 bg-transparent shadow-none"
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -6359,7 +6400,7 @@ export default function RegisterComplaintPage() {
                     markFieldAsEdited("incidentDetails");
                   }}
                   placeholder="Full verbatim text of the complaint / incident as received in document or verbal report..."
-                  inputClassName={`w-full min-h-[160px] px-3.5 py-2.5 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-[height] duration-75 leading-relaxed overflow-hidden ${
+                  inputClassName={`w-full min-h-[160px] px-3.5 py-2.5 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] leading-relaxed overflow-hidden ${
                     isAutofilled("incidentDetails")
                       ? "!border-emerald-500 !bg-emerald-50/60 ring-1 ring-emerald-400/80 shadow-xs shadow-emerald-100"
                       : "bg-white border-slate-300"
@@ -6410,7 +6451,7 @@ export default function RegisterComplaintPage() {
                     }
                   }}
                   placeholder="Concise structured summary of allegations against respondents, core incident facts, and prayer for police action in minimum words..."
-                  inputClassName={`w-full min-h-[120px] px-3.5 py-2.5 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-[height] duration-75 leading-relaxed overflow-hidden ${
+                  inputClassName={`w-full min-h-[120px] px-3.5 py-2.5 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-[#0b192c] leading-relaxed overflow-hidden ${
                     validationErrors.complaintDescription
                       ? "border-red-500 bg-red-50"
                       : isAutofilled("complaintDescription")
@@ -6989,6 +7030,28 @@ export default function RegisterComplaintPage() {
                         <span>{t("7. जांच अधिकारी (EO) आवंटित करें", "7. Assign EO")}</span>
                       </h2>
 
+                      {showTargetStationPicker && targetStationOptions.length > 0 && (
+                        <div className="w-full sm:w-64 shrink-0">
+                          <select
+                            value={selectedTargetStation}
+                            onChange={(e) => {
+                              setSelectedTargetStation(e.target.value);
+                              setSelectedEoId("");
+                            }}
+                            aria-label={t("थाना / कार्यालय चुनें", "Select Station / Office")}
+                            title={t("थाना / कार्यालय चुनें (वैकल्पिक)", "Select Station / Office (Optional)")}
+                            className="w-full min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-slate-800 cursor-pointer"
+                          >
+                            <option value="">{t("चुनें", "Select")}</option>
+                            {targetStationOptions.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       {/* Enquiry Officer Selection */}
                       {(() => {
                         const sortedEoRoster = sortOfficersByRankAndName(eoRoster);
@@ -7031,7 +7094,7 @@ export default function RegisterComplaintPage() {
                                 <div
                                   role="listbox"
                                   aria-label={t("जांच अधिकारी चुनें", "Select Enquiry Officer")}
-                                  className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-40 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
+                                  className="absolute left-0 right-0 bottom-full mb-1.5 z-50 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl py-1 divide-y divide-slate-100"
                                 >
                                   <button
                                     type="button"

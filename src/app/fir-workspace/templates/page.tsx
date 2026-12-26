@@ -36,6 +36,7 @@ import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
+import { autoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { formatDate } from "@/lib/utils";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
 import {
@@ -738,10 +739,10 @@ function AutoGrowingTextarea({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const resize = () => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.max(textareaRef.current.scrollHeight, rows * 22)}px`;
-    }
+    const el = textareaRef.current;
+    if (!el) return;
+    if (!el.style.minHeight) el.style.minHeight = `${rows * 22}px`;
+    autoResizeTextarea(el);
   };
 
   useEffect(() => {

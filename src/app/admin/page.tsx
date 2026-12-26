@@ -18,6 +18,9 @@ import {
   ListFilter,
   Settings,
   Globe,
+  Sparkles,
+  Bot,
+  Layers as LayersIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { DEVELOPER_ADMIN_ID } from "@/lib/developerAdmin";
@@ -104,6 +107,18 @@ export default function AdministrativeManagementPage() {
             iconClass: "bg-amber-600 text-white",
             links: [
               { label: "Open Login IP Audit", href: "/admin/login-audit", icon: Globe },
+            ],
+          },
+          {
+            title: "AI Features",
+            description: "Configure API keys, custom model APIs (manual Provider ID), CrimeGPT & feature models.",
+            href: "/admin/ai-features",
+            icon: Sparkles,
+            cardClass: "bg-indigo-50/80 border-indigo-200 hover:border-indigo-400",
+            iconClass: "bg-indigo-700 text-white",
+            links: [
+              { label: "CrimeGPT", href: "/admin/ai-features?tab=crimegpt", icon: Bot },
+              { label: "Other AI Features", href: "/admin/ai-features?tab=other", icon: LayersIcon },
             ],
           },
         ]
