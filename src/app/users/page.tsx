@@ -30,15 +30,9 @@ export default function UsersDirectoryPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in-50">
+    <div className="space-y-4 animate-in fade-in-50">
       <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-[#b8001f]">
-          Personnel & Access Control
-        </span>
-        <h1 className="text-2xl font-black text-[#0b192c] tracking-tight">
-          Police Personnel & Role Directory
-        </h1>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="text-xs text-slate-500">
           {isDeveloper
             ? isViewAs
               ? `You are viewing ${currentUser.name}'s ID with your Developer Admin session. Return to your own ID anytime; sign out stays under your control.`

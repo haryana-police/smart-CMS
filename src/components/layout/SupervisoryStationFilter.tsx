@@ -93,7 +93,7 @@ export function SupervisoryStationFilter() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
+        <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
           <button
             type="button"
             onClick={() => commit([])}

@@ -186,15 +186,17 @@ function mapStationRole(
   const title = String(roleTitle || "").trim().toUpperCase();
   const above = isAboveConstable(rank, rankExemptee);
 
+  const isSupportTitle =
+    /\b(MOBILE|READER|DRIVER|GUNMAN|GUNMEN|ORDERLY|STAFF|CLERK|OPERATOR|PA|HELPER|GUARD)\b/.test(title);
   const isActualSho =
     title === "SHO" ||
     title === "STATION HOUSE OFFICER" ||
-    (/\bSHO\b/.test(title) &&
-      !/\b(MOBILE|READER|DRIVER|GUNMAN|GUNMEN|ORDERLY|STAFF|CLERK|OPERATOR|PA|HELPER|GUARD|CONSTABLE)\b/.test(title));
+    (/\bSHO\b/.test(title) && !isSupportTitle && !/\bCONSTABLE\b/.test(title));
   if (isActualSho) return "SHO";
-  if (/\bIO\b/.test(title) || title.includes("INVESTIGATION OFFICER")) return "ENQUIRY_OFFICER";
+  if ((/\bIO\b/.test(title) || title.includes("INVESTIGATION OFFICER")) && !isSupportTitle) {
+    return "ENQUIRY_OFFICER";
+  }
   if (title.includes("MHC") || title.includes("MALKHANA")) return above ? "MHC_GD_INCHARGE" : null;
-  if (/\bMM\b/.test(title) || title.includes("MOHARRIR")) return above ? "MM" : null;
   return null;
 }
 
@@ -230,9 +232,9 @@ function mapUnitOfficerRole(
   if (goRole) return goRole;
   const title = String(roleTitle || "").trim().toUpperCase();
   if (title.includes("INCHARGE") || title.includes("HEAD")) return "INCHARGE";
-  if (["special_staff", "traffic", "dpo", "court", "police_line", "gunmen", "standing_guard"].includes(t)) {
-    return "ENQUIRY_OFFICER";
-  }
+  // Strict policy: ONLY IO (ENQUIRY_OFFICER), MHC (MHC_GD_INCHARGE), Incharge, SHO, and
+  // superior officers (DSP, ASP, SP) get HRMS-synced CMS login IDs. All other roles
+  // (MM, Station Staff, etc.) remain in station rosters only.
   return null;
 }
 
@@ -848,9 +850,9 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
       email: u.email || "",
       assignedDuty: String(u.role || "").toUpperCase() === "SHO"
         ? "SHO"
-        : (u.role === "ENQUIRY_OFFICER"
-          ? (normalizeUnitType(u.unit.type) === "police_station" ? "IO / Enquiry Officer" : "Unit Staff")
-          : u.role.replace(/_/g, " ")),
+        : u.role === "ENQUIRY_OFFICER"
+          ? "IO / Enquiry Officer"
+          : u.role.replace(/_/g, " "),
       shift: ["ASP", "DSP_SUBDIV", "SP_DISTRICT", "SP"].includes(String(u.role).toUpperCase())
         ? "Round the Clock (24x7)"
         : "Day Shift (08:00 - 20:00)",
@@ -1124,6 +1126,8 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
     let created = 0;
     let updated = 0;
     let skipped = 0;
+    let removed = 0;
+    const eligiblePnos = new Set<string>();
 
     const upsertOfficer = async (
       person: HrmsPerson,
@@ -1133,6 +1137,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
     ) => {
       const rawPno = person.upc?.trim() || person.belt_no?.trim() || `HRMS-${person.hrms_id}`;
       const pno = normalizePno(rawPno);
+      eligiblePnos.add(pno);
       const fullName = (person.name || "").trim() || `Officer ${person.hrms_id}`;
       const beltNumber = person.belt_no?.trim() || pno;
       const profile = existingProfileByPno.get(pno);
@@ -1225,6 +1230,30 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       await upsertOfficer(person, targetUnitId, cmsRole, normalizeCmsRank(person.rank, person.rank_exemptee));
     }
 
+    // Deactivate stale HRMS-synced accounts that are no longer assigned a valid login role
+    // (e.g. old auto-created ENQUIRY_OFFICER/IO accounts in Gunmen, Police Lines, Standing Guard, DPO branches).
+    // Respect manualStatusOverride and never delete rows so historical FKs stay intact.
+    const activeHrmsUsers = await prisma.user.findMany({
+      where: { id: { startsWith: "usr_hrms_" }, status: "ACTIVE" },
+      select: { id: true, pno: true },
+    });
+    const staleIds = activeHrmsUsers
+      .filter((u) => {
+        const pno = normalizePno(u.pno);
+        if (eligiblePnos.has(pno)) return false;
+        const profile = existingProfileByPno.get(pno);
+        if (profile?.manualStatusOverride === true) return false;
+        return true;
+      })
+      .map((u) => u.id);
+    if (staleIds.length > 0) {
+      const deactivated = await prisma.user.updateMany({
+        where: { id: { in: staleIds } },
+        data: { status: "INACTIVE" },
+      });
+      removed = deactivated.count;
+    }
+
     // Build full live HRMS roster list (including constables/ERV/Riders/all unit staff)
     const cmsUnitNames = await prisma.policeUnit.findMany({
       where: { id: { in: Array.from(new Set(Object.values(resolvedCmsUnitMap))) } },
@@ -1274,7 +1303,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       created,
       updated,
       skipped,
-      removed: 0,
+      removed,
       remaining,
       ...mirrored,
       syncedAt,

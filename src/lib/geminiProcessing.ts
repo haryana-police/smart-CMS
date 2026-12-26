@@ -1,6 +1,6 @@
 import 'server-only';
 import { officeText, type ProcessingPart } from '@/lib/openRouter';
-import { resolveProviderCredentials } from '@/lib/aiConfig';
+import { loadAiConfigDocument, resolveProviderCredentials } from '@/lib/aiConfig';
 
 export const PROCESSING_MODEL = process.env.CMS_GEMINI_MODEL?.trim() || process.env.CMS_CASE_ANALYSIS_MODEL?.trim() || process.env.CMS_EVIDENCE_MODEL?.trim() || 'gemini-3.8-flash';
 
@@ -17,7 +17,11 @@ export async function processWithAI(parts: ProcessingPart[], options: {
   system?: string;
   retryTransient?: boolean;
 } = {}) {
-  const creds = await resolveProviderCredentials('gemini').catch(() => null);
+  const doc = await loadAiConfigDocument().catch(() => null);
+  const analysisCfg = doc?.analysis;
+  const creds = await resolveProviderCredentials(
+    analysisCfg?.providerId === 'gemini' ? 'gemini' : 'gemini'
+  ).catch(() => null);
   const apiKey = creds?.apiKey || process.env.GEMINI_API_KEY?.trim();
   const externalAllowed =
     process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true';
@@ -56,7 +60,10 @@ export async function processWithAI(parts: ProcessingPart[], options: {
       ...(options.json ? { responseMimeType: 'application/json' } : {}),
     },
   };
+  const preferredModels =
+    analysisCfg?.providerId === 'gemini' ? [analysisCfg.model] : [];
   const fallbackModels = [
+    ...preferredModels,
     creds?.models?.[0] || PROCESSING_MODEL,
     PROCESSING_MODEL,
     'gemini-3.5-flash-lite',

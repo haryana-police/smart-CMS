@@ -645,7 +645,7 @@ export function Sidebar() {
           <div className="space-y-1 pt-1 border-t border-blue-200/60">
             <Link
               href="/admin"
-              title={!isExpanded ? "Administrative Management" : undefined}
+              title={!isExpanded ? "System Management" : undefined}
               className={cn(
                 "w-full flex items-center rounded-lg px-2 py-1.5 transition-colors text-left cursor-pointer",
                 isExpanded ? "justify-between" : "justify-center",
@@ -665,7 +665,7 @@ export function Sidebar() {
                 />
                 {isExpanded && (
                   <span className="text-[11px] font-bold uppercase tracking-wider truncate">
-                    Administrative Management
+                    System Management
                   </span>
                 )}
               </div>

@@ -103,6 +103,22 @@ const putConfigSchema = z.object({
       enabled: z.boolean().default(true),
     })
     .optional(),
+  analysis: z
+    .object({
+      providerId: z.string().trim().min(1).max(60),
+      model: z.string().trim().min(1).max(200),
+      enabled: z.boolean().default(true),
+    })
+    .optional(),
+  speechToText: z
+    .object({
+      engine: z.enum(['gemini', 'whisper']),
+      providerId: z.string().trim().min(1).max(60).default('gemini'),
+      model: z.string().trim().min(1).max(200).default('gemini-3.5-flash-lite'),
+      fallbackToWhisper: z.boolean().default(true),
+      enabled: z.boolean().default(true),
+    })
+    .optional(),
   features: z
     .record(
       z.enum(featureIds),
@@ -146,6 +162,8 @@ function buildResponsePayload(doc: Awaited<ReturnType<typeof loadAiConfigDocumen
     presets: AI_PROVIDER_PRESETS,
     catalog: AI_FEATURES_CATALOG,
     crimeGpt: doc.crimeGpt,
+    analysis: doc.analysis,
+    speechToText: doc.speechToText,
     features: doc.features,
     envStatus: getEnvStatus(),
     updatedAt: doc.updatedAt,
@@ -191,6 +209,24 @@ export async function PUT(req: Request) {
         (m, idx, arr) => m !== parsed.data.crimeGpt!.defaultModel && arr.indexOf(m) === idx
       ),
       enabled: parsed.data.crimeGpt.enabled,
+    };
+  }
+
+  if (parsed.data.analysis) {
+    next.analysis = {
+      providerId: parsed.data.analysis.providerId,
+      model: parsed.data.analysis.model,
+      enabled: parsed.data.analysis.enabled,
+    };
+  }
+
+  if (parsed.data.speechToText) {
+    next.speechToText = {
+      engine: parsed.data.speechToText.engine,
+      providerId: parsed.data.speechToText.providerId,
+      model: parsed.data.speechToText.model,
+      fallbackToWhisper: parsed.data.speechToText.fallbackToWhisper,
+      enabled: parsed.data.speechToText.enabled,
     };
   }
 

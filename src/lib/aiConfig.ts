@@ -269,6 +269,22 @@ export interface AiFeatureBinding {
   enabled: boolean;
 }
 
+export type SpeechToTextEngine = 'gemini' | 'whisper';
+
+export interface AiAnalysisConfig {
+  providerId: string;
+  model: string;
+  enabled: boolean;
+}
+
+export interface AiSpeechToTextConfig {
+  engine: SpeechToTextEngine;
+  providerId: string;
+  model: string;
+  fallbackToWhisper: boolean;
+  enabled: boolean;
+}
+
 export interface AiConfigDocument {
   version: 1;
   providers: StoredAiProvider[];
@@ -279,6 +295,8 @@ export interface AiConfigDocument {
     fallbackModels: string[];
     enabled: boolean;
   };
+  analysis: AiAnalysisConfig;
+  speechToText: AiSpeechToTextConfig;
   features: Partial<Record<AiFeatureId, AiFeatureBinding>>;
   updatedAt: string;
   updatedBy?: string | null;
@@ -345,14 +363,27 @@ function getEnvApiKeyForProvider(providerId: string): string | null {
 }
 
 export function defaultAiConfigDocument(): AiConfigDocument {
+  const envStatus = getEnvStatus();
   return {
     version: 1,
     providers: [],
     hiddenPresets: [],
     crimeGpt: {
       providerId: 'openrouter',
-      defaultModel: process.env.CMS_CRIMEGPT_MODEL?.trim() || 'z-ai/glm-5.3-flashx-legal',
+      defaultModel: envStatus.crimeGptModelEnv,
       fallbackModels: ['deepseek/deepseek-v4.1-flash-1214'],
+      enabled: true,
+    },
+    analysis: {
+      providerId: 'gemini',
+      model: envStatus.geminiModelEnv,
+      enabled: true,
+    },
+    speechToText: {
+      engine: 'gemini',
+      providerId: 'gemini',
+      model: envStatus.dictationModelEnv,
+      fallbackToWhisper: true,
       enabled: true,
     },
     features: {},
@@ -392,6 +423,18 @@ export async function loadAiConfigDocument(opts?: { bypassCache?: boolean }): Pr
             ? obj.crimeGpt!.fallbackModels.filter((m) => typeof m === 'string' && m.trim())
             : fallback.crimeGpt.fallbackModels,
           enabled: obj.crimeGpt?.enabled !== false,
+        },
+        analysis: {
+          providerId: obj.analysis?.providerId || fallback.analysis.providerId,
+          model: obj.analysis?.model || fallback.analysis.model,
+          enabled: obj.analysis?.enabled !== false,
+        },
+        speechToText: {
+          engine: obj.speechToText?.engine === 'whisper' ? 'whisper' : 'gemini',
+          providerId: obj.speechToText?.providerId || fallback.speechToText.providerId,
+          model: obj.speechToText?.model || fallback.speechToText.model,
+          fallbackToWhisper: obj.speechToText?.fallbackToWhisper !== false,
+          enabled: obj.speechToText?.enabled !== false,
         },
         features: obj.features && typeof obj.features === 'object' ? obj.features : {},
         updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : fallback.updatedAt,

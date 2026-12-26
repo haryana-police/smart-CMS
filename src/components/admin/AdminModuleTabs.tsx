@@ -8,7 +8,6 @@ import {
   Users,
   HardDrive,
   SlidersHorizontal,
-  ShieldCheck,
   Globe,
   Sparkles,
 } from "lucide-react";
@@ -85,10 +84,7 @@ const STRICT_DEVELOPER_AI_FEATURES_TAB = {
   icon: Sparkles,
   match: (path: string) => path.startsWith("/admin/ai-features"),
   activeClass: "bg-indigo-700 text-white shadow-xs",
-  subLinks: [
-    { label: "CrimeGPT", href: "/admin/ai-features?tab=crimegpt", tab: "crimegpt" },
-    { label: "Other AI Features", href: "/admin/ai-features?tab=other", tab: "other" },
-  ],
+  subLinks: [],
 };
 
 export function AdminModuleTabs() {
@@ -111,20 +107,7 @@ export function AdminModuleTabs() {
   const activeMain = visibleTabs.find((t) => t.match(pathname));
 
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
-        <Link
-          href="/admin"
-          className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-900 hover:text-[#1e3a8a] transition-colors"
-        >
-          <ShieldCheck className="w-4 h-4 text-[#1e3a8a]" />
-          <span>Administrative Management</span>
-        </Link>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-          Developer Admin Only
-        </span>
-      </div>
-
+    <div className="mb-3 rounded-xl border border-slate-200 bg-white px-2 py-1.5 shadow-xs print:hidden">
       <div className="flex flex-wrap items-center gap-1.5">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
@@ -134,7 +117,7 @@ export function AdminModuleTabs() {
               key={tab.key}
               href={tab.href}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all",
                 isActive
                   ? tab.activeClass
                   : "bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80"
@@ -148,7 +131,7 @@ export function AdminModuleTabs() {
       </div>
 
       {activeMain && activeMain.subLinks.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 mt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 mt-1.5 border-t border-slate-100">
           {activeMain.subLinks.map((sub) => {
             const isSubActive =
               (sub.tab === "" && !currentTabParam && pathname === sub.href) ||

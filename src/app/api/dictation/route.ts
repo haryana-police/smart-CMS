@@ -85,21 +85,20 @@ async function transcribeWithGemini(
   audio: Buffer,
   rawMime: string,
   language: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  override?: { apiKey?: string; baseUrl?: string; model?: string }
 ): Promise<string | null> {
-  const { resolveFeatureRuntime } = await import("@/lib/aiConfig");
-  const runtime = await resolveFeatureRuntime("dictation").catch(() => null);
-  const apiKey = runtime?.apiKey || process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || (runtime && !runtime.enabled)) return null;
+  const apiKey = override?.apiKey || process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
 
   // gemini-3.5-flash-lite is the current published id (2.5-* are closed to new
   // keys). Keep it overridable so a model rotation never needs a rebuild.
   const model =
-    runtime?.model ||
+    override?.model ||
     process.env.CMS_DICTATION_MODEL?.trim() ||
     process.env.CMS_EVIDENCE_MODEL?.trim() ||
     "gemini-3.5-flash-lite";
-  const baseUrl = (runtime?.baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
+  const baseUrl = (override?.baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
   const mimeType = rawMime.includes("wav")
     ? "audio/wav"
     : rawMime.includes("mp4")
@@ -287,28 +286,61 @@ export async function POST(request: NextRequest) {
 
     const audioBuffer = Buffer.concat(chunks);
 
-    // 1. PRIMARY PREFERENCE: Google Gemini STT
-    try {
-      const geminiText = await transcribeWithGemini(audioBuffer, contentType, language, request.signal);
-      if (geminiText !== null) {
-        return Response.json({ text: geminiText }, { status: 200 });
-      }
-    } catch (geminiError) {
-      console.warn("Gemini STT failed, falling back to local Whisper Large-v3 Turbo:", geminiError);
+    // Load Speech-to-Text engine preference (Gemini vs Whisper) from System Management -> AI Features
+    const { loadAiConfigDocument, resolveProviderCredentials } = await import("@/lib/aiConfig");
+    const aiDoc = await loadAiConfigDocument().catch(() => null);
+    const sttCfg = aiDoc?.speechToText;
+    if (sttCfg && sttCfg.enabled === false) {
+      return Response.json({ text: "", disabled: true }, { status: 200 });
     }
 
-    // 2. SECONDARY PREFERENCE: Local Whisper Large-v3 Turbo (100% Offline CTranslate2 INT8)
-    if (!active) {
+    const runLocalWhisper = async (): Promise<string | null> => {
+      if (active) return null;
       active = true;
       try {
         const whisperResult = await transcribeWithWhisper(audioBuffer, language, request.signal);
         if (whisperResult && typeof whisperResult.text === "string") {
-          return Response.json({ text: whisperResult.text }, { status: 200 });
+          return whisperResult.text;
         }
       } catch (whisperError) {
-        console.warn("Local Whisper Large-v3 Turbo error, trying AI4Bharat fallback:", whisperError);
+        console.warn("Local Whisper Large-v3 Turbo error:", whisperError);
       } finally {
         active = false;
+      }
+      return null;
+    };
+
+    const engine = sttCfg?.engine === "whisper" ? "whisper" : "gemini";
+    if (engine === "whisper") {
+      // Explicit Whisper mode selected in Admin UI
+      const whisperText = await runLocalWhisper();
+      if (whisperText !== null) {
+        return Response.json({ text: whisperText }, { status: 200 });
+      }
+    } else {
+      // 1. PRIMARY PREFERENCE: Google Gemini STT
+      try {
+        const sttCreds = sttCfg?.providerId
+          ? await resolveProviderCredentials(sttCfg.providerId).catch(() => null)
+          : null;
+        const geminiText = await transcribeWithGemini(audioBuffer, contentType, language, request.signal, {
+          apiKey: sttCreds?.apiKey || undefined,
+          baseUrl: sttCreds?.baseUrl || undefined,
+          model: sttCfg?.model || undefined,
+        });
+        if (geminiText !== null) {
+          return Response.json({ text: geminiText }, { status: 200 });
+        }
+      } catch (geminiError) {
+        console.warn("Gemini STT failed:", geminiError);
+      }
+
+      // 2. SECONDARY PREFERENCE: Local Whisper Large-v3 Turbo (if fallback enabled)
+      if (sttCfg?.fallbackToWhisper !== false) {
+        const whisperText = await runLocalWhisper();
+        if (whisperText !== null) {
+          return Response.json({ text: whisperText }, { status: 200 });
+        }
       }
     }
 

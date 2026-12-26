@@ -89,15 +89,6 @@ function ProsecutionContent() {
       {/* Header + Sub Tabs + Action Bar */}
       <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-600 rounded-lg text-white shadow-sm">
-              <Scale className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              {t("अभियोजन और न्यायालय समन्वय", "Prosecution & Court Liaison")}
-            </h1>
-          </div>
-
           {/* Sub Tabs Bar - Keyed by mainTab so React unmounts & cleanly remounts subtabs */}
           <div
             data-no-translate="true"

@@ -1914,22 +1914,11 @@ export default function AccountManagementPage() {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 pb-16">
+    <div className="space-y-3 animate-in fade-in-50 pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-              Developer Authority
-            </span>
-            <span className="text-xs text-slate-400">•</span>
-            <span className="text-xs text-slate-500 font-medium">Police CMS User Provisioning & RBAC</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#1e3a8a]" />
-            Account Management
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+        <div className="min-w-0">
+          <p className="text-xs text-slate-500">
             Create, edit, shift postings, configure jurisdictions and audit officer accounts across all police ranks.
           </p>
         </div>

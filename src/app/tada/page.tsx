@@ -503,18 +503,7 @@ export default function TADAPage() {
   return (
     <div className="space-y-4 animate-in fade-in-50 pb-16">
       {/* ===================== SCREEN HEADER (Hidden in Print) ===================== */}
-      <div className="no-print bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {t("यात्रा भत्ता बिल", "Travelling Allowance Bill")}
-              </h1>
-
-            </div>
-          </div>
-        </div>
-
+      <div className="no-print flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 w-full">
         {/* Global Action Buttons */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto sm:justify-end">
           <Button

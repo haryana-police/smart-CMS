@@ -170,11 +170,11 @@ export async function POST(req: Request) {
 
     const runtime = await resolveFeatureRuntime('crimegpt').catch(() => null);
     if (runtime && !runtime.enabled) {
-      return jsonNoStore({ error: 'CrimeGPT is currently disabled in Administrative Management → AI Features.' }, 503);
+      return jsonNoStore({ error: 'CrimeGPT is currently disabled in System Management → AI Features.' }, 503);
     }
     if (!runtime?.apiKey && !isCrimeGptConfigured()) {
       return jsonNoStore(
-        { error: 'No API key configured for CrimeGPT. Add one in Administrative Management → AI Features or set OPENROUTER_API_KEY in .env.local.' },
+        { error: 'No API key configured for CrimeGPT. Add one in System Management → AI Features or set OPENROUTER_API_KEY in .env.local.' },
         503
       );
     }

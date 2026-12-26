@@ -65,9 +65,8 @@ export default function RecordTransfersPage() {
     } finally { setBusy(false); }
   }
 
-  return <section className="mx-auto max-w-5xl space-y-4 text-slate-900">
-    <h1 className="text-2xl font-bold">Record transfers</h1>
-    <p className="text-sm">Request or review a custody transfer for an FIR or complaint.</p>
+  return <section className="mx-auto max-w-5xl space-y-3 text-slate-900">
+    <p className="text-sm text-slate-600">Request or review a custody transfer for an FIR or complaint.</p>
     {message && <p role="status" className="rounded border bg-white p-3">{message}</p>}
     {selected && <form className="space-y-3 rounded border bg-white p-4" onSubmit={event => { event.preventDefault(); if (!selected.transferId) void submit(); }}>
       <h2 className="font-semibold">{selected.row.reference}</h2>

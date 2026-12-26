@@ -21,11 +21,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   PlusCircle,
-  BookOpen,
-  ChevronDown,
-  FileText,
-  LayoutGrid,
-  Scale,
   Home,
 } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +33,72 @@ import { ViewAsBanner } from "./ViewAsBanner";
 import { DevSessionBanner } from "./DevSessionBanner";
 import { cn } from "@/lib/utils";
 
+
+type TopBarPageMeta = {
+  label: string;
+  href: string;
+  badge?: string;
+};
+
+function getTopBarPageMeta(pathname: string): TopBarPageMeta | null {
+  if (pathname === "/") return null;
+  if (pathname.startsWith("/admin/crimegpt")) {
+    return { label: "CrimeGPT", href: "/admin/crimegpt" };
+  }
+  if (pathname.startsWith("/admin") || pathname.startsWith("/settings")) {
+    return {
+      label: "System Management",
+      href: "/admin",
+      badge: "Developer Admin",
+    };
+  }
+  if (pathname.startsWith("/general-diary")) {
+    return { label: "Roznamcha GD", href: "/general-diary" };
+  }
+  if (pathname.startsWith("/fir") || pathname.startsWith("/fir-workspace")) {
+    return { label: "FIR Module", href: "/fir" };
+  }
+  if (pathname.startsWith("/complaints") || pathname.startsWith("/enquiry-workspace")) {
+    return { label: "Complaints & Enquiry", href: "/complaints" };
+  }
+  if (pathname.startsWith("/registrations")) {
+    return { label: "Registrations", href: "/registrations" };
+  }
+  if (pathname.startsWith("/reports")) {
+    return { label: "Reports", href: "/reports" };
+  }
+  if (pathname.startsWith("/cyber-requests") || pathname.startsWith("/telecom")) {
+    return { label: "IT / Cyber Cell", href: "/cyber-requests" };
+  }
+  if (pathname.startsWith("/prosecution")) {
+    return { label: "Prosecution & Courts", href: "/prosecution" };
+  }
+  if (pathname.startsWith("/audits")) {
+    return { label: "Audits & Inspection", href: "/audits" };
+  }
+  if (pathname.startsWith("/station-profile")) {
+    return { label: "Station Profile", href: "/station-profile" };
+  }
+  if (pathname.startsWith("/acts-sections")) {
+    return { label: "Acts & Sections", href: "/acts-sections" };
+  }
+  if (pathname.startsWith("/grievances")) {
+    return { label: "Helpdesk & Developer Support", href: "/grievances" };
+  }
+  if (pathname.startsWith("/tada")) {
+    return { label: "TA / DA", href: "/tada" };
+  }
+  if (pathname.startsWith("/record-transfers")) {
+    return { label: "Record Transfers", href: "/record-transfers" };
+  }
+  if (pathname.startsWith("/users")) {
+    return { label: "Users", href: "/users" };
+  }
+  if (pathname.startsWith("/ai-investigation")) {
+    return { label: "AI Investigation", href: "/ai-investigation" };
+  }
+  return null;
+}
 
 function EmbedTelecomShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -130,6 +191,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
   const isSho = currentUser?.role === "SHO" || currentUser?.id === "usr_sho_1";
   const isSuperior = currentUser?.role === "DSP_SUBDIV" || currentUser?.role === "SP_DISTRICT" || currentUser?.role === "SUPER_ADMIN";
   const canRegisterComplaint = canRegisterComplaintRole(currentUser);
+  const pageMeta = getTopBarPageMeta(pathname);
 
   return (
     <div className="cms-shell min-h-screen max-w-full overflow-x-clip bg-white flex flex-col lg:flex-row antialiased text-slate-800">
@@ -149,16 +211,16 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
           onToggleMobileParth={() => setMobileParthHidden(!mobileParthHidden)}
         />
 
-        {/* Desktop Top Header Bar - Minimalist, clean backdrop-blur */}
-        <header className="cms-topbar hidden lg:flex items-center justify-between min-h-14 px-6 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
-          {/* Left: Home Button + Station & Active Module Indicator */}
-          <div className="flex items-center gap-3">
+        {/* Desktop Top Header Bar - Compact, title-integrated */}
+        <header className="cms-topbar hidden lg:flex items-center justify-between min-h-12 px-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
+          {/* Left: Home Button + Current Page / Module Title */}
+          <div className="flex items-center gap-2.5 min-w-0">
             {/* Direct HOME button to navigate to Modules Portal view */}
             <Link
               href="/"
               title="Modules Portal (Home)"
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-xs cursor-pointer",
+                "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all border shadow-xs cursor-pointer shrink-0",
                 pathname === "/"
                   ? "bg-[#203c88] !text-white border-[#203c88] shadow-xs hover:bg-[#1a3170]"
                   : "bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-[#203c88] border-slate-200"
@@ -170,8 +232,31 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            <div className="h-4 w-px bg-slate-300"></div>
+            {pageMeta && (
+              <>
+                <div className="h-4 w-px bg-slate-300 shrink-0" />
+                <Link
+                  href={pageMeta.href}
+                  className="inline-flex items-center min-w-0 text-xs font-extrabold uppercase tracking-wider text-slate-900 hover:text-[#203c88] transition-colors"
+                >
+                  <span className="truncate">{t(pageMeta.label) || pageMeta.label}</span>
+                </Link>
+                {pageMeta.badge && (
+                  <span className="hidden xl:inline-flex items-center text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">
+                    {pageMeta.badge}
+                  </span>
+                )}
+              </>
+            )}
 
+            {/* Switch Module Dropdown with LayoutGrid Icon (mobile/tablet only) */}
+            <div className="lg:hidden">
+              <TopBarModuleSwitcher />
+            </div>
+          </div>
+
+          {/* Right Header Controls: Station Filter + Notifications + Dictation + Profile */}
+          <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-2 text-slate-800">
               {isSuperior ? (
                 <SupervisoryStationFilter />
@@ -186,18 +271,9 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
                 {currentUser.district}
               </span>
             </div>
-            <div className="h-4 w-px bg-slate-300"></div>
 
-            {/* Switch Module Dropdown with LayoutGrid Icon (mobile/tablet only) */}
-            <div className="lg:hidden">
-              <TopBarModuleSwitcher />
-            </div>
+            <div className="h-4 w-px bg-slate-300 shrink-0" />
 
-            {/* Light / Dark Theme Toggle moved into Profile Dropdown */}
-          </div>
-
-          {/* Right Header Controls */}
-          <div className="flex items-center gap-2.5">
             {/* Officer Notifications Bell Icon */}
             <TopBarNotifications />
 

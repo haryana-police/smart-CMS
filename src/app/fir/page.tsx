@@ -1494,12 +1494,30 @@ function FIRRegisterPageContent() {
           `,
         }}
       />
-      {/* Top Actions: FIR Register title (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
-      <div className="cms-fir-toolbar flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 min-w-0">
+      {/* Top Actions: Search (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
+      <div className="cms-fir-toolbar flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
         <TransferredIoBanner mode="fir" policeStation={supervisoryStation} />
-        <h1 className="text-base sm:text-xl font-bold text-[#102348] dark:text-white mr-auto whitespace-nowrap">
-          {t("एफ.आई.आर. रजिस्टर", "FIR Register")}
-        </h1>
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-[260px] lg:w-[280px] xl:w-[300px] sm:mr-auto min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder={t("एफ.आई.आर. नं., शिकायतकर्ता, धारा, IO खोजें...", "Search FIR No., Complainant, Section, IO...")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-9 pl-9 pr-8 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title="Clear Search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
         {canRegisterFir(currentUser.role) && <Link href="/fir/register" className="cms-register-fir-action hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold"><PlusCircle className="w-3.5 h-3.5" />Register FIR</Link>}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
         <Button
@@ -1552,65 +1570,42 @@ function FIRRegisterPageContent() {
         </div>
       </div>
 
-      {/* Search (Always Visible) & Table Filter Controls (Toggleable via Advance Filters) */}
+      {/* Table Filter Controls (Toggleable via Advance Filters) */}
+      {showAdvanceFilters && (
       <div className="cms-fir-toolbar flex flex-col gap-2">
-        {/* Row 1 (Mobile): Search + Date Toggle + Refresh | Desktop: Search + Status + IO + Columns + Refresh + Dates */}
+        {/* Row 1 (Mobile): Date Toggle + Refresh | Desktop: Status + IO + Columns + Refresh + Dates */}
         <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-center gap-2">
-          {/* Search + Mobile Date Toggle & Refresh */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 lg:flex-initial lg:w-[260px] xl:w-[300px]">
-            <div className="relative flex-1 min-w-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder={t("एफ.आई.आर. नं., शिकायतकर्ता, धारा, IO खोजें...", "Search FIR No., Complainant, Section, IO...")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 pl-9 pr-8 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  title="Clear Search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+          {/* Mobile Date Toggle & Refresh */}
+          <div className="flex lg:hidden items-center gap-1.5 sm:gap-2">
+            {/* Mobile Date Toggle */}
+            <button
+              type="button"
+              onClick={() => setShowDateFilter((prev) => !prev)}
+              className={`h-9 px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer animate-in fade-in-50 duration-200 ${
+                showDateFilter || dateFrom || dateTo
+                  ? "bg-slate-100 border-slate-400 text-slate-900"
+                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              }`}
+              title="Filter by Date Range"
+            >
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <span>{t("दिनांक", "Dates")}</span>
+              {(dateFrom || dateTo) && <span className="w-1.5 h-1.5 rounded-full bg-red-600" />}
+            </button>
 
-            {showAdvanceFilters && (
-              <>
-                {/* Mobile Date Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setShowDateFilter((prev) => !prev)}
-                  className={`lg:hidden h-9 px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer animate-in fade-in-50 duration-200 ${
-                    showDateFilter || dateFrom || dateTo
-                      ? "bg-slate-100 border-slate-400 text-slate-900"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                  }`}
-                  title="Filter by Date Range"
-                >
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{t("दिनांक", "Dates")}</span>
-                  {(dateFrom || dateTo) && <span className="w-1.5 h-1.5 rounded-full bg-red-600" />}
-                </button>
-
-                {/* Mobile Refresh */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={refreshFirs}
-                  className="lg:hidden h-9 w-9 p-0 border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0 animate-in fade-in-50 duration-200"
-                  title="Refresh FIR Register"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                </Button>
-              </>
-            )}
+            {/* Mobile Refresh */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refreshFirs}
+              className="h-9 w-9 p-0 border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0 animate-in fade-in-50 duration-200"
+              title="Refresh FIR Register"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            </Button>
           </div>
 
-          {showAdvanceFilters && (
+          {true && (
             <>
               {/* Row 2 (Mobile): Full-width Status | Desktop: Inline Tools */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2 animate-in fade-in-50 duration-200">
@@ -1912,6 +1907,7 @@ function FIRRegisterPageContent() {
             </div>
           )}
       </div>
+      )}
 
       {/* Main FIR View: List View or Table View */}
       {viewMode === "list" ? (

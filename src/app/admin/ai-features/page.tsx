@@ -21,6 +21,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
+  Mic,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { DEVELOPER_ADMIN_ID } from "@/lib/developerAdmin";
@@ -154,6 +155,18 @@ interface ConfigPayload {
     fallbackModels: string[];
     enabled: boolean;
   };
+  analysis?: {
+    providerId: string;
+    model: string;
+    enabled: boolean;
+  };
+  speechToText?: {
+    engine: "gemini" | "whisper";
+    providerId: string;
+    model: string;
+    fallbackToWhisper: boolean;
+    enabled: boolean;
+  };
   features: Record<string, FeatureBinding>;
   envStatus: EnvStatus;
   updatedAt: string;
@@ -188,8 +201,16 @@ function AiFeaturesWorkspace() {
   const [cgEnabled, setCgEnabled] = useState(true);
   const [cgTesting, setCgTesting] = useState(false);
 
-  // Other features draft state
-  const [featureDrafts, setFeatureDrafts] = useState<Record<string, FeatureBinding>>({});
+  // Other AI Features (Simplified: 1 Analysis card + 1 Speech to Text card)
+  const [anProviderId, setAnProviderId] = useState("gemini");
+  const [anModel, setAnModel] = useState("gemini-3.8-flash");
+  const [anEnabled, setAnEnabled] = useState(true);
+
+  const [sttEngine, setSttEngine] = useState<"gemini" | "whisper">("gemini");
+  const [sttProviderId, setSttProviderId] = useState("gemini");
+  const [sttModel, setSttModel] = useState("gemini-3.5-flash-lite");
+  const [sttFallbackWhisper, setSttFallbackWhisper] = useState(true);
+  const [sttEnabled, setSttEnabled] = useState(true);
 
   // Provider Modal state (matching Custom model API screenshot)
   const [modalOpen, setModalOpen] = useState(false);
@@ -214,23 +235,15 @@ function AiFeaturesWorkspace() {
     setCgFallbacks((data.crimeGpt.fallbackModels || []).join(", "));
     setCgEnabled(data.crimeGpt.enabled !== false);
 
-    const nextDrafts: Record<string, FeatureBinding> = {};
-    for (const feat of data.catalog) {
-      if (feat.id === "crimegpt") continue;
-      const saved = data.features?.[feat.id];
-      const envDefaultModel =
-        feat.id === "dictation"
-          ? data.envStatus.dictationModelEnv
-          : feat.defaultEngine === "gemini"
-            ? data.envStatus.geminiModelEnv
-            : feat.defaultModel;
-      nextDrafts[feat.id] = {
-        providerId: saved?.providerId || feat.defaultEngine,
-        model: saved?.model || envDefaultModel,
-        enabled: saved ? saved.enabled !== false : true,
-      };
-    }
-    setFeatureDrafts(nextDrafts);
+    setAnProviderId(data.analysis?.providerId || "gemini");
+    setAnModel(data.analysis?.model || data.envStatus.geminiModelEnv || "gemini-3.8-flash");
+    setAnEnabled(data.analysis ? data.analysis.enabled !== false : true);
+
+    setSttEngine(data.speechToText?.engine === "whisper" ? "whisper" : "gemini");
+    setSttProviderId(data.speechToText?.providerId || "gemini");
+    setSttModel(data.speechToText?.model || data.envStatus.dictationModelEnv || "gemini-3.5-flash-lite");
+    setSttFallbackWhisper(data.speechToText ? data.speechToText.fallbackToWhisper !== false : true);
+    setSttEnabled(data.speechToText ? data.speechToText.enabled !== false : true);
   }, []);
 
   const loadConfig = useCallback(async () => {
@@ -564,12 +577,25 @@ function AiFeaturesWorkspace() {
       const res = await fetch("/api/admin/ai-features", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ features: featureDrafts }),
+        body: JSON.stringify({
+          analysis: {
+            providerId: anProviderId,
+            model: anModel.trim(),
+            enabled: anEnabled,
+          },
+          speechToText: {
+            engine: sttEngine,
+            providerId: sttProviderId,
+            model: sttModel.trim() || "gemini-3.5-flash-lite",
+            fallbackToWhisper: sttFallbackWhisper,
+            enabled: sttEnabled,
+          },
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Failed to save feature mappings.");
+      if (!res.ok) throw new Error(data?.error || "Failed to save AI settings.");
       applyConfig(data as ConfigPayload);
-      setBanner({ type: "ok", text: "All AI feature provider/model mappings saved." });
+      setBanner({ type: "ok", text: "Analysis & Speech-to-Text settings saved live." });
     } catch (err) {
       setBanner({ type: "error", text: err instanceof Error ? err.message : "Save failed." });
     } finally {
@@ -600,22 +626,21 @@ function AiFeaturesWorkspace() {
   const selectedCgProvider = allProviderOptions.find((p) => p.id === cgProviderId);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Header */}
-      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-indigo-700 text-white flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
           </div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900">AI Features &amp; Model Providers</h1>
-            <p className="text-xs text-slate-600">
-              Manage API keys, custom model APIs (manual Provider ID &amp; Base URL), CrimeGPT, and feature-wise models.
-              Falls back to <code className="bg-white px-1 rounded border border-indigo-200">.env</code> automatically when not overridden in PostgreSQL.
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-slate-900 leading-tight">AI Features &amp; Model Providers</h1>
+            <p className="text-[11px] text-slate-600 truncate">
+              Manage API keys, custom APIs, CrimeGPT &amp; feature-wise models. Falls back to <code className="bg-white px-1 rounded border border-indigo-200">.env</code> when not overridden in PostgreSQL.
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={loadConfig}
@@ -749,45 +774,21 @@ function AiFeaturesWorkspace() {
         </div>
       </div>
 
-      {/* Main 2 Sub-Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("crimegpt")}
-          className={cn(
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors",
-            activeTab === "crimegpt"
-              ? "bg-indigo-700 text-white shadow-xs"
-              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-          )}
-        >
-          <Bot className="w-4 h-4" />
-          CrimeGPT
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("other")}
-          className={cn(
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors",
-            activeTab === "other"
-              ? "bg-indigo-700 text-white shadow-xs"
-              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-          )}
-        >
-          <Layers className="w-4 h-4" />
-          Other AI Features
-        </button>
-      </div>
-
-      {/* Sub-Tab 1: CrimeGPT */}
-      {activeTab === "crimegpt" && (
+      {/* All 3 AI Configurations (No tabs — shown directly on one page) */}
+      <div className="space-y-4">
+        {/* 1. CrimeGPT */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">CrimeGPT Provider &amp; Model Configuration</h2>
-              <p className="text-xs text-slate-600">
-                Choose any preset or custom API provider (OpenAI-compatible, Gemini Native, or Anthropic Messages) for CrimeGPT.
-              </p>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">1. CrimeGPT</h2>
+                <p className="text-xs text-slate-600">
+                  Choose any preset or custom API provider (OpenAI-compatible, Gemini Native, or Anthropic Messages) for CrimeGPT.
+                </p>
+              </div>
             </div>
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
               <input
@@ -947,15 +948,6 @@ function AiFeaturesWorkspace() {
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={handleSaveCrimeGpt}
-              disabled={saving || !cgModel.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800 disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {saving ? "Saving..." : "Save CrimeGPT Settings"}
-            </button>
-            <button
-              type="button"
               onClick={handleTestCrimeGpt}
               disabled={cgTesting || !cgModel.trim()}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
@@ -965,50 +957,151 @@ function AiFeaturesWorkspace() {
             </button>
           </div>
         </div>
-      )}
 
-      {/* Sub-Tab 2: Other AI Features */}
-      {activeTab === "other" && (
-        <div className="space-y-4">
-          {groupedOtherFeatures.map(([groupName, features]) => (
-            <div key={groupName} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">{groupName}</h3>
-                <span className="text-[11px] text-slate-500">{features.length} features</span>
+        {/* 2. Analysis (All other AI features) */}
+        {(() => {
+            const anProviderObj = allProviderOptions.find((p) => p.id === anProviderId);
+            const anModelList = Array.from(
+              new Set([
+                ...(anProviderObj?.models || []),
+                ...(anModel.trim() ? [anModel.trim()] : []),
+              ])
+            );
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">2. Analysis (All Other AI Features)</h2>
+                    <p className="text-xs text-slate-600">
+                      Upload &amp; Autofill (FIR, Complaint, Scrutiny, Proforma, GD), Legal Analysis, Summary, Evidence, Telecom &amp; CMS Agent.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={anEnabled}
+                      onChange={(e) => setAnEnabled(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-700 focus:ring-indigo-500"
+                    />
+                    Enabled
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">Provider</label>
+                    <select
+                      value={anProviderId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setAnProviderId(nextId);
+                        const found = allProviderOptions.find((p) => p.id === nextId);
+                        if (found?.models?.length && !found.models.includes(anModel)) {
+                          setAnModel(found.models[0]);
+                        }
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {allProviderOptions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.displayName} ({p.id}) — {p.hasKey ? `Key: ${p.keySource.toUpperCase()}` : "No key"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">Primary Model ID</label>
+                    <select
+                      value={anModel}
+                      onChange={(e) => {
+                        if (e.target.value === "__custom__") {
+                          const entered = window.prompt("Enter custom Model ID:", anModel || "");
+                          if (entered && entered.trim()) setAnModel(entered.trim());
+                          return;
+                        }
+                        setAnModel(e.target.value);
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {anModelList.map((m) => {
+                        const displayName = anProviderObj?.modelMeta?.[m]?.displayName;
+                        return (
+                          <option key={m} value={m}>
+                            {displayName ? `${displayName} (${m})` : m}
+                          </option>
+                        );
+                      })}
+                      <option value="__custom__">+ Enter custom model ID...</option>
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div className="divide-y divide-slate-100">
-                {features.map((feat) => {
-                  const draft = featureDrafts[feat.id] || {
-                    providerId: feat.defaultEngine,
-                    model: feat.defaultModel,
-                    enabled: true,
-                  };
-                  const providerObj = allProviderOptions.find((p) => p.id === draft.providerId);
-                  return (
-                    <div key={feat.id} className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-                      <div className="lg:col-span-4 space-y-0.5">
-                        <p className="text-xs font-bold text-slate-900">{feat.label}</p>
-                        <p className="text-[11px] text-slate-500">{feat.description}</p>
-                        <p className="text-[10px] font-mono text-slate-400">{feat.routeHint}</p>
-                      </div>
+            );
+          })()}
 
-                      <div className="lg:col-span-3">
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Provider</label>
+          {/* Option 2: Speech to Text (Gemini / Whisper dropdown) */}
+          {(() => {
+            const sttProviderObj = allProviderOptions.find((p) => p.id === sttProviderId);
+            const sttModelList = Array.from(
+              new Set([
+                ...(sttProviderObj?.models || []),
+                ...(sttModel.trim() ? [sttModel.trim()] : []),
+              ])
+            );
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                      <Mic className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">3. Speech to Text (Voice Dictation)</h2>
+                      <p className="text-xs text-slate-600">
+                        Choose between cloud <strong>Gemini</strong> or local <strong>Whisper</strong> for Hindi/English police dictation.
+                      </p>
+                    </div>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sttEnabled}
+                      onChange={(e) => setSttEnabled(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-700 focus:ring-indigo-500"
+                    />
+                    Enabled
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">STT Engine</label>
+                    <select
+                      value={sttEngine}
+                      onChange={(e) => setSttEngine(e.target.value as "gemini" | "whisper")}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="gemini">Gemini (Cloud API — Fast Hindi/English)</option>
+                      <option value="whisper">Whisper (Local Worker — No API Key)</option>
+                    </select>
+                  </div>
+
+                  {sttEngine === "gemini" ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-slate-700">Gemini Provider</label>
                         <select
-                          value={draft.providerId}
+                          value={sttProviderId}
                           onChange={(e) => {
-                            const nextProviderId = e.target.value;
-                            const nextProv = allProviderOptions.find((p) => p.id === nextProviderId);
-                            setFeatureDrafts((prev) => ({
-                              ...prev,
-                              [feat.id]: {
-                                ...draft,
-                                providerId: nextProviderId,
-                                model: nextProv?.models?.[0] || draft.model,
-                              },
-                            }));
+                            const nextId = e.target.value;
+                            setSttProviderId(nextId);
+                            const found = allProviderOptions.find((p) => p.id === nextId);
+                            if (found?.models?.length && !found.models.includes(sttModel)) {
+                              setSttModel(found.models[0]);
+                            }
                           }}
-                          className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         >
                           {allProviderOptions.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -1018,86 +1111,69 @@ function AiFeaturesWorkspace() {
                         </select>
                       </div>
 
-                      <div className="lg:col-span-4">
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Model ID</label>
-                        {(() => {
-                          const modelList = Array.from(
-                            new Set([
-                              ...(providerObj?.models || []),
-                              ...(draft.model?.trim() ? [draft.model.trim()] : []),
-                            ])
-                          );
-                          return (
-                            <select
-                              value={draft.model}
-                              onChange={(e) => {
-                                if (e.target.value === "__custom__") {
-                                  const entered = window.prompt("Enter custom Model ID:", draft.model || "");
-                                  if (entered && entered.trim()) {
-                                    setFeatureDrafts((prev) => ({
-                                      ...prev,
-                                      [feat.id]: { ...draft, model: entered.trim() },
-                                    }));
-                                  }
-                                  return;
-                                }
-                                setFeatureDrafts((prev) => ({
-                                  ...prev,
-                                  [feat.id]: { ...draft, model: e.target.value },
-                                }));
-                              }}
-                              className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white"
-                            >
-                              {modelList.map((m) => {
-                                const displayName = providerObj?.modelMeta?.[m]?.displayName;
-                                return (
-                                  <option key={m} value={m}>
-                                    {displayName ? `${displayName} (${m})` : m}
-                                  </option>
-                                );
-                              })}
-                              <option value="__custom__">+ Enter custom model ID...</option>
-                            </select>
-                          );
-                        })()}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-slate-700">Model ID</label>
+                        <select
+                          value={sttModel}
+                          onChange={(e) => {
+                            if (e.target.value === "__custom__") {
+                              const entered = window.prompt("Enter custom STT Model ID:", sttModel || "");
+                              if (entered && entered.trim()) setSttModel(entered.trim());
+                              return;
+                            }
+                            setSttModel(e.target.value);
+                          }}
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          {sttModelList.map((m) => {
+                            const displayName = sttProviderObj?.modelMeta?.[m]?.displayName;
+                            return (
+                              <option key={m} value={m}>
+                                {displayName ? `${displayName} (${m})` : m}
+                              </option>
+                            );
+                          })}
+                          <option value="__custom__">+ Enter custom model ID...</option>
+                        </select>
                       </div>
 
-                      <div className="lg:col-span-1 flex lg:justify-end">
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <div className="md:col-span-3">
+                        <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={draft.enabled}
-                            onChange={(e) =>
-                              setFeatureDrafts((prev) => ({
-                                ...prev,
-                                [feat.id]: { ...draft, enabled: e.target.checked },
-                              }))
-                            }
+                            checked={sttFallbackWhisper}
+                            onChange={(e) => setSttFallbackWhisper(e.target.checked)}
                             className="rounded border-slate-300 text-indigo-700"
                           />
-                          On
+                          Auto-fallback to local <strong>Whisper</strong> if Gemini is unavailable or fails
                         </label>
                       </div>
+                    </>
+                  ) : (
+                    <div className="md:col-span-2 flex items-center rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs text-slate-600">
+                      Uses the local offline Whisper worker (<code className="mx-1 font-mono bg-white px-1 rounded border border-slate-200">scripts/whisper-transcribe.py</code>). No external API key required.
                     </div>
-                  );
-                })}
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })()}
 
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={handleSaveOtherFeatures}
-              disabled={saving}
+              onClick={async () => {
+                await handleSaveCrimeGpt();
+                await handleSaveOtherFeatures();
+              }}
+              disabled={saving || !cgModel.trim()}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {saving ? "Saving..." : "Save All Feature Mappings"}
+              {saving ? "Saving..." : "Save All AI Settings"}
             </button>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* Provider Modal (Third-party preset | Custom model API) */}
       {modalOpen && (

@@ -66,6 +66,7 @@ PostgreSQL Database Schema (Haryana Police Smart-CMS):
 
 5. "PoliceUnit" (Police stations & HQs):
    - Columns: id, code, name, type, district, range, "contactPhone", email, address, "parentId"
+   - IMPORTANT STATION GROUPING RULE: Some records in "FirRecord" / "ComplaintRecord" / "KalandraRecord" store legacy or HRMS unit slugs (e.g. 'ps-industrial-sector-29-panipat') instead of the display name ('PS Industrial Sector 29 Panipat'). When grouping or counting by police station, ALWAYS LEFT JOIN "PoliceUnit" pu ON LOWER(t."policeStation") = LOWER(pu.id) OR LOWER(t."policeStation") = LOWER(pu.code) OR LOWER(t."policeStation") = LOWER(pu.name) and GROUP BY COALESCE(pu.name, t."policeStation") so duplicate slug/name rows are merged into the canonical HRMS unit name.
 
 6. "GDRecord" (General Diary / Roznamcha records):
    - Columns: id, "gdNumber", "entryDate", "entryTime", "stationName", district, category, subject, details, "loggedByName", "loggedByPno", status, "createdAt"
@@ -159,11 +160,11 @@ async function callCrimeGptModel(params: {
   const baseUrl = runtime?.baseUrl || fallbackCreds?.baseUrl || 'https://openrouter.ai/api/v1';
 
   if (runtime && !runtime.enabled) {
-    throw new Error('CrimeGPT is currently disabled in Administrative Management → AI Features.');
+    throw new Error('CrimeGPT is currently disabled in System Management → AI Features.');
   }
   if (!apiKey) {
     throw new Error(
-      'No API key configured for CrimeGPT. Add one in Administrative Management → AI Features or set OPENROUTER_API_KEY in .env.'
+      'No API key configured for CrimeGPT. Add one in System Management → AI Features or set OPENROUTER_API_KEY in .env.'
     );
   }
 

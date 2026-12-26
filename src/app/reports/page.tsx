@@ -134,12 +134,12 @@ function ReportsContent() {
   return (
     <div className="space-y-4 pb-14 text-slate-800">
       {/* Hallmark Swiss-Grid Banner Header */}
-      <div className="bg-white border border-[#b7c1d4] p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 bg-[#203c88] text-white flex items-center justify-center shrink-0">
-            <FileBarChart className="w-6 h-6" />
+      <div className="bg-white border border-[#b7c1d4] px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 bg-[#203c88] text-white flex items-center justify-center shrink-0">
+            <FileBarChart className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#203c88] bg-[#eef1ff] px-2 py-0.5 border border-[#a8b5d1]">
                 OFFICIAL RECORD · {sitrepData?.district || "PANIPAT"} DISTRICT
@@ -148,10 +148,6 @@ function ReportsContent() {
                 HARYANA POLICE
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#203c88] tracking-tight mt-1">
-              {isHindi ? "अपराध एवं प्रशासनिक रिपोर्ट" : "Crime SITREP & Judicial Audit Console"}
-            </h1>
-
           </div>
         </div>
 

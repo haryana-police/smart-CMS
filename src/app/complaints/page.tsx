@@ -1623,13 +1623,32 @@ function ComplaintListContent() {
   };
 
   return (
-    <div className="cms-complaints space-y-3 sm:space-y-6 animate-in fade-in-50">
+    <div className="cms-complaints space-y-3 animate-in fade-in-50">
       {/* Top Header — actions available on mobile as well */}
-      <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Complaints
-          </h1>
+      <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
+          {/* Search Bar (inline on left of top toolbar) */}
+          <div className="cms-search relative w-full sm:w-[220px] sm:flex-none">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ID, name, phone, accused, station"
+              className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-white sm:bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
+                title="Clear Search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           {/* Advance Filters Toggle Button */}
           <button
             type="button"
@@ -1801,43 +1820,15 @@ function ComplaintListContent() {
         </div>
       )}
 
-      {/* Search Bar (always visible) & Advanced Filter Controls */}
+      {/* Advanced Filter Controls (shown when toggled open) */}
+      {advancedFilters && (
       <Card
-        className={`cms-filter-panel !bg-transparent !border-0 !shadow-none !overflow-visible relative z-30 animate-in fade-in-50 duration-200 ${
-          advancedFilters ? "sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs" : ""
-        }`}
+        className="cms-filter-panel !overflow-visible relative z-30 animate-in fade-in-50 duration-200 sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs"
       >
-        <CardContent
-          className={`!p-0 space-y-1.5 sm:space-y-2 !overflow-visible ${
-            advancedFilters ? "sm:!p-2.5" : ""
-          }`}
-        >
+        <CardContent className="!p-0 space-y-1.5 sm:space-y-2 !overflow-visible sm:!p-2.5">
           {/* Main Controls: Single Row Space-Optimized Flex Bar */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {/* 1. Search Bar (Always visible regardless of Advanced filters toggle) */}
-              <div className="cms-search relative w-full sm:w-[220px] sm:flex-none">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search ID, name, phone, accused, station"
-                  className="w-full min-h-[44px] sm:min-h-0 sm:h-8.5 pl-8 pr-11 sm:pr-8 text-xs bg-white sm:bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-[#0b192c] focus:outline-none placeholder:text-slate-400"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="Clear search"
-                    className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer text-xs font-bold"
-                    title="Clear Search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {advancedFilters && (
+            {true && (
               <>
               {/* 2. Status Dropdown Button with Checkboxes + Mobile List/Table Switch */}
                 <div className="flex items-center gap-2 w-full sm:contents">
@@ -2511,6 +2502,7 @@ function ComplaintListContent() {
             )}
           </CardContent>
         </Card>
+      )}
 
       {/* Main Content: Table on Desktop, Cards on Mobile */}
       {loading ? (

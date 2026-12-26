@@ -1,6 +1,6 @@
 import 'server-only';
 import { CFB, read, utils } from 'xlsx';
-import { resolveProviderCredentials } from '@/lib/aiConfig';
+import { loadAiConfigDocument, resolveProviderCredentials } from '@/lib/aiConfig';
 
 export const PROCESSING_MODEL = 'z-ai/glm-5.3-flashx-legal';
 
@@ -66,10 +66,17 @@ export async function processWithAI(parts: ProcessingPart[], options: {
   retryTransient?: boolean;
 } = {}) {
   if (!externalProcessingAllowed()) throw new Error('External AI processing is disabled.');
-  const creds = await resolveProviderCredentials('openrouter').catch(() => null);
+  const doc = await loadAiConfigDocument().catch(() => null);
+  const analysisCfg = doc?.analysis;
+  const targetProviderId =
+    analysisCfg?.providerId && analysisCfg.providerId !== 'gemini' ? analysisCfg.providerId : 'openrouter';
+  const creds = await resolveProviderCredentials(targetProviderId).catch(() => null);
   const key = creds?.apiKey || process.env.OPENROUTER_API_KEY?.trim();
   const baseUrl = (creds?.baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
-  const activeModel = creds?.models?.[0] || PROCESSING_MODEL;
+  const activeModel =
+    (analysisCfg?.providerId === targetProviderId ? analysisCfg.model : '') ||
+    creds?.models?.[0] ||
+    PROCESSING_MODEL;
   if (!key) throw new Error('OPENROUTER_API_KEY is not configured on the server.');
 
   const production = process.env.NODE_ENV === 'production';

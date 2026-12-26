@@ -696,8 +696,13 @@ export const ComplaintService = {
     const initialWorkflow: WorkflowState = isDirectFir ? "FIR_REGISTER" : "NOT_ASSIGNED";
     const generatedComplaintNumber = this.generateNextComplaintNumber(station,undefined,district);
 
+    const newId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
     const newComplaint: ComplaintItem = {
-      id: `cmp_${crypto.randomUUID()}`,
+      id: `cmp_${newId}`,
       complaintNumber: generatedComplaintNumber,
       source: input.source as ComplaintItem["source"],
       category: input.category as ComplaintItem["category"],

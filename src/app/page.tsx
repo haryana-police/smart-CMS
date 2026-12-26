@@ -325,7 +325,7 @@ export default function PostLoginPortalPage() {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-                Administrative Management
+                System Management
               </h3>
             </div>
             <p className="text-xs font-medium text-indigo-800/80 mt-4">

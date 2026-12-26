@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { DEVELOPER_ADMIN_ID } from "@/lib/developerAdmin";
+import { NormalizeStationNamesButton } from "@/components/admin/NormalizeStationNamesButton";
 
 export default function AdministrativeManagementPage() {
   const { currentUser, sessionUser, isViewAs } = useAuth();
@@ -38,7 +39,7 @@ export default function AdministrativeManagementPage() {
         <ShieldAlert className="w-8 h-8 text-rose-600 mx-auto" />
         <h1 className="text-base font-bold text-rose-900">Access Restricted</h1>
         <p className="text-xs text-rose-700">
-          Administrative Management is available only to the Developer Administrator.
+          System Management is available only to the Developer Administrator.
         </p>
       </div>
     );
@@ -164,6 +165,9 @@ export default function AdministrativeManagementPage() {
                     </Link>
                   );
                 })}
+                {section.title === "Location Management" && isStrictDeveloperAdmin && (
+                  <NormalizeStationNamesButton />
+                )}
               </div>
             </div>
           );
