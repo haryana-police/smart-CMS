@@ -73,9 +73,18 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
       <header className="print:hidden lg:hidden sticky top-0 z-45 bg-white/95 dark:bg-[#0d1930]/95 backdrop-blur-sm border-b border-slate-200/80 dark:border-[#1e2c48] text-slate-900 dark:text-slate-100 shadow-2xs">
         {/* Main Bar */}
         <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center justify-between gap-2">
-          {/* Police Crest & Station Title */}
+          {/* Drawer menu trigger (left side) + Police Crest & Station Title */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-md bg-slate-900 flex items-center justify-center text-white shrink-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(!drawerOpen)}
+              aria-label="Toggle menu"
+              aria-expanded={drawerOpen}
+              className="min-w-[40px] min-h-[40px] sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
+            >
+              {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <div className="w-8 h-8 rounded-md bg-slate-900 flex items-center justify-center text-white shrink-0 hidden sm:flex">
               <Shield className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -128,17 +137,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               <TopBarLanguageSwitcher isMobile={true} />
             </div>
             <TopBarPersonaSwitcher isMobile={true} hideTriggerOnMobile={true} />
-
-            {/* Drawer menu trigger */}
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(!drawerOpen)}
-              aria-label="Toggle menu"
-              aria-expanded={drawerOpen}
-              className="min-w-[44px] min-h-[44px] sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
-            >
-              {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
       </header>
