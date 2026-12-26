@@ -2334,8 +2334,8 @@ export default function RegisterComplaintPage() {
 
     // 1. Validate All Complainants
     complainants.forEach((comp, idx) => {
-      if (!comp.name.trim()) {
-        errors[`comp_${idx}_name`] = `Complainant ${idx + 1}: Name is required`;
+      if (comp.name.trim().length < 2) {
+        errors[`comp_${idx}_name`] = `Complainant ${idx + 1}: Name must be at least 2 characters`;
       }
       if (comp.age && String(comp.age).trim() && (isNaN(Number(comp.age)) || Number(comp.age) < 10 || Number(comp.age) > 120)) {
         errors[`comp_${idx}_age`] = `Complainant ${idx + 1}: Valid age (10-120 years) is required`;
@@ -2343,11 +2343,11 @@ export default function RegisterComplaintPage() {
       if (comp.nationalityChoice === "Other" && !comp.otherNationality.trim()) {
         errors[`comp_${idx}_otherNationality`] = `Complainant ${idx + 1}: Please specify nationality`;
       }
-      if (!comp.presentCity.trim()) {
-        errors[`comp_${idx}_presentCity`] = `Complainant ${idx + 1}: Village / City is required`;
+      if (comp.presentCity.trim().length < 2) {
+        errors[`comp_${idx}_presentCity`] = `Complainant ${idx + 1}: Village / City must be at least 2 characters`;
       }
-      if (!comp.presentDistrict.trim()) {
-        errors[`comp_${idx}_presentDistrict`] = `Complainant ${idx + 1}: District is required`;
+      if (comp.presentDistrict.trim().length < 2) {
+        errors[`comp_${idx}_presentDistrict`] = `Complainant ${idx + 1}: District must be at least 2 characters`;
       }
       if (!comp.presentState.trim()) {
         errors[`comp_${idx}_presentState`] = `Complainant ${idx + 1}: State is required`;
@@ -2396,10 +2396,10 @@ export default function RegisterComplaintPage() {
     // 2. Accused fields in CCTNS (ComplaintAccused.aspx) are all optional (no mandatory * signs)
 
     // 3. Validate Incident Details
-    if (!intakeMode.trim() || intakeMode === "WALK_IN_STATION") {
+    if (!intakeMode.trim()) {
       errors["intakeMode"] = "Mode of Receipt is required";
     }
-    if (!incidentCategory.trim() || incidentCategory === "FINANCIAL_FRAUD_CHEATING") {
+    if (!incidentCategory.trim()) {
       errors["incidentCategory"] = "Class of Incident is required";
     }
     if (!typeOfComplaint.trim()) {
@@ -2408,11 +2408,11 @@ export default function RegisterComplaintPage() {
     if (!typeOfComplainant.trim()) {
       errors["typeOfComplainant"] = "Type of Complainant is required";
     }
-    if (!complaintPurpose.trim() || complaintPurpose === "PRELIMINARY_ENQUIRY_BNSS_173") {
+    if (!complaintPurpose.trim()) {
       errors["complaintPurpose"] = "Complaint Purpose is required";
     }
-    if (!incidentPlace.trim()) {
-      errors["incidentPlace"] = "Place of incident is required";
+    if (incidentPlace.trim().length < 3) {
+      errors["incidentPlace"] = "Place of incident must be at least 3 characters";
     }
     if (incidentCategory === "OTHER_GENERAL" && !incidentCategoryOther.trim()) {
       errors["incidentCategoryOther"] = "Please type the specific category for Other General Matter";
@@ -2627,9 +2627,24 @@ export default function RegisterComplaintPage() {
       : [];
 
     try {
+      // Hydrate any attachment whose dataUrl was stripped during draft save/restore
+      const hydratedAttachments = await Promise.all(
+        attachments.map(async (att) => {
+          if (att.dataUrl) return att;
+          const fromIdb =
+            (await evidenceBlobStore.get(att.id).catch(() => null)) ||
+            (await evidenceBlobStore.get(`doc_${att.id}`).catch(() => null)) ||
+            (await evidenceBlobStore.get(att.name).catch(() => null)) ||
+            ((att as any).originalName
+              ? await evidenceBlobStore.get((att as any).originalName).catch(() => null)
+              : null);
+          return fromIdb ? { ...att, dataUrl: fromIdb } : att;
+        })
+      );
+
       // Collect all uploaded evidence attachments, drag & drop files, and autofill files into documents
       const documentsToSave: ComplaintDocumentItem[] = [
-        ...attachments.map((att) => ({
+        ...hydratedAttachments.map((att) => ({
           id: `doc_${att.id}`,
           complaintId: "",
           fileName: att.name,
@@ -2651,7 +2666,7 @@ export default function RegisterComplaintPage() {
       ];
 
       // Also persist all attachments to IndexedDB store right before registration
-      for (const att of attachments) {
+      for (const att of hydratedAttachments) {
         if (att.dataUrl) {
           evidenceBlobStore.put(att.id, att.dataUrl, { fileName: att.name, fileSize: att.size, mimeType: att.type });
           evidenceBlobStore.put(`doc_${att.id}`, att.dataUrl, { fileName: att.name, fileSize: att.size, mimeType: att.type });
@@ -2763,15 +2778,48 @@ export default function RegisterComplaintPage() {
           accusedAddress: formattedAccusedList[0]?.address,
           linkedComplaintNumber: linkedComplaintNo || undefined,
           isCrossComplaint: isCrossCaseTagged || undefined,
-          attachments,
+          attachments: hydratedAttachments,
           documents: documentsToSave,
-          processedDocuments: pendingProcessedRecords.filter(r => attachments.some(a => a.id === r.documentId || a.name === r.rawDocument.fileName)),
+          processedDocuments: pendingProcessedRecords.filter(r => hydratedAttachments.some(a => a.id === r.documentId || a.name === r.rawDocument.fileName)),
         } as any,
         currentUser.name,
         effectiveStationName,
         currentUser.district,
         currentUser.pno
       );
+
+      // Persist raw uploaded file bytes to PostgreSQL evidence store so preview/download
+      // works across VM, other browsers, and other authorized officers (not just local IndexedDB).
+      const serverEvidenceRecords = hydratedAttachments
+        .filter((att) => att.dataUrl && att.dataUrl.length > 50)
+        .map((att) => ({
+          id: `ev_cmp_${complaint.id}_${att.id}`,
+          fileId: att.id,
+          caseId: complaint.id,
+          caseNumber: complaint.complaintNumber,
+          module: "COMPLAINT",
+          processingStatus: "COMPLETED",
+          uploadedBy: currentUser.name,
+          uploadedById: currentUser.id,
+          createdAt: att.uploadedAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          rawDocument: {
+            fileName: att.name,
+            originalFileName: (att as any).originalName || att.name,
+            fileSize: typeof att.size === "number" ? att.size : 0,
+            fileType: att.type || "application/octet-stream",
+            dataUrl: att.dataUrl,
+          },
+        }));
+      if (serverEvidenceRecords.length > 0) {
+        await fetch("/api/evidence/store", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ records: serverEvidenceRecords }),
+        }).catch((err) => {
+          console.warn("Server evidence store sync failed:", err);
+        });
+      }
 
       // 2. Generate the verified registered complaint PDF document and save it in complaint.documents synchronously
       try {
@@ -3956,6 +4004,7 @@ export default function RegisterComplaintPage() {
                           <option value="HSNCB (H)">HSNCB (H)</option>
                           <option value="IB">IB</option>
                           <option value="IGP L&O">IGP L&amp;O</option>
+                          <option value="JAN SAMVAAD">JAN SAMVAAD</option>
                           <option value="LOKAYUKTA (H)">LOKAYUKTA (H)</option>
                           <option value="MEA (GOI)">MEA (GOI)</option>
                           <option value="MHA (GOI)">MHA (GOI)</option>
@@ -3978,6 +4027,7 @@ export default function RegisterComplaintPage() {
                           <option value="Range Office - ADGP/IGP">Range Office - ADGP/IGP</option>
                           <option value="Samadhan Parakoshth">Samadhan Parakoshth</option>
                           <option value="SCB (H)">SCB (H)</option>
+                          <option value="SMGT">SMGT</option>
                           <option value="SP Office">SP Office</option>
                           <option value="SP/L&O">SP/L&amp;O</option>
                           <option value="SP/WS">SP/WS</option>

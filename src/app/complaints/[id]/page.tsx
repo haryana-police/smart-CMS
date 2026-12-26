@@ -2464,8 +2464,8 @@ export default function ComplaintProfilePage() {
     }
 
     if (!dataUrl) {
-      const sampleText = `HARYANA POLICE OFFICIAL DOCKET RECORD\nComplaint: ${complaint?.complaintNumber || "N/A"}\nDocument: ${doc.fileName}\nCategory: ${doc.fileCategory}\nUploaded By: ${doc.uploadedBy}\nTimestamp: ${formatDateTime(doc.uploadedAt)}\n\nThis record is officially sealed under BNSS Section 173(3).`;
-      dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(sampleText)}`;
+      const missingText = `File preview unavailable.\n\nComplaint: ${complaint?.complaintNumber || "N/A"}\nDocument: ${doc.fileName}\nCategory: ${doc.fileCategory}\nUploaded By: ${doc.uploadedBy}\nTimestamp: ${formatDateTime(doc.uploadedAt)}\n\nThe original file bytes were not found on the server or in this browser's cache. If this file was uploaded earlier before server persistence was enabled, please re-upload it.`;
+      dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(missingText)}`;
     }
 
     // Convert PDF dataUrls to native Blob URL for reliable, high-performance <iframe> rendering in all browsers
