@@ -9,7 +9,7 @@
     "start": "next start",
     "start:investiq": "node scripts/ensure-investiq.mjs",
     "start:safe": "node scripts/bootstrap-runtime.mjs && node scripts/ensure-investiq.mjs && next start",
-    "prestart": "node scripts/bootstrap-runtime.mjs && node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat-district.mjs && node scripts/sync-fir-76-2024.mjs && (node scripts/load-ind29-seed.mjs --apply || true) && (node scripts/load-cyber-seed.mjs --apply || true) && (node scripts/load-chandni-seed.mjs --apply || true) && (node scripts/fix-known-fir-numbers.mjs || true) && node scripts/apply-fir-ui-classification.mjs && node scripts/ensure-investiq.mjs",
+    "prestart": "node scripts/bootstrap-runtime.mjs && node scripts/setup-whisper.mjs --startup && node scripts/sync-hrms-panipat-district.mjs && node scripts/sync-fir-76-2024.mjs && (node scripts/load-ind29-seed.mjs --apply || true) && (node scripts/load-cyber-seed.mjs --apply || true) && (node scripts/load-chandni-seed.mjs --apply || true) && (node scripts/fix-known-fir-numbers.mjs || true) && (node scripts/seed-test-district.mjs || true) && node scripts/apply-fir-ui-classification.mjs && node scripts/ensure-investiq.mjs",
     "whisper:setup": "node scripts/setup-whisper.mjs",
     "lint": "eslint",
     "test:credentials": "node --test tests/credential-hygiene.test.cjs",
