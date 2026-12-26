@@ -2797,7 +2797,7 @@ export default function RegisterComplaintPage() {
           fileId: att.id,
           caseId: complaint.id,
           caseNumber: complaint.complaintNumber,
-          module: "COMPLAINT",
+          module: "COMPLAINTS",
           processingStatus: "COMPLETED",
           uploadedBy: currentUser.name,
           uploadedById: currentUser.id,

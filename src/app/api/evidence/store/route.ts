@@ -62,9 +62,10 @@ export async function GET(req: NextRequest) {
       const cleanName = fileName.toLowerCase().trim();
       const matches = await accessible(rawStore.filter(
         (r) =>
-          (r.rawDocument?.fileName || "").toLowerCase().trim() === cleanName ||
-          ((r.rawDocument as any)?.originalFileName || "").toLowerCase().trim() === cleanName ||
-          (r.structuredData?.classifiedDocumentName || "").toLowerCase().trim() === cleanName
+          (!caseId || r.caseId === caseId) &&
+          ((r.rawDocument?.fileName || "").toLowerCase().trim() === cleanName ||
+            ((r.rawDocument as any)?.originalFileName || "").toLowerCase().trim() === cleanName ||
+            (r.structuredData?.classifiedDocumentName || "").toLowerCase().trim() === cleanName)
       ));
       if (matches.length > 1) return Response.json({ error: "Several files share this name. Select the evidence by its unique ID." }, { status: 409 });
       if (matches.length === 1) {

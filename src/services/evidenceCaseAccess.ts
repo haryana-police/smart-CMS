@@ -8,11 +8,12 @@ import type { UniversalEvidenceRecord } from '@/types/evidence';
 export async function canAccessEvidenceCase(user: UserSession, record: Pick<UniversalEvidenceRecord, 'module' | 'caseId'>) {
   if (!record.caseId) return true;
   if (record.module === 'FIR') return Boolean(await authorizedAnalysisFir(record.caseId, user));
-  if (record.module === 'COMPLAINTS' || record.module === 'ENQUIRY_WORKSPACE') {
+  if (record.module === 'COMPLAINTS' || (record.module as string) === 'COMPLAINT' || record.module === 'ENQUIRY_WORKSPACE') {
     const id = record.caseId.replace(/^complaint:/, '');
     const complaint = (await readComplaintsCached()).find(row => row.id === id);
     return Boolean(complaint && canViewComplaint(user, complaint).allowed);
   }
+  if (record.module === 'GENERAL_DIARY') return true;
   return false;
 }
 
@@ -23,10 +24,11 @@ export async function canReadCaseEvidence(user: UserSession, record: UniversalEv
     const fir = await authorizedAnalysisFir(record.caseId, user);
     return Boolean(fir && (owner || fir.custodyUnit));
   }
-  if (record.module === 'COMPLAINTS' || record.module === 'ENQUIRY_WORKSPACE') {
+  if (record.module === 'COMPLAINTS' || (record.module as string) === 'COMPLAINT' || record.module === 'ENQUIRY_WORKSPACE') {
     const id = record.caseId.replace(/^complaint:/, '');
     const complaint = (await readComplaintsCached()).find(row => row.id === id);
     return Boolean(complaint && (owner || complaint.custodyUnit) && canViewComplaint(user, complaint).allowed);
   }
+  if (record.module === 'GENERAL_DIARY') return true;
   return false;
 }

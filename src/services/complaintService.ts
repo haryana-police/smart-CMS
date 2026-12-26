@@ -2268,7 +2268,7 @@ export const ComplaintService = {
    */
   async resolveDocumentDataUrl(
     complaintId: string,
-    doc: { id?: string; fileName?: string; originalName?: string; dataUrl?: string; fileUrl?: string }
+    doc: { id?: string; fileName?: string; originalName?: string; dataUrl?: string; fileUrl?: string; processedRecordId?: string }
   ): Promise<string | null> {
     // 1. Direct valid dataUrl on the document
     if (doc.dataUrl && doc.dataUrl.length > 50 && !doc.dataUrl.includes("HARYANA%20POLICE%20OFFICIAL%20DOCKET")) {
@@ -2321,17 +2321,23 @@ export const ComplaintService = {
       }
     }
 
-    // 5. Query persistent server store API
+    // 5. Query persistent server store API (scoped by caseId / processedRecordId to avoid 409 collisions)
     try {
-      if (typeof window !== "undefined" && doc.fileName) {
-        const url = `/api/evidence/store?fileName=${encodeURIComponent(doc.fileName)}`;
-        const res = await fetch(url);
+      if (typeof window !== "undefined" && (doc.processedRecordId || doc.fileName)) {
+        const params = new URLSearchParams();
+        if (doc.processedRecordId) {
+          params.set("id", doc.processedRecordId);
+        } else if (doc.fileName) {
+          if (complaintId) params.set("caseId", complaintId);
+          params.set("fileName", doc.fileName);
+        }
+        const res = await fetch(`/api/evidence/store?${params.toString()}`);
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.record?.rawDocument?.dataUrl) {
             const serverUrl = json.record.rawDocument.dataUrl;
             if (serverUrl && serverUrl.length > 50) {
-              evidenceBlobStore.put(doc.fileName, serverUrl);
+              if (doc.fileName) evidenceBlobStore.put(doc.fileName, serverUrl);
               return serverUrl;
             }
           }
