@@ -1257,8 +1257,7 @@ function NewGDEntryContent() {
             <div className="space-y-3.5">
               {/* 1. Entry for Officer */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={officerDropdownRef}>
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[180px] shrink-0 whitespace-nowrap">
-                  <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[162px] shrink-0 whitespace-nowrap">
                   <span>Entry for – Officer *</span>
                 </label>
 
@@ -1337,8 +1336,7 @@ function NewGDEntryContent() {
 
               {/* 2. Date & Time of Activity — user-selectable (back-dating allowed) */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[180px] shrink-0 whitespace-nowrap">
-                  <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[162px] shrink-0 whitespace-nowrap">
                   <span>Date &amp; Time of Activity *</span>
                 </label>
                 <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
@@ -1388,8 +1386,7 @@ function NewGDEntryContent() {
             <div className="space-y-3.5">
               {/* 3. GD Type — searchable select */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={typeDropdownRef}>
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[92px] shrink-0 whitespace-nowrap">
-                  <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[74px] shrink-0 whitespace-nowrap">
                   <span>GD Type *</span>
                 </label>
                 <div className="relative flex-1 min-w-0 flex items-center gap-1.5">
@@ -1530,8 +1527,7 @@ function NewGDEntryContent() {
 
               {/* 4. Subject */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 sm:w-[92px] shrink-0 whitespace-nowrap">
-                  <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[74px] shrink-0 whitespace-nowrap">
                   <span>Subject *</span>
                 </label>
                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -1764,19 +1760,6 @@ function NewGDEntryContent() {
                     </div>
 
                     <div className="flex-1 min-w-0 relative z-40" ref={sectionDropdownRef}>
-                      {selectedSections.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSections([]);
-                          }}
-                          className="absolute -top-4 right-0 text-[10px] text-red-600 hover:underline font-semibold"
-                        >
-                          Clear ({selectedSections.length})
-                        </button>
-                      )}
-
                       <div
                         role="button"
                         tabIndex={0}

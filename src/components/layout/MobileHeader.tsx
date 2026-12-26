@@ -214,18 +214,6 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               )}
             </div>
 
-            {/* Back to Module Selector Button in Drawer */}
-            <div className="p-2.5 bg-slate-50/60 border-b border-slate-200/80">
-              <Link
-                href="/"
-                onClick={() => setDrawerOpen(false)}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-white hover:bg-slate-100 text-slate-800 text-xs font-medium border border-slate-200/80 transition-colors"
-              >
-                <LayoutGrid className="w-3.5 h-3.5 text-slate-600" />
-                <span>{t("Modules Portal")}</span>
-              </Link>
-            </div>
-
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
               {isRoznamcha ? (
                 <>

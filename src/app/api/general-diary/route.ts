@@ -857,7 +857,7 @@ export async function GET(req: NextRequest) {
       keyword: (searchParams.get("q") || "").trim(),
     };
     const page = Math.max(1, parseInt(searchParams.get("page") || "1") || 1);
-    const pageSize = Math.max(1, parseInt(searchParams.get("pageSize") || "15") || 15);
+    const pageSize = Math.max(1, parseInt(searchParams.get("pageSize") || "100") || 100);
 
     // Auto-purge unlocked suggestions and drafts whose 24-hour window has expired (PPR 22.48 compliance)
     await pruneExpiredSuggestionsAndDrafts();

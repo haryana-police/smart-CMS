@@ -1625,10 +1625,10 @@ function ComplaintListContent() {
   return (
     <div className="cms-complaints space-y-3 animate-in fade-in-50">
       {/* Top Header — actions available on mobile as well */}
-      <div className="cms-page-heading flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
+      <div className="cms-page-heading flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
           {/* Search Bar (inline on left of top toolbar) */}
-          <div className="cms-search relative w-full sm:w-[220px] sm:flex-none">
+          <div className="cms-search relative w-full sm:w-[300px] sm:flex-none">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -1654,7 +1654,7 @@ function ComplaintListContent() {
             type="button"
             aria-expanded={advancedFilters}
             onClick={() => setAdvancedFilters(!advancedFilters)}
-            className={`flex h-8 px-2.5 sm:px-3 text-xs font-semibold rounded-lg border items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
+            className={`flex h-8 px-2 sm:px-2.5 text-xs font-semibold rounded-lg border items-center gap-1 transition-all shadow-2xs cursor-pointer whitespace-nowrap shrink-0 ${
               advancedFilters
                 ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
                 : "bg-white border-slate-300 hover:bg-slate-50 text-slate-700"
@@ -1677,7 +1677,7 @@ function ComplaintListContent() {
               fetchSavedDrafts();
             }}
             aria-label="Refresh Complaints Register"
-            className="hidden min-[441px]:flex h-8 px-2.5 sm:px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+            className="hidden min-[441px]:flex h-8 px-2 sm:px-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -1691,7 +1691,7 @@ function ComplaintListContent() {
               fetchSavedDrafts();
               setIsSavedDraftsModalOpen(true);
             }}
-            className="hidden min-[441px]:flex h-8 px-2.5 sm:px-3 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
+            className="hidden min-[441px]:flex h-8 px-2 sm:px-2.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="View your saved complaint drafts"
           >
             <FileText className="w-3.5 h-3.5 text-blue-600" />
@@ -1703,7 +1703,7 @@ function ComplaintListContent() {
         </div>
 
         {/* Top Right Actions: Single High-Contrast Primary Button + Plain Secondary Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
           {/* Quick Refresh Icon Button (<= 440px, inline with Transfer & Link/Delink) */}
           <button
             type="button"
@@ -1718,7 +1718,7 @@ function ComplaintListContent() {
           {canRegisterComplaint && <Link href="/complaints/register" className="hidden sm:inline-flex">
             <Button
               type="button"
-              className="bg-[#1e3a8a] hover:bg-[#152865] text-white font-bold text-xs h-9 px-4 rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className="bg-[#1e3a8a] hover:bg-[#152865] text-white font-bold text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>Register Complaint</span>
@@ -1732,7 +1732,7 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsTransferModalOpen(true);
             }}
-            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
+            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap"
           >
             <ArrowRightLeft className="w-3.5 h-3.5 text-white" />
             <span>Transfer</span>
@@ -1744,7 +1744,7 @@ function ComplaintListContent() {
               setModalPreselectedComplaintId(undefined);
               setIsLinkDelinkModalOpen(true);
             }}
-            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer"
+            className="bg-[#203c88] hover:bg-[#172e70] text-white font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-[#203c88] shadow-2xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap"
           >
             <Link2 className="w-3.5 h-3.5 text-white" />
             <span>Link / Delink</span>

@@ -320,12 +320,12 @@ function GeneralDiaryContent() {
 
   // Pagination State
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(100);
   const [paginatedData, setPaginatedData] = useState<GDPaginatedResponse>({
     records: [],
     total: 0,
     page: 1,
-    pageSize: 15,
+    pageSize: 100,
     totalPages: 1,
     todayCount: 0,
     lockedCount: 0,
@@ -1135,10 +1135,10 @@ function GeneralDiaryContent() {
         </div>
       )}
 
-      {/* Friendly Search & Filter Bar (No outer card/border) */}
-      <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
+      {/* Friendly Search & Filter Bar (Fluid flex-wrap so nothing clips when sidebar opens) */}
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
         {/* 1. Keyword Search */}
-        <div className="col-span-2 sm:col-span-6 lg:col-span-4 min-w-0">
+        <div className="w-full sm:flex-1 sm:min-w-[190px] min-w-0">
           <div className="relative flex items-center gap-1.5">
             <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />
@@ -1182,7 +1182,7 @@ function GeneralDiaryContent() {
         </div>
 
         {/* 2. Type Filter — Searchable Dropdown */}
-        <div className="col-span-2 sm:col-span-6 lg:col-span-2 min-w-0 relative" ref={typeDropdownRef}>
+        <div className="w-full sm:w-[168px] shrink-0 relative" ref={typeDropdownRef}>
           <div className="relative">
             <input
               type="text"
@@ -1321,12 +1321,12 @@ function GeneralDiaryContent() {
           )}
         </div>
 
-        {/* 3. Entry Date Range — From & To (+ Export PDF & View Toggle) */}
-        <div className="col-span-2 sm:col-span-12 lg:col-span-4 flex min-w-0 items-center gap-2 w-full">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2 w-full">
-            <div className="flex flex-1 min-w-0 items-center gap-1">
+        {/* 3. Entry Date Range — From & To */}
+        <div className="w-full sm:w-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="flex flex-1 sm:flex-none min-w-0 items-center gap-1">
               <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">From:</span>
-              <div className="flex-1 min-w-0 sm:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+              <div className="flex-1 sm:flex-none min-w-0 sm:w-[128px] shrink-0 max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
                 <DatePickerDDMMYYYY
                   size="sm"
                   value={dateFrom}
@@ -1344,9 +1344,9 @@ function GeneralDiaryContent() {
 
             <span className="hidden sm:inline text-slate-400 font-medium px-0.5 shrink-0">|</span>
 
-            <div className="flex flex-1 min-w-0 items-center gap-1">
+            <div className="flex flex-1 sm:flex-none min-w-0 items-center gap-1">
               <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-tight shrink-0">To:</span>
-              <div className="flex-1 min-w-0 sm:w-[130px] max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
+              <div className="flex-1 sm:flex-none min-w-0 sm:w-[128px] shrink-0 max-[399px]:[&_button]:w-6 max-[399px]:[&_button]:min-w-0 max-[399px]:[&_button]:min-h-0">
                 <DatePickerDDMMYYYY
                   size="sm"
                   value={dateTo}
@@ -1365,8 +1365,8 @@ function GeneralDiaryContent() {
           </div>
         </div>
 
-        {/* Export PDF — own grid cell so it never hides or clips when the sidebar/filters expand (desktop only; mobile/tablet use bottom nav) */}
-        <div className="hidden lg:flex lg:col-span-2 items-center justify-end gap-2 min-w-0">
+        {/* Export PDF — hidden on mobile/tablet (in bottom nav); never clips on desktop when sidebar/filters expand */}
+        <div className="hidden lg:flex items-center justify-end gap-2 shrink-0 ml-auto">
           <Button
             type="button"
             variant="primary"
@@ -1588,12 +1588,45 @@ function GeneralDiaryContent() {
 
           {/* Pagination Footer */}
           <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs text-slate-500 pt-2">
-            <div className="min-w-0 sm:w-auto flex items-center justify-between gap-2">
+            <div className="min-w-0 sm:w-auto flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs text-slate-600 whitespace-nowrap">Rows per page:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  aria-label="Rows per page"
+                  className="h-7 px-2 py-0 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                >
+                  {[25, 50, 100, 200, 300, 500].map((sz) => (
+                    <option key={sz} value={sz}>
+                      {sz}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <span className="sm:hidden truncate">
-                Page <strong>{paginatedData.page}</strong>/{paginatedData.totalPages} ({paginatedData.total})
+                {paginatedData.total === 0
+                  ? "0"
+                  : `${(paginatedData.page - 1) * pageSize + 1}–${Math.min(
+                      paginatedData.page * pageSize,
+                      paginatedData.total
+                    )}`}{" "}
+                of {paginatedData.total}
               </span>
               <span className="hidden sm:inline">
-                Showing Page <strong>{paginatedData.page}</strong> of <strong>{paginatedData.totalPages}</strong> (Total <strong>{paginatedData.total}</strong> records)
+                Showing{" "}
+                <strong>
+                  {paginatedData.total === 0
+                    ? "0"
+                    : `${(paginatedData.page - 1) * pageSize + 1}–${Math.min(
+                        paginatedData.page * pageSize,
+                        paginatedData.total
+                      )}`}
+                </strong>{" "}
+                of <strong>{paginatedData.total}</strong>
               </span>
             </div>
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">

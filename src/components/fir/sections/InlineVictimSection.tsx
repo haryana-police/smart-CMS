@@ -1047,12 +1047,12 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div className="flex flex-wrap items-end gap-3">
                   {/* Date of Birth */}
-                  <div className="sm:col-span-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="font-semibold text-slate-700 text-xs">Date of Birth (DOB)</label>
-                      <span className="text-[10px] text-slate-400 font-medium">(Max: Today)</span>
+                  <div className="w-full sm:w-[190px] shrink-0">
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="font-semibold text-slate-700 text-xs whitespace-nowrap">Date of Birth (DOB)</label>
+                      <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">(Max: Today)</span>
                     </div>
                     <DatePickerDDMMYYYY
                       value={dob}
@@ -1064,8 +1064,8 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                   </div>
 
                   {/* Year of Birth */}
-                  <div className="sm:col-span-2">
-                    <label className="font-semibold text-slate-700 text-xs block mb-1">Year of Birth</label>
+                  <div className="w-full sm:w-[95px] shrink-0">
+                    <label className="font-semibold text-slate-700 text-xs block mb-1 whitespace-nowrap">Year of Birth</label>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -1078,13 +1078,13 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                         if (e.key === "-" || e.key === "+" || e.key === "e" || e.key === "E") e.preventDefault();
                       }}
                       onChange={(e) => handleYearChange(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                      className="w-full p-2 h-9 rounded-lg border border-slate-300 bg-white font-mono text-xs"
+                      className="w-full p-2 h-9 rounded-lg border border-slate-300 bg-white font-mono text-xs text-center"
                     />
                   </div>
 
-                  {/* Age in Years - 1/3 size */}
-                  <div className="sm:col-span-1">
-                    <label className="font-semibold text-slate-700 text-xs block mb-1 truncate" title="Age in Years">
+                  {/* Age in Years */}
+                  <div className="w-full sm:w-[76px] shrink-0">
+                    <label className="font-semibold text-slate-700 text-xs block mb-1 whitespace-nowrap" title="Age in Years">
                       Age (Yrs)
                     </label>
                     <input
@@ -1107,9 +1107,9 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                     />
                   </div>
 
-                  {/* Age in Months - 1/3 size */}
-                  <div className="sm:col-span-1">
-                    <label className="font-semibold text-slate-700 text-xs block mb-1 truncate" title="Age in Months">
+                  {/* Age in Months */}
+                  <div className="w-full sm:w-[82px] shrink-0">
+                    <label className="font-semibold text-slate-700 text-xs block mb-1 whitespace-nowrap" title="Age in Months">
                       Age (Mths)
                     </label>
                     <input
@@ -1132,7 +1132,7 @@ export const InlineVictimSection: React.FC<InlineVictimSectionProps> = ({
                   </div>
 
                   {/* Age Range (From - To) */}
-                  <div className="sm:col-span-5">
+                  <div className="w-full sm:w-[270px] shrink-0">
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-semibold text-slate-700 text-xs">
                         Age Range (From - To)

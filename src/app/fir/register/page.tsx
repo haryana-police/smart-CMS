@@ -2507,7 +2507,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
     if (tabKey === "occurrence") {
       if (occurrencesList.length === 0) {
-        tabErrors.occurrence = "At least one Occurrence entry must be recorded in the Occurrence list. (कृपया घटना स्थल फॉर्म भरकर 'Save / Record Occurrence' पर क्लिक करें।)";
+        tabErrors.occurrence = t(
+          "कृपया घटना स्थल फॉर्म भरकर 'Save / Record Occurrence' पर क्लिक करें।",
+          "At least one Occurrence entry must be recorded in the Occurrence list."
+        );
       } else {
         const invalidOcc = occurrencesList.find(
           (occ) =>
@@ -2798,9 +2801,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center text-red-700 shadow-xs">
-                <Scale className="w-4 h-4" />
-              </div>
               <h1 className="text-base sm:text-xl font-black text-[#0b192c] tracking-tight truncate">
                 Register FIR
               </h1>
@@ -2857,24 +2857,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           </Button>
         </div>
       </div>
-
-      {/* Special Report (SR) Alert Banner */}
-      {(isHeinousCrime || isSensitiveFIR) && (
-        <div className="bg-red-50 border-2 border-red-400 rounded-xl p-3.5 flex items-start gap-3 shadow-xs animate-in fade-in">
-          <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <p className="font-bold text-red-900 uppercase tracking-wide flex items-center gap-1.5">
-              <span>Special Report (SR) Mandatory Alert</span>
-              <span className="bg-red-200 text-red-800 text-[10px] px-1.5 py-0.5 rounded font-mono">
-                {isHeinousCrime && isSensitiveFIR ? "HEINOUS & SENSITIVE" : isHeinousCrime ? "HEINOUS CRIME" : "SENSITIVE FIR"}
-              </span>
-            </p>
-            <p className="text-red-800 mt-0.5 leading-relaxed">
-              Under Punjab Police Rules (PPR) as applicable to Haryana and Section 173 BNSS, a formal Special Report must be dispatched to the Superintendent of Police (SP), Deputy Commissioner / District Magistrate (DM), and Range IG within 24 hours.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Draft Restored Banner */}
       {draftRestoredNotice && (
@@ -3207,132 +3189,98 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             {/* GD & General Details Panel */}
             <Card className="border-slate-200 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-blue-600" />
-                  General &amp; General Diary (GD) Details
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
+                  General &amp; General Diary Details
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-                {/* GD Number with Lookup Search Icon */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700 block">
-                      GD / SD / DD Number <span className="text-red-600">*</span>
+              <CardContent className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(350px,1.15fr)_minmax(280px,1.1fr)_minmax(240px,0.85fr)] gap-x-5 gap-y-4 text-xs bg-slate-50 !bg-[#f7f9fc] overflow-hidden" style={{ backgroundColor: "#f7f9fc" }}>
+                {/* ROW 1, COL 1: GD Number (3-char compact + Search icon) + GD Date & Time */}
+                <div className="min-w-0 flex flex-wrap sm:flex-nowrap items-end gap-x-3 gap-y-2.5">
+                  <div className="shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      GD / SD / DD No. <span className="text-red-600">*</span>
                     </label>
-                    <VoiceInputButton
-                      onTranscript={(t) => setGdEntryNumber(t)}
-                      currentValue={gdEntryNumber}
-                      fieldLabel="GD Number"
-                      iconOnly={true}
-                    />
-                  </div>
-                  <div className="flex gap-1.5 items-center">
-                    <input
-                      type="text"
-                      placeholder="e.g. GD-0042/28-03-2026"
-                      value={gdEntryNumber}
-                      onChange={(e) => setGdEntryNumber(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleSearchAndAutofillGD(gdEntryNumber);
-                        }
-                      }}
-                      className={`flex-1 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-600 ${getFieldHighlightClass("gdEntryNumber")}`}
-                      required
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowGDLookupDialog(true)}
-                      className="h-8.5 px-2.5 text-blue-700 border-blue-300 hover:bg-blue-50 hover:border-blue-500 shrink-0 shadow-2xs"
-                      title="Search Finalized General Diary"
-                      aria-label="Search Finalized General Diary"
-                    >
-                      <Search className="w-4 h-4 text-blue-600" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Case Type (केस प्रकार) <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={caseType}
-                    onChange={(e) => {
-                      setCaseType(e.target.value);
-                      if (errors.caseType) {
-                        setErrors((prev) => {
-                          const n = { ...prev };
-                          delete n.caseType;
-                          return n;
-                        });
-                      }
-                    }}
-                    className={`w-full p-2 rounded-lg border text-xs font-bold text-slate-900 bg-white ${
-                      errors.caseType ? "border-red-500 bg-red-50/50" : "border-slate-300"
-                    }`}
-                  >
-                    <option value="">-- Select Case Type --</option>
-                    <option value="ADULT">ADULT</option>
-                    <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
-                    <option value="ONLY JUVENILE">ONLY JUVENILE</option>
-                  </select>
-                  {errors.caseType && (
-                    <p className="text-red-600 text-[11px] font-bold mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5" /> {errors.caseType}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    GD Entry Date &amp; Time <span className="text-red-600">*</span>
-                  </label>
-                  <div className="flex gap-2">
-                    <div className="w-1/2">
-                      <DatePickerDDMMYYYY
-                        value={gdDate}
-                        max={maxAllowedFirDate}
-                        onChange={(e) => handleGdDateChange(e.target.value)}
-                        placeholder="DD/MM/YYYY"
-                        size="sm"
-                        className={getFieldHighlightClass("gdDate")}
-                      />
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-[68px] shrink-0">
+                        <input
+                          type="text"
+                          maxLength={3}
+                          placeholder="000"
+                          value={gdEntryNumber}
+                          onChange={(e) => setGdEntryNumber(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSearchAndAutofillGD(gdEntryNumber);
+                            }
+                          }}
+                          className={`w-full h-9 px-2 text-center rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-600 ${getFieldHighlightClass("gdEntryNumber")}`}
+                          required
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => setShowGDLookupDialog(true)}
+                        className="h-9 w-9 p-0 bg-[#203c88] hover:bg-[#1a3273] text-white shrink-0 shadow-2xs"
+                        title="Search Finalized General Diary"
+                        aria-label="Search Finalized General Diary"
+                      >
+                        <Search className="w-4 h-4 text-white" />
+                      </Button>
                     </div>
-                    <input
-                      type="time"
-                      value={gdTime}
-                      max={maxAllowedGdTime}
-                      onChange={(e) => handleGdTimeChange(e.target.value, e.target)}
-                      onInput={(e) => {
-                        const now = getNowLocal();
-                        if (gdDate >= now.date && e.currentTarget.value > now.time) {
-                          e.currentTarget.value = now.time;
-                          setGdTime(now.time);
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const now = getNowLocal();
-                        if (gdDate >= now.date && (e.currentTarget.value > now.time || gdTime > now.time)) {
-                          e.currentTarget.value = now.time;
-                          setGdTime(now.time);
-                        }
-                      }}
-                      className={`w-1/2 p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("gdTime")}`}
-                      title={gdDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-                    />
+                  </div>
+
+                  <div className="shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      GD Date &amp; Time <span className="text-red-600">*</span>
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-[132px] shrink-0">
+                        <DatePickerDDMMYYYY
+                          value={gdDate}
+                          max={maxAllowedFirDate}
+                          onChange={(e) => handleGdDateChange(e.target.value)}
+                          placeholder="DD/MM/YYYY"
+                          size="sm"
+                          className={getFieldHighlightClass("gdDate")}
+                        />
+                      </div>
+                      <div className="w-[104px] shrink-0">
+                        <input
+                          type="time"
+                          value={gdTime}
+                          max={maxAllowedGdTime}
+                          onChange={(e) => handleGdTimeChange(e.target.value, e.target)}
+                          onInput={(e) => {
+                            const now = getNowLocal();
+                            if (gdDate >= now.date && e.currentTarget.value > now.time) {
+                              e.currentTarget.value = now.time;
+                              setGdTime(now.time);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            const now = getNowLocal();
+                            if (gdDate >= now.date && (e.currentTarget.value > now.time || gdTime > now.time)) {
+                              e.currentTarget.value = now.time;
+                              setGdTime(now.time);
+                            }
+                          }}
+                          className={`w-full h-9 px-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("gdTime")}`}
+                          title={gdDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div>
+                {/* ROW 1, COL 2: Source of Complaint */}
+                <div className="min-w-0">
                   <label className="font-bold text-slate-700 block mb-1">
                     Source of Complaint <span className="text-red-600">*</span>
                   </label>
                   <select
                     value={sourceOfComplaint}
+                    title={sourceOfComplaint || undefined}
                     onChange={(e) => {
                       const val = e.target.value;
                       setSourceOfComplaint(val);
@@ -3345,7 +3293,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         });
                       }
                     }}
-                    className={`w-full p-2 rounded-lg border text-xs ${
+                    className={`w-full h-9 px-2.5 py-2 rounded-lg border bg-white text-xs leading-normal ${
                       errors.sourceOfComplaint ? "border-red-500 bg-red-50/50" : "border-slate-300"
                     } ${getFieldHighlightClass("sourceOfComplaint")}`}
                     required
@@ -3369,21 +3317,43 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   )}
                 </div>
 
+                {/* ROW 1, COL 3: Case Type */}
+                <div className="min-w-0">
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Case Type <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={caseType}
+                    onChange={(e) => {
+                      setCaseType(e.target.value);
+                      if (errors.caseType) {
+                        setErrors((prev) => {
+                          const n = { ...prev };
+                          delete n.caseType;
+                          return n;
+                        });
+                      }
+                    }}
+                    className={`w-full lg:w-[243px] h-9 px-2.5 py-2 rounded-lg border text-xs font-bold text-slate-900 bg-white leading-normal ${
+                      errors.caseType ? "border-red-500 bg-red-50/50" : "border-slate-300"
+                    }`}
+                  >
+                    <option value="">-- Select Case Type --</option>
+                    <option value="ADULT">ADULT</option>
+                    <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
+                    <option value="ONLY JUVENILE">ONLY JUVENILE</option>
+                  </select>
+                  {errors.caseType && (
+                    <p className="text-red-600 text-[11px] font-bold mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> {errors.caseType}
+                    </p>
+                  )}
+                </div>
+
                 {/* Zero FIR Transferred-In Banner & Cross-Reference Box */}
                 {(isZeroFirTransferIn || sourceOfComplaint.toLowerCase().includes("zero") || sourceOfComplaint === "Other Police Stations") && (
-                  <div className="md:col-span-2 bg-amber-50/80 border border-amber-300 p-3.5 rounded-xl space-y-3 animate-in fade-in-40">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse" />
-                        <h4 className="text-xs font-bold text-amber-950 uppercase tracking-wide">
-                          {t("Zero FIR स्थानांतरण-प्राप्ति (नया नियमित नंबर)", "Zero FIR Transfer-In")}
-                        </h4>
-                      </div>
-                      <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded">
-                        {t("स्वतः आवंटित अनुक्रमिक नंबर:", "Auto Sequential Number Assigned:")} {autoFirNumber.firNumber}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-amber-900 leading-relaxed">
+                  <div className="lg:col-span-3 w-full min-w-0 max-w-full overflow-hidden bg-amber-50/80 border border-amber-300 p-3.5 rounded-xl space-y-2.5 animate-in fade-in-40">
+                    <p className="text-[11px] text-amber-900 leading-relaxed break-words">
                       {t(
                         "इस पुलिस स्टेशन के अधिकार क्षेत्र में ट्रांसफर होकर आई Zero FIR को थाने के",
                         "The Zero FIR transferred into this police station's jurisdiction is being registered as a regular FIR under the station's"
@@ -3391,41 +3361,41 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <strong>
                         {t("FIR रजिस्टर के अगले अनुक्रमिक नंबर", "next sequential FIR Register number")} ({autoFirNumber.firNumber})
                       </strong>
-                      {t(" के तहत नियमित FIR के रूप में दर्ज किया जा रहा है। मूल Zero FIR का विवरण नीचे दर्ज करें:", ". Enter the original Zero FIR details below:")}
+                      {t(" के तहत नियमित FIR के रूप में दर्ज किया जा रहा है।", ".")}
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                      <div>
+                    <div className="flex flex-wrap items-end gap-2.5 min-w-0">
+                      <div className="flex-1 min-w-[160px]">
                         <label className="text-[10px] uppercase font-bold text-amber-900 block mb-0.5">Original Zero FIR No.</label>
                         <input
                           type="text"
                           placeholder="e.g. 0/2026 or 004/2026"
                           value={originalZeroFirNumber}
                           onChange={(e) => setOriginalZeroFirNumber(e.target.value)}
-                          className="w-full p-2 rounded border border-amber-300 bg-white font-mono text-xs"
+                          className="w-full min-w-0 h-9 px-2.5 rounded border border-amber-300 bg-white font-mono text-xs"
                         />
                       </div>
-                      <div>
+                      <div className="flex-1 min-w-[160px]">
                         <label className="text-[10px] uppercase font-bold text-amber-900 block mb-0.5">Original Police Station</label>
                         <input
                           type="text"
                           placeholder="e.g. PS City Sonipat"
                           value={originalZeroFirPs}
                           onChange={(e) => setOriginalZeroFirPs(e.target.value)}
-                          className="w-full p-2 rounded border border-amber-300 bg-white text-xs"
+                          className="w-full min-w-0 h-9 px-2.5 rounded border border-amber-300 bg-white text-xs"
                         />
                       </div>
-                      <div>
+                      <div className="flex-1 min-w-[150px]">
                         <label className="text-[10px] uppercase font-bold text-amber-900 block mb-0.5">Original District</label>
                         <input
                           type="text"
                           placeholder="e.g. Sonipat"
                           value={originalZeroFirDistrict}
                           onChange={(e) => setOriginalZeroFirDistrict(e.target.value)}
-                          className="w-full p-2 rounded border border-amber-300 bg-white text-xs"
+                          className="w-full min-w-0 h-9 px-2.5 rounded border border-amber-300 bg-white text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-amber-900 block mb-0.5">Transfer Dispatch Date</label>
+                      <div className="w-[140px] shrink-0">
+                        <label className="text-[10px] uppercase font-bold text-amber-900 block mb-0.5 whitespace-nowrap">Transfer Dispatch Date</label>
                         <DatePickerDDMMYYYY
                           value={originalZeroFirDate}
                           max={maxAllowedFirDate}
@@ -3438,29 +3408,63 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </div>
                 )}
 
+                {/* ROW 2, COL 1: FIR Classification / Category */}
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700 block">Complaint / Docket No.</label>
-                    <VoiceInputButton
-                      onTranscript={(t) => setComplaintNumber(t)}
-                      currentValue={complaintNumber}
-                      fieldLabel="Complaint Docket No"
-                      iconOnly={true}
-                    />
+                  <label className="font-bold text-slate-700 block mb-1.5">FIR Classification / Category</label>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs">
+                      <input
+                        type="checkbox"
+                        checked={isHeinousCrime}
+                        onChange={(e) => setIsHeinousCrime(e.target.checked)}
+                        className="w-4 h-4 rounded text-red-600"
+                      />
+                      <span className="font-bold text-red-800">Heinous Crime</span>
+                    </label>
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs">
+                      <input
+                        type="checkbox"
+                        checked={isSensitiveFIR}
+                        onChange={(e) => setIsSensitiveFIR(e.target.checked)}
+                        className="w-4 h-4 rounded text-purple-600"
+                      />
+                      <span className="font-bold text-purple-800">Sensitive FIR</span>
+                    </label>
                   </div>
-                  <input
-                    type="text"
-                    placeholder="e.g. COMP/2026/00142"
-                    value={complaintNumber}
-                    onChange={(e) => setComplaintNumber(e.target.value)}
-                    className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")}`}
-                  />
                 </div>
 
+                {/* ROW 2, COL 2: Type of Information */}
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Original Date &amp; Time (Offence/Info)</label>
+                  <label className="font-bold text-slate-700 block mb-1.5">Type of Information</label>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="typeOfInfo"
+                        checked={typeOfInfo === "WRITTEN"}
+                        onChange={() => setTypeOfInfo("WRITTEN")}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      <span className="font-semibold text-slate-800">Written</span>
+                    </label>
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="typeOfInfo"
+                        checked={typeOfInfo === "ORAL"}
+                        onChange={() => setTypeOfInfo("ORAL")}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      <span className="font-semibold text-slate-800">Oral</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* ROW 2, COL 3: Original Date & Time (Offence/Info) */}
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">Original Date &amp; Time (Offence/Info)</label>
                   <div className="flex items-center gap-1.5">
-                    <div className="w-1/2">
+                    <div className="w-[132px] shrink-0">
                       <DatePickerDDMMYYYY
                         value={toIsoDateString(originalDateTime.split("T")[0] || "")}
                         max={currentNow.date}
@@ -3478,77 +3482,30 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         className={errors.originalDateTime ? "border-red-500 bg-red-50/40" : ""}
                       />
                     </div>
-                    <input
-                      type="time"
-                      value={parseTimeTo24Hour(originalDateTime.split("T")[1] || "") || (originalDateTime.split("T")[1] || "").slice(0, 5)}
-                      max={originalDateTime.split("T")[0] >= currentNow.date ? currentNow.time : undefined}
-                      onChange={(e) => {
-                        const datePart = toIsoDateString(originalDateTime.split("T")[0] || "") || currentNow.date;
-                        const timeVal = e.target.value || "00:00";
-                        handleOriginalDateTimeChange(`${datePart}T${timeVal}`, e.target);
-                      }}
-                      className={`w-1/2 p-2 rounded-lg border bg-white text-xs font-mono ${
-                        errors.originalDateTime ? "border-red-500 bg-red-50/40" : "border-slate-300"
-                      }`}
-                      title={`Latest allowed date & time: ${currentNow.date} ${currentNow.time}`}
-                    />
+                    <div className="w-[104px] shrink-0">
+                      <input
+                        type="time"
+                        value={parseTimeTo24Hour(originalDateTime.split("T")[1] || "") || (originalDateTime.split("T")[1] || "").slice(0, 5)}
+                        max={originalDateTime.split("T")[0] >= currentNow.date ? currentNow.time : undefined}
+                        onChange={(e) => {
+                          const datePart = toIsoDateString(originalDateTime.split("T")[0] || "") || currentNow.date;
+                          const timeVal = e.target.value || "00:00";
+                          handleOriginalDateTimeChange(`${datePart}T${timeVal}`, e.target);
+                        }}
+                        className={`w-full h-9 px-2 rounded-lg border bg-white text-xs font-mono ${
+                          errors.originalDateTime ? "border-red-500 bg-red-50/40" : "border-slate-300"
+                        }`}
+                        title={`Latest allowed date & time: ${currentNow.date} ${currentNow.time}`}
+                      />
+                    </div>
                   </div>
                   {errors.originalDateTime && (
                     <p className="text-[11px] text-red-600 font-semibold mt-1">{errors.originalDateTime}</p>
                   )}
                 </div>
 
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Type of Information</label>
-                  <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer px-2 sm:px-0">
-                      <input
-                        type="radio"
-                        name="typeOfInfo"
-                        checked={typeOfInfo === "WRITTEN"}
-                        onChange={() => setTypeOfInfo("WRITTEN")}
-                        className="w-4 h-4 text-blue-600"
-                      />
-                      <span className="font-semibold text-slate-800">Written (लिखित)</span>
-                    </label>
-                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer px-2 sm:px-0">
-                      <input
-                        type="radio"
-                        name="typeOfInfo"
-                        checked={typeOfInfo === "ORAL"}
-                        onChange={() => setTypeOfInfo("ORAL")}
-                        className="w-4 h-4 text-blue-600"
-                      />
-                      <span className="font-semibold text-slate-800">Oral (मौखिक)</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">FIR Classification / Category</label>
-                  <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs px-2 sm:px-0">
-                      <input
-                        type="checkbox"
-                        checked={isHeinousCrime}
-                        onChange={(e) => setIsHeinousCrime(e.target.checked)}
-                        className="w-4 h-4 rounded text-red-600"
-                      />
-                      <span className="font-bold text-red-800">Heinous Crime</span>
-                    </label>
-                    <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs px-2 sm:px-0">
-                      <input
-                        type="checkbox"
-                        checked={isSensitiveFIR}
-                        onChange={(e) => setIsSensitiveFIR(e.target.checked)}
-                        className="w-4 h-4 rounded text-purple-600"
-                      />
-                      <span className="font-bold text-purple-800">Sensitive FIR</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div>
+                {/* ROW 3, COL 1: Remarks */}
+                <div className="min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">
                       Remarks {Boolean(originalDateTime && originalDateTime.trim()) && <span className="text-red-600">*</span>}
@@ -3573,7 +3530,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     type="text"
                     placeholder={
                       Boolean(originalDateTime && originalDateTime.trim())
-                        ? "GD reference or delay/administrative remarks (Mandatory when Original Date & Time is filled)"
+                        ? "GD reference or delay/administrative remarks (Mandatory)"
                         : "GD reference or administrative remarks (Optional)"
                     }
                     value={actRemarks}
@@ -3587,7 +3544,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         });
                       }
                     }}
-                    className={`w-full p-2 rounded-lg border bg-white text-xs ${
+                    className={`w-full lg:max-w-[364px] h-9 px-2.5 rounded-lg border bg-white text-xs ${
                       errors.actRemarks ? "border-red-500 bg-red-50/50" : "border-slate-300"
                     }`}
                     required={Boolean(originalDateTime && originalDateTime.trim())}
@@ -3598,14 +3555,36 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     </p>
                   )}
                 </div>
+
+                {/* ROW 3, COL 2: Complaint / Docket No. */}
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700 block">Complaint / Docket No.</label>
+                    <VoiceInputButton
+                      onTranscript={(t) => setComplaintNumber(t)}
+                      currentValue={complaintNumber}
+                      fieldLabel="Complaint Docket No"
+                      iconOnly={true}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g. COMP/2026/00142"
+                    value={complaintNumber}
+                    onChange={(e) => setComplaintNumber(e.target.value)}
+                    className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")}`}
+                  />
+                </div>
+
+                {/* ROW 3, COL 3: Clean empty spacer */}
+                <div className="hidden lg:block" aria-hidden="true" />
               </CardContent>
             </Card>
 
             {/* Acts and Sections Repeatable Panel */}
             <Card className="border-slate-200 overflow-visible relative z-20 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 min-w-0">
-                  <Scale className="w-4 h-4 text-red-600 shrink-0" />
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center min-w-0">
                   <span>Acts and Sections Applicable <span className="hidden sm:inline text-red-600">*</span></span>
                 </CardTitle>
                 <div className="flex items-center gap-2 shrink-0">
@@ -3623,14 +3602,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   <div className="md:col-span-5 relative z-30" ref={actDropdownRef}>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-bold text-slate-700 block">Select Act</label>
-                      {selectedActId && (
-                        <span className="text-[10px] text-slate-500 font-medium">
-                          {(() => {
-                            const act = unifiedActs.find((a) => a.id === selectedActId);
-                            return act ? `${act.sections.length} Sections available` : "";
-                          })()}
-                        </span>
-                      )}
                     </div>
 
                     <div
@@ -3963,7 +3934,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onClick={handleAddActSectionInline}
                       className="w-full bg-[#0b192c] hover:bg-slate-800 text-white text-xs flex items-center justify-center gap-1 h-[38px]"
                     >
-                      <Plus className="w-3.5 h-3.5" />
                       Add Act
                     </Button>
                   </div>
@@ -4024,71 +3994,68 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
             {/* Major Head & Minor Head Panel */}
             <Card className="border-slate-200 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-amber-600" />
+              <CardHeader
+                className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-x-3 gap-y-2 text-xs"
+                style={{ backgroundColor: "#ffffff" }}
+              >
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center whitespace-nowrap shrink-0">
                   Major &amp; Minor Heads (Crime Classification)
                 </CardTitle>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  {majorMinorHeadsList.length} Head(s) Added
-                </span>
-              </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                  <div className="md:col-span-5">
-                    <label className="font-bold text-slate-700 block mb-1">Major Head</label>
-                    <select
-                      value={currentMajorHead}
-                      onChange={(e) => {
-                        setCurrentMajorHead(e.target.value);
-                        setCurrentMinorHead("");
-                      }}
-                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${
-                        currentMajorHead ? "text-slate-800" : "text-slate-400"
-                      } ${getFieldHighlightClass("majorHead")}`}
-                    >
-                      <option value="" className="text-slate-400">
-                        Select Major Head...
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                  <label className="font-bold text-slate-700 whitespace-nowrap">Major Head</label>
+                  <select
+                    value={currentMajorHead}
+                    title={currentMajorHead || "Select Major Head..."}
+                    onChange={(e) => {
+                      setCurrentMajorHead(e.target.value);
+                      setCurrentMinorHead("");
+                    }}
+                    className={`w-full sm:w-[225px] h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border border-slate-300 bg-white text-xs font-medium ${
+                      currentMajorHead ? "text-slate-800" : "text-slate-400"
+                    } ${getFieldHighlightClass("majorHead")}`}
+                  >
+                    <option value="" className="text-slate-400">
+                      Select Major Head...
+                    </option>
+                    {majorHeadsOptions.map((mh) => (
+                      <option key={mh} value={mh} className="text-slate-800">
+                        {mh}
                       </option>
-                      {majorHeadsOptions.map((mh) => (
-                        <option key={mh} value={mh} className="text-slate-800">
-                          {mh}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="md:col-span-5">
-                    <label className="font-bold text-slate-700 block mb-1">Minor Head</label>
-                    <select
-                      value={currentMinorHead}
-                      onChange={(e) => setCurrentMinorHead(e.target.value)}
-                      className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-medium ${
-                        currentMinorHead ? "text-slate-800" : "text-slate-400"
-                      } ${getFieldHighlightClass("minorHead")}`}
-                    >
-                      <option value="" className="text-slate-400">
-                        Select Minor Head...
-                      </option>
-                      {(MINOR_HEADS[currentMajorHead] || []).map((min) => (
-                        <option key={min} value={min} className="text-slate-800">
-                          {min}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="md:col-span-2">
-                    <Button
-                      type="button"
-                      onClick={handleAddMajorMinorHead}
-                      className="w-full bg-[#0b192c] hover:bg-slate-800 text-white text-xs flex items-center justify-center gap-1 h-[38px]"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add Head
-                    </Button>
-                  </div>
+                    ))}
+                  </select>
                 </div>
-
-                {majorMinorHeadsList.length > 0 && (
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                  <label className="font-bold text-slate-700 whitespace-nowrap">Minor Head</label>
+                  <select
+                    value={currentMinorHead}
+                    title={currentMinorHead || "Select Minor Head..."}
+                    onChange={(e) => setCurrentMinorHead(e.target.value)}
+                    className={`w-full sm:w-[255px] h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border border-slate-300 bg-white text-xs font-medium ${
+                      currentMinorHead ? "text-slate-800" : "text-slate-400"
+                    } ${getFieldHighlightClass("minorHead")}`}
+                  >
+                    <option value="" className="text-slate-400">
+                      Select Minor Head...
+                    </option>
+                    {(MINOR_HEADS[currentMajorHead] || []).map((min) => (
+                      <option key={min} value={min} className="text-slate-800">
+                        {min}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="w-full sm:w-auto shrink-0">
+                  <Button
+                    type="button"
+                    onClick={handleAddMajorMinorHead}
+                    className="w-full sm:w-[104px] bg-[#0b192c] hover:bg-slate-800 text-white text-xs flex items-center justify-center gap-1 h-[38px]"
+                  >
+                    Add Head
+                  </Button>
+                </div>
+              </CardHeader>
+              {majorMinorHeadsList.length > 0 && (
+                <CardContent className="p-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                   <div className="overflow-x-auto border border-slate-200 rounded-lg">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
@@ -4123,8 +4090,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </tbody>
                     </table>
                   </div>
-                )}
-              </CardContent>
+                </CardContent>
+              )}
             </Card>
           </div>
         )}
@@ -4162,8 +4129,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             {/* Unified Complainant Details Card */}
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <User className="w-4 h-4 text-blue-600" />
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
                   Complainant Details (शिकायतकर्ता का विवरण)
                 </CardTitle>
                 <span className="text-[11px] text-slate-500 font-medium">
@@ -4173,11 +4139,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               <CardContent className="p-4 space-y-6 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* 1. Personal Information */}
                 <div>
-                  <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
-                    <User className="w-3.5 h-3.5 text-blue-600" />
+                  <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                     Personal Information (व्यक्तिगत विवरण)
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="font-bold text-slate-700 block">
@@ -4201,7 +4167,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
                       <input
                         type="text"
-                        placeholder="Complainant First Name"
+                        placeholder="First Name"
                         value={complainantFirstName}
                         onChange={(e) => {
                           setComplainantFirstName(e.target.value);
@@ -4213,7 +4179,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             });
                           }
                         }}
-                        className={`w-full p-2.5 rounded-lg border font-semibold ${
+                        className={`w-full h-9 px-2.5 rounded-lg border font-semibold ${
                           errors.complainant ? "border-red-500 bg-red-50 ring-1 ring-red-400" : "border-slate-300"
                         } ${getFieldHighlightClass("complainantFirstName")}`}
                         required
@@ -4237,7 +4203,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         placeholder="Middle Name"
                         value={complainantMiddleName}
                         onChange={(e) => setComplainantMiddleName(e.target.value)}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantMiddleName")}`}
+                        className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantMiddleName")}`}
                       />
                     </div>
                     <div>
@@ -4255,7 +4221,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         placeholder="Last Name"
                         value={complainantLastName}
                         onChange={(e) => setComplainantLastName(e.target.value)}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 font-semibold ${getFieldHighlightClass("complainantLastName")}`}
+                        className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 font-semibold ${getFieldHighlightClass("complainantLastName")}`}
                       />
                     </div>
 
@@ -4275,12 +4241,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             });
                           }
                         }}
-                        className={`w-full p-2.5 rounded-lg border font-medium ${
+                        className={`w-full h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border font-medium ${
                           errors.complainantGender ? "border-red-500 bg-red-50 ring-1 ring-red-400" : "border-slate-300"
                         } ${getFieldHighlightClass("complainantGender")}`}
                         required
                       >
-                        <option value="">-- Select Gender --</option>
+                        <option value="">-- Select --</option>
                         {GENDER_OPTIONS.map((g) => (
                           <option key={g} value={g}>
                             {g}
@@ -4297,7 +4263,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <select
                         value={complainantMaritalStatus}
                         onChange={(e) => setComplainantMaritalStatus(e.target.value)}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 font-medium ${getFieldHighlightClass("complainantMaritalStatus")}`}
+                        className={`w-full h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border border-slate-300 font-medium ${getFieldHighlightClass("complainantMaritalStatus")}`}
                       >
                         <option value="">Select</option>
                         {MARITAL_STATUS_OPTIONS.map((ms) => (
@@ -4307,13 +4273,16 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         ))}
                       </select>
                     </div>
+                    </div>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.05fr_0.85fr_1.9fr] gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Category</label>
                       <select
                         value={complainantCategory}
+                        title={complainantCategory}
                         onChange={(e) => setComplainantCategory(e.target.value)}
-                        className="w-full p-2.5 rounded-lg border border-slate-300 font-medium"
+                        className="w-full h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border border-slate-300 font-medium"
                       >
                         {casteCategoryList.map((cat) => (
                           <option key={cat} value={cat}>
@@ -4354,7 +4323,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             e.preventDefault();
                           }
                         }}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 font-mono ${getFieldHighlightClass("complainantMobile")}`}
+                        className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 font-mono ${getFieldHighlightClass("complainantMobile")}`}
                         required
                       />
                       {errors.complainantMobile && (
@@ -4367,7 +4336,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       <select
                         value={complainantRelationType}
                         onChange={(e) => setComplainantRelationType(e.target.value)}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantRelationType")}`}
+                        className={`w-full h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate overflow-hidden rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantRelationType")}`}
                       >
                         {RELATION_TYPE_OPTIONS.map((rt) => (
                           <option key={rt} value={rt}>
@@ -4392,8 +4361,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         placeholder="Father's or Husband's Full Name"
                         value={complainantRelativeName}
                         onChange={(e) => setComplainantRelativeName(e.target.value)}
-                        className={`w-full p-2.5 rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantRelativeName")}`}
+                        className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 ${getFieldHighlightClass("complainantRelativeName")}`}
                       />
+                    </div>
                     </div>
                   </div>
 
@@ -4421,12 +4391,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         <span>{errors.complainantAge}</span>
                       </p>
                     )}
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div className="flex flex-wrap items-end gap-3">
                       {/* Date of Birth */}
-                      <div className="sm:col-span-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-slate-500 block">Date of Birth (DOB)</span>
-                          <span className="text-[10px] text-slate-400 font-semibold">(Max: Today)</span>
+                      <div className="w-full sm:w-[180px] shrink-0">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] text-slate-500 block whitespace-nowrap">Date of Birth (DOB)</span>
+                          <span className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">(Max: Today)</span>
                         </div>
                         <div className="mt-1">
                           <DatePickerDDMMYYYY
@@ -4440,8 +4410,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
 
                       {/* Year of Birth */}
-                      <div className="sm:col-span-2">
-                        <span className="text-[11px] text-slate-500 block">Year of Birth</span>
+                      <div className="w-full sm:w-[92px] shrink-0">
+                        <span className="text-[11px] text-slate-500 block whitespace-nowrap">Year of Birth</span>
                         <input
                           type="number"
                           inputMode="numeric"
@@ -4451,13 +4421,13 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           value={complainantYearOfBirth}
                           onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => handleComplainantYearChange(e.target.value)}
-                          className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-xs"
+                          className="w-full mt-1 p-2 rounded border border-slate-300 font-mono text-xs text-center"
                         />
                       </div>
 
-                      {/* Age in Years - 1/3 size */}
-                      <div className="sm:col-span-1">
-                        <span className="text-[11px] text-slate-500 block truncate" title="Age in Years">
+                      {/* Age in Years */}
+                      <div className="w-full sm:w-[82px] shrink-0">
+                        <span className="text-[11px] text-slate-500 block whitespace-nowrap" title="Age in Years">
                           Age in Years
                         </span>
                         <input
@@ -4505,9 +4475,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         />
                       </div>
 
-                      {/* Age in Months - 1/3 size */}
-                      <div className="sm:col-span-1">
-                        <span className="text-[11px] text-slate-500 block truncate" title="Age in Months">
+                      {/* Age in Months */}
+                      <div className="w-full sm:w-[90px] shrink-0">
+                        <span className="text-[11px] text-slate-500 block whitespace-nowrap" title="Age in Months">
                           Age in Months
                         </span>
                         <input
@@ -4530,8 +4500,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
 
                       {/* Age Range */}
-                      <div className="sm:col-span-2">
-                        <span className="text-[11px] text-slate-500 block">Age Range</span>
+                      <div className="w-full sm:w-[220px] shrink-0">
+                        <span className="text-[11px] text-slate-500 block whitespace-nowrap">Age Range</span>
                         <select
                           value={complainantAgeRange}
                           onChange={(e) => setComplainantAgeRange(e.target.value)}
@@ -4549,7 +4519,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
 
                       {/* Aliases / Nicknames */}
-                      <div className="sm:col-span-4">
+                      <div className="w-full lg:flex-1 lg:min-w-[240px]">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-800 uppercase text-[11px]">
                             Aliases / Nicknames (उपनाम)
@@ -5320,9 +5290,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           <div className="space-y-4 animate-in fade-in-30">
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-blue-600" />
-                  FIR Contents <span className="text-red-600">*</span>
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
+                  FIR Contents <span className="text-red-600 ml-1">*</span>
                 </CardTitle>
                 <div className="flex items-center gap-3">
                   <VoiceInputButton
@@ -5435,85 +5404,95 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
             {/* Action Taken Card (Merged from former Tab 5) */}
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-purple-600" />
+              <CardHeader
+                className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2"
+                style={{ backgroundColor: "#ffffff" }}
+              >
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center shrink-0">
                   Statutory Action Taken u/s 173 BNSS
                 </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-                {/* Secret / Invisible FIR Toggle */}
-                <div className="flex items-center justify-between p-3 bg-purple-50/70 border border-purple-200 rounded-lg">
-                  <div>
-                    <span className="font-bold text-purple-900 block">Do you need to keep FIR Secret / Invisible?</span>
-                    <span className="text-[11px] text-purple-700">
-                      For POCSO, sexual offences, national security, or sensitive organized crime
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                      <input
-                        type="radio"
-                        name="secretFir"
-                        checked={isSecretFir}
-                        onChange={() => setIsSecretFir(true)}
-                        className="text-purple-600"
-                      />
-                      <span>Yes</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                      <input
-                        type="radio"
-                        name="secretFir"
-                        checked={!isSecretFir}
-                        onChange={() => setIsSecretFir(false)}
-                        className="text-purple-600"
-                      />
-                      <span>No</span>
-                    </label>
-                  </div>
-                </div>
 
-                {/* Action Taken Options */}
-                <div>
-                  <label className="font-bold text-slate-700 block mb-2">
-                    Action Taken by Station House Officer (SHO) <span className="text-red-600">*</span>
-                  </label>
-                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1 rounded-xl transition-all ${
-                    errors.actionType ? "mandatory-glow-error border border-red-500 bg-red-50/40 ring-1 ring-red-400 p-2" : ""
-                  }`}>
-                    {actionTakenList.filter((opt) => isSho || opt !== "Investigation/Assign IO").map((opt) => (
-                      <label
-                        key={opt}
-                        className={`flex items-center gap-2.5 cursor-pointer p-3 rounded-lg border transition-all ${
-                          actionType === opt
-                            ? "border-blue-500 bg-blue-50/50 text-blue-950 font-bold shadow-xs"
-                            : errors.actionType
-                            ? "border-red-300 hover:bg-red-50/50 text-slate-800"
-                            : "border-slate-200 hover:bg-slate-50 text-slate-800"
-                        }`}
-                      >
+                {/* Secret / Invisible FIR Toggle */}
+                <div className="flex flex-col items-start gap-0.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-bold text-purple-900 whitespace-nowrap">
+                      Do you need to keep FIR Secret / Invisible?
+                    </span>
+                    <div className="flex items-center gap-3 text-slate-900">
+                      <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
                         <input
                           type="radio"
-                          name="actionType"
-                          value={opt}
-                          checked={actionType === opt}
-                          onChange={() => {
-                            setActionType(opt);
-                            if (errors.actionType) {
-                              setErrors((prev) => {
-                                const next = { ...prev };
-                                delete next.actionType;
-                                return next;
-                              });
-                            }
-                          }}
-                          className="text-blue-600"
-                          required
+                          name="secretFir"
+                          checked={isSecretFir}
+                          onChange={() => setIsSecretFir(true)}
+                          className="text-purple-600"
                         />
-                        <span className="text-xs">{opt}</span>
+                        <span className="text-slate-900">Yes</span>
                       </label>
-                    ))}
+                      <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
+                        <input
+                          type="radio"
+                          name="secretFir"
+                          checked={!isSecretFir}
+                          onChange={() => setIsSecretFir(false)}
+                          className="text-purple-600"
+                        />
+                        <span className="text-slate-900">No</span>
+                      </label>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-purple-700 leading-tight">
+                    For POCSO, sexual offences, national security, or sensitive organized crime
+                  </span>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+                {/* Action Taken Options */}
+                <div>
+                  <div
+                    className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 py-1 transition-all ${
+                      errors.actionType
+                        ? "mandatory-glow-error border border-red-500 bg-red-50/40 ring-1 ring-red-400 rounded-lg px-3 py-2.5"
+                        : ""
+                    }`}
+                  >
+                    <label className="font-bold text-slate-700 whitespace-nowrap shrink-0">
+                      Action Taken by Station House Officer (SHO) <span className="text-red-600">*</span>
+                    </label>
+                    <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-8 gap-y-2 lg:flex-1 lg:justify-around">
+                      {actionTakenList.filter((opt) => isSho || opt !== "Investigation/Assign IO").map((opt) => (
+                        <label
+                          key={opt}
+                          className={`flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                            actionType === opt
+                              ? "text-blue-950 font-bold"
+                              : errors.actionType
+                              ? "text-red-900 hover:text-red-700"
+                              : "text-slate-800 hover:text-slate-950"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="actionType"
+                            value={opt}
+                            checked={actionType === opt}
+                            onChange={() => {
+                              setActionType(opt);
+                              if (errors.actionType) {
+                                setErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next.actionType;
+                                  return next;
+                                });
+                              }
+                            }}
+                            className="text-blue-600"
+                            required
+                          />
+                          <span className="text-xs">{opt}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                   {errors.actionType && (
                     <p className="text-red-600 text-xs font-bold mt-1.5 flex items-center gap-1.5">
@@ -5526,10 +5505,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 {/* IO Assignment Box */}
                 {actionType === "Investigation/Assign IO" && (
                   isSho ? (
-                    <div className="bg-blue-50/60 p-3 rounded-lg border border-blue-200 space-y-3 animate-in fade-in-30">
-                      <label className="font-bold text-blue-900 block text-xs">
-                        Select Investigating Officer (IO)
-                      </label>
+                    <div className="pt-3 border-t border-slate-200/70 space-y-2.5 animate-in fade-in-30">
                       {/* FIR-03 fix: empty-station-roster guidance. Without this the
                           Register FIR button stays disabled with no visible reason. */}
                       {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && (
@@ -5559,28 +5535,33 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                           </div>
                         </div>
                       )}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <select
-                            value={assignedIoId}
-                            onChange={(e) => setAssignedIoId(e.target.value)}
-                            className="w-full p-2.5 rounded-lg border border-blue-300 bg-white font-semibold text-xs"
-                          >
-                            <option value="">-- Select Investigating Officer --</option>
-                            {ioRosterLoading && <option disabled>Loading officers…</option>}
-                            {ioRosterError && <option disabled>{ioRosterError}</option>}
-                            {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
-                            {ioRoster.map((eo) => (
-                              <option key={eo.id} value={eo.id}>
-                                {eo.name} ({formatPoliceRank(eo.rank)}) - UPC: {eo.pno}
-                              </option>
-                            ))}
-                          </select>
-                          {errors.assignedIoId && <p role="alert" className="text-xs text-red-700">{errors.assignedIoId}</p>}
+                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+                          <label className="font-bold text-blue-900 text-xs whitespace-nowrap shrink-0">
+                            Select Investigating Officer (IO)
+                          </label>
+                          <div className="w-full sm:w-[310px] shrink-0">
+                            <select
+                              value={assignedIoId}
+                              onChange={(e) => setAssignedIoId(e.target.value)}
+                              className="w-full h-9 px-2.5 py-2 leading-normal whitespace-nowrap truncate rounded-lg border border-blue-300 bg-white font-semibold text-xs"
+                            >
+                              <option value="">-- Select Investigating Officer --</option>
+                              {ioRosterLoading && <option disabled>Loading officers…</option>}
+                              {ioRosterError && <option disabled>{ioRosterError}</option>}
+                              {!ioRosterLoading && !ioRosterError && ioRoster.length === 0 && <option disabled>No eligible officers</option>}
+                              {ioRoster.map((eo) => (
+                                <option key={eo.id} value={eo.id}>
+                                  {eo.name} ({formatPoliceRank(eo.rank)}) - UPC: {eo.pno}
+                                </option>
+                              ))}
+                            </select>
+                            {errors.assignedIoId && <p role="alert" className="text-xs text-red-700 mt-1">{errors.assignedIoId}</p>}
+                          </div>
                         </div>
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-[11px] text-slate-600 font-medium">Directions / Guidelines to IO</span>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 lg:flex-1 lg:justify-end min-w-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-xs text-slate-700 font-semibold whitespace-nowrap">Directions / Guidelines to IO</span>
                             <VoiceInputButton
                               onTranscript={(t) => setAssignedDirections((prev) => (prev ? prev + " " + t : t))}
                               currentValue={assignedDirections}
@@ -5593,7 +5574,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                             placeholder="Directions / Guidelines to IO"
                             value={assignedDirections}
                             onChange={(e) => setAssignedDirections(e.target.value)}
-                            className="w-full p-2.5 rounded-lg border border-blue-300 bg-white text-xs"
+                            className="w-full lg:flex-1 lg:max-w-[340px] h-9 px-2.5 rounded-lg border border-blue-300 bg-white text-xs min-w-0"
                           />
                         </div>
                       </div>
@@ -5752,9 +5733,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   )}
                 </div>
               </CardHeader>
+              {(propertiesList.length > 0 || showAddPropertyForm) && (
               <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Properties Table - with Nature of Property column */}
-                {propertiesList.length > 0 ? (
+                {propertiesList.length > 0 && (
                   <div className="overflow-x-auto border border-slate-200 rounded-lg">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-100 font-bold border-b border-slate-200">
@@ -5793,21 +5775,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </tbody>
                     </table>
                   </div>
-                ) : (
-                  <div className="text-center py-6 text-slate-500 bg-slate-50/50 rounded-lg border border-dashed border-slate-200 space-y-2.5">
-                    <p className="text-xs">No property added. If any property was involved, stolen, or recovered, click Add New below.</p>
-                    {!showAddPropertyForm && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => setShowAddPropertyForm(true)}
-                        className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-0 px-4"
-                      >
-                        <Plus className="w-3.5 h-3.5 shrink-0" />
-                        <span>Add New</span>
-                      </Button>
-                    )}
-                  </div>
                 )}
 
                 {/* Bottom Add New button when properties exist and form is hidden */}
@@ -5827,28 +5794,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
                 {/* Add Property Form - Dependent Type Mapping, visible only when showAddPropertyForm is true */}
                 {showAddPropertyForm && (
-                  <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3.5 animate-in fade-in-50">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                      <span className="font-bold text-slate-800 block text-xs uppercase flex items-center gap-1.5">
-                        <Plus className="w-3.5 h-3.5 text-amber-600" />
-                        Add Property Particulars
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setShowAddPropertyForm(false);
-                          setTempPropNature(NATURE_OF_PROPERTY_OPTIONS[0]);
-                          setTempPropDescription("");
-                          setTempPropValue("");
-                        }}
-                        className="h-6 px-2 text-slate-500 hover:text-slate-800 text-[11px]"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-
+                  <div className={`space-y-3.5 animate-in fade-in-50 ${propertiesList.length > 0 ? "pt-3 border-t border-slate-200/70" : ""}`}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div>
                         <span className="text-[10px] text-slate-500 block mb-0.5">Property Category</span>
@@ -5960,15 +5906,63 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   </div>
                 )}
               </CardContent>
+              )}
             </Card>
 
             {/* Hurt & Injury Details Card (Merged from former Tab 9) */}
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-              <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-red-600" />
+              <CardHeader
+                className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs"
+                style={{ backgroundColor: "#ffffff" }}
+              >
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center whitespace-nowrap shrink-0">
                   Hurt &amp; Injury Details
                 </CardTitle>
+
+                {/* Inline Counts - Validated non-negative integers */}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="text-[11px] font-bold text-red-900 whitespace-nowrap">Deceased</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={countDeceased}
+                      onChange={(e) => handleHurtCountChange(setCountDeceased, e.target.value)}
+                      className="w-[58px] h-8 px-1.5 rounded-md border border-slate-300 bg-white text-slate-900 font-mono text-xs text-center font-bold"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="text-[11px] font-bold text-amber-900 whitespace-nowrap">Seriously Hurt</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={countSeriouslyHurt}
+                      onChange={(e) => handleHurtCountChange(setCountSeriouslyHurt, e.target.value)}
+                      className="w-[58px] h-8 px-1.5 rounded-md border border-slate-300 bg-white text-slate-900 font-mono text-xs text-center font-bold"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="text-[11px] font-bold text-blue-900 whitespace-nowrap">Simple Hurt</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={countSimpleHurt}
+                      onChange={(e) => handleHurtCountChange(setCountSimpleHurt, e.target.value)}
+                      className="w-[58px] h-8 px-1.5 rounded-md border border-slate-300 bg-white text-slate-900 font-mono text-xs text-center font-bold"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Non-Injured</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={countNonInjured}
+                      onChange={(e) => handleHurtCountChange(setCountNonInjured, e.target.value)}
+                      className="w-[58px] h-8 px-1.5 rounded-md border border-slate-300 bg-white text-slate-900 font-mono text-xs text-center font-bold"
+                    />
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -5978,58 +5972,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     setCountNonInjured("0");
                     setInjuryDescription("");
                   }}
-                  className="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer"
+                  className="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap shrink-0 self-start lg:self-auto"
                 >
                   Clear Hurt Details
                 </button>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-                {/* Counts - Validated non-negative integers */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 !bg-[#f7f9fc] p-3 rounded-lg border border-slate-200" style={{ backgroundColor: "#f7f9fc" }}>
-                  <div>
-                    <label className="text-[11px] font-bold text-red-900 block">Deceased Count</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={countDeceased}
-                      onChange={(e) => handleHurtCountChange(setCountDeceased, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-amber-900 block">Seriously Hurt</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={countSeriouslyHurt}
-                      onChange={(e) => handleHurtCountChange(setCountSeriouslyHurt, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-blue-900 block">Simple Hurt</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={countSimpleHurt}
-                      onChange={(e) => handleHurtCountChange(setCountSimpleHurt, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 block">Non-Injured</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={countNonInjured}
-                      onChange={(e) => handleHurtCountChange(setCountNonInjured, e.target.value)}
-                      className="w-full mt-1 p-2 rounded border border-slate-300 bg-white font-mono text-center font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
+              <CardContent className="p-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+                <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+                  <div className="w-full lg:flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-bold text-slate-700 block">Injury Description</label>
                       <VoiceInputButton
@@ -6041,58 +5991,59 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     </div>
                     <AutoSuggestField
                       as="textarea"
-                      rows={3}
+                      rows={1}
                       entryType="INJURY"
                       placeholder="Details of physical injuries, wounds, fractures, MLR number, Hospital admitted"
                       value={injuryDescription}
                       onChange={(val) => setInjuryDescription(val)}
-                      inputClassName="w-full p-2.5 rounded border border-slate-300 bg-white text-xs overflow-hidden"
+                      inputClassName="w-full h-10 p-2.5 rounded-lg border border-slate-300 bg-white text-xs overflow-hidden transition-[height] duration-75"
                       enableGhost={false}
                       showAcceptBadge={false}
                     />
                   </div>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">
-                        Means / Weapon of Causing Injury
+                  <div className="w-full lg:w-[255px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Means / Weapon of Causing Injury
+                    </label>
+                    <select
+                      value={weaponUsed}
+                      onChange={(e) => setWeaponUsed(e.target.value)}
+                      className="w-full h-10 px-2.5 py-2 leading-normal whitespace-nowrap truncate rounded-lg border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="Physical assault / Blunt">Physical assault / Blunt object</option>
+                      <option value="Sharp weapon / Knife / Dagger">Sharp weapon / Knife / Dagger</option>
+                      <option value="Firearm / Gun">Firearm / Gun</option>
+                      <option value="Vehicular impact / Accident">Vehicular impact / Accident</option>
+                      <option value="Poison / Chemical">Poison / Chemical</option>
+                      <option value="Fire / Burns">Fire / Burns</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div className="w-full lg:w-auto shrink-0 flex flex-col lg:items-end">
+                    <span className="font-bold text-slate-800 whitespace-nowrap mb-1">
+                      Whether CCTV / Video Footage Available?
+                    </span>
+                    <div className="h-10 flex items-center gap-4 text-slate-900">
+                      <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
+                        <input
+                          type="radio"
+                          name="footage"
+                          checked={videoFootageAvailable}
+                          onChange={() => setVideoFootageAvailable(true)}
+                          className="text-blue-600"
+                        />
+                        <span>Yes</span>
                       </label>
-                      <select
-                        value={weaponUsed}
-                        onChange={(e) => setWeaponUsed(e.target.value)}
-                        className="w-full p-2.5 rounded border border-slate-300 bg-white text-xs mb-3"
-                      >
-                        <option value="Physical assault / Blunt">Physical assault / Blunt object</option>
-                        <option value="Sharp weapon / Knife / Dagger">Sharp weapon / Knife / Dagger</option>
-                        <option value="Firearm / Gun">Firearm / Gun</option>
-                        <option value="Vehicular impact / Accident">Vehicular impact / Accident</option>
-                        <option value="Poison / Chemical">Poison / Chemical</option>
-                        <option value="Fire / Burns">Fire / Burns</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 !bg-[#f7f9fc] border border-slate-200 rounded-lg flex items-center justify-between" style={{ backgroundColor: "#f7f9fc" }}>
-                      <span className="font-bold text-slate-800">Whether CCTV / Video Footage Available?</span>
-                      <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-1 cursor-pointer font-bold">
-                          <input
-                            type="radio"
-                            name="footage"
-                            checked={videoFootageAvailable}
-                            onChange={() => setVideoFootageAvailable(true)}
-                          />
-                          <span>Yes</span>
-                        </label>
-                        <label className="flex items-center gap-1 cursor-pointer font-bold">
-                          <input
-                            type="radio"
-                            name="footage"
-                            checked={!videoFootageAvailable}
-                            onChange={() => setVideoFootageAvailable(false)}
-                          />
-                          <span>No</span>
-                        </label>
-                      </div>
+                      <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
+                        <input
+                          type="radio"
+                          name="footage"
+                          checked={!videoFootageAvailable}
+                          onChange={() => setVideoFootageAvailable(false)}
+                          className="text-blue-600"
+                        />
+                        <span>No</span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -6228,7 +6179,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             <div className="p-3 bg-red-50 border border-red-300 rounded-xl text-red-700 text-xs font-semibold flex items-center gap-2 shadow-xs animate-in fade-in-20">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               <span>
-                आगे बढ़ने से पहले कृपया इस पैनल के सभी अनिवार्य फ़ील्ड (*) भरें (Please fill all mandatory fields marked with * in this panel before proceeding).
+                {t(
+                  "आगे बढ़ने से पहले कृपया इस पैनल के सभी अनिवार्य फ़ील्ड (*) भरें।",
+                  "Please fill all mandatory fields marked with * in this panel before proceeding."
+                )}
               </span>
             </div>
           )}

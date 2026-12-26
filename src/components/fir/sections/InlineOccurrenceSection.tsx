@@ -15,6 +15,7 @@ import { FIROccurrenceItem } from "@/types";
 import { Button } from "@/components/ui/button";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useLanguage } from "@/context/LanguageContext";
 import { DIRECTION_FROM_PS_OPTIONS, getDynamicDirectionFromPs } from "@/components/fir/firDropdownConstants";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
@@ -72,6 +73,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
   validationErrorMsg,
 }) => {
   const { currentUser } = useAuth();
+  const { t } = useLanguage();
   const defaultDistrict = currentUser?.district || "Panipat";
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -395,7 +397,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
 
     // Mandatory Distance from Police Station
     if (!distanceKm || !String(distanceKm).trim()) {
-      setErrorMsg("Distance from Police Station (थाने से दूरी) is mandatory.");
+      setErrorMsg(t("थाने से दूरी अनिवार्य है।", "Distance from Police Station is mandatory."));
       return;
     }
 
@@ -406,7 +408,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
     }
 
     if (pincode && pincode.trim().length > 0 && !/^\d{6}$/.test(pincode.trim())) {
-      setErrorMsg("Pincode must contain exactly 6 digits (पिनकोड केवल 6 अंकों का होना चाहिए)।");
+      setErrorMsg(t("पिनकोड केवल 6 अंकों का होना चाहिए।", "Pincode must contain exactly 6 digits."));
       return;
     }
 
@@ -461,24 +463,14 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
   return (
     <div className="space-y-6">
       {/* 1. OCCURRENCE ENTRY FORM (DIRECTLY ON TAB) */}
-      <Card id="occurrence-form-card" className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-        <CardHeader className="py-3 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-          <div>
-            <CardTitle className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-emerald-600" />
-              {editingId ? "Edit Occurrence Particulars (घटना स्थल संपादित करें)" : "Place & Occurrence of Offence Form (घटना स्थल एवं समय विवरण)"}
-            </CardTitle>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Fill occurrence particulars below and click &quot;{editingId ? "Update Occurrence" : "Save / Record Occurrence"}&quot;.
-            </p>
-          </div>
+      <div id="occurrence-form-card" className="space-y-4 text-xs">
           {editingId && (
-            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
-              Editing Occurrence #{occurrencesList.findIndex((it) => it.id === editingId) + 1}
-            </span>
+            <div className="flex justify-end">
+              <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+                Editing Occurrence #{occurrencesList.findIndex((it) => it.id === editingId) + 1}
+              </span>
+            </div>
           )}
-        </CardHeader>
-        <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
           {errorMsg && (
             <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -492,214 +484,222 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
             </div>
           )}
 
-          {/* Section 1: Occurrence Information */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <div className="flex items-center justify-between bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
-              <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5 uppercase">
-                <Compass className="w-3.5 h-3.5 text-blue-600" />
-                1. Occurrence Information (घटना का समय एवं विवरण)
+          {/* Section 1: Occurrence Information (Title line + 3 exact vertically-aligned toggle/date+time columns) */}
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl space-y-2.5">
+            <div className="pb-2 border-b border-slate-100">
+              <span className="font-bold text-slate-900 text-xs uppercase tracking-wide whitespace-nowrap">
+                1. Occurrence Information
               </span>
-              <div className="flex items-center gap-4 text-xs">
-                <span className="text-slate-600 font-semibold">Is Date Known? (दिनांक ज्ञात?)</span>
-                <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                  <input
-                    type="radio"
-                    name="occKnownDate"
-                    checked={isDateKnown}
-                    onChange={() => setIsDateKnown(true)}
-                  />
-                  <span>Yes (हाँ)</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                  <input
-                    type="radio"
-                    name="occKnownDate"
-                    checked={!isDateKnown}
-                    onChange={() => setIsDateKnown(false)}
-                  />
-                  <span>No (अज्ञात)</span>
-                </label>
-              </div>
             </div>
 
-            {/* Date / Time From & To */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Date From (दिनांक से) <span className="text-red-500">*</span>
-                </label>
-                <DatePickerDDMMYYYY
-                  value={dateFrom}
-                  max={maxAllowedDate}
-                  onChange={(e) => handleDateFromChange(e.target.value)}
-                  placeholder="DD/MM/YYYY"
-                  size="sm"
-                  required
-                  className={getFieldHighlightClass("dateFrom")}
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Time From (समय से) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={timeFrom}
-                  max={maxAllowedTimeFrom}
-                  onChange={(e) => handleTimeFromChange(e.target.value, e.target)}
-                  onInput={(e) => {
-                    const now = getNowLocal();
-                    if (dateFrom >= now.date && e.currentTarget.value > now.time) {
-                      e.currentTarget.value = now.time;
-                      setTimeFrom(now.time);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const now = getNowLocal();
-                    if (dateFrom >= now.date && (e.currentTarget.value > now.time || timeFrom > now.time)) {
-                      e.currentTarget.value = now.time;
-                      setTimeFrom(now.time);
-                    }
-                  }}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("timeFrom")}`}
-                  title={dateFrom >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-                  required
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Date To (दिनांक तक) <span className="text-red-500">*</span>
-                </label>
-                <DatePickerDDMMYYYY
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-3 items-start">
+              {/* Col 1: Is Date Known? + Date From / Time From */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center gap-3 text-xs whitespace-nowrap h-5">
+                  <span className="text-slate-600 font-semibold">{t("दिनांक ज्ञात?", "Is Date Known?")}</span>
+                  <label className="flex items-center gap-1 cursor-pointer font-bold">
+                    <input
+                      type="radio"
+                      name="occKnownDate"
+                      checked={isDateKnown}
+                      onChange={() => setIsDateKnown(true)}
+                    />
+                    <span>Yes</span>
+                  </label>
+                  <label className="flex items-center gap-1 cursor-pointer font-bold">
+                    <input
+                      type="radio"
+                      name="occKnownDate"
+                      checked={!isDateKnown}
+                      onChange={() => setIsDateKnown(false)}
+                    />
+                    <span>No</span>
+                  </label>
+                </div>
 
-                  value={dateTo}
-                  max={maxAllowedDate}
-                  onChange={(e) => handleDateToChange(e.target.value)}
-                  placeholder="DD/MM/YYYY"
-                  size="sm"
-                  required
-                  className={getFieldHighlightClass("dateTo")}
-                />
+                <div className="flex items-end gap-x-2.5">
+                  <div className="w-[140px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Date From <span className="text-red-500">*</span>
+                    </label>
+                    <DatePickerDDMMYYYY
+                      value={dateFrom}
+                      max={maxAllowedDate}
+                      onChange={(e) => handleDateFromChange(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                      size="sm"
+                      required
+                      className={getFieldHighlightClass("dateFrom")}
+                    />
+                  </div>
+                  <div className="w-[116px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Time From <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={timeFrom}
+                      max={maxAllowedTimeFrom}
+                      onChange={(e) => handleTimeFromChange(e.target.value, e.target)}
+                      onInput={(e) => {
+                        const now = getNowLocal();
+                        if (dateFrom >= now.date && e.currentTarget.value > now.time) {
+                          e.currentTarget.value = now.time;
+                          setTimeFrom(now.time);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const now = getNowLocal();
+                        if (dateFrom >= now.date && (e.currentTarget.value > now.time || timeFrom > now.time)) {
+                          e.currentTarget.value = now.time;
+                          setTimeFrom(now.time);
+                        }
+                      }}
+                      className={`w-full h-9 px-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("timeFrom")}`}
+                      title={dateFrom >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+                      required
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Time To (समय तक) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="time"
 
-                  value={timeTo}
-                  max={maxAllowedTimeTo}
-                  onChange={(e) => handleTimeToChange(e.target.value, e.target)}
-                  onInput={(e) => {
-                    const now = getNowLocal();
-                    if (dateTo >= now.date && e.currentTarget.value > now.time) {
-                      e.currentTarget.value = now.time;
-                      setTimeTo(now.time);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const now = getNowLocal();
-                    if (dateTo >= now.date && (e.currentTarget.value > now.time || timeTo > now.time)) {
-                      e.currentTarget.value = now.time;
-                      setTimeTo(now.time);
-                    }
-                  }}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("timeTo")}`}
-                  title={dateTo >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-                  required
-                />
-              </div>
-            </div>
+              {/* Col 2: Is Forest / Sanctuary Place? + Date To / Time To */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center h-5">
+                  <label className="flex items-center gap-1.5 cursor-pointer font-bold text-xs text-slate-800 whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={isForestPlace}
+                      onChange={(e) => setIsForestPlace(e.target.checked)}
+                      className="rounded text-emerald-600"
+                    />
+                    <span>Is Forest / Sanctuary Place?</span>
+                  </label>
+                </div>
 
-            {/* Information Received Date/Time & Forest Place */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/60">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Info Received Date (सूचना प्राप्त दिनांक) <span className="text-red-500">*</span>
-                </label>
-                <DatePickerDDMMYYYY
-                  value={infoReceivedDate}
-                  max={maxAllowedDate}
-                  onChange={(e) => handleInfoReceivedDateChange(e.target.value)}
-                  placeholder="DD/MM/YYYY"
-                  size="sm"
-                  required
-                  className={getFieldHighlightClass("infoReceivedDate")}
-                />
+                <div className="flex items-end gap-x-2.5">
+                  <div className="w-[140px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Date To <span className="text-red-500">*</span>
+                    </label>
+                    <DatePickerDDMMYYYY
+                      value={dateTo}
+                      max={maxAllowedDate}
+                      onChange={(e) => handleDateToChange(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                      size="sm"
+                      required
+                      className={getFieldHighlightClass("dateTo")}
+                    />
+                  </div>
+                  <div className="w-[116px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Time To <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={timeTo}
+                      max={maxAllowedTimeTo}
+                      onChange={(e) => handleTimeToChange(e.target.value, e.target)}
+                      onInput={(e) => {
+                        const now = getNowLocal();
+                        if (dateTo >= now.date && e.currentTarget.value > now.time) {
+                          e.currentTarget.value = now.time;
+                          setTimeTo(now.time);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const now = getNowLocal();
+                        if (dateTo >= now.date && (e.currentTarget.value > now.time || timeTo > now.time)) {
+                          e.currentTarget.value = now.time;
+                          setTimeTo(now.time);
+                        }
+                      }}
+                      className={`w-full h-9 px-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("timeTo")}`}
+                      title={dateTo >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+                      required
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Info Received Time (समय) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={infoReceivedTime}
-                  max={maxAllowedInfoReceivedTime}
-                  onChange={(e) => handleInfoReceivedTimeChange(e.target.value, e.target)}
-                  onInput={(e) => {
-                    const now = getNowLocal();
-                    if (infoReceivedDate >= now.date && e.currentTarget.value > now.time) {
-                      e.currentTarget.value = now.time;
-                      setInfoReceivedTime(now.time);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const now = getNowLocal();
-                    if (infoReceivedDate >= now.date && (e.currentTarget.value > now.time || infoReceivedTime > now.time)) {
-                      e.currentTarget.value = now.time;
-                      setInfoReceivedTime(now.time);
-                    }
-                  }}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("infoReceivedTime")}`}
-                  title={infoReceivedDate >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-                  required
-                />
-              </div>
-              <div className="flex items-center pt-5">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800">
-                  <input
-                    type="checkbox"
-                    checked={isForestPlace}
-                    onChange={(e) => setIsForestPlace(e.target.checked)}
-                    className="rounded text-emerald-600"
-                  />
-                  <span>Is Forest / Sanctuary Place?</span>
-                </label>
-              </div>
-            </div>
 
-            {/* Organised Crime */}
-            <div className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-lg">
-              <span className="font-bold text-slate-800 text-xs">
-                Is Organised Crime involved in Occurrence?
-              </span>
-              <div className="flex items-center gap-4">
-                <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                  <input
-                    type="radio"
-                    name="orgCrime"
-                    checked={isOrganisedCrime}
-                    onChange={() => setIsOrganisedCrime(true)}
-                  />
-                  <span>Yes (हाँ)</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                  <input
-                    type="radio"
-                    name="orgCrime"
-                    checked={!isOrganisedCrime}
-                    onChange={() => setIsOrganisedCrime(false)}
-                  />
-                  <span>No (नहीं)</span>
-                </label>
+              {/* Col 3: Is Organised Crime involved? + Info Received Date / Time */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 text-xs whitespace-nowrap h-5">
+                  <span className="font-bold text-slate-800">
+                    Is Organised Crime involved in Occurrence?
+                  </span>
+                  <label className="flex items-center gap-1 cursor-pointer font-bold">
+                    <input
+                      type="radio"
+                      name="orgCrime"
+                      checked={isOrganisedCrime}
+                      onChange={() => setIsOrganisedCrime(true)}
+                    />
+                    <span>Yes</span>
+                  </label>
+                  <label className="flex items-center gap-1 cursor-pointer font-bold">
+                    <input
+                      type="radio"
+                      name="orgCrime"
+                      checked={!isOrganisedCrime}
+                      onChange={() => setIsOrganisedCrime(false)}
+                    />
+                    <span>No</span>
+                  </label>
+                </div>
+
+                <div className="flex items-end gap-x-2.5">
+                  <div className="w-[140px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Info Received Date <span className="text-red-500">*</span>
+                    </label>
+                    <DatePickerDDMMYYYY
+                      value={infoReceivedDate}
+                      max={maxAllowedDate}
+                      onChange={(e) => handleInfoReceivedDateChange(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                      size="sm"
+                      required
+                      className={getFieldHighlightClass("infoReceivedDate")}
+                    />
+                  </div>
+                  <div className="w-[132px] shrink-0">
+                    <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
+                      Info Received Time <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={infoReceivedTime}
+                      max={maxAllowedInfoReceivedTime}
+                      onChange={(e) => handleInfoReceivedTimeChange(e.target.value, e.target)}
+                      onInput={(e) => {
+                        const now = getNowLocal();
+                        if (infoReceivedDate >= now.date && e.currentTarget.value > now.time) {
+                          e.currentTarget.value = now.time;
+                          setInfoReceivedTime(now.time);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const now = getNowLocal();
+                        if (infoReceivedDate >= now.date && (e.currentTarget.value > now.time || infoReceivedTime > now.time)) {
+                          e.currentTarget.value = now.time;
+                          setInfoReceivedTime(now.time);
+                        }
+                      }}
+                      className={`w-full h-9 px-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("infoReceivedTime")}`}
+                      title={infoReceivedDate >= maxAllowedDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+                      required
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Section 2: Reason for Delay */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-            <div className="bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl space-y-2.5">
+            <div className="pb-2 border-b border-slate-100">
               <span className="font-bold text-slate-900 text-xs block uppercase">
                 2. Reason for Delay (यदि कोई विलंब हो)
               </span>
@@ -722,7 +722,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                   placeholder="e.g. Complainant was hospitalized / Fear of retaliation..."
                   value={delayInReportingByComplainant}
                   onChange={(e) => setDelayInReportingByComplainant(e.target.value)}
-                  className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                  className="w-full lg:max-w-[499px] p-2 rounded-lg border border-slate-300 bg-white text-xs"
                 />
               </div>
               <div>
@@ -749,11 +749,97 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
           </div>
 
           {/* Section 3: Place of Occurrence */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <div className="bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
-              <span className="font-bold text-slate-900 text-xs block uppercase">
-                3. Place of Occurrence (घटना स्थल का विवरण)
-              </span>
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-6 items-center gap-3 pb-2.5 border-b border-slate-100">
+              <div className="lg:col-span-3 flex flex-wrap items-center gap-4 min-w-0">
+                <span className="font-bold text-slate-900 text-xs uppercase whitespace-nowrap shrink-0">
+                  3. Place of Occurrence
+                </span>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="font-bold text-slate-700 text-xs whitespace-nowrap">
+                    {t("थाने से दिशा", "Direction from Police Station")} <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative w-[139px] shrink-0">
+                    <div
+                      className={`w-full h-10 rounded-lg border border-slate-300 bg-white flex items-center justify-center pl-2 pr-6 text-xs font-semibold pointer-events-none ${
+                        directionFromPs ? "text-slate-900" : "text-slate-500"
+                      } ${getFieldHighlightClass("directionFromPs")}`}
+                      aria-hidden="true"
+                    >
+                      <span className="truncate">{directionFromPs || "Select..."}</span>
+                    </div>
+                    <svg
+                      className="w-3.5 h-3.5 text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                    <select
+                      value={directionFromPs}
+                      onChange={(e) => setDirectionFromPs(e.target.value)}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      aria-label={t("थाने से दिशा", "Direction from Police Station")}
+                      required
+                    >
+                      <option value="">Select...</option>
+                      {getDynamicDirectionFromPs().map((dir) => (
+                        <option key={dir} value={dir}>
+                          {dir}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-1 flex items-center min-w-0">
+                <label className="font-bold text-slate-700 text-xs whitespace-nowrap">
+                  {t("थाने से दूरी (किमी)", "Distance from PS (in KM)")} <span className="text-red-500">*</span>
+                </label>
+              </div>
+
+              <div className="lg:col-span-2 flex items-center justify-between gap-2 min-w-0">
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  placeholder="e.g. 1.5"
+                  value={distanceKm}
+                  onKeyDown={(e) => {
+                    if (e.key === "-" || e.key === "e" || e.key === "E" || e.key === "+") {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "" || (!isNaN(Number(val)) && Number(val) >= 0)) {
+                      setDistanceKm(val);
+                    }
+                  }}
+                  className={`w-[80px] h-9 px-2 rounded-lg border border-slate-300 bg-white font-mono text-xs shrink-0 ${getFieldHighlightClass("distanceKm")}`}
+                  required
+                />
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="font-bold text-slate-700 text-xs whitespace-nowrap">
+                    Beat / Sector No.
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Beat No."
+                    value={beatNo}
+                    onChange={(e) => setBeatNo(e.target.value)}
+                    className={`w-[90px] h-9 px-2 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("beatNo")}`}
+                  />
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -814,11 +900,11 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-[1.35] min-w-[200px]">
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-slate-700 block">
-                    Village / Town / City (गाँव / कस्बा / शहर) <span className="text-red-500">*</span>
+                    {t("गाँव / कस्बा / शहर", "Village / Town / City")} <span className="text-red-500">*</span>
                   </label>
                   <VoiceInputButton
                     onTranscript={(t) => setCity(t)}
@@ -832,11 +918,11 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                   placeholder="e.g. Gurugram"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("city")}`}
+                  className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("city")}`}
                   required
                 />
               </div>
-              <div>
+              <div className="flex-1 min-w-[170px]">
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-slate-700 block">Tehsil / Block / Mandal</label>
                   <VoiceInputButton
@@ -850,17 +936,17 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                   type="text"
                   value={tehsil}
                   onChange={(e) => setTehsil(e.target.value)}
-                  className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs"
                 />
               </div>
-              <div>
+              <div className="w-[78px] shrink-0">
                 <label className="font-bold text-slate-700 block mb-1">Pincode</label>
                 <input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   maxLength={6}
-                  placeholder="e.g. 122001"
+                  placeholder="122001"
                   value={pincode}
                   onChange={(e) => {
                     const onlyDigits = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -877,10 +963,10 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                       e.preventDefault();
                     }
                   }}
-                  className="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs"
+                  className="w-full h-9 px-1 rounded-lg border border-slate-300 bg-white font-mono text-xs text-center tracking-wide"
                 />
               </div>
-              <div>
+              <div className="flex-[1.35] min-w-[200px]">
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-slate-700 block">Landmark / Reference Point</label>
                   <VoiceInputButton
@@ -895,81 +981,14 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                   placeholder="e.g. Near Metro Station Pillar 42"
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("landmark")}`}
-                />
-              </div>
-            </div>
-
-            {/* Distance, Direction, Beat Number */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/60">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Direction from Police Station (थाने से दिशा) <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={directionFromPs}
-                  onChange={(e) => setDirectionFromPs(e.target.value)}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold ${getFieldHighlightClass("directionFromPs")}`}
-                  required
-                >
-                  <option value="">-- Select Direction --</option>
-                  {getDynamicDirectionFromPs().map((dir) => (
-                    <option key={dir} value={dir}>
-                      {dir}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Distance from PS (in KM) (थाने से दूरी) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  placeholder="e.g. 1.5"
-                  value={distanceKm}
-                  onKeyDown={(e) => {
-                    if (e.key === "-" || e.key === "e" || e.key === "E" || e.key === "+") {
-                      e.preventDefault();
-                    }
-                  }}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "" || (!isNaN(Number(val)) && Number(val) >= 0)) {
-                      setDistanceKm(val);
-                    }
-                  }}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("distanceKm")}`}
-                  required
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-slate-700 block">Beat / Sector Number</label>
-                  <VoiceInputButton
-                    onTranscript={(t) => setBeatNo(t)}
-                    currentValue={beatNo}
-                    fieldLabel="Beat Number"
-                    iconOnly={true}
-                  />
-                </div>
-                <input
-                  type="text"
-                  placeholder="e.g. Beat No. 2 / Sector 29"
-                  value={beatNo}
-                  onChange={(e) => setBeatNo(e.target.value)}
-                  className={`w-full p-2 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("beatNo")}`}
+                  className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs ${getFieldHighlightClass("landmark")}`}
                 />
               </div>
             </div>
 
             {/* Outside PS Jurisdiction */}
             <div className="pt-2 border-t border-slate-200/60">
-              <label className="flex items-center gap-2 cursor-pointer font-bold text-red-900 mb-2">
+              <label className={`flex items-center gap-2 cursor-pointer font-bold text-red-900 ${outsidePs ? "mb-2" : ""}`}>
                 <input
                   type="checkbox"
                   checked={outsidePs}
@@ -1041,13 +1060,13 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
           </div>
 
           {/* Form Action Buttons */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleClear}
-              className="text-xs text-slate-600 hover:text-slate-800 flex items-center gap-1.5"
+              className="text-xs text-slate-600 hover:text-slate-800 flex items-center gap-1.5 h-9"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               {editingId ? "Cancel Edit & Reset" : "Clear Form"}
@@ -1056,20 +1075,17 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
               type="button"
               size="sm"
               onClick={handleSaveOccurrence}
-              className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5 px-4 h-9 shadow-xs"
+              className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 h-9 shadow-xs"
             >
-              <Check className="w-4 h-4" />
-              {editingId ? "Update Occurrence Entry (अपडेट करें)" : "Save / Record Occurrence (घटना स्थल दर्ज करें)"}
+              {editingId ? "Update Occurrence" : "Save Occurrence"}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* 2. RECORDED OCCURRENCES TABLE (DIRECTLY ON TAB) */}
       <Card className="border-slate-200 shadow-xs">
         <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-          <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-emerald-600" />
+          <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
             Recorded Occurrences List ({occurrencesList.length})
           </CardTitle>
           <span className="text-[11px] font-semibold text-slate-500">
@@ -1168,10 +1184,8 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
             </div>
           ) : (
             <div className="text-center py-6 text-slate-400 bg-slate-50/50 rounded-lg border border-dashed border-slate-200">
-              <MapPin className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="font-medium text-slate-600">No occurrence entries in list yet.</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Fill the form above and click &quot;Save / Record Occurrence&quot; to record occurrence points.
+                Fill the form above and click &quot;Save Occurrence&quot; to record occurrence points.
               </p>
             </div>
           )}
