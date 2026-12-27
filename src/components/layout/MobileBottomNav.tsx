@@ -277,6 +277,10 @@ export function MobileBottomNav() {
       ? "grid-cols-3"
       : "grid-cols-5";
 
+  if (pathname === "/") {
+    return null;
+  }
+
   return (
     <>
       {actionSheetOpen && (

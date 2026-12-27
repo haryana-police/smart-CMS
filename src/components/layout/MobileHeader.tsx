@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
 import { usePathname } from "next/navigation";
-import { Shield, Bell, Menu, X, BookOpen, FileText, ChevronDown, ArrowLeft, LayoutGrid, PlusCircle, Scale, ClipboardList, FileBarChart, FileCheck2, BookmarkCheck, ReceiptText, Home, Bot, BrainCircuit, ExternalLink, Building2, Users, Settings, HardDrive, MapPin } from "lucide-react";
+import { Shield, Bell, Menu, X, BookOpen, FileText, ChevronDown, ArrowLeft, LayoutGrid, PlusCircle, Scale, ClipboardList, FileBarChart, FileCheck2, BookmarkCheck, ReceiptText, Home, Bot, BrainCircuit, ExternalLink, Building2, Users, Settings, HardDrive, MapPin, User, LogOut, Inbox, Network, Landmark, LifeBuoy, Sparkles } from "lucide-react";
 import { SupervisoryStationFilter } from "./SupervisoryStationFilter";
 import { useAuth } from "@/context/AuthContext";
 import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
@@ -45,9 +45,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
   const { currentUser, sessionUser, isViewAs, logout } = useAuth();
   const { t } = useLanguage();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   useEscapeKey(drawerOpen && !showSignOutModal, () => setDrawerOpen(false));
+  useEscapeKey(userMenuOpen && !showSignOutModal, () => setUserMenuOpen(false));
   useEscapeKey(showSignOutModal, () => setShowSignOutModal(false));
 
   const isRoznamcha = pathname.startsWith("/general-diary");
@@ -68,16 +70,36 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
   const canOpenCrimeGpt = canUseCrimeGpt(currentUser);
   const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
 
+  const drawerItemClass = (active: boolean) =>
+    cn(
+      "relative flex items-center gap-3 px-3 min-h-[38px] py-1.5 rounded-lg text-[13px] transition-colors",
+      active
+        ? "bg-[#eef2ff] dark:bg-blue-950/60 text-slate-900 dark:text-white font-semibold before:content-[''] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[#1e3a8a] dark:before:bg-blue-400"
+        : "text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60"
+    );
+
+  const drawerIconClass = (active: boolean) =>
+    cn("w-[16px] h-[16px] shrink-0", active ? "text-[#1e3a8a] dark:text-blue-400" : "text-slate-500 dark:text-slate-400");
+
   return (
     <>
       <header className="print:hidden lg:hidden sticky top-0 z-45 bg-white/95 dark:bg-[#0d1930]/95 backdrop-blur-sm border-b border-slate-200/80 dark:border-[#1e2c48] text-slate-900 dark:text-slate-100 shadow-2xs">
         {/* Main Bar */}
         <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center justify-between gap-2">
-          {/* Police Crest & Station Title */}
+          {/* LEFT: Hamburger Menu Trigger + Police Crest & Station Title */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-md bg-slate-900 flex items-center justify-center text-white shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setUserMenuOpen(false);
+                setDrawerOpen(!drawerOpen);
+              }}
+              aria-label="Toggle menu"
+              aria-expanded={drawerOpen}
+              className="min-w-[40px] min-h-[40px] sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
+            >
+              {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-300 tracking-wider uppercase truncate">
@@ -101,26 +123,24 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
             </div>
           </div>
 
-          {/* Action Controls (>=44px tap targets on small screens; secondary utilities inside drawer <640px) */}
+          {/* Action Controls */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            {/* Direct Home Link */}
-            <Link
-              href="/"
-              title={t("Home")}
-              aria-label={t("Home")}
-              className={cn(
-                "min-w-[44px] min-h-[44px] sm:min-w-9 sm:min-h-9 rounded-md border transition-colors flex items-center justify-center shrink-0",
-                pathname === "/" ? "bg-[#203c88] text-white border-[#203c88]" : "hover:bg-white/10 text-inherit dark:text-slate-100 border-current/25 dark:border-[#273b63]"
-              )}
-            >
-              <Home className="w-4 h-4" />
-            </Link>
-
             {/* Officer Notifications Bell */}
             <TopBarNotifications isMobile={true} />
 
             {/* Tablet-only inline utilities; kept inside drawer on <640px phones to prevent overlap */}
             <div className="hidden sm:flex items-center gap-1.5">
+              <Link
+                href="/"
+                title={t("Home")}
+                aria-label={t("Home")}
+                className={cn(
+                  "min-w-9 min-h-9 rounded-md border transition-colors flex items-center justify-center shrink-0",
+                  pathname === "/" ? "bg-[#203c88] text-white border-[#203c88]" : "hover:bg-white/10 text-inherit dark:text-slate-100 border-current/25 dark:border-[#273b63]"
+                )}
+              >
+                <Home className="w-4 h-4" />
+              </Link>
               <TopBarHindiAutocorrect />
               <TopBarModuleSwitcher isMobile={true} />
               <TopBarThemeToggle />
@@ -129,197 +149,202 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
             </div>
             <TopBarPersonaSwitcher isMobile={true} hideTriggerOnMobile={true} />
 
-            {/* Drawer menu trigger */}
+            {/* Top-Right Circular User Avatar Button (opens floating overlay popover) */}
             <button
               type="button"
-              onClick={() => setDrawerOpen(!drawerOpen)}
-              aria-label="Toggle menu"
-              aria-expanded={drawerOpen}
-              className="min-w-[44px] min-h-[44px] sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
+              onClick={() => {
+                setDrawerOpen(false);
+                setUserMenuOpen((prev) => !prev);
+              }}
+              aria-label="User Profile & Logout"
+              aria-expanded={userMenuOpen}
+              className="relative w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#0b192c] text-white border-2 border-white/30 flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-xs cursor-pointer"
             >
-              {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <User className="w-4 h-4" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0d1930]" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Drawer Menu */}
+      {/* Floating User Details & Logout Overlay Popover (renders OVER modules without pushing layout) */}
+      {userMenuOpen && (
+        <>
+          <div
+            className="print:hidden fixed inset-0 z-[54] lg:hidden"
+            onClick={() => setUserMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            className="print:hidden fixed right-2 top-[56px] w-[205px] max-w-[calc(100vw-16px)] rounded-xl bg-white dark:bg-[#0d1930] border border-slate-200 dark:border-[#223456] shadow-lg text-slate-900 dark:text-slate-100 overflow-hidden z-[55] lg:hidden animate-in fade-in-20 zoom-in-95 duration-150"
+          >
+            <div className="px-2.5 py-2 bg-slate-50 dark:bg-[#091326] border-b border-slate-200 dark:border-[#223456]">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11.5px] font-bold text-[#0b192c] dark:text-white truncate">{sessionUser.name}</p>
+                {isViewAs ? (
+                  <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                    Viewing
+                  </span>
+                ) : (
+                  <span className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 shrink-0">{t(sessionUser.roleDisplay)}</span>
+                )}
+              </div>
+              <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                UPC: {sessionUser.pno}
+              </p>
+            </div>
+            <div className="p-1.5 grid grid-cols-2 gap-1.5">
+              <Link
+                href="/station-profile"
+                onClick={() => setUserMenuOpen(false)}
+                className="flex items-center justify-center gap-1 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+              >
+                <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>{t("Profile")}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  setShowSignOutModal(true);
+                }}
+                className="flex items-center justify-center gap-1 py-1.5 rounded-md bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950/80 text-[11px] font-bold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("Logout")}</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Mobile Drawer Menu — Design 1: Quiet Civic Drawer */}
       {drawerOpen && (
         <div className="print:hidden fixed inset-0 z-[60] lg:hidden flex" role="dialog" aria-modal="true" aria-label="Mobile navigation menu">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/35 transition-opacity"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative w-4/5 max-w-xs bg-white dark:bg-[#0d1930] h-full text-slate-800 dark:text-slate-100 flex flex-col shadow-xl z-10 border-r border-slate-200 dark:border-[#223456]">
-            <div className="p-3.5 border-b border-slate-200/80 bg-slate-50/60 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-md bg-slate-900 flex items-center justify-center text-white">
-                  <Shield className="w-3.5 h-3.5" />
+          <div className="relative w-[264px] max-w-[82vw] bg-white dark:bg-[#0d1930] h-full text-slate-800 dark:text-slate-100 flex flex-col shadow-2xl z-10 rounded-r-2xl border-r border-slate-200/80 dark:border-[#223456] overflow-hidden">
+            {/* Compact Brand Header */}
+            <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[#0b192c] dark:bg-blue-950 flex items-center justify-center text-white shrink-0 shadow-2xs">
+                  <Shield className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-900">{t("Haryana Police CMS")}</h3>
-                  <p className="text-[10px] text-slate-400">{t(currentUser.stationName)}</p>
+                <div className="min-w-0">
+                  <h3 className="text-[13.5px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight truncate">
+                    HP CMS
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {t(currentUser.stationName)}
+                  </p>
                 </div>
               </div>
-              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close menu"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Quick Utilities inside the mobile drawer */}
-            <div className="p-2.5 border-b border-slate-200/80 dark:border-[#223456] bg-slate-50/80 dark:bg-[#091326]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                {t("Quick Tools")}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="contents sm:hidden">
+            {/* Single Segmented Pill Quick-Tool Strip */}
+            <div className="px-4 pb-3 border-b border-slate-100 dark:border-[#1e2c48]">
+              <div className="grid grid-cols-5 items-center rounded-xl bg-slate-100/90 dark:bg-[#13223d] border border-slate-200/70 dark:border-[#24385c] divide-x divide-slate-200/80 dark:divide-[#24385c]">
+                <div className="flex items-center justify-center h-9 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-w-0 [&>button]:!min-h-0 [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!shadow-none [&>button]:!rounded-none [&>button]:hover:!bg-slate-200/60 dark:[&>button]:hover:!bg-slate-700/50">
                   <TopBarThemeToggle />
+                </div>
+                <div className="flex items-center justify-center h-9 [&>div]:w-full [&>div]:h-full [&>div>button]:!w-full [&>div>button]:!h-full [&>div>button]:!min-w-0 [&>div>button]:!min-h-0 [&>div>button]:!p-0 [&>div>button]:!border-0 [&>div>button]:!bg-transparent [&>div>button]:!shadow-none [&>div>button]:!rounded-none [&>div>button]:hover:!bg-slate-200/60 dark:[&>div>button]:hover:!bg-slate-700/50 [&_.cms-dictation-language-badge]:!hidden">
                   <TopBarDictation isMobile={true} />
                 </div>
-                <TopBarLanguageSwitcher isMobile={true} />
-                <button
-                  type="button"
-                  onClick={onToggleMobileParth}
-                  aria-label={t("Floating PARTH button")}
-                  aria-pressed={!mobileParthHidden}
-                  title={mobileParthHidden ? t("Show PARTH") : t("Hide PARTH")}
-                  className={cn(
-                    "flex size-11 shrink-0 items-center justify-center rounded-md border transition-colors",
-                    mobileParthHidden
-                      ? "border-slate-200 bg-white text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                      : "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-500 dark:bg-blue-950 dark:text-blue-200"
-                  )}
-                >
-                  <Bot className="size-5" aria-hidden="true" />
-                </button>
-                <div className="contents sm:hidden">
+                <div className="flex items-center justify-center h-9 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-w-0 [&>button]:!min-h-0 [&>button]:!p-0 [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!shadow-none [&>button]:!rounded-none [&>button]:!text-slate-700 dark:[&>button]:!text-slate-200 [&>button]:hover:!bg-slate-200/60 dark:[&>button]:hover:!bg-slate-700/50 [&_.cms-language-badge]:!hidden">
+                  <TopBarLanguageSwitcher isMobile={true} />
+                </div>
+                <div className="flex items-center justify-center h-9">
+                  <button
+                    type="button"
+                    onClick={onToggleMobileParth}
+                    aria-label={t("Floating PARTH button")}
+                    aria-pressed={!mobileParthHidden}
+                    title={mobileParthHidden ? t("Show PARTH") : t("Hide PARTH")}
+                    className={cn(
+                      "flex w-full h-full items-center justify-center transition-colors hover:bg-slate-200/60 dark:hover:bg-slate-700/50 cursor-pointer",
+                      mobileParthHidden ? "text-slate-400 dark:text-slate-500" : "text-[#1e3a8a] dark:text-blue-300"
+                    )}
+                  >
+                    <Bot className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-center h-9 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-w-0 [&>button]:!min-h-0 [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!shadow-none [&>button]:!rounded-none [&>button]:hover:!bg-slate-200/60 dark:[&>button]:hover:!bg-slate-700/50 [&_span]:!text-[16px]">
                   <TopBarHindiAutocorrect />
                 </div>
               </div>
             </div>
 
-            <div className="p-3 border-b border-slate-200/80 bg-white">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-slate-900">{sessionUser.name}</p>
-                {isViewAs && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
-                    Viewing
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-600">{t(sessionUser.roleDisplay)}</p>
-              <p className="text-[10px] text-slate-400 font-mono mt-0.5">UPC: {sessionUser.pno}</p>
-              {isViewAs && (
-                <p className="mt-1.5 text-[10px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-1">
-                  Opened under your own ID — {currentUser.name} ({currentUser.roleDisplay}) view. Data and changes follow that role.
-                </p>
-              )}
-            </div>
-
-            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+            {/* Clean Monochrome Navigation List */}
+            <nav className="flex-1 overflow-y-auto px-3 py-2.5 space-y-0.5">
               {isRoznamcha ? (
                 <>
-                  <Link
-                    href="/general-diary"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Smart General Diary")}
+                  <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary")}>
+                    <BookOpen className={drawerIconClass(pathname === "/general-diary")} />
+                    <span className="truncate">{t("Smart General Diary")}</span>
                   </Link>
-                  <Link
-                    href="/general-diary/new"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("New GD Entry")}
+                  <Link href="/general-diary/new" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary/new")}>
+                    <PlusCircle className={drawerIconClass(pathname === "/general-diary/new")} />
+                    <span className="truncate">{t("New GD Entry")}</span>
                   </Link>
-                  <Link
-                    href="/general-diary?tab=SUGGESTIONS_DRAFTS"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Auto-Suggestions & Drafts")}
+                  <Link href="/general-diary?tab=SUGGESTIONS_DRAFTS" onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
+                    <FileText className={drawerIconClass(false)} />
+                    <span className="truncate">{t("Auto-Suggestions & Drafts")}</span>
                   </Link>
-                  <Link
-                    href="/tada"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("TA DA Form")}
+                  <Link href="/tada" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/tada")}>
+                    <ReceiptText className={drawerIconClass(pathname === "/tada")} />
+                    <span className="truncate">{t("TA DA Form")}</span>
                   </Link>
                 </>
               ) : isComplaints ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Complaints")}
-                  </div>
-                  <Link
-                    href="/complaints"
-                    onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Complaints Register")}
+                  <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/complaints")}>
+                    <Inbox className={drawerIconClass(pathname === "/complaints")} />
+                    <span className="truncate">{t("Complaints Register")}</span>
                   </Link>
                   {canRegisterComplaint && (
-                    <Link
-                      href="/complaints/register"
-                      onClick={() => setDrawerOpen(false)}
-                      className="min-h-[44px] px-2.5 py-2 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
-                    >
-                      <PlusCircle className="w-3.5 h-3.5" />
-                      {t("Register Complaint")}
+                    <Link href="/complaints/register" onClick={() => setDrawerOpen(false)} className={cn(drawerItemClass(pathname === "/complaints/register"), "text-rose-600 dark:text-rose-400")}>
+                      <PlusCircle className="w-[16px] h-[16px] shrink-0 text-rose-600 dark:text-rose-400" />
+                      <span className="truncate">{t("Register Complaint")}</span>
                     </Link>
                   )}
-                  <Link
-                    href="/enquiry-workspace"
-                    onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Field Enquiry Workspace")}
+                  <Link href="/enquiry-workspace" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/enquiry-workspace"))}>
+                    <ClipboardList className={drawerIconClass(pathname.startsWith("/enquiry-workspace"))} />
+                    <span className="truncate">{t("Field Enquiry Workspace")}</span>
                   </Link>
                 </>
               ) : isFir ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("FIR")}
-                  </div>
-                  <Link
-                    href="/fir"
-                    onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("FIR Register")}
+                  <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/fir")}>
+                    <FileText className={drawerIconClass(pathname === "/fir")} />
+                    <span className="truncate">{t("FIR Register")}</span>
                   </Link>
-                  <Link
-                    href="/fir/ui"
-                    onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("पार्ट A / पार्ट B", "Part A / Part B")}
+                  <Link href="/fir/ui" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/fir/ui")}>
+                    <FileCheck2 className={drawerIconClass(pathname === "/fir/ui")} />
+                    <span className="truncate">{t("पार्ट A / पार्ट B", "Part A / Part B")}</span>
                   </Link>
                   {canRegisterFir(currentUser?.role) && (
-                    <Link
-                      href="/fir/register"
-                      onClick={() => setDrawerOpen(false)}
-                      className="min-h-[44px] px-2.5 py-2 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5"
-                    >
-                      <PlusCircle className="w-3.5 h-3.5" />
-                      {t("Register FIR")}
+                    <Link href="/fir/register" onClick={() => setDrawerOpen(false)} className={cn(drawerItemClass(pathname === "/fir/register"), "text-rose-600 dark:text-rose-400")}>
+                      <PlusCircle className="w-[16px] h-[16px] shrink-0 text-rose-600 dark:text-rose-400" />
+                      <span className="truncate">{t("Register FIR")}</span>
                     </Link>
                   )}
-                  <Link
-                    href="/fir-workspace"
-                    onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Investigation Workspace")}
+                  <Link href="/fir-workspace" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/fir-workspace"))}>
+                    <ClipboardList className={drawerIconClass(pathname.startsWith("/fir-workspace"))} />
+                    <span className="truncate">{t("Investigation Workspace")}</span>
                   </Link>
                 </>
               ) : isRegistrations ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Registrations")}
-                  </div>
                   {[
                     { label: "UIDB / UD Report", href: "/registrations?tab=UIDB" },
                     { label: "Missing Person Report", href: "/registrations?tab=MISSING_PERSON" },
@@ -327,21 +352,14 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     { label: "Lost Property Report", href: "/registrations?tab=LOST_PROPERTY" },
                     { label: "NCR", href: "/registrations?tab=NCR" },
                   ].map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      {t(item.label)}
+                    <Link key={item.href} href={item.href} onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
+                      <BookmarkCheck className={drawerIconClass(false)} />
+                      <span className="truncate">{t(item.label)}</span>
                     </Link>
                   ))}
                 </>
               ) : isReports ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Reports")}
-                  </div>
                   {[
                     { label: "Crime SITREP", href: "/reports" },
                     { label: "Weekly Crime Diary", href: "/reports?tab=weekly_crime_diary" },
@@ -349,153 +367,100 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     { label: "Saved Reports", href: "/reports?tab=saved_reports" },
                     { label: "A4 Document Canvas", href: "/reports?tab=wysiwyg_a4_canvas" },
                   ].map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      {t(item.label)}
+                    <Link key={item.href} href={item.href} onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === item.href)}>
+                      <FileBarChart className={drawerIconClass(pathname === item.href)} />
+                      <span className="truncate">{t(item.label)}</span>
                     </Link>
                   ))}
                 </>
               ) : isProsecution ? (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Prosecution")}
-                  </div>
-                  <Link
-                    href="/prosecution?tab=challan_scrutiny&subtab=scrutiny_perform"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Challan Scrutiny")}
+                  <Link href="/prosecution?tab=challan_scrutiny&subtab=scrutiny_perform" onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
+                    <ClipboardList className={drawerIconClass(false)} />
+                    <span className="truncate">{t("Challan Scrutiny")}</span>
                   </Link>
-                  <Link
-                    href="/prosecution?tab=courts&subtab=bail_reply"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Courts")}
+                  <Link href="/prosecution?tab=courts&subtab=bail_reply" onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
+                    <Landmark className={drawerIconClass(false)} />
+                    <span className="truncate">{t("Courts")}</span>
                   </Link>
-                  <Link
-                    href="/prosecution/iif-vi"
-                    aria-current={pathname === "/prosecution/iif-vi" ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className="block rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-[#203c88] aria-[current=page]:text-white"
-                  >
-                    IIF-VI
+                  <Link href="/prosecution/iif-vi" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/prosecution/iif-vi")}>
+                    <FileCheck2 className={drawerIconClass(pathname === "/prosecution/iif-vi")} />
+                    <span className="truncate">IIF-VI</span>
                   </Link>
-                  <Link
-                    href="/prosecution/iif-vii"
-                    aria-current={pathname === "/prosecution/iif-vii" ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className="block rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-[#203c88] aria-[current=page]:text-white"
-                  >
-                    IIF-VII
+                  <Link href="/prosecution/iif-vii" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/prosecution/iif-vii")}>
+                    <FileCheck2 className={drawerIconClass(pathname === "/prosecution/iif-vii")} />
+                    <span className="truncate">IIF-VII</span>
                   </Link>
-                  <Link
-                    href="/acts-sections"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("ACT and SECTIONs")}
+                  <Link href="/acts-sections" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/acts-sections"))}>
+                    <Scale className={drawerIconClass(pathname.startsWith("/acts-sections"))} />
+                    <span className="truncate">{t("Acts & Sections")}</span>
                   </Link>
                 </>
               ) : (
                 <>
-                  <div className="pt-1 pb-1 text-[10px] uppercase font-semibold text-slate-400">
-                    {t("Modules")}
-                  </div>
-                  <Link
-                    href="/general-diary"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Smart General Diary")}
+                  <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/general-diary"))}>
+                    <BookOpen className={drawerIconClass(pathname.startsWith("/general-diary"))} />
+                    <span className="truncate">{t("Smart General Diary")}</span>
                   </Link>
-                  <Link
-                    href="/complaints"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Complaints Register")}
+                  <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/complaints"))}>
+                    <Inbox className={drawerIconClass(pathname.startsWith("/complaints"))} />
+                    <span className="truncate">{t("Complaints Register")}</span>
                   </Link>
-                  <Link
-                    href="/fir"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("FIR Register")}
+                  <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/fir"))}>
+                    <FileText className={drawerIconClass(pathname.startsWith("/fir"))} />
+                    <span className="truncate">{t("FIR Register")}</span>
                   </Link>
-                  <Link
-                    href="/registrations"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Registrations")}
+                  <Link href="/registrations" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/registrations"))}>
+                    <BookmarkCheck className={drawerIconClass(pathname.startsWith("/registrations"))} />
+                    <span className="truncate">{t("Registrations")}</span>
                   </Link>
-                  <Link
-                    href="/acts-sections"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("ACT and SECTIONs")}
+                  <Link href="/acts-sections" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/acts-sections"))}>
+                    <Scale className={drawerIconClass(pathname.startsWith("/acts-sections"))} />
+                    <span className="truncate">{t("Acts & Sections")}</span>
                   </Link>
-                  <Link
-                    href="/reports"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Reports")}
+                  <Link href="/reports" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/reports"))}>
+                    <FileBarChart className={drawerIconClass(pathname.startsWith("/reports"))} />
+                    <span className="truncate">{t("Reports")}</span>
                   </Link>
-                  <Link
-                    href="/cyber-requests"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Cyber Cell Requests")}
+                  <Link href="/cyber-requests" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/cyber-requests"))}>
+                    <Network className={drawerIconClass(pathname.startsWith("/cyber-requests"))} />
+                    <span className="truncate">{t("Cyber Cell Requests")}</span>
                   </Link>
-                  <Link
-                    href="/prosecution"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Prosecution & Courts")}
+                  <Link href="/prosecution" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/prosecution"))}>
+                    <Landmark className={drawerIconClass(pathname.startsWith("/prosecution"))} />
+                    <span className="truncate">{t("Prosecution & Courts")}</span>
                   </Link>
-                  <Link
-                    href="/audits"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Audits & Inspection")}
+                  <Link href="/audits" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/audits"))}>
+                    <FileCheck2 className={drawerIconClass(pathname.startsWith("/audits"))} />
+                    <span className="truncate">{t("Audits & Inspection")}</span>
                   </Link>
-                  <Link
-                    href="/grievances"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    {t("Helpdesk")}
-                  </Link>
-                  <Link
-                    href="/tada"
-                    onClick={() => setDrawerOpen(false)}
-                    className="block px-2.5 py-2 rounded-md text-xs font-medium text-amber-800 bg-amber-50/60 hover:bg-amber-100"
-                  >
-                    {t("TA DA Form (यात्रा भत्ता प्रपत्र)")}
+                  <Link href="/grievances" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/grievances"))}>
+                    <LifeBuoy className={drawerIconClass(pathname.startsWith("/grievances"))} />
+                    <span className="truncate">{t("Helpdesk")}</span>
                   </Link>
                 </>
               )}
 
-              <div className="pt-2 border-t border-slate-200/80 my-2 space-y-1">
+              {/* Compact Secondary Tools */}
+              <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[#1e2c48] space-y-0.5">
+                {!isRoznamcha && (
+                  <Link
+                    href="/tada"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-3 px-3 min-h-[36px] py-1.5 rounded-lg text-[12.5px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                  >
+                    <ReceiptText className="w-[15px] h-[15px] text-amber-700/80 dark:text-amber-400 shrink-0" />
+                    <span className="truncate">{t("TA / DA Form")}</span>
+                  </Link>
+                )}
                 {canOpenCrimeGpt && (
                   <Link
                     href="/admin/crimegpt"
                     onClick={() => setDrawerOpen(false)}
-                    className="min-h-[44px] flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-bold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                    className="flex items-center gap-3 px-3 min-h-[36px] py-1.5 rounded-lg text-[12.5px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition-colors"
                   >
-                    <Bot className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
-                    <span>CrimeGPT</span>
+                    <Bot className="w-[15px] h-[15px] text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <span className="truncate">CrimeGPT</span>
                   </Link>
                 )}
                 <a
@@ -503,87 +468,57 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-xs font-semibold text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100"
+                  className="flex items-center gap-3 px-3 min-h-[36px] py-1.5 rounded-lg text-[12.5px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition-colors"
                 >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <BrainCircuit className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
-                    <span className="truncate">{t("AI Investigation")}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-indigo-700 shrink-0">
-                    InvestiQ
-                    <ExternalLink className="w-3 h-3" />
-                  </span>
+                  <Sparkles className="w-[15px] h-[15px] text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="truncate">{t("AI Investigation")} · InvestiQ</span>
+                  <ExternalLink className="w-3 h-3 text-indigo-500 shrink-0 -ml-1.5" />
                 </a>
-
-                <Link
-                  href="/station-profile"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span>{t("Station Profile")}</span>
-                </Link>
-                <Link
-                  href="/users"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span>{t("Officer Directory")}</span>
-                </Link>
               </div>
 
               {isDeveloperAdmin && (
-                <div className="pt-2 border-t border-slate-200/80 my-2 space-y-1 pb-2">
-                  <div className="pb-0.5 text-[10px] uppercase font-semibold text-slate-400">
+                <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[#1e2c48] space-y-0.5 pb-1">
+                  <div className="px-3 pb-0.5 text-[10px] uppercase font-semibold tracking-wider text-slate-400">
                     {t("Administration")}
                   </div>
-                  <Link
-                    href="/admin/locations"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span>{t("Location Management")}</span>
+                  <Link href="/admin/locations" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/admin/locations")}>
+                    <MapPin className={drawerIconClass(pathname === "/admin/locations")} />
+                    <span className="truncate">{t("Location Management")}</span>
                   </Link>
-                  <Link
-                    href="/admin/accounts"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span>{t("Account Management")}</span>
+                  <Link href="/admin/accounts" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/admin/accounts")}>
+                    <Users className={drawerIconClass(pathname === "/admin/accounts")} />
+                    <span className="truncate">{t("Account Management")}</span>
                   </Link>
-                  <Link
-                    href="/admin/backups"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    <HardDrive className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span>{t("DB Backups")}</span>
+                  <Link href="/admin/backups" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/admin/backups")}>
+                    <HardDrive className={drawerIconClass(pathname === "/admin/backups")} />
+                    <span className="truncate">{t("DB Backups")}</span>
                   </Link>
-                  <Link
-                    href="/settings"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    <Settings className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span>{t("Settings")}</span>
+                  <Link href="/settings" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/settings")}>
+                    <Settings className={drawerIconClass(pathname === "/settings")} />
+                    <span className="truncate">{t("Settings")}</span>
                   </Link>
                 </div>
               )}
             </nav>
 
-            <div className="p-3 border-t border-slate-200/80 bg-slate-50/60">
-              <button
-                onClick={() => {
-                  setDrawerOpen(false);
-                  setShowSignOutModal(true);
-                }}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 rounded-md bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/80 text-xs font-medium transition-colors cursor-pointer"
+            {/* Clean 2-Column Footer (Logout lives in top-right User Popover) */}
+            <div className="border-t border-slate-100 dark:border-[#1e2c48] grid grid-cols-2 divide-x divide-slate-100 dark:divide-[#1e2c48] bg-slate-50/50 dark:bg-[#091326]/60 shrink-0">
+              <Link
+                href="/station-profile"
+                onClick={() => setDrawerOpen(false)}
+                className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
               >
-                {t("Sign Out")}
-              </button>
+                <Building2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span className="truncate max-w-full px-1">{t("Station Profile")}</span>
+              </Link>
+              <Link
+                href="/users"
+                onClick={() => setDrawerOpen(false)}
+                className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
+              >
+                <Users className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span className="truncate max-w-full px-1">{t("Directory")}</span>
+              </Link>
             </div>
           </div>
         </div>

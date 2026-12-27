@@ -79,35 +79,34 @@ export default function PostLoginPortalPage() {
   }, [currentUser, matchesSupervisoryStation]);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 py-2 sm:py-3 animate-in fade-in-50 text-slate-800">
+    <div className="max-w-6xl mx-auto space-y-3 sm:space-y-6 py-1 sm:py-3 animate-in fade-in-50 text-slate-800">
       {/* Title & Subtitle */}
-      <div className="px-1 text-center space-y-1.5 pt-2 pb-1">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+      <div className="px-1 text-center space-y-1 sm:space-y-1.5 pt-1 sm:pt-2 pb-0.5 sm:pb-1">
+        <h2 className="text-lg sm:text-3xl font-bold text-slate-900 tracking-tight">
           Select Operational Module
         </h2>
-        <p className="text-sm text-slate-500">
+        <p className="hidden sm:block text-sm text-slate-500">
           Choose a module to proceed with operations and case tracking
         </p>
       </div>
 
-      {/* Primary operational modules: four cards per row on desktop. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-4 pt-2 w-full max-w-7xl">
+      {/* Primary operational modules: 2xN compact grid on mobile, 4 per row on desktop. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-4 pt-1 sm:pt-2 w-full max-w-7xl">
         {/* TAB 1: ROZNAMCHA GD (GENERAL DIARY) */}
         <Link
           href="/general-diary"
           onClick={() => switchToModule("ROZNAMCHA")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-blue-50/90 rounded-3xl border border-blue-300 hover:border-blue-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-blue-50/90 rounded-2xl sm:rounded-3xl border border-blue-300 border-t-[3px] border-t-blue-600 sm:border-t sm:border-t-blue-300 hover:border-blue-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-blue-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <BookOpen className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-blue-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Roznamcha GD
             </h3>
           </div>
-          <p className="text-xs font-medium text-blue-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-blue-800/80 mt-4">
             Station Ledger · {gdCount ?? "—"} Entries Today
           </p>
         </Link>
@@ -116,18 +115,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/complaints"
           onClick={() => switchToModule("COMPLAINTS")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-amber-50/90 rounded-3xl border border-amber-300 hover:border-amber-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-amber-50/90 rounded-2xl sm:rounded-3xl border border-amber-300 border-t-[3px] border-t-amber-500 sm:border-t sm:border-t-amber-300 hover:border-amber-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-amber-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <FileText className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-amber-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Complaint Management
             </h3>
           </div>
-          <p className="text-xs font-medium text-amber-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-amber-800/80 mt-4">
             Petitions &amp; Enquiry · {complaintCount ?? "—"} Active
           </p>
         </Link>
@@ -136,18 +134,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/fir"
           onClick={() => switchToModule("FIR")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-red-50/95 rounded-3xl border border-red-300 hover:border-red-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-red-50/95 rounded-2xl sm:rounded-3xl border border-red-300 border-t-[3px] border-t-red-600 sm:border-t sm:border-t-red-300 hover:border-red-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-red-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Scale className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-red-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Scale className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               FIR Register
             </h3>
           </div>
-          <p className="text-xs font-medium text-red-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-red-800/80 mt-4">
             Crime Records · {firCount ?? "—"} Registered FIRs
           </p>
         </Link>
@@ -156,18 +153,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/registrations"
           onClick={() => switchToModule("REGISTRATIONS")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-emerald-50/90 rounded-3xl border border-emerald-300 hover:border-emerald-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-emerald-50/90 rounded-2xl sm:rounded-3xl border border-emerald-300 border-t-[3px] border-t-emerald-600 sm:border-t sm:border-t-emerald-300 hover:border-emerald-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-emerald-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <ClipboardList className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-emerald-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <ClipboardList className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Registrations
             </h3>
           </div>
-          <p className="text-xs font-medium text-emerald-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-emerald-800/80 mt-4">
             Police Registers · {regCount ?? "—"} Total Entries
           </p>
         </Link>
@@ -176,18 +172,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/reports"
           onClick={() => switchToModule("REPORTS")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-purple-50/90 rounded-3xl border border-purple-300 hover:border-purple-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-purple-50/90 rounded-2xl sm:rounded-3xl border border-purple-300 border-t-[3px] border-t-purple-600 sm:border-t sm:border-t-purple-300 hover:border-purple-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-purple-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <FileBarChart className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-purple-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <FileBarChart className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Reports
             </h3>
           </div>
-          <p className="text-xs font-medium text-purple-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-purple-800/80 mt-4">
             Statutory &amp; Weekly Crime Reports
           </p>
         </Link>
@@ -196,18 +191,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/cyber-requests"
           onClick={() => switchToModule("CYBER")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-cyan-50/95 rounded-3xl border border-cyan-300 hover:border-cyan-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-cyan-50/95 rounded-2xl sm:rounded-3xl border border-cyan-300 border-t-[3px] border-t-cyan-600 sm:border-t sm:border-t-cyan-300 hover:border-cyan-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-cyan-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Radio className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-cyan-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Radio className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               IT/Cyber Cell Requests
             </h3>
           </div>
-          <p className="text-xs font-medium text-cyan-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-cyan-800/80 mt-4">
             IT Cell Hardware &amp; Cyber Cell · CDR / IPDR
           </p>
         </Link>
@@ -216,18 +210,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/prosecution"
           onClick={() => switchToModule("PROSECUTION")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-pink-50/90 dark:bg-pink-950/60 rounded-3xl border border-pink-300 dark:border-pink-800 hover:border-pink-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-pink-50/90 dark:bg-pink-950/60 rounded-2xl sm:rounded-3xl border border-pink-300 dark:border-pink-800 border-t-[3px] border-t-pink-600 sm:border-t sm:border-t-pink-300 hover:border-pink-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-pink-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Landmark className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-pink-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Landmark className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Prosecution &amp; Courts
             </h3>
           </div>
-          <p className="text-xs font-medium text-pink-800/80 dark:text-pink-300 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-pink-800/80 dark:text-pink-300 mt-4">
             Legal Branch · BNSS &amp; Court Monitoring
           </p>
         </Link>
@@ -236,18 +229,17 @@ export default function PostLoginPortalPage() {
         <Link
           href="/audits"
           onClick={() => switchToModule("AUDITS")}
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-slate-100/90 dark:bg-slate-800/80 rounded-3xl border border-slate-400 dark:border-slate-600 hover:border-slate-600 dark:hover:border-slate-400 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-slate-100/90 dark:bg-slate-800/80 rounded-2xl sm:rounded-3xl border border-slate-400 dark:border-slate-600 border-t-[3px] border-t-slate-700 sm:border-t sm:border-t-slate-400 hover:border-slate-600 dark:hover:border-slate-400 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Pencil className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Pencil className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Audits &amp; Inspection
             </h3>
           </div>
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-slate-600 dark:text-slate-300 mt-4">
             Authorized Records &amp; Compliance
           </p>
         </Link>
@@ -255,18 +247,17 @@ export default function PostLoginPortalPage() {
         {/* MODULE: HELPDESK / GRIEVANCES */}
         <Link
           href="/grievances"
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-orange-50/95 rounded-3xl border border-orange-300 hover:border-orange-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-orange-50/95 rounded-2xl sm:rounded-3xl border border-orange-300 border-t-[3px] border-t-orange-600 sm:border-t sm:border-t-orange-300 hover:border-orange-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-orange-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <AlertCircle className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-orange-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               Helpdesk
             </h3>
           </div>
-          <p className="text-xs font-medium text-orange-800/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-orange-800/80 mt-4">
             Grievances &amp; Support · Raise / Track Tickets
           </p>
         </Link>
@@ -275,18 +266,17 @@ export default function PostLoginPortalPage() {
         {canUseCrimeGpt(currentUser) && (
           <Link
             href="/admin/crimegpt"
-            style={{ borderRadius: "24px" }}
-            className="cms-module-card cursor-pointer bg-violet-50/95 rounded-3xl border border-violet-300 hover:border-violet-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+            className="cms-module-card cursor-pointer bg-violet-50/95 rounded-2xl sm:rounded-3xl border border-violet-300 border-t-[3px] border-t-violet-600 sm:border-t sm:border-t-violet-300 hover:border-violet-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
           >
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl shrink-0 bg-violet-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                <Bot className="w-6 h-6" />
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-violet-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <Bot className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
                 CrimeGPT
               </h3>
             </div>
-            <p className="text-xs font-medium text-violet-800/80 mt-4">
+            <p className="hidden sm:block text-xs font-medium text-violet-800/80 mt-4">
               AI Database Assistant · SP, ASP &amp; Developer
             </p>
           </Link>
@@ -297,18 +287,17 @@ export default function PostLoginPortalPage() {
           href="/ai-investigation"
           target="_blank"
           rel="noopener noreferrer"
-          style={{ borderRadius: "24px" }}
-          className="cms-module-card cursor-pointer bg-slate-100/95 rounded-3xl border border-slate-300 hover:border-slate-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+          className="cms-module-card cursor-pointer bg-slate-100/95 rounded-2xl sm:rounded-3xl border border-slate-300 border-t-[3px] border-t-slate-800 sm:border-t sm:border-t-slate-300 hover:border-slate-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl shrink-0 bg-slate-800 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <BrainCircuit className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-slate-800 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
               AI Investigation
             </h3>
           </div>
-          <p className="text-xs font-medium text-slate-700/80 mt-4">
+          <p className="hidden sm:block text-xs font-medium text-slate-700/80 mt-4">
             InvestiQ · AI Investigation Workspace
           </p>
         </a>
@@ -317,18 +306,17 @@ export default function PostLoginPortalPage() {
         {isDeveloperAdmin && (
           <Link
             href="/admin"
-            style={{ borderRadius: "24px" }}
-            className="cms-module-card cursor-pointer bg-indigo-50/95 rounded-3xl border border-indigo-300 hover:border-indigo-500 p-6 sm:p-7 min-h-[168px] min-w-0 shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col justify-between text-inherit no-underline"
+            className="cms-module-card cursor-pointer bg-indigo-50/95 rounded-2xl sm:rounded-3xl border border-indigo-300 border-t-[3px] border-t-[#1e3a8a] sm:border-t sm:border-t-indigo-300 hover:border-indigo-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
           >
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl shrink-0 bg-[#1e3a8a] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                <ShieldCheck className="w-6 h-6" />
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-[#1e3a8a] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
                 System Management
               </h3>
             </div>
-            <p className="text-xs font-medium text-indigo-800/80 mt-4">
+            <p className="hidden sm:block text-xs font-medium text-indigo-800/80 mt-4">
               Locations · Accounts · DB Backups · Settings
             </p>
           </Link>

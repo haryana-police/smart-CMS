@@ -312,19 +312,20 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
         <>
           {isMobile && (
             <div
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+              className="fixed inset-x-0 top-[56px] bottom-0 z-40 bg-black/15 md:hidden"
               onClick={() => setIsOpen(false)}
               aria-hidden="true"
             />
           )}
           <div
-            className={`absolute z-50 mt-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in-0 zoom-in-95 ${
+            className={`z-50 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in-0 zoom-in-95 ${
               isMobile
-                ? "right-0 w-[88vw] max-w-[340px]"
-                : "right-0 w-88 sm:w-96"
+                ? "fixed left-2.5 right-2.5 top-[58px] w-auto"
+                : "absolute right-0 mt-2 w-88 sm:w-96"
             }`}
           >
-            {/* Header */}
+            {/* Header (desktop only — hidden on mobile) */}
+            {!isMobile && (
             <div className="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Bell className="w-4 h-4 text-amber-400 shrink-0" />
@@ -356,6 +357,7 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
                 )}
               </div>
             </div>
+            )}
 
           {/* List */}
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
