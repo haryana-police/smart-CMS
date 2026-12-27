@@ -102,7 +102,7 @@ export function generateSitrepTemplateHtml(data: CrimeSitrepData): string {
           <div style="margin-bottom:2px;"><b>Reason of Delay:</b> ${safe(f.reasonOfDelay, "NA")}</div>
           <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;">
             <span><b>I.O:</b> ${safe(f.ioNameRank)}</span>
-            <span><b>Mobile/Phone No.</b> ${safe(f.ioMobile)}</span>
+            <span style="min-width:210px;"><b>Mobile/Phone No.</b> ${safe(f.ioMobile)}</span>
           </div>
         </div>
       </div>`;
@@ -662,6 +662,11 @@ export function printSitrepData(data: CrimeSitrepData): void {
     @page {
       size: A4 portrait;
       margin: 10mm 10mm 14mm 10mm;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-right { content: ""; }
       @bottom-center {
         content: "Page " counter(page) " of " counter(pages) " Pages";
         font-family: Verdana, Arial, sans-serif;

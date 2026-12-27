@@ -88,6 +88,143 @@ export function formatDisplayDateIn(isoDate: string): string {
   return isoDate;
 }
 
+// Removes duplicate leading "PS " / "P.S. " prefix when rendering "P.S: <name>"
+function cleanPsName(raw?: string | null): string {
+  return String(raw || "")
+    .trim()
+    .replace(/^(?:P\.?\s*S\.?\s*[:\-]?\s*)+/i, "")
+    .trim() || "--";
+}
+
+// Extracts only the core FIR number (no "FIR/" prefix, no "/YYYY" year suffix)
+function cleanFirNo(raw?: string | null): string {
+  const s = String(raw || "").trim();
+  if (!s) return "--";
+  const m = s.match(/^(?:FIR\s*[/\-]?\s*)?0*(\d+)(?:\s*[/\-]\s*\d{4})?$/i);
+  if (m) return m[1];
+  return s.replace(/^(?:FIR\s*[/\-]\s*)+/i, "").replace(/\s*[/\-]\s*\d{4}$/, "").replace(/^0+(?=\d)/, "").trim() || s;
+}
+
+// Converts verbose Act & Section text into compact official SITREP U/S format (e.g. "305 BNS, 281 BNS")
+function formatShortUs(raw?: string | null): string {
+  const text = String(raw || "").trim();
+  if (!text) return "--";
+  const actShort = (actName: string): string => {
+    const a = actName.trim();
+    const paren = a.match(/\(([A-Z0-9/\s.-]{2,12})\)/);
+    if (paren) return paren[1].trim();
+    if (/bhartiya|bharatiya.*nyaya.*sanhita/i.test(a)) return "BNS";
+    if (/indian\s+penal\s+code|\bipc\b/i.test(a)) return "IPC";
+    if (/information\s+technology|\bit\s+act/i.test(a)) return "IT Act";
+    if (/\bndps\b/i.test(a)) return "NDPS Act";
+    if (/\barms\s+act/i.test(a)) return "Arms Act";
+    if (/\bpocso\b/i.test(a)) return "POCSO Act";
+    if (/sc\/?st/i.test(a)) return "SC/ST Act";
+    if (/excise/i.test(a)) return "Excise Act";
+    if (/gambling/i.test(a)) return "Gambling Act";
+    if (/motor\s+vehicle|\bmv\s+act/i.test(a)) return "MV Act";
+    return a.replace(/,?\s*\d{4}$/, "").trim();
+  };
+  const parts = text.split(/[;|]+/).map((p) => p.trim()).filter(Boolean);
+  const formatted = parts.map((part) => {
+    const colonMatch = part.match(/^(.+?)\s*:\s*(.+)$/);
+    if (colonMatch) {
+      const short = actShort(colonMatch[1]);
+      const secs = colonMatch[2].replace(/\b(?:Section|Sec\.?|U\/S)\s*/gi, "").trim();
+      return `${secs} ${short}`.trim();
+    }
+    return part;
+  });
+  return formatted.join(", ") || text;
+}
+
+// Formats date + optional time as DD/MM/YYYY HH:mm:ss (or DD/MM/YYYY-HH:mm:ss when sep="-")
+function formatSitrepDateTime(dateVal?: string | null, timeVal?: string | null, sep = " "): string {
+  const iso = parseToIsoDate(dateVal);
+  if (!iso) return "--";
+  const dmy = formatDisplayDateIn(iso);
+  let t = String(timeVal || "").trim();
+  if (!t && typeof dateVal === "string") {
+    const tm = dateVal.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+    if (tm) t = tm[1];
+  }
+  if (!t) return dmy;
+  const parts = t.replace(/\s*(?:hrs?|AM|PM)$/i, "").trim().split(":");
+  if (parts.length >= 2) {
+    const hh = parts[0].padStart(2, "0");
+    const mm = parts[1].padStart(2, "0");
+    const ss = (parts[2] || "00").padStart(2, "0");
+    return `${dmy}${sep}${hh}:${mm}:${ss}`;
+  }
+  return `${dmy}${sep}${t}`;
+}
+
+// Formats property amount as "93,000.00" (or "Nil")
+function formatPropertyAmount(raw: unknown): string {
+  if (raw === undefined || raw === null) return "Nil";
+  const str = String(raw).replace(/[₹,\s/-]/g, "").trim();
+  if (!str) return "Nil";
+  const num = Number(str);
+  if (!Number.isFinite(num) || num <= 0) return "Nil";
+  return num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatRankLabel(rank?: string | null): string {
+  const r = String(rank || "").trim().toUpperCase();
+  if (!r) return "";
+  if (r === "HEAD_CONSTABLE" || r === "HC") return "HC (Head Constable)";
+  if (r === "ASSISTANT_SUB_INSPECTOR" || r === "ASI") return "ASI";
+  if (r === "SUB_INSPECTOR" || r === "SI") return "SI";
+  if (r === "INSPECTOR" || r === "INSP") return "INSP";
+  if (r === "CONSTABLE" || r === "CT") return "Constable";
+  if (r === "DSP" || r === "DSP_SUBDIV") return "DSP";
+  if (r === "ASP") return "ASP";
+  if (r === "SP" || r === "SP_DISTRICT") return "SP";
+  return rank!.trim().replace(/_/g, " ");
+}
+
+type OfficerContact = { id: string; name: string; rank: string; mobile: string };
+
+function resolveIoInfo(
+  f: any,
+  officersById: Map<string, OfficerContact>,
+  officersByName: Map<string, OfficerContact>,
+): { nameRank: string; mobile: string; combined: string } {
+  const idKey = String(f.assignedIoId || f.actionTakenData?.investigationOfficerId || "").trim();
+  const rawName = String(
+    f.actionTakenData?.investigationOfficerName || f.assignedIoName || f.ioName || "",
+  ).trim();
+  const nameKey = rawName.toLowerCase();
+  const matched =
+    (idKey ? officersById.get(idKey) : undefined) ||
+    (nameKey ? officersByName.get(nameKey) : undefined);
+
+  const name = rawName || matched?.name || "";
+  const rank = formatRankLabel(
+    f.actionTakenData?.investigationOfficerRank || f.assignedIoRank || f.ioRank || matched?.rank,
+  );
+  const mobile = String(
+    f.actionTakenData?.investigationOfficerMobile ||
+      f.assignedIoMobile ||
+      f.assignedIoPhone ||
+      f.ioMobile ||
+      f.ioPhone ||
+      matched?.mobile ||
+      "",
+  ).trim();
+
+  const nameRank = name
+    ? rank && !name.toUpperCase().startsWith(rank.split(" ")[0].toUpperCase())
+      ? `${rank} ${name}`
+      : name
+    : "--";
+  const mobileDisplay = mobile || "--";
+  const combined = nameRank === "--"
+    ? "--"
+    : `${nameRank}${mobile ? ` (Mob: ${mobile})` : ""}`;
+  return { nameRank, mobile: mobileDisplay, combined };
+}
+
 export const ReportsService = {
   // Maximum allowed date for SITREP selection (cannot exceed today or latest record date)
   getLatestAllowedDate: (): string => {
@@ -168,46 +305,92 @@ export const ReportsService = {
       );
     }
 
+    // Fetch active officer contacts (read-only) so IO name/rank/mobile resolve even if not embedded on the FIR
+    const officersById = new Map<string, OfficerContact>();
+    const officersByName = new Map<string, OfficerContact>();
+    if (typeof window !== "undefined") {
+      try {
+        const res = await fetch("/api/reports/officers", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          for (const o of Array.isArray(json?.officers) ? json.officers : []) {
+            const entry: OfficerContact = {
+              id: String(o.id || "").trim(),
+              name: String(o.name || "").trim(),
+              rank: String(o.rank || "").trim(),
+              mobile: String(o.mobile || "").trim(),
+            };
+            if (entry.id) officersById.set(entry.id, entry);
+            if (entry.name) officersByName.set(entry.name.toLowerCase(), entry);
+          }
+        }
+      } catch {
+        // Ignore lookup errors and fall back to fields embedded on FIR record
+      }
+    }
+
     // Convert real FIRs into SITREP format
     const firEntries: SitrepFirEntry[] = matchedFirs.map((f: any, idx: number) => {
-      const propertyAmt = f.totalPropertyEstimatedValue
-        ? String(f.totalPropertyEstimatedValue)
-        : f.stolenPropertyDetails?.totalValue
-        ? String(f.stolenPropertyDetails.totalValue)
-        : "Nil";
+      const rawPropAmt = f.totalPropertyEstimatedValue || f.stolenPropertyDetails?.totalValue;
+      const propertyAmt = formatPropertyAmount(rawPropAmt);
 
-      const victimInfo = f.victimType
-        ? `${f.victimType} R/o Local`
+      const cleanAddress = (addr?: string | null): string => {
+        const s = String(addr || "").trim();
+        if (!s || /^address on file$/i.test(s) || /^local$/i.test(s)) return "";
+        return s;
+      };
+      const compAddr = cleanAddress(f.complainantAddress);
+      const compParent = String(f.complainantFatherName || f.complainantHusbandName || f.complainantRelativeName || "").trim();
+      const compRel = f.complainantHusbandName ? "W/O" : "S/O";
+      const complainantText = f.complainantName
+        ? `${f.complainantName}${compParent ? `  ${compRel} ${compParent}` : ""}${compAddr ? ` R/O ${compAddr}` : ""}`
+        : "--";
+
+      const victimAddr = cleanAddress(f.victimAddress || f.complainantAddress);
+      const victimInfo = f.victimName
+        ? `${f.victimName}${f.victimAge != null ? ` Age ${f.victimAge}` : ""}${f.victimFatherName ? ` ${f.victimFatherName}` : ""}${victimAddr ? ` R/O ${victimAddr}` : ""}`
+        : f.victimType
+        ? `${f.victimType}${victimAddr ? ` R/O ${victimAddr}` : ""}`
         : f.complainantName
-        ? `${f.complainantName}${f.complainantAge != null ? ` Age ${f.complainantAge}` : ""}`
+        ? `${f.complainantName}${f.complainantAge != null ? ` Age ${f.complainantAge}` : ""}${compParent ? ` ${compParent}` : ""}${compAddr ? ` R/O ${compAddr}` : ""}`
         : "Victim";
+
+      const accusedText =
+        f.accusedList && f.accusedList.length > 0
+          ? f.accusedList
+              .map((a: any) =>
+                `${a.name || "Unknown"}${a.fatherName ? ` S/O ${a.fatherName}` : ""}${a.address ? ` R/O ${a.address}` : ""}`.trim()
+              )
+              .join(", ")
+          : "Nil";
+      const hasSuspect =
+        Boolean(f.accusedList?.some((a: any) => a.isSuspect)) ||
+        /unknown|suspect|अज्ञात/i.test(accusedText);
+
+      const io = resolveIoInfo(f, officersById, officersByName);
+      const shortUs = formatShortUs(typeof f.actsAndSections === "string" ? f.actsAndSections : "");
 
       return {
         srNo: idx + 1,
-        ps: f.policeStation || "PS City Panipat",
+        ps: cleanPsName(f.policeStation || "City Panipat"),
         head: f.categoryDisplay || f.majorAct || "General Crime",
-        ipcSections: typeof f.actsAndSections === "string" ? f.actsAndSections : "",
-        firNo: f.firNumber || String(f.id),
-        dated: f.firDate ? `${f.firDate}${f.firTime ? ` ${f.firTime}` : ""}` : "--",
-        us: typeof f.actsAndSections === "string" ? f.actsAndSections : "--",
-        complainant: f.complainantName
-          ? `${f.complainantName}${f.complainantAddress ? ` R/o ${f.complainantAddress}` : ""}`
-          : "--",
+        ipcSections: shortUs,
+        firNo: cleanFirNo(f.firNumber || String(f.id)),
+        dated: formatSitrepDateTime(f.firDate, f.firTime, " "),
+        us: shortUs,
+        complainant: complainantText,
         complainantMobile: f.complainantMobile || "--",
         victim: victimInfo,
-        accused:
-          f.accusedList && f.accusedList.length > 0
-            ? f.accusedList.map((a: any) => a.name).join(", ")
-            : "Nil",
-        suspectedPersons: f.accusedList?.some((a: any) => a.isSuspect) || false,
-        occurrenceFrom: f.incidentDateFrom ? `${f.incidentDateFrom}${f.incidentTimeFrom ? ` ${f.incidentTimeFrom}` : ""}` : "--",
-        occurrenceTo: f.incidentDateTo ? `${f.incidentDateTo}${f.incidentTimeTo ? ` ${f.incidentTimeTo}` : ""}` : "--",
+        accused: accusedText,
+        suspectedPersons: hasSuspect,
+        occurrenceFrom: formatSitrepDateTime(f.incidentDateFrom, f.incidentTimeFrom, "-"),
+        occurrenceTo: formatSitrepDateTime(f.incidentDateTo, f.incidentTimeTo, "-"),
         totalPropertyAmount: propertyAmt,
         placeOfOccurrence: f.incidentPlace || "--",
         briefFacts: resolveFirBriefFacts(f),
-        reasonOfDelay: f.delayReason || f.reasonsForDelay || "Nil",
-        ioNameRank: f.actionTakenData?.investigationOfficerName || "--",
-        ioMobile: f.actionTakenData?.investigationOfficerMobile || "--",
+        reasonOfDelay: String(f.delayReason || f.reasonsForDelay || "").trim() || "NA",
+        ioNameRank: io.nameRank,
+        ioMobile: io.mobile,
       };
     });
 
@@ -302,15 +485,16 @@ export const ReportsService = {
             return;
           }
           if (parsedArrestDate === targetAuditDate) {
+            const io = resolveIoInfo(f, officersById, officersByName);
             arrests.push({
               srNo: arrests.length + 1,
               gdNoArrestTime: `${acc.arrestGdNo || "--"}\n${acc.arrestTime || "--"}`,
-              ps: f.policeStation || "--",
-              firNoAndUs: `${f.firNumber} u/s ${f.actsAndSections || "BNS"}`,
+              ps: cleanPsName(f.policeStation),
+              firNoAndUs: `${cleanFirNo(f.firNumber)} u/s ${formatShortUs(f.actsAndSections || "BNS")}`,
               head: f.categoryDisplay || "Crime",
-              firDate: f.firDate || auditDisplayDate,
+              firDate: formatSitrepDateTime(f.firDate, "", " ") !== "--" ? formatDisplayDateIn(parseToIsoDate(f.firDate)) : auditDisplayDate,
               accusedDetails: `${acc.name}${acc.alias ? ` @ ${acc.alias}` : ""}${acc.age ? ` (${acc.age})` : ""}${acc.fatherName ? ` S/o ${acc.fatherName}` : ""}${acc.address ? ` R/o ${acc.address}` : ""}`,
-              ioDetails: `${f.actionTakenData?.investigationOfficerName || "--"}${f.actionTakenData?.investigationOfficerRank ? `, ${f.actionTakenData.investigationOfficerRank}` : ""}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+              ioDetails: io.combined,
             });
           }
         });
@@ -330,15 +514,16 @@ export const ReportsService = {
             return;
           }
           if (parsedRecoveryDate !== targetAuditDate) return;
+          const io = resolveIoInfo(f, officersById, officersByName);
           recoveries.push({
             srNo: recoveries.length + 1,
             gdNoRecoveryTime: `${f.gdNumber || "--"}\n--`,
-            ps: f.policeStation || "--",
-            firNoAndUs: `${f.firNumber} u/s ${f.actsAndSections || "--"}`,
+            ps: cleanPsName(f.policeStation),
+            firNoAndUs: `${cleanFirNo(f.firNumber)} u/s ${formatShortUs(f.actsAndSections)}`,
             head: f.categoryDisplay || "Property Offence",
-            firDate: f.firDate || auditDisplayDate,
-            recoveredItems: `${p.propertyType || "Seized Property"}${p.brandOrMake ? ` (Make: ${p.brandOrMake})` : ""}${p.quantity ? ` Qty: ${p.quantity}` : ""}${p.estimatedValue ? ` Value: ₹ ${p.estimatedValue}` : ""}`,
-            ioDetails: `${f.actionTakenData?.investigationOfficerName || "--"}${f.actionTakenData?.investigationOfficerRank ? `, ${f.actionTakenData.investigationOfficerRank}` : ""}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+            firDate: parseToIsoDate(f.firDate) ? formatDisplayDateIn(parseToIsoDate(f.firDate)) : auditDisplayDate,
+            recoveredItems: `${p.propertyType || "Seized Property"}${p.brandOrMake ? ` (Make: ${p.brandOrMake})` : ""}${p.quantity ? ` Qty: ${p.quantity}` : ""}${p.estimatedValue ? ` Value: ₹ ${formatPropertyAmount(p.estimatedValue)}` : ""}`,
+            ioDetails: io.combined,
           });
         });
       }
@@ -350,17 +535,18 @@ export const ReportsService = {
       const history = Array.isArray(f.sectionModificationHistory) ? f.sectionModificationHistory : [];
       history.forEach((evt: any) => {
         if (parseToIsoDate(evt.dateOfModification) !== targetAuditDate) return;
+        const io = resolveIoInfo(f, officersById, officersByName);
         modifications.push({
           srNo: modifications.length + 1,
-          ps: f.policeStation || "--",
-          firNo: f.firNumber || String(f.id),
-          firDate: f.firDate || auditDisplayDate,
-          originalSection: evt.originalSection || "Nil",
-          sectionAdded: evt.sectionAdded || "Nil",
-          sectionRemoved: evt.sectionRemoved || "Nil",
+          ps: cleanPsName(f.policeStation),
+          firNo: cleanFirNo(f.firNumber || String(f.id)),
+          firDate: parseToIsoDate(f.firDate) ? formatDisplayDateIn(parseToIsoDate(f.firDate)) : auditDisplayDate,
+          originalSection: formatShortUs(evt.originalSection || "Nil"),
+          sectionAdded: formatShortUs(evt.sectionAdded || "Nil"),
+          sectionRemoved: formatShortUs(evt.sectionRemoved || "Nil"),
           head: f.categoryDisplay || f.majorAct || "General Crime",
           dateOfModification: evt.dateOfModification || auditDisplayDate,
-          ioDetails: `${f.actionTakenData?.investigationOfficerName || f.assignedIoName || "--"}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+          ioDetails: io.combined,
         });
       });
     });
@@ -377,46 +563,49 @@ export const ReportsService = {
       return parseToIsoDate(f.finalFormDate)===targetAuditDate?[f]:[];
     });
     disposals.forEach((f: any) => {
+      const io = resolveIoInfo(f, officersById, officersByName);
+      const dispFirDate = parseToIsoDate(f.firDate) ? formatDisplayDateIn(parseToIsoDate(f.firDate)) : auditDisplayDate;
       if (f.status === "CHARGESHEET_FILED" || f.mainStatus === "Chargesheet Filed" || f.mainStatus === "Challan Submitted") {
         completeChallans.push({
           srNo: completeChallans.length + 1,
-          ps: f.policeStation || "--",
-          firNo: `${f.firNumber} u/s ${f.actsAndSections || "--"}`,
-          firDate: f.firDate || auditDisplayDate,
+          ps: cleanPsName(f.policeStation),
+          firNo: `${cleanFirNo(f.firNumber)} u/s ${formatShortUs(f.actsAndSections)}`,
+          firDate: dispFirDate,
           head: f.categoryDisplay || "General",
           accusedArrested: f.accusedList?.filter((a:any)=>a.isArrested || a.custodyStatus === "ARRESTED").length || 0,
           type: "Fresh",
-          ioDetails: `${f.actionTakenData?.investigationOfficerName || "--"}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+          ioDetails: io.combined,
         });
       } else if (f.status === "CANCELLED" || f.mainStatus === "Cancelled") {
         cancellations.push({
           srNo: cancellations.length + 1,
-          ps: f.policeStation || "--",
-          firNo: f.firNumber,
-          firDate: f.firDate || auditDisplayDate,
+          ps: cleanPsName(f.policeStation),
+          firNo: cleanFirNo(f.firNumber),
+          firDate: dispFirDate,
           head: f.categoryDisplay || "General",
           reason: f.cancellationReason || "Not recorded",
-          ioDetails: `${f.actionTakenData?.investigationOfficerName || "--"}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+          ioDetails: io.combined,
         });
       } else if (f.status === "UNTRACED" || f.mainStatus === "Untraced") {
         untraced.push({
           srNo: untraced.length + 1,
-          ps: f.policeStation || "--",
-          firNo: f.firNumber,
-          firDate: f.firDate || auditDisplayDate,
+          ps: cleanPsName(f.policeStation),
+          firNo: cleanFirNo(f.firNumber),
+          firDate: dispFirDate,
           head: f.categoryDisplay || "General",
           byName: "No",
-          propertyStolenOrInvolved: String(f.totalPropertyEstimatedValue || 0),
-          ioDetails: `${f.actionTakenData?.investigationOfficerName || "--"}${f.actionTakenData?.investigationOfficerMobile ? ` (Mob: ${f.actionTakenData.investigationOfficerMobile})` : ""}`,
+          propertyStolenOrInvolved: formatPropertyAmount(f.totalPropertyEstimatedValue),
+          ioDetails: io.combined,
         });
       }
     });
 
     scopedFirs.forEach(f=>{for(const challan of f.challanRecords || []){
       if(challan.challanMode !== 'PARTIAL' || !challan.submittedToCourt || parseToIsoDate(challan.courtSubmittedAt)!==targetAuditDate)continue;
-      partialChallans.push({srNo:partialChallans.length+1,ps:f.policeStation,firNo:f.firNumber,firDate:f.firDate,head:f.categoryDisplay || '',type:challan.challanType==='SUPPLEMENTARY'?'Supplementary':'Fresh',reasonOfPartialChallan:challan.briefFacts || 'Not recorded',ioDetails:f.assignedIoName || '--'});
+      const io = resolveIoInfo(f, officersById, officersByName);
+      partialChallans.push({srNo:partialChallans.length+1,ps:cleanPsName(f.policeStation),firNo:cleanFirNo(f.firNumber),firDate:parseToIsoDate(f.firDate)?formatDisplayDateIn(parseToIsoDate(f.firDate)):f.firDate,head:f.categoryDisplay || '',type:challan.challanType==='SUPPLEMENTARY'?'Supplementary':'Fresh',reasonOfPartialChallan:challan.briefFacts || 'Not recorded',ioDetails:io.combined});
     }});
-    const reopenedCases:SitrepReopenedCase[]=scopedFirs.flatMap(f=>(f.reopenHistory || []).filter(event=>parseToIsoDate(event.reopenedAt)===targetAuditDate).map(event=>({srNo:0,ps:f.policeStation,firNo:f.firNumber,firDate:f.firDate,head:f.categoryDisplay || '',dateOfLastIif5:'Not recorded',typeOfLastIif5:event.priorCompletionReason || 'Not recorded',dateOfReopening:event.reopenedAt,reasonOfReopening:event.reason,ioDetails:event.assignedIoName || f.assignedIoName || '--'}))).map((event,i)=>({...event,srNo:i+1}));
+    const reopenedCases:SitrepReopenedCase[]=scopedFirs.flatMap(f=>(f.reopenHistory || []).filter(event=>parseToIsoDate(event.reopenedAt)===targetAuditDate).map(event=>{const io = resolveIoInfo(f, officersById, officersByName); return {srNo:0,ps:cleanPsName(f.policeStation),firNo:cleanFirNo(f.firNumber),firDate:parseToIsoDate(f.firDate)?formatDisplayDateIn(parseToIsoDate(f.firDate)):f.firDate,head:f.categoryDisplay || '',dateOfLastIif5:'Not recorded',typeOfLastIif5:event.priorCompletionReason || 'Not recorded',dateOfReopening:parseToIsoDate(event.reopenedAt)?formatDisplayDateIn(parseToIsoDate(event.reopenedAt)):event.reopenedAt,reasonOfReopening:event.reason,ioDetails:event.assignedIoName || io.combined};})).map((event,i)=>({...event,srNo:i+1}));
 
     // Dynamic Rukkas from General Diary strictly on targetAuditDate (24 hrs)
     const rukkas: SitrepRukkaEntry[] = [];
