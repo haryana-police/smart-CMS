@@ -3,48 +3,66 @@
 // The register clock is SERVER-side, but officers may file BACK-DATED
 // entries by picking an earlier date/time on the Add New GD form.
 
-export function formatGDDateDisplay(d: Date): string {
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = String(d.getFullYear()).padStart(4, "0");
-  return `${dd}/${mm}/${yyyy}`;
+const IST_TIMEZONE = "Asia/Kolkata";
+const istFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: IST_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function getIstParts(d: Date): { year: string; month: string; day: string; hour: string; minute: string } {
+  const parts = istFormatter.formatToParts(d);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value || "00";
+  const rawHour = pick("hour");
+  return {
+    year: pick("year"),
+    month: pick("month"),
+    day: pick("day"),
+    hour: rawHour === "24" ? "00" : rawHour,
+    minute: pick("minute"),
+  };
 }
 
-// 12-hour display: "02:45 PM"
+export function formatGDDateDisplay(d: Date): string {
+  const { day, month, year } = getIstParts(d);
+  return `${day}/${month}/${year}`;
+}
+
+// 12-hour display: "02:45 PM" (IST)
 export function formatGDTimeDisplay12(d: Date): string {
-  let hh = d.getHours();
+  const { hour, minute } = getIstParts(d);
+  let hh = Number(hour);
   const ampm = hh >= 12 ? "PM" : "AM";
   hh = hh % 12;
   if (hh === 0) hh = 12;
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${String(hh).padStart(2, "0")}:${min} ${ampm}`;
+  return `${String(hh).padStart(2, "0")}:${minute} ${ampm}`;
 }
 
-// 24-hour key: "14:45" (used for internal parsing / comparisons)
+// 24-hour key: "14:45" (IST, used for internal parsing / comparisons)
 export function formatGDTimeDisplay24(d: Date): string {
-  const hh = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${hh}:${min}`;
+  const { hour, minute } = getIstParts(d);
+  return `${hour}:${minute}`;
 }
 
-// Local (non-UTC) yyyy-mm-dd key used for per-day GD numbering
+// IST yyyy-mm-dd key used for per-day GD numbering
 export function formatGDDateKey(d: Date): string {
-  const yyyy = String(d.getFullYear()).padStart(4, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  const { year, month, day } = getIstParts(d);
+  return `${year}-${month}-${day}`;
 }
 
-// Display-standard activityDateTime string: "dd/mm/yyyy hh:mm AM/PM" (12-hour)
+// Display-standard activityDateTime string: "dd/mm/yyyy hh:mm AM/PM" (12-hour, IST)
 export function formatGDActivityDateTime(d: Date): string {
   return `${formatGDDateDisplay(d)} ${formatGDTimeDisplay12(d)}`;
 }
 
-// Start of the given day (00:00:00.000 local)
+// Start of the given day (00:00:00.000 IST)
 export function startOfDay(d: Date = new Date()): Date {
-  const s = new Date(d);
-  s.setHours(0, 0, 0, 0);
-  return s;
+  const key = formatGDDateKey(d);
+  return new Date(`${key}T00:00:00.000+05:30`);
 }
 
 // Parse a 24-hour "HH:mm" key into 12-hour picker parts
