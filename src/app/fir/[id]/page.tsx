@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
@@ -4187,8 +4188,7 @@ export default function FIRProfilePage() {
                   <label className="text-[11px] font-bold uppercase text-slate-600 block mb-1">
                     Time *
                   </label>
-                  <input
-                    type="time"
+                  <TimeInput24h
                     value={uploadZimniTime}
                     onChange={(e) => setUploadZimniTime(e.target.value)}
                     className="w-full text-xs p-2.5 rounded-lg border border-slate-300 font-mono"

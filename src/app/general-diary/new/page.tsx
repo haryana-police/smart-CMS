@@ -881,8 +881,8 @@ function NewGDEntryContent() {
         return;
       }
     }
-    // Guard: an entry can never be filed for a future moment
-    const selMs = new Date(`${activityDate}T${activityTime24}:00`).getTime();
+    // Guard: an entry can never be filed for a future moment (explicit IST +05:30)
+    const selMs = new Date(`${activityDate}T${activityTime24}:00+05:30`).getTime();
     if (selMs > Date.now() + 5 * 60 * 1000) {
       setError("GD entry date/time cannot be in the future. Pick the actual date & time of the activity.");
       return;

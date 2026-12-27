@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -969,8 +970,7 @@ export function PreventiveActionFormModal({
                           />
                         </div>
                         <div className="w-[96px] shrink-0">
-                          <input
-                            type="time"
+                          <TimeInput24h
                             className={`${inputCls} px-2`}
                             disabled={readOnly}
                             value={form.gdTime}
@@ -995,8 +995,7 @@ export function PreventiveActionFormModal({
                         />
                       </div>
                       <div className="w-[96px] shrink-0">
-                        <input
-                          type="time"
+                        <TimeInput24h
                           className={`${inputCls} px-2`}
                           disabled={readOnly}
                           value={form.reportingTime}
@@ -1043,8 +1042,7 @@ export function PreventiveActionFormModal({
                         />
                       </div>
                       <div className="w-[96px] shrink-0">
-                        <input
-                          type="time"
+                        <TimeInput24h
                           className={`${inputCls} px-2`}
                           disabled={readOnly}
                           value={form.incidentTime}

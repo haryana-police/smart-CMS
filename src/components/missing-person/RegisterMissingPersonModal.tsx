@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -843,8 +844,7 @@ export const RegisterMissingPersonModal: React.FC<RegisterMissingPersonModalProp
                           onChange={(e) => setDateSinceMissing(e.target.value)}
                           className="px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 font-mono"
                         />
-                        <input
-                          type="time"
+                        <TimeInput24h
                           required
                           value={timeSinceMissing}
                           onChange={(e) => setTimeSinceMissing(e.target.value)}

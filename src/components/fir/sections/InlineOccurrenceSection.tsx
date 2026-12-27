@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -536,8 +537,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
                       Time From <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="time"
+                    <TimeInput24h
                       value={timeFrom}
                       max={maxAllowedTimeFrom}
                       onChange={(e) => handleTimeFromChange(e.target.value, e.target)}
@@ -596,8 +596,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
                       Time To <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="time"
+                    <TimeInput24h
                       value={timeTo}
                       max={maxAllowedTimeTo}
                       onChange={(e) => handleTimeToChange(e.target.value, e.target)}
@@ -668,8 +667,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     <label className="font-bold text-slate-700 block mb-1 whitespace-nowrap">
                       Info Received Time <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="time"
+                    <TimeInput24h
                       value={infoReceivedTime}
                       max={maxAllowedInfoReceivedTime}
                       onChange={(e) => handleInfoReceivedTimeChange(e.target.value, e.target)}

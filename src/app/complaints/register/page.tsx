@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { recordedCalendarDate } from "@/lib/dataIntegrity";
@@ -5959,8 +5960,7 @@ export default function RegisterComplaintPage() {
                               />
                             </div>
                             <div className="w-28">
-                              <input
-                                type="time"
+                              <TimeInput24h
                                 value={incidentTime}
                                 onChange={(e) => {
                                   setIncidentTime(e.target.value);
@@ -5989,8 +5989,7 @@ export default function RegisterComplaintPage() {
                               />
                             </div>
                             <div className="w-28">
-                              <input
-                                type="time"
+                              <TimeInput24h
                                 value={incidentTimeTo}
                                 onChange={(e) => setIncidentTimeTo(e.target.value)}
                                 className="w-full min-h-[44px] sm:min-h-0 h-9 px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c] transition-all"

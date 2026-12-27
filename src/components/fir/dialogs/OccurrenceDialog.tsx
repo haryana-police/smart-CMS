@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect } from "react";
 import { X, MapPin, Check, RotateCcw, AlertCircle, Compass } from "lucide-react";
@@ -417,8 +418,7 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
                         size="sm"
                       />
                     </div>
-                    <input
-                      type="time"
+                    <TimeInput24h
                       value={timeFrom}
                       max={maxAllowedTimeFrom}
                       onChange={(e) => handleTimeFromChange(e.target.value, e.target)}
@@ -454,8 +454,7 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
                         size="sm"
                       />
                     </div>
-                    <input
-                      type="time"
+                    <TimeInput24h
                       value={timeTo}
                       max={maxAllowedTimeTo}
                       onChange={(e) => handleTimeToChange(e.target.value, e.target)}
@@ -527,8 +526,7 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
                       size="sm"
                     />
                   </div>
-                  <input
-                    type="time"
+                  <TimeInput24h
                     value={infoReceivedTime}
                     max={maxAllowedInfoReceivedTime}
                     onChange={(e) => handleInfoReceivedTimeChange(e.target.value, e.target)}

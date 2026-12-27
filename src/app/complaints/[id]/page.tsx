@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
@@ -2678,8 +2679,7 @@ export default function ComplaintProfilePage() {
               </label>
               <label className="block text-xs font-semibold text-slate-600">
                 Incident time
-                <input
-                  type="time"
+                <TimeInput24h
                   value={complaintEditForm.incidentTime}
                   onChange={(e) => setComplaintEditForm((p) => ({ ...p, incidentTime: e.target.value }))}
                   className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
@@ -5673,7 +5673,7 @@ export default function ComplaintProfilePage() {
                   <span>Will be saved with exact date & time stamp</span>
                 </span>
                 <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-800">
-                  {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}
+                  {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}
                 </span>
               </div>
 

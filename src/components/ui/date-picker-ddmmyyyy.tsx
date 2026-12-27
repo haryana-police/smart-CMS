@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useId } from "react";
-import { Calendar } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Calendar, ArrowUp, ArrowDown } from "lucide-react";
 import { toDDMMYYYY } from "@/lib/gdDateTime";
 
 export interface DatePickerDDMMYYYYProps {
@@ -91,8 +92,13 @@ export function DatePickerDDMMYYYY({
 }: DatePickerDDMMYYYYProps) {
   const generatedId = useId();
   const inputId = id || generatedId;
-  const hiddenDateRef = useRef<HTMLInputElement>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [viewYear, setViewYear] = useState<number>(() => new Date().getFullYear());
+  const [viewMonth, setViewMonth] = useState<number>(() => new Date().getMonth());
+  const [showMonthYear, setShowMonthYear] = useState(false);
 
   // Derive initial display value (DD/MM/YYYY)
   const [displayText, setDisplayText] = useState(() => isoToDdmmyyyy(value));
@@ -194,18 +200,104 @@ export function DatePickerDDMMYYYY({
     }
   };
 
+  const updatePickerPosition = () => {
+    const anchor = textInputRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const popWidth = 248;
+    const popHeight = 290;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow >= popHeight + 4 ? rect.bottom + 4 : Math.max(8, rect.top - popHeight - 4);
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - popWidth - 8);
+    setCoords({ top, left });
+  };
+
   const openPicker = () => {
-    if (disabled || !hiddenDateRef.current) return;
-    try {
-      hiddenDateRef.current.showPicker();
-    } catch {
-      try {
-        hiddenDateRef.current.focus();
-        hiddenDateRef.current.click();
-      } catch {
-        // ignore
-      }
+    if (disabled) return;
+    if (open) {
+      setOpen(false);
+      return;
     }
+    const baseIso = ddmmyyyyToIso(displayText) || normalizeIso(value) || todayIso;
+    const [y, m] = baseIso.split("-").map(Number);
+    if (y && m) {
+      setViewYear(y);
+      setViewMonth(m - 1);
+    }
+    setShowMonthYear(false);
+    updatePickerPosition();
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (ev: MouseEvent) => {
+      const target = ev.target as Node;
+      if (!textInputRef.current?.contains(target) && !popoverRef.current?.contains(target)) {
+        // Ignore clicks on the calendar toggle button itself (it handles toggling)
+        if ((target as Element)?.closest?.("[data-date-picker-toggle]")) return;
+        setOpen(false);
+      }
+    };
+    const handleEsc = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setOpen(false);
+    };
+    const handleReposition = () => updatePickerPosition();
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+    };
+  }, [open]);
+
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const WEEK_DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+  const shiftMonth = (delta: number) => {
+    const dt = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(dt.getFullYear());
+    setViewMonth(dt.getMonth());
+  };
+
+  const buildCalendarDays = () => {
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+    const cells: Array<{ iso: string; day: number; inMonth: boolean }> = [];
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      const dt = new Date(viewYear, viewMonth - 1, prevMonthDays - i);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      cells.push({ iso, day: dt.getDate(), inMonth: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      cells.push({ iso, day: d, inMonth: true });
+    }
+    const remainder = (7 - (cells.length % 7)) % 7;
+    for (let d = 1; d <= remainder; d++) {
+      const dt = new Date(viewYear, viewMonth + 1, d);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      cells.push({ iso, day: dt.getDate(), inMonth: false });
+    }
+    return cells;
+  };
+
+  const selectDateIso = (iso: string) => {
+    let picked = iso;
+    if (isoMax && picked > isoMax) picked = isoMax;
+    if (isoMin && picked < isoMin) picked = isoMin;
+    setDisplayText(isoToDdmmyyyy(picked));
+    triggerChange(picked);
+    setOpen(false);
   };
 
   const currentIso = ddmmyyyyToIso(displayText) || normalizeIso(value) || "";
@@ -249,35 +341,6 @@ export function DatePickerDDMMYYYY({
   return (
     <div className="w-full">
       <div className={`relative inline-flex items-center w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
-        {/* Anchored native input for calendar pop-up (left-aligned on mobile to avoid right-edge clipping) */}
-        <input
-          ref={hiddenDateRef}
-          type="date"
-          tabIndex={-1}
-          aria-hidden="true"
-          value={currentIso}
-          min={isoMin}
-          max={isoMax}
-          disabled={disabled}
-          onChange={(e) => {
-            let pickedIso = e.target.value;
-            if (pickedIso) {
-              if (isoMax && pickedIso > isoMax) {
-                pickedIso = isoMax;
-              }
-              if (isoMin && pickedIso < isoMin) {
-                pickedIso = isoMin;
-              }
-              setDisplayText(isoToDdmmyyyy(pickedIso));
-              triggerChange(pickedIso);
-            } else {
-              setDisplayText("");
-              triggerChange("");
-            }
-          }}
-          className="opacity-0 pointer-events-none absolute left-2 sm:left-auto sm:right-2 top-full mt-1 w-1 h-1 z-[70]"
-        />
-
         {/* Visible Input strictly showing DD/MM/YYYY */}
         <input
           ref={textInputRef}
@@ -300,6 +363,7 @@ export function DatePickerDDMMYYYY({
         {/* Keyboard-accessible Calendar Button */}
         <button
           type="button"
+          data-date-picker-toggle="true"
           onClick={openPicker}
           disabled={disabled}
           className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-slate-200/60 rounded transition-colors cursor-pointer ${sizeStyles.button}`}
@@ -308,6 +372,139 @@ export function DatePickerDDMMYYYY({
         >
           <Calendar className={sizeStyles.icon} />
         </button>
+
+        {open &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              ref={popoverRef}
+              style={{ top: coords.top, left: coords.left, width: 248 }}
+              className="fixed z-[9999] bg-white border border-slate-300 shadow-xl p-2.5 text-xs select-none"
+            >
+              {/* Month / Year header */}
+              <div className="flex items-center justify-between mb-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMonthYear((v) => !v)}
+                  className="font-bold text-slate-900 hover:text-blue-700 px-1 py-0.5 rounded hover:bg-slate-100 cursor-pointer flex items-center gap-1"
+                >
+                  <span>{MONTH_NAMES[viewMonth]} {viewYear}</span>
+                  <span className="text-[10px]">▾</span>
+                </button>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    aria-label="Previous month"
+                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    aria-label="Next month"
+                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {showMonthYear ? (
+                <div className="space-y-2 py-1">
+                  <select
+                    value={viewMonth}
+                    onChange={(e) => setViewMonth(Number(e.target.value))}
+                    className="w-full h-8 px-2 border border-slate-300 rounded text-xs bg-white"
+                  >
+                    {MONTH_NAMES.map((name, idx) => (
+                      <option key={name} value={idx}>{name}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    value={viewYear}
+                    min={1900}
+                    max={2100}
+                    onChange={(e) => {
+                      const y = Number(e.target.value);
+                      if (y >= 1900 && y <= 2100) setViewYear(y);
+                    }}
+                    className="w-full h-8 px-2 border border-slate-300 rounded text-xs bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowMonthYear(false)}
+                    className="w-full h-7 bg-[#0b57d0] text-white font-semibold rounded text-xs cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Day names */}
+                  <div className="grid grid-cols-7 text-center text-[11px] font-medium text-slate-600 mb-1">
+                    {WEEK_DAYS.map((d) => (
+                      <div key={d} className="py-0.5">{d}</div>
+                    ))}
+                  </div>
+                  {/* Dates grid */}
+                  <div className="grid grid-cols-7 gap-y-0.5 text-center">
+                    {buildCalendarDays().map((cell) => {
+                      const isDisabled = Boolean(
+                        (isoMin && cell.iso < isoMin) || (isoMax && cell.iso > isoMax)
+                      );
+                      const isSelected = currentIso === cell.iso;
+                      const isToday = cell.iso === todayIso;
+                      return (
+                        <button
+                          key={cell.iso}
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() => selectDateIso(cell.iso)}
+                          className={`h-7 w-8 mx-auto flex items-center justify-center text-[11px] rounded-xs transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
+                            isSelected
+                              ? "bg-[#0067c0] text-white font-bold ring-1 ring-black/40"
+                              : isToday
+                              ? "border border-[#0067c0] font-bold text-[#0067c0] hover:bg-blue-50"
+                              : cell.inMonth
+                              ? "text-slate-900 hover:bg-slate-100"
+                              : "text-slate-400 hover:bg-slate-50"
+                          }`}
+                        >
+                          {cell.day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {/* Footer */}
+                  <div className="flex items-center justify-between pt-2 mt-1.5 border-t border-slate-100 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDisplayText("");
+                        triggerChange("");
+                        setOpen(false);
+                      }}
+                      className="text-[#0067c0] hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean((isoMin && todayIso < isoMin) || (isoMax && todayIso > isoMax))}
+                      onClick={() => selectDateIso(todayIso)}
+                      className="text-[#0067c0] hover:underline cursor-pointer disabled:opacity-40"
+                    >
+                      Today
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>,
+            document.body
+          )}
       </div>
       {isInvalidComplete && (
         <p role="alert" className="text-[11px] text-red-600 mt-0.5">

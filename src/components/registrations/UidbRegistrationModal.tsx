@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -865,9 +866,8 @@ export function UidbRegistrationModal({
           >
             <Clock className="w-3.5 h-3.5" />
           </button>
-          <input
+          <TimeInput24h
             id={pickerId}
-            type="time"
             tabIndex={-1}
             value={/^\d{2}:\d{2}$/.test(timePart) ? timePart : ""}
             onChange={(e) => setParts(datePart, e.target.value)}

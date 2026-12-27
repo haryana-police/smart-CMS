@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -1418,8 +1419,7 @@ function RegistrationsContent() {
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                       className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs"
                     />
-                    <input
-                      type="time"
+                    <TimeInput24h
                       required
                       value={formData.time || ""}
                       onChange={(e) => setFormData({ ...formData, time: e.target.value })}

@@ -1411,7 +1411,7 @@ function ComplaintListContent() {
                 {new Date(c.createdAt).toLocaleTimeString("en-IN", {
                   hour: "2-digit",
                   minute: "2-digit",
-                  hour12: true,
+                  hour12: false,
                 })}
               </span>
             </div>
@@ -2859,7 +2859,7 @@ function ComplaintListContent() {
                       {new Date(c.createdAt).toLocaleTimeString("en-IN", {
                         hour: "2-digit",
                         minute: "2-digit",
-                        hour12: true,
+                        hour12: false,
                       })}
                     </span>
                   </div>

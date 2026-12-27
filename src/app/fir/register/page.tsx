@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { RegistrationService } from "@/services/registrationService";
 
@@ -3018,8 +3019,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   className={getFieldHighlightClass("firDate")}
                 />
               </div>
-              <input
-                type="time"
+              <TimeInput24h
                 value={firTime}
                 max={maxAllowedFirTime}
                 onChange={(e) => handleFirTimeChange(e.target.value, e.target)}
@@ -3246,8 +3246,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         />
                       </div>
                       <div className="w-[104px] shrink-0">
-                        <input
-                          type="time"
+                        <TimeInput24h
                           value={gdTime}
                           max={maxAllowedGdTime}
                           onChange={(e) => handleGdTimeChange(e.target.value, e.target)}
@@ -3483,8 +3482,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       />
                     </div>
                     <div className="w-[104px] shrink-0">
-                      <input
-                        type="time"
+                      <TimeInput24h
                         value={parseTimeTo24Hour(originalDateTime.split("T")[1] || "") || (originalDateTime.split("T")[1] || "").slice(0, 5)}
                         max={originalDateTime.split("T")[0] >= currentNow.date ? currentNow.time : undefined}
                         onChange={(e) => {

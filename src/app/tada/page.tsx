@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -832,8 +833,7 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="time"
+                          <TimeInput24h
                             value={row.departureTime}
                             onChange={(e) => updateTourJourneyRow(row.id, { departureTime: e.target.value })}
                             className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
@@ -867,8 +867,7 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="time"
+                          <TimeInput24h
                             value={row.arrivalTime}
                             onChange={(e) => updateTourJourneyRow(row.id, { arrivalTime: e.target.value })}
                             className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
@@ -1307,8 +1306,7 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="time"
+                          <TimeInput24h
                             value={row.departureTime}
                             onChange={(e) => updateClaimJourneyRow(row.id, { departureTime: e.target.value })}
                             className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
@@ -1334,8 +1332,7 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="time"
+                          <TimeInput24h
                             value={row.arrivalTime}
                             onChange={(e) => updateClaimJourneyRow(row.id, { arrivalTime: e.target.value })}
                             className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"

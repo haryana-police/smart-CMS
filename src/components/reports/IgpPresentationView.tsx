@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
@@ -129,7 +130,7 @@ function BriefingSlide({index, briefing, edits, edit, today}:{
             <span>Report cutoff: {displayDate(briefing.cutoff)}</span>
             <label>Meeting date <input type="date" max={today} value={edits.meetingDate || ''}
               onChange={e=>{if(e.target.value<=today)edit('meetingDate',e.target.value);}} /></label>
-            <label>Time <input type="time" value={edits.meetingTime || ''} onChange={e=>edit('meetingTime',e.target.value)} /></label>
+            <label>Time <TimeInput24h value={edits.meetingTime || ''} onChange={e=>edit('meetingTime',e.target.value)} /></label>
             <label>Venue <input type="text" placeholder="—" value={edits.meetingVenue || ''}
               style={{width:'9em'}} onChange={e=>edit('meetingVenue',e.target.value)} /></label>
           </div>}

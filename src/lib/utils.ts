@@ -172,7 +172,7 @@ export function formatDateTime(date: string | Date | null | undefined): string {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-      hour12: true,
+      hour12: false,
     }).formatToParts(d);
     const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
     if (map.day && map.month && map.year && map.hour && map.minute) {

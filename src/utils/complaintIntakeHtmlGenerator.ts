@@ -16,7 +16,7 @@ export function generateComplaintIntakeHtml(data: ComplaintPreviewData, complain
     timeZone: "Asia/Kolkata",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: true,
+    hour12: false,
   });
 
   const complainantsHtml = data.complainants

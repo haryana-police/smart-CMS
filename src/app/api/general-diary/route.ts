@@ -283,9 +283,7 @@ function resolveEntryDateTime(body: Record<string, unknown>, allowFuture = false
   const timeStr = String(body.activityTime || "").trim();
   const now = new Date();
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr) && /^\d{2}:\d{2}$/.test(timeStr)) {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    const [hh, mm] = timeStr.split(":").map(Number);
-    const dt = new Date(y, m - 1, d, hh, mm, 0, 0);
+    const dt = new Date(`${dateStr}T${timeStr}:00+05:30`);
     // Guard: locked entries can never be stamped in the future (drafts may use future dates/times)
     if (!allowFuture && dt.getTime() > now.getTime() + 5 * 60 * 1000) {
       throw new Error(
@@ -1253,7 +1251,10 @@ export async function PATCH(req: NextRequest) {
     // `entryDateTime` (datetime-local/ISO) or the form's activityDate+activityTime.
     let newEntryDateTime: Date | undefined;
     if (typeof body.entryDateTime === "string" && body.entryDateTime.trim()) {
-      const parsed = new Date(body.entryDateTime);
+      const rawDt = body.entryDateTime.trim();
+      const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawDt);
+      const isoWithTz = hasTz ? rawDt : `${rawDt.length === 16 ? `${rawDt}:00` : rawDt}+05:30`;
+      const parsed = new Date(isoWithTz);
       if (Number.isNaN(parsed.getTime())) {
         return NextResponse.json({ success: false, error: "Invalid activity date/time." }, { status: 400 });
       }

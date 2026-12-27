@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
@@ -1154,8 +1155,7 @@ function KalandraWorkspaceContent() {
                   <label className="text-[11px] font-semibold text-slate-600 block mb-1">
                     {isHi ? "समय (Time)" : "Incident Time"}
                   </label>
-                  <input
-                    type="time"
+                  <TimeInput24h
                     value={formData.incidentTime || ""}
                     onChange={(e) => setFormData({ ...formData, incidentTime: e.target.value })}
                     className="w-full h-8.5 px-2.5 text-xs bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium transition-all cursor-pointer"

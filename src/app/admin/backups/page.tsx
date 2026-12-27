@@ -1,4 +1,5 @@
 "use client";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -366,8 +367,7 @@ export default function DatabaseBackupsPage() {
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Daily Backup Time (24-hour IST)
                 </label>
-                <input
-                  type="time"
+                <TimeInput24h
                   value={scheduleTime}
                   onChange={(e) => setScheduleTime(e.target.value)}
                   className="w-full sm:w-48 px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"
