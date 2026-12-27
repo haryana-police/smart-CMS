@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowUpDown,
   Clock,
-  GripVertical,
   MapPin,
   Phone,
   Search,
@@ -220,10 +219,9 @@ function PartATable({ query, onQueryChange }: { query: string; onQueryChange: (v
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700">
                 {COLUMNS.map((column) => (
                   <th key={column.key} className={`${column.width} px-4 py-3 ${column.align || ""}`}>
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <GripVertical className="h-3 w-3 shrink-0 text-slate-400" />
-                        {column.sortKey ? (
+<div className="flex items-center justify-between gap-1.5">
+<span className="flex min-w-0 items-center gap-1">
+{column.sortKey ? (
                           <button
                             type="button"
                             onClick={() => toggleSort(column.sortKey as SortKey)}

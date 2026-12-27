@@ -9,9 +9,8 @@ import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
   Search,
-  Eye,
+  AlertCircle,
   FileText,
-  Printer,
   PlusCircle,
   Sparkles,
   ChevronLeft,
@@ -23,7 +22,6 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  GripVertical,
   Trash2,
   X,
   Copy,
@@ -69,6 +67,46 @@ function getGdDisplayNumber(record: GeneralDiaryRecord): string {
 
   const sequence = record.gdNumber?.match(/-(\d+)$/)?.[1];
   return sequence ? String(parseInt(sequence, 10)).padStart(2, "0") : (record.gdNumber || "—");
+}
+
+function GDSortArrow({ direction }: { direction: "asc" | "desc" | "both" }) {
+  return (
+    <svg viewBox="0 0 10 16" className="w-2.5 h-3.5 shrink-0" fill="none" aria-hidden="true">
+      {direction === "asc" && (
+        <path
+          d="M5 14V2M2 4.8L5 2l3 2.8"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {direction === "desc" && (
+        <path
+          d="M5 2v12M2 11.2L5 14l3-2.8"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {direction === "both" && (
+        <>
+          <path d="M3 13V3M1 5l2-2 2 2" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M7 3v10M5 11l2 2 2-2" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function formatGdDateRange(startDate?: string, endDate?: string): string {
+  const start = startDate ? toDDMMYYYY(startDate) : "";
+  const end = endDate ? toDDMMYYYY(endDate) : "";
+  if (start && end) return `${start} – ${end}`;
+  if (start) return `From ${start}`;
+  if (end) return `Up to ${end}`;
+  return "All dates";
 }
 
 function GeneralDiaryContent() {
@@ -218,7 +256,7 @@ function GeneralDiaryContent() {
     return () => window.removeEventListener("cms_table_columns_changed", handleUpdate);
   }, []);
 
-  // Column Reordering (Grab & Drag)
+  // Column order (fixed; drag-to-reorder feature removed)
   type GDColKey = string;
   const DEFAULT_GD_COLUMN_ORDER: GDColKey[] = [
     "gdNumber",
@@ -230,7 +268,7 @@ function GeneralDiaryContent() {
   ];
 
   const GD_COLUMN_LABELS: Record<string, string> = {
-    gdNumber: "GD No",
+    gdNumber: "GD",
     officer: "Entry for officer",
     gdType: "GD Type",
     subject: "Subject",
@@ -245,7 +283,7 @@ function GeneralDiaryContent() {
   };
 
   const GD_COLUMN_WIDTHS: Record<string, string> = {
-    gdNumber: "w-24 min-w-[85px]",
+    gdNumber: "w-16 min-w-[64px]",
     officer: "w-48 min-w-[170px]",
     gdType: "w-36 min-w-[130px]",
     subject: "w-56 min-w-[170px] max-w-[220px]",
@@ -253,70 +291,10 @@ function GeneralDiaryContent() {
     narrative: "min-w-[220px] max-w-[420px] break-words [overflow-wrap:anywhere] [word-break:break-word]",
   };
 
-  const [columnOrder, setColumnOrder] = useState<GDColKey[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("cms_gd_column_order");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length >= DEFAULT_GD_COLUMN_ORDER.length) {
-            return parsed;
-          }
-        }
-      } catch {}
-    }
-    return DEFAULT_GD_COLUMN_ORDER;
-  });
-
-  // Keep columnOrder in sync with custom columns
-  useEffect(() => {
-    if (customCols.length > 0) {
-      setColumnOrder((prev) => {
-        const activeKeys = customCols.filter((c) => c.isActive).map((c) => c.key);
-        const missing = activeKeys.filter((k) => !prev.includes(k));
-        if (missing.length > 0) {
-          const next = [...prev, ...missing];
-          try {
-            localStorage.setItem("cms_gd_column_order", JSON.stringify(next));
-          } catch {}
-          return next;
-        }
-        return prev;
-      });
-    }
-  }, [customCols]);
-
-  const [draggedCol, setDraggedCol] = useState<GDColKey | null>(null);
-  const [dragOverCol, setDragOverCol] = useState<GDColKey | null>(null);
-
-  const handleColumnDrop = (targetCol: GDColKey) => {
-    if (!draggedCol || draggedCol === targetCol) return;
-    setColumnOrder((prev) => {
-      const next = [...prev];
-      const srcIdx = next.indexOf(draggedCol);
-      const tgtIdx = next.indexOf(targetCol);
-      if (srcIdx === -1 || tgtIdx === -1) return prev;
-      next.splice(srcIdx, 1);
-      next.splice(tgtIdx, 0, draggedCol);
-      try {
-        localStorage.setItem("cms_gd_column_order", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    setDraggedCol(null);
-    setDragOverCol(null);
-  };
-
-  const resetColumnOrder = () => {
-    const fullOrder = [
-      ...DEFAULT_GD_COLUMN_ORDER,
-      ...customCols.filter((c) => c.isActive).map((c) => c.key),
-    ];
-    setColumnOrder(fullOrder);
-    try {
-      localStorage.removeItem("cms_gd_column_order");
-    } catch {}
-  };
+  const columnOrder: GDColKey[] = [
+    ...DEFAULT_GD_COLUMN_ORDER,
+    ...customCols.filter((c) => c.isActive).map((c) => c.key),
+  ];
 
   // Pagination State
   const [page, setPage] = useState(1);
@@ -363,12 +341,23 @@ function GeneralDiaryContent() {
   const [selectedPrintDate, setSelectedPrintDate] = useState<string>("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportPreviewOpen, setExportPreviewOpen] = useState(false);
+  const [exportPreviewRecords, setExportPreviewRecords] = useState<GeneralDiaryRecord[]>([]);
+  const [exportPreviewMeta, setExportPreviewMeta] = useState<{
+    title: string;
+    startDate?: string;
+    endDate?: string;
+    fallbackStation: string;
+  } | null>(null);
+  const [exportPreviewDownloading, setExportPreviewDownloading] = useState(false);
+  const [exportPreviewError, setExportPreviewError] = useState<string | null>(null);
 
   // Document Modal State
   const [docModalRecord, setDocModalRecord] = useState<GeneralDiaryRecord | null>(null);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
 
   useEscapeKey(Boolean(docModalRecord), () => setDocModalRecord(null));
+  useEscapeKey(exportPreviewOpen, () => setExportPreviewOpen(false));
 
   // Draft/Suggestion row actions state
   const [addingRecordId, setAddingRecordId] = useState<string | null>(null);
@@ -728,15 +717,8 @@ function GeneralDiaryContent() {
     return (
       <div className={`space-y-1 relative ${isGdNum ? "text-center" : ""}`} data-column-search-box="true">
         <div className={`flex items-center ${isGdNum ? "justify-center" : "justify-between"} gap-1`}>
-          {/* Grab Handle + Column Name / Inline Search */}
-          <div className="flex items-center gap-1 min-w-0 flex-1">
-            <span
-              className="text-slate-400 hover:text-white cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
-              title={t("कॉलम पकड़कर इधर-उधर खींचें (Grab & drag to reorder position)", "Drag the column header to reorder it")}
-            >
-              <GripVertical className="w-3 h-3" />
-            </span>
-
+          {/* Column Name / Inline Search */}
+          <div className={`flex items-center gap-1 min-w-0 ${isGdNum && !isSearching ? "flex-none" : "flex-1"}`}>
             {isSearching ? (
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -791,7 +773,7 @@ function GeneralDiaryContent() {
                   setActiveSearchCol(field);
                 }}
                 title={t("कॉलम में खोजने हेतु क्लिक करें (Click to Search Column)", "Search this column")}
-                className="flex items-center gap-1 font-bold text-white hover:text-cyan-200 transition-colors text-left uppercase text-[11px] tracking-wider cursor-pointer group truncate min-w-0"
+                className={`flex items-center gap-1 font-bold text-white hover:text-cyan-200 transition-colors text-left uppercase ${isGdNum ? "text-[15px]" : "text-[11px]"} tracking-wider cursor-pointer group truncate min-w-0`}
               >
                 <span className="truncate">{label}</span>
                 {filterValue && (
@@ -809,11 +791,13 @@ function GeneralDiaryContent() {
               handleSort(field);
             }}
             title={t(`${t(label)} के अनुसार क्रम लगाएँ`, `Sort by ${label}`)}
-            className={`p-1 rounded hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
+            className={`${isGdNum ? "p-0.5" : "p-1"} rounded hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
               isSorted ? "text-cyan-300 bg-white/15" : "text-slate-400 hover:text-white"
             }`}
           >
-            {isSorted ? (
+            {isGdNum ? (
+              <GDSortArrow direction={isSorted ? sortOrder : "both"} />
+            ) : isSorted ? (
               sortOrder === "asc" ? (
                 <ArrowUp className="w-3.5 h-3.5 font-bold text-cyan-300" />
               ) : (
@@ -853,6 +837,7 @@ function GeneralDiaryContent() {
     if (exportingPdf) return;
     setExportingPdf(true);
     setExportNotice(null);
+    setExportPreviewError(null);
     try {
       const filter = buildGdFilter();
       const res = await GeneralDiaryService.getPaginatedEntries(filter, 1, 2000);
@@ -860,21 +845,43 @@ function GeneralDiaryContent() {
         setExportNotice("No General Diary entries found for the selected date range.");
         return;
       }
-      await downloadGdRegisterPdf({
-        records: res.records,
-        startDate: dateFrom || undefined,
-        endDate: dateTo || undefined,
-        fallbackStation: filter.policeStation || currentUser?.stationName || "PS City Panipat",
+      setExportPreviewRecords(res.records);
+      setExportPreviewMeta({
         title:
           activeTab === "SUGGESTIONS_DRAFTS"
             ? "GENERAL DIARY — SUGGESTIONS & DRAFTS"
             : "GENERAL DIARY REGISTER NO. II",
+        startDate: dateFrom || undefined,
+        endDate: dateTo || undefined,
+        fallbackStation: filter.policeStation || currentUser?.stationName || "PS City Panipat",
       });
+      setExportPreviewOpen(true);
     } catch (err) {
       console.error("Failed to export General Diary PDF:", err);
       setExportNotice("Failed to export PDF for the selected date range. Please try again.");
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleConfirmExportPdf = async () => {
+    if (!exportPreviewMeta || exportPreviewDownloading) return;
+    setExportPreviewDownloading(true);
+    setExportPreviewError(null);
+    try {
+      await downloadGdRegisterPdf({
+        records: exportPreviewRecords,
+        startDate: exportPreviewMeta.startDate,
+        endDate: exportPreviewMeta.endDate,
+        fallbackStation: exportPreviewMeta.fallbackStation,
+        title: exportPreviewMeta.title,
+      });
+      setExportPreviewOpen(false);
+    } catch (err) {
+      console.error("Failed to export General Diary PDF:", err);
+      setExportPreviewError("Failed to export PDF. Please try again.");
+    } finally {
+      setExportPreviewDownloading(false);
     }
   };
 
@@ -893,11 +900,11 @@ function GeneralDiaryContent() {
       case "gdNumber": {
         const remTime = !rec.isLocked ? getGdRecordRemainingTime(rec) : null;
         return (
-          <td key="gdNumber" className="py-3 px-2 align-top w-24 min-w-[85px] text-center">
+          <td key="gdNumber" className="py-2 px-1.5 align-middle w-16 min-w-[64px] text-center">
             <div className="flex flex-col items-center justify-center gap-0.5 font-mono text-center leading-tight">
               {/* Daily GD Rapat Sequence: 01, 02, 03... 10... 100 */}
               <span
-                className="font-black text-xs text-blue-950 block whitespace-nowrap text-center"
+                className="font-black text-base text-blue-950 block whitespace-nowrap text-center"
                 title={rec.isLocked ? rec.gdNumber : "No GD No. (not added)"}
               >
                 {getGdDisplayNumber(rec)}
@@ -920,7 +927,7 @@ function GeneralDiaryContent() {
 
       case "officer":
         return (
-          <td key="officer" className="py-3.5 px-3.5 align-top w-48 min-w-[180px]">
+          <td key="officer" className="py-2 px-3 align-middle w-48 min-w-[170px]">
             <div className="space-y-0.5">
               <p className="font-bold text-slate-900 text-xs">
                 {rec.entryForOfficer.name}
@@ -936,7 +943,7 @@ function GeneralDiaryContent() {
         const caseTypeVal = rec.caseType || rec.relatedRecords?.caseType;
         const actsVal = rec.actsAndSections || rec.relatedRecords?.actsAndSections;
         return (
-          <td key="gdType" className="py-3.5 px-3.5 align-top w-44 min-w-[150px]">
+          <td key="gdType" className="py-2 px-3 align-middle w-40 min-w-[135px]">
             <div className="space-y-1">
               <span
                 className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
@@ -964,8 +971,8 @@ function GeneralDiaryContent() {
 
       case "subject":
         return (
-          <td key="subject" className="py-3.5 px-3.5 align-top w-56 min-w-[180px] max-w-[220px]">
-            <p className="font-bold text-slate-950 text-xs break-words [overflow-wrap:anywhere] whitespace-normal leading-relaxed">
+          <td key="subject" className="py-2 px-3 align-middle w-56 min-w-[170px] max-w-[220px]">
+            <p className="font-bold text-slate-950 text-xs break-words [overflow-wrap:anywhere] whitespace-normal leading-snug">
               {rec.subject}
             </p>
           </td>
@@ -973,7 +980,7 @@ function GeneralDiaryContent() {
 
       case "activityDateTime":
         return (
-          <td key="activityDateTime" className="py-3.5 px-3.5 align-top font-mono whitespace-nowrap w-40 min-w-[145px]">
+          <td key="activityDateTime" className="py-2 px-3 align-middle font-mono whitespace-nowrap w-36 min-w-[135px]">
             <div className="space-y-0.5 text-xs text-slate-800">
               <p className="font-bold">
                 {toDDMMYYYY(
@@ -983,7 +990,7 @@ function GeneralDiaryContent() {
                 )}
               </p>
               <p className="text-[11px] text-slate-500">
-                Time: {rec.activityDateTime.includes(" ")
+                {rec.activityDateTime.includes(" ")
                   ? rec.activityDateTime.split(" ").slice(1).join(" ")
                   : ""}
               </p>
@@ -997,7 +1004,7 @@ function GeneralDiaryContent() {
             key="narrative"
             className="py-3.5 px-3.5 align-top min-w-[220px] max-w-[420px] break-words [overflow-wrap:anywhere] [word-break:break-word] whitespace-normal"
           >
-            <p className="text-slate-700 text-xs leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere] [word-break:break-word] whitespace-normal">
+            <p className="text-slate-700 text-sm leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere] [word-break:break-word] whitespace-normal">
               {cleanGdNarrative(rec.narrative)}
             </p>
             {rec.narrative && (
@@ -1007,7 +1014,7 @@ function GeneralDiaryContent() {
                   e.stopPropagation();
                   openBriefModal(rec);
                 }}
-                className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline mt-1 inline-block cursor-pointer text-left"
+                className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline mt-1 inline-block cursor-pointer text-left"
               >
                 Click to view full preview
               </button>
@@ -1018,7 +1025,7 @@ function GeneralDiaryContent() {
       default: {
         const customDef = customCols.find((c) => c.key === col);
         return (
-          <td key={col} className="py-3.5 px-3.5 align-top text-xs text-slate-700 w-36 min-w-[130px]">
+          <td key={col} className="py-2 px-3 align-middle text-xs text-slate-700 w-36 min-w-[130px]">
             <span className="font-mono text-xs text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
               {customDef?.defaultValue || "—"}
             </span>
@@ -1029,9 +1036,9 @@ function GeneralDiaryContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-3 sm:space-y-4">
+    <div className="max-w-7xl mx-auto space-y-2.5 sm:space-y-3">
       {/* Top Banner Header (hidden on <lg mobile where MobileBottomNav handles GD Diary & Drafts) */}
-      <div className="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 border-b border-slate-200 pb-2.5 sm:pb-4">
+      <div className="hidden lg:flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-6">
           <div className="hidden lg:contents">
             <h1 className="hidden text-lg sm:text-2xl font-bold text-[#0b192c] tracking-tight">
@@ -1040,14 +1047,14 @@ function GeneralDiaryContent() {
           </div>
 
           {/* Tabs Navigation next to Title */}
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-stretch sm:items-center text-xs sm:text-sm font-semibold gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200 sm:overflow-x-auto">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-stretch sm:items-center text-xs sm:text-sm font-semibold gap-1 bg-slate-100/90 p-1 rounded-lg border border-slate-200 sm:overflow-x-auto">
             <button
               type="button"
               onClick={() => {
                 setPage(1);
                 router.push("/general-diary");
               }}
-              className={`min-w-0 min-h-[40px] sm:min-h-0 px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1 sm:gap-2 cursor-pointer leading-tight sm:leading-normal sm:whitespace-nowrap ${
+              className={`min-w-0 min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1 sm:gap-2 cursor-pointer leading-tight sm:leading-normal sm:whitespace-nowrap ${
                 activeTab === "REGISTER"
                   ? "bg-white text-blue-950 font-bold shadow-xs border border-slate-200/60"
                   : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
@@ -1067,7 +1074,7 @@ function GeneralDiaryContent() {
                 setPage(1);
                 router.push("/general-diary?tab=SUGGESTIONS_DRAFTS");
               }}
-              className={`min-w-0 min-h-[40px] sm:min-h-0 px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1 sm:gap-2 cursor-pointer leading-tight sm:leading-normal sm:whitespace-nowrap ${
+              className={`min-w-0 min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1 sm:gap-2 cursor-pointer leading-tight sm:leading-normal sm:whitespace-nowrap ${
                 activeTab === "SUGGESTIONS_DRAFTS"
                   ? "bg-white text-purple-950 font-bold shadow-xs border border-slate-200/60"
                   : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
@@ -1090,7 +1097,7 @@ function GeneralDiaryContent() {
               type="button"
               variant="primary"
               size="sm"
-              className="text-xs font-bold gap-1.5 cursor-pointer shadow-md px-[39.375px]"
+              className="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer shadow-sm"
               title="Create a new General Diary entry"
             >
               <PlusCircle className="w-3.5 h-3.5" />
@@ -1136,7 +1143,7 @@ function GeneralDiaryContent() {
       )}
 
       {/* Friendly Search & Filter Bar (Fluid flex-wrap so nothing clips when sidebar opens) */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+      <div className="lg:sticky lg:top-14 lg:z-40 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs sm:p-2.5">
         {/* 1. Keyword Search */}
         <div className="w-full sm:flex-1 sm:min-w-[190px] min-w-0">
           <div className="relative flex items-center gap-1.5">
@@ -1150,7 +1157,7 @@ function GeneralDiaryContent() {
                   setPage(1);
                 }}
                 placeholder="Search GD by officer, subject, keyword, GD no..."
-                className="peer w-full pl-8 pr-8 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0b192c] max-sm:h-9 max-sm:placeholder:opacity-0"
+                className="peer w-full h-9 pl-8 pr-8 py-0 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0b192c] max-sm:placeholder:opacity-0"
               />
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-8 hidden items-center text-xs text-slate-500 max-sm:peer-placeholder-shown:flex">
                 Search GD entries
@@ -1229,10 +1236,10 @@ function GeneralDiaryContent() {
                 }
               }}
               placeholder="Search or select GD type..."
-              className={`w-full pl-3 pr-14 py-1.5 border rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#0b192c] max-sm:h-8 ${
+              className={`w-full h-9 pl-3 pr-14 py-0 border rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#0b192c] ${
                 typeFilter && typeFilter !== "ALL"
                   ? "bg-blue-50 border-blue-400 text-blue-950 font-bold"
-                  : "bg-slate-50 border-slate-300 text-slate-800"
+                  : "bg-white border-slate-300 text-slate-800"
               }`}
             />
             {/* Clear Button (X) and Chevron Down */}
@@ -1337,7 +1344,7 @@ function GeneralDiaryContent() {
                   }}
                   placeholder="DD/MM/YYYY"
                   title="Date From (DD/MM/YYYY)"
-                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 sm:!h-9 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
                 />
               </div>
             </div>
@@ -1358,11 +1365,43 @@ function GeneralDiaryContent() {
                   }}
                   placeholder="DD/MM/YYYY"
                   title="Date To (DD/MM/YYYY)"
-                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
+                  className="bg-white border-slate-200 shadow-2xs hover:border-slate-300 sm:!h-9 max-sm:!h-9 max-sm:!min-h-[36px] max-sm:!pl-2 max-sm:!pr-7 max-sm:!text-xs max-sm:!font-mono max-sm:!tracking-tight"
                 />
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Quick date presets */}
+        <div className="hidden xl:flex items-center gap-1.5 shrink-0">
+          {[
+            { label: "Today", days: 1 },
+            { label: "7 days", days: 7 },
+            { label: "30 days", days: 30 },
+          ].map(({ label, days }) => {
+            const start = days <= 1 ? todayISO : getDateDaysAgoIsoIST(days - 1);
+            const active = dateFrom === start && dateTo === todayISO;
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setDateFrom(start);
+                  setDateTo(todayISO);
+                  setPage(1);
+                }}
+                title={`Show ${label}`}
+                className={`h-9 px-2.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-blue-50 border-blue-300 text-blue-900 font-bold shadow-2xs"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Export PDF — hidden on mobile/tablet (in bottom nav); never clips on desktop when sidebar/filters expand */}
@@ -1374,10 +1413,10 @@ function GeneralDiaryContent() {
             disabled={exportingPdf}
             onClick={handleExportDateRangePdf}
             title="Export PDF for selected date range"
-            className="h-8 px-3 text-xs font-bold gap-1.5 shadow-md shrink-0 cursor-pointer whitespace-nowrap w-full sm:w-auto"
+            className="h-9 px-3.5 text-xs font-bold gap-1.5 shadow-sm shrink-0 cursor-pointer whitespace-nowrap"
           >
             {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-            <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
+            <span>{exportingPdf ? "Preparing..." : "Export PDF"}</span>
           </Button>
         </div>
       </div>
@@ -1450,51 +1489,17 @@ function GeneralDiaryContent() {
               )}
             </div>
           )}
-          <div className={`rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden ${showMobileList ? "hidden lg:block" : ""}`}>
+          <div className={`rounded-t-xl border border-slate-200 border-b-0 bg-white shadow-2xs overflow-hidden ${showMobileList ? "hidden lg:block" : ""}`}>
             <div className="overflow-x-auto w-full">
               <table className={`w-full text-xs text-left ${customCols.length === 0 ? "min-w-[850px] xl:min-w-0" : "min-w-[1100px]"}`}>
               <thead className="bg-[#0b192c] text-white uppercase text-[11px] tracking-wider font-sans">
                 <tr>
                   {columnOrder.map((col) => {
-                    const isDragging = draggedCol === col;
-                    const isOver = dragOverCol === col;
-
                     return (
                       <th
                         key={col}
-                        draggable={!activeSearchCol}
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData("text/plain", col);
-                          setDraggedCol(col);
-                        }}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          e.dataTransfer.dropEffect = "move";
-                        }}
-                        onDragEnter={() => {
-                          if (draggedCol && draggedCol !== col) {
-                            setDragOverCol(col);
-                          }
-                        }}
-                        onDragLeave={(e) => {
-                          if (e.currentTarget === e.target) {
-                            setDragOverCol(null);
-                          }
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          handleColumnDrop(col);
-                        }}
-                        onDragEnd={() => {
-                          setDraggedCol(null);
-                          setDragOverCol(null);
-                        }}
-                        className={`py-3 ${col === "gdNumber" ? "px-2 text-center" : "px-3.5"} align-top transition-all select-none cursor-grab active:cursor-grabbing ${
+                        className={`py-2.5 ${col === "gdNumber" ? "px-1.5 text-center" : "px-3"} align-top transition-all select-none ${
                           GD_COLUMN_WIDTHS[col] || ""
-                        } ${
-                          isDragging ? "opacity-30 bg-slate-800" : ""
-                        } ${
-                          isOver ? "border-l-4 border-l-cyan-400 bg-cyan-950/90 shadow-inner" : ""
                         }`}
                       >
                         {renderGDColumnHeader(col)}
@@ -1502,7 +1507,9 @@ function GeneralDiaryContent() {
                     );
                   })}
                   {activeTab === "SUGGESTIONS_DRAFTS" && (
-                    <th className="py-3 px-2.5 w-24 min-w-[88px] text-right align-top pt-3.5 whitespace-nowrap">Actions</th>
+                    <th className="py-2.5 px-2.5 w-[112px] min-w-[112px] text-right align-top whitespace-nowrap">
+                      Actions
+                    </th>
                   )}
                 </tr>
               </thead>
@@ -1553,10 +1560,10 @@ function GeneralDiaryContent() {
                     >
                       {columnOrder.map((col) => renderGDCell(col, rec))}
 
-                      {/* Actions (Only on Suggestions & Drafts for edit/delete; on Register, clicking any row opens full preview) */}
+                      {/* Suggestions & Drafts row actions: edit / delete */}
                       {activeTab === "SUGGESTIONS_DRAFTS" && (
-                        <td className="py-3.5 px-2.5 align-top text-right w-24 min-w-[88px]">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="py-2 px-2.5 align-middle text-right w-[112px] min-w-[112px]">
+                          <div className="flex items-center justify-end gap-1">
                             <Link href={`/general-diary/new?editDraft=${rec.id}`}>
                               <button
                                 type="button"
@@ -1587,7 +1594,7 @@ function GeneralDiaryContent() {
         </div>
 
           {/* Pagination Footer */}
-          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs text-slate-500 pt-2">
+          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-b-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 shadow-2xs !mt-0">
             <div className="min-w-0 sm:w-auto flex flex-wrap items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs text-slate-600 whitespace-nowrap">Rows per page:</span>
@@ -1671,6 +1678,153 @@ function GeneralDiaryContent() {
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Export PDF Preview */}
+      {exportPreviewOpen && exportPreviewMeta && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-2 sm:p-4 print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Export PDF Preview"
+          onClick={() => setExportPreviewOpen(false)}
+        >
+          <div
+            className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 bg-[#0b192c] px-4 py-3 text-white sm:px-5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 shrink-0 text-blue-300" />
+                  <h3 className="truncate text-sm font-bold sm:text-base">Export PDF Preview</h3>
+                </div>
+                <p className="mt-0.5 text-[11px] text-blue-200/90">
+                  {formatGdDateRange(exportPreviewMeta.startDate, exportPreviewMeta.endDate)} ·{" "}
+                  {exportPreviewRecords.length} {exportPreviewRecords.length === 1 ? "entry" : "entries"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExportPreviewOpen(false)}
+                className="rounded-lg p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer shrink-0"
+                aria-label="Close export preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-5">
+              <p className="text-[11px] text-slate-500">
+                Preview of the entries that will be included in the PDF.
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExportPreviewOpen(false)}
+                  className="text-xs px-3 cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleConfirmExportPdf}
+                  disabled={exportPreviewDownloading}
+                  className="gap-1.5 text-xs px-3 cursor-pointer"
+                >
+                  {exportPreviewDownloading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <FileDown className="h-3.5 w-3.5" />
+                  )}
+                  <span>{exportPreviewDownloading ? "Exporting..." : "Export PDF"}</span>
+                </Button>
+              </div>
+            </div>
+
+            {exportPreviewError && (
+              <div
+                role="alert"
+                className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 sm:mx-5"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {exportPreviewError}
+              </div>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-auto bg-slate-100 p-3 sm:p-4">
+              <div className="rounded-lg border border-slate-200 bg-white shadow-xs">
+                <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 px-3 py-3 sm:px-4">
+                  <div>
+                    <h4 className="text-sm font-bold tracking-tight text-slate-900">{exportPreviewMeta.title}</h4>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {exportPreviewMeta.fallbackStation} ·{" "}
+                      {formatGdDateRange(exportPreviewMeta.startDate, exportPreviewMeta.endDate)}
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {exportPreviewRecords.length} {exportPreviewRecords.length === 1 ? "entry" : "entries"}
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[980px] text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                      <tr>
+                        <th className="w-20 px-3 py-2">GD No.</th>
+                        <th className="w-32 px-3 py-2">Date &amp; Time</th>
+                        <th className="w-48 px-3 py-2">Entry for Officer</th>
+                        <th className="w-36 px-3 py-2">GD Type</th>
+                        <th className="w-52 px-3 py-2">Subject</th>
+                        <th className="px-3 py-2">Brief Description</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {exportPreviewRecords.map((rec) => {
+                        const [datePart, ...timeParts] = rec.activityDateTime.split(" ");
+                        return (
+                          <tr key={rec.id} className="align-top">
+                            <td className="px-3 py-2 font-mono text-xs font-bold text-blue-950">
+                              <span className="block">{getGdDisplayNumber(rec)}</span>
+                              {(rec.status === "SUGGESTED" || rec.status === "DRAFT") && (
+                                <span
+                                  className={`mt-0.5 inline-block rounded border px-1 py-0.5 text-[9px] font-bold ${
+                                    rec.status === "DRAFT"
+                                      ? "border-amber-200 bg-amber-50 text-amber-700"
+                                      : "border-purple-200 bg-purple-50 text-purple-700"
+                                  }`}
+                                >
+                                  {rec.status === "DRAFT" ? "Draft" : "Suggestion"}
+                                </span>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono">
+                              <span className="block font-bold text-slate-800">{toDDMMYYYY(datePart)}</span>
+                              <span className="text-[11px] text-slate-500">{timeParts.join(" ")}</span>
+                            </td>
+                            <td className="px-3 py-2">
+                              <span className="block font-bold text-slate-900">{rec.entryForOfficer.name}</span>
+                              <span className="text-[11px] text-slate-500">
+                                {rec.entryForOfficer.rank} • {rec.entryForOfficer.beltNumber}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 font-semibold text-slate-800">{rec.typeDisplay}</td>
+                            <td className="px-3 py-2 font-semibold text-slate-900">{rec.subject}</td>
+                            <td className="px-3 py-2 text-slate-700">
+                              <p className="line-clamp-2 [overflow-wrap:anywhere]">{cleanGdNarrative(rec.narrative)}</p>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>

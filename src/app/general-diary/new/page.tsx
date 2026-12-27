@@ -1210,7 +1210,7 @@ function NewGDEntryContent() {
       {/* Main Friendly Form Card */}
       <Card className="border-slate-200 shadow-sm bg-white overflow-hidden">
         {/* Banner */}
-        <div className="bg-[#203c88] text-white px-4 py-2.5">
+        <div className="bg-[#203c88] text-white px-4 py-1.5">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -1221,21 +1221,21 @@ function NewGDEntryContent() {
                   router.push("/general-diary");
                 }
               }}
-              className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title={editDraftId ? "Back" : "Back to Roznamcha GD"}
               aria-label={editDraftId ? "Back" : "Back to Roznamcha GD"}
             >
-              <ArrowLeft className="w-4 h-4 text-white" />
+              <ArrowLeft className="w-3.5 h-3.5 text-white" />
             </button>
             <div>
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-sm sm:text-base font-bold text-white">
                 {editDraftId ? "Edit GD Draft / Suggestion" : "Add New GD Entry"}
               </h2>
             </div>
           </div>
         </div>
 
-        <CardContent className="p-5 sm:p-7 space-y-6">
+        <CardContent className="p-4 sm:p-5 space-y-4">
           {/* Success Banner */}
           {successMessage && (
             <div className="p-4 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl flex items-center gap-2.5 text-sm font-semibold animate-in fade-in-50">
@@ -1252,20 +1252,18 @@ function NewGDEntryContent() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-3.5 pt-2 border-t border-slate-100 items-start">
-            {/* LEFT COLUMN: Who & When (Officer + Date & Time of Activity) */}
-            <div className="space-y-3.5">
-              {/* 1. Entry for Officer */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={officerDropdownRef}>
-                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[162px] shrink-0 whitespace-nowrap">
-                  <span>Entry for – Officer *</span>
-                </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-3.5 pt-2 border-t border-slate-100 items-start">
+            {/* 1. Entry for Officer */}
+            <div className="min-w-0 relative" ref={officerDropdownRef}>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <span>Entry for – Officer</span> <span className="text-red-500">*</span>
+              </label>
 
-                <div className="relative flex-1 min-w-0 max-w-[268px]">
+              <div className="relative min-w-0">
                   <button
                     type="button"
                     onClick={() => setOfficerDropdownOpen((prev) => !prev)}
-                    className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer text-left shadow-2xs"
+                    className="w-full h-10 flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer text-left shadow-2xs"
                   >
                     <div className="truncate">
                       {currentOfficer.name ? `${currentOfficer.name} (${formatPoliceRank(currentOfficer.rank)}${currentOfficer.beltNumber ? ` - ${currentOfficer.beltNumber}` : ""})` : officersLoading ? "Loading station officers…" : "Select an officer"}
@@ -1334,62 +1332,12 @@ function NewGDEntryContent() {
                 </div>
               </div>
 
-              {/* 2. Date & Time of Activity — user-selectable (back-dating allowed) */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[162px] shrink-0 whitespace-nowrap">
-                  <span>Date &amp; Time of Activity *</span>
-                </label>
-                <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
-                  <div className="w-[140px] shrink-0">
-                    <DatePickerDDMMYYYY
-                      value={activityDate}
-                      placeholder="DD/MM/YYYY"
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          setActivityDate(e.target.value);
-                        }
-                      }}
-                      title="Activity Date (DD/MM/YYYY)"
-                    />
-                  </div>
-                  <select
-                    value={hourSel}
-                    onChange={(e) => setHourSel(Number(e.target.value))}
-                    aria-label="Hour (24-hour)"
-                    title="Hour (00-23)"
-                    className="w-[58px] shrink-0 px-1.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
-                  >
-                    {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                      <option key={h} value={h}>
-                        {String(h).padStart(2, "0")}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={minuteSel}
-                    onChange={(e) => setMinuteSel(Number(e.target.value))}
-                    aria-label="Minute"
-                    title="Minute (00-59)"
-                    className="w-[58px] shrink-0 px-1.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
-                  >
-                    {Array.from({ length: 60 }, (_, i) => i).map((m) => (
-                      <option key={m} value={m}>
-                        {String(m).padStart(2, "0")}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: What (GD Type + Subject) */}
-            <div className="space-y-3.5">
               {/* 3. GD Type — searchable select */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 relative" ref={typeDropdownRef}>
-                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[74px] shrink-0 whitespace-nowrap">
-                  <span>GD Type *</span>
+              <div className="min-w-0 relative" ref={typeDropdownRef}>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <span>GD Type</span> <span className="text-red-500">*</span>
                 </label>
-                <div className="relative flex-1 min-w-0 flex items-center gap-1.5">
+                <div className="relative min-w-0 flex items-center gap-1.5">
                   <div className="relative flex-1 min-w-0">
                     <input
                       type="text"
@@ -1446,7 +1394,7 @@ function NewGDEntryContent() {
                         }
                       }}
                       placeholder="Type to search from official CMS list…"
-                      className="w-full pl-3 pr-14 py-2 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 placeholder:font-normal"
+                      className="w-full h-10 pl-3 pr-14 py-2 border rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-[#0b192c] bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 placeholder:font-normal"
                     />
                     <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                       {(typeSearchQuery || selectedType) && (
@@ -1525,12 +1473,62 @@ function NewGDEntryContent() {
                 </div>
               </div>
 
-              {/* 4. Subject */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center sm:w-[74px] shrink-0 whitespace-nowrap">
-                  <span>Subject *</span>
+              {/* 2. Date & Time of Activity — user-selectable (back-dating allowed) */}
+              <div className="min-w-0">
+                <label className="mb-1 flex items-center gap-2 text-[11px] font-bold text-slate-700">
+                  <span>Date &amp; Time of Activity <span className="text-red-500">*</span></span>
                 </label>
-                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                  <div className="w-[140px] shrink-0">
+                    <DatePickerDDMMYYYY
+                      value={activityDate}
+                      placeholder="DD/MM/YYYY"
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setActivityDate(e.target.value);
+                        }
+                      }}
+                      title="Activity Date (DD/MM/YYYY)"
+                      className="!h-10 !min-h-0"
+                    />
+                  </div>
+                  <select
+                    value={hourSel}
+                    onChange={(e) => setHourSel(Number(e.target.value))}
+                    aria-label="Hour (24-hour)"
+                    title="Hour (00-23)"
+                    className="w-[58px] h-10 shrink-0 px-1.5 py-0 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                  >
+                    {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                      <option key={h} value={h}>
+                        {String(h).padStart(2, "0")}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-sm font-bold text-slate-500" aria-hidden="true">:</span>
+                  <select
+                    value={minuteSel}
+                    onChange={(e) => setMinuteSel(Number(e.target.value))}
+                    aria-label="Minute"
+                    title="Minute (00-59)"
+                    className="w-[58px] h-10 shrink-0 px-1.5 py-0 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                  >
+                    {Array.from({ length: 60 }, (_, i) => i).map((m) => (
+                      <option key={m} value={m}>
+                        {String(m).padStart(2, "0")}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">24 H</span>
+                </div>
+              </div>
+
+              {/* 4. Subject */}
+              <div className="min-w-0 md:col-span-1 xl:col-span-3">
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <span>Subject</span> <span className="text-red-500">*</span>
+                </label>
+                <div className="flex items-center gap-1.5 min-w-0">
                   <input
                     ref={subjectInputRef}
                     type="text"
@@ -1547,7 +1545,7 @@ function NewGDEntryContent() {
                       }
                     }}
                     placeholder="e.g. Aagaz or Ravangi for Investigation"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-950 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-[#0b192c]"
+                    className="w-full h-10 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-950 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-[#0b192c]"
                   />
                   <VoiceInputButton
                     onTranscript={(text) => setSubject((prev) => (prev ? `${prev} ${text}` : text))}
@@ -1557,7 +1555,6 @@ function NewGDEntryContent() {
                   />
                 </div>
               </div>
-            </div>
           </div>
 
           {/* Criminal Case Specific Fields: Case Type & Acts and Sections Applicable */}
@@ -1980,6 +1977,7 @@ function NewGDEntryContent() {
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                   <span>GD Brief (Description) *</span>
                 </label>
+                <span className="text-[10px] font-semibold text-slate-400 tabular-nums">{narrative.length} chars</span>
               </div>
               <div className="flex items-center gap-2">
 
@@ -2092,7 +2090,7 @@ function NewGDEntryContent() {
               entryType={selectedType || "MISCELLANEOUS_EVENT"}
               enableGhost={!editDraftId || narrative !== loadedDraftNarrativeRef.current}
               placeholder="Enter brief description of the police station activity..."
-              inputClassName="px-3.5 py-3 text-xs sm:text-sm leading-relaxed text-slate-900 focus:ring-2 focus:ring-[#0b192c] min-h-[130px]"
+              inputClassName="px-3.5 py-3 text-xs sm:text-sm leading-relaxed text-slate-900 focus:ring-2 focus:ring-[#0b192c] min-h-[150px] sm:min-h-[200px]"
             />
           </div>
 
@@ -2136,7 +2134,7 @@ function NewGDEntryContent() {
           </div>
 
           {/* Action Buttons — Desktop / Tablet */}
-          <div className="hidden sm:flex pt-4 border-t border-slate-200 flex-wrap items-center justify-between gap-3">
+          <div className="hidden sm:flex pt-3 border-t border-slate-200 flex-wrap items-center justify-between gap-3">
             <Button
               type="button"
               variant="outline"

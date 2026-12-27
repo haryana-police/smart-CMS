@@ -45,7 +45,6 @@ import {
   SlidersHorizontal,
   Columns3,
   PlusCircle,
-  GripVertical,
   RotateCcw,
   ArrowRightLeft,
   Link2,
@@ -270,7 +269,7 @@ function ComplaintListContent() {
     return DEFAULT_COMPLAINT_VISIBLE_COLUMNS;
   });
 
-  // Column Reordering (Grab & Drag)
+  // Column order (fixed; drag-to-reorder feature removed)
   type ComplaintColKey = string;
   const DEFAULT_COMPLAINT_COLUMN_ORDER: ComplaintColKey[] = [
     "srNo",
@@ -313,42 +312,14 @@ function ComplaintListContent() {
     return custom ? custom.label : colKey;
   };
 
-  const [columnOrder, setColumnOrder] = useState<ComplaintColKey[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("cms_complaint_column_order");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length >= 4) {
-            if (!parsed.includes("policeStation")) {
-              const idIdx = parsed.indexOf("complaintId");
-              const next = [...parsed];
-              next.splice(idIdx >= 0 ? idIdx + 1 : 0, 0, "policeStation");
-              return next;
-            }
-            return parsed;
-          }
-        }
-      } catch {}
-    }
-    return DEFAULT_COMPLAINT_COLUMN_ORDER;
-  });
+  const columnOrder: ComplaintColKey[] = [
+    ...DEFAULT_COMPLAINT_COLUMN_ORDER,
+    ...customCols.filter((c) => c.isActive).map((c) => c.key),
+  ];
 
-  // Keep columnOrder and visibleColumns in sync with custom columns
+  // Keep custom column visibility in sync with Table Manager columns
   useEffect(() => {
     if (customCols.length > 0) {
-      setColumnOrder((prev) => {
-        const activeKeys = customCols.filter((c) => c.isActive).map((c) => c.key);
-        const missing = activeKeys.filter((k) => !prev.includes(k));
-        if (missing.length > 0) {
-          const next = [...prev, ...missing];
-          try {
-            localStorage.setItem("cms_complaint_column_order", JSON.stringify(next));
-          } catch {}
-          return next;
-        }
-        return prev;
-      });
       setVisibleColumns((prev) => {
         const next = { ...prev };
         let changed = false;
@@ -362,38 +333,6 @@ function ComplaintListContent() {
       });
     }
   }, [customCols]);
-
-  const [draggedCol, setDraggedCol] = useState<ComplaintColKey | null>(null);
-  const [dragOverCol, setDragOverCol] = useState<ComplaintColKey | null>(null);
-
-  const handleColumnDrop = (targetCol: ComplaintColKey) => {
-    if (!draggedCol || draggedCol === targetCol) return;
-    setColumnOrder((prev) => {
-      const next = [...prev];
-      const srcIdx = next.indexOf(draggedCol);
-      const tgtIdx = next.indexOf(targetCol);
-      if (srcIdx === -1 || tgtIdx === -1) return prev;
-      next.splice(srcIdx, 1);
-      next.splice(tgtIdx, 0, draggedCol);
-      try {
-        localStorage.setItem("cms_complaint_column_order", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    setDraggedCol(null);
-    setDragOverCol(null);
-  };
-
-  const resetColumnOrder = () => {
-    const fullOrder = [
-      ...DEFAULT_COMPLAINT_COLUMN_ORDER,
-      ...customCols.filter((c) => c.isActive).map((c) => c.key),
-    ];
-    setColumnOrder(fullOrder);
-    try {
-      localStorage.removeItem("cms_complaint_column_order");
-    } catch {}
-  };
 
   const toggleColumn = (key: string) => {
     setVisibleColumns((prev) => {
@@ -424,7 +363,6 @@ function ComplaintListContent() {
     try {
       localStorage.removeItem("cms_complaint_visible_columns");
     } catch {}
-    resetColumnOrder();
   };
 
   const [priorityFilter, setPriorityFilter] = useState(initialPriority);
@@ -1194,15 +1132,8 @@ function ComplaintListContent() {
     return (
       <div className="space-y-1 relative" data-column-search-box="true">
         <div className="flex items-center justify-between gap-1">
-          {/* Grab Handle + Column Name / Inline Search */}
+          {/* Column Name / Inline Search */}
           <div className="flex items-center gap-1 min-w-0 flex-1">
-            <span
-              className="text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
-              title="Grab & drag to reorder position"
-            >
-              <GripVertical className="w-3 h-3" />
-            </span>
-
             {isSearching ? (
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -2241,14 +2172,6 @@ function ComplaintListContent() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={resetColumnOrder}
-                            className="text-[10px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
-                            title={t("कॉलम का ░म ░ीसेट ░ें", "Reset column order")}
-                          >
-                            Reset Order
-                          </button>
-                          <button
-                            type="button"
                             onClick={resetColumns}
                             className="text-[10px] font-bold text-blue-700 hover:text-blue-900 cursor-pointer"
                           >
@@ -2370,9 +2293,6 @@ function ComplaintListContent() {
                         )}
                       </div>
                       <div className="pt-2 mt-2 border-t border-slate-100 space-y-1">
-                        <div className="text-[10px] text-slate-500">
-                          💡 <em>{t("▓म का ░म ▓ने के िए उसका ░्षक खींचें।", "Drag column headers to reorder them.")}</em>
-                        </div>
                         <Link
                           href="/settings?tab=table-manager"
                           className="flex items-center justify-between text-[11px] font-bold text-indigo-600 hover:text-indigo-800 pt-1"
@@ -2532,49 +2452,14 @@ function ComplaintListContent() {
                   <tr>
                     {columnOrder.map((col) => {
                       if (!isColumnShown(col)) return null;
-                      const isDragging = draggedCol === col;
-                      const isOver = dragOverCol === col;
 
                       return (
                         <th
                           key={col}
-                          draggable={!activeSearchCol}
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData("text/plain", col);
-                            setDraggedCol(col);
-                          }}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = "move";
-                          }}
-                          onDragEnter={() => {
-                            if (draggedCol && draggedCol !== col) {
-                              setDragOverCol(col);
-                            }
-                          }}
-                          onDragLeave={(e) => {
-                            if (e.currentTarget === e.target) {
-                              setDragOverCol(null);
-                            }
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            handleColumnDrop(col);
-                          }}
-                          onDragEnd={() => {
-                            setDraggedCol(null);
-                            setDragOverCol(null);
-                          }}
                           className={`transition-all select-none ${
                             col === "srNo"
                               ? "py-3 px-2 w-14 max-w-[56px] text-center"
-                              : `py-3 px-4 cursor-grab active:cursor-grabbing ${
-                                  col === "dateTime" ? "whitespace-nowrap" : ""
-                                } ${
-                                  isDragging ? "opacity-30 bg-slate-200" : ""
-                                } ${
-                                  isOver ? "border-l-4 border-l-blue-600 bg-blue-50/80 shadow-inner" : ""
-                                }`
+                              : `py-3 px-4 ${col === "dateTime" ? "whitespace-nowrap" : ""}`
                           }`}
                         >
                           {renderComplaintColumnHeader(col)}

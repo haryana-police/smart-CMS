@@ -37,7 +37,6 @@ import {
   SlidersHorizontal,
   Columns3,
   PlusCircle,
-  GripVertical,
   RotateCcw,
   ArrowRightLeft,
   Link2,
@@ -299,7 +298,7 @@ function FIRRegisterPageContent() {
     return DEFAULT_FIR_VISIBLE_COLUMNS;
   });
 
-  // Column Reordering (Grab & Drag)
+  // Column order (fixed; drag-to-reorder feature removed)
   type FIRColKey = string;
   const DEFAULT_FIR_COLUMN_ORDER: FIRColKey[] = [
     "firNumber",
@@ -340,36 +339,14 @@ function FIRRegisterPageContent() {
     return found ? found.label : colKey;
   };
 
-  const [columnOrder, setColumnOrder] = useState<FIRColKey[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("cms_fir_column_order");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length >= DEFAULT_FIR_COLUMN_ORDER.length) {
-            return parsed;
-          }
-        }
-      } catch {}
-    }
-    return DEFAULT_FIR_COLUMN_ORDER;
-  });
+  const columnOrder: FIRColKey[] = [
+    ...DEFAULT_FIR_COLUMN_ORDER,
+    ...customCols.filter((c) => c.isActive).map((c) => c.key),
+  ];
 
-  // Keep columnOrder and visibleColumns in sync with custom columns
+  // Keep custom column visibility in sync with Table Manager columns
   useEffect(() => {
     if (customCols.length > 0) {
-      setColumnOrder((prev) => {
-        const activeKeys = customCols.filter((c) => c.isActive).map((c) => c.key);
-        const missing = activeKeys.filter((k) => !prev.includes(k));
-        if (missing.length > 0) {
-          const next = [...prev, ...missing];
-          try {
-            localStorage.setItem("cms_fir_column_order", JSON.stringify(next));
-          } catch {}
-          return next;
-        }
-        return prev;
-      });
       setVisibleColumns((prev) => {
         const next = { ...prev };
         let changed = false;
@@ -383,38 +360,6 @@ function FIRRegisterPageContent() {
       });
     }
   }, [customCols]);
-
-  const [draggedCol, setDraggedCol] = useState<FIRColKey | null>(null);
-  const [dragOverCol, setDragOverCol] = useState<FIRColKey | null>(null);
-
-  const handleColumnDrop = (targetCol: FIRColKey) => {
-    if (!draggedCol || draggedCol === targetCol) return;
-    setColumnOrder((prev) => {
-      const next = [...prev];
-      const srcIdx = next.indexOf(draggedCol);
-      const tgtIdx = next.indexOf(targetCol);
-      if (srcIdx === -1 || tgtIdx === -1) return prev;
-      next.splice(srcIdx, 1);
-      next.splice(tgtIdx, 0, draggedCol);
-      try {
-        localStorage.setItem("cms_fir_column_order", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    setDraggedCol(null);
-    setDragOverCol(null);
-  };
-
-  const resetColumnOrder = () => {
-    const fullOrder = [
-      ...DEFAULT_FIR_COLUMN_ORDER,
-      ...customCols.filter((c) => c.isActive).map((c) => c.key),
-    ];
-    setColumnOrder(fullOrder);
-    try {
-      localStorage.removeItem("cms_fir_column_order");
-    } catch {}
-  };
 
   // Column-specific search states (click column name to search, click arrow to sort)
   const [columnSearch, setColumnSearch] = useState<Record<string, string>>(() => {
@@ -451,7 +396,6 @@ function FIRRegisterPageContent() {
     try {
       localStorage.removeItem("cms_fir_visible_columns");
     } catch {}
-    resetColumnOrder();
   };
 
   // Master Filter Tabs
@@ -1000,15 +944,8 @@ function FIRRegisterPageContent() {
     return (
       <div className="space-y-1 relative" data-column-search-box="true">
         <div className="flex items-center justify-between gap-1.5 min-w-0">
-          {/* Grab Handle + Column Name / Inline Search */}
+          {/* Column Name / Inline Search */}
           <div className="flex items-center gap-1 min-w-0 flex-1">
-            <span
-              className="text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing p-0.5 rounded shrink-0 transition-colors"
-              title={t("कॉलम पकड़कर इधर-उधर खींचें (Grab & drag to reorder position)", "Drag the column header to reorder it")}
-            >
-              <GripVertical className="w-3 h-3" />
-            </span>
-
             {isSearching ? (
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -1710,13 +1647,6 @@ function FIRRegisterPageContent() {
                     <span className="font-bold text-slate-800">Toggle Columns</span>
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={resetColumnOrder}
-                        className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-medium cursor-pointer"
-                        title={t("कॉलम क्रम रीसेट करें", "Reset column order")}
-                      >
-                        Reset Order
-                      </button>
-                      <button
                         onClick={resetColumns}
                         className="text-[11px] text-red-600 hover:underline font-medium cursor-pointer"
                       >
@@ -1783,9 +1713,6 @@ function FIRRegisterPageContent() {
                     )}
                   </div>
                   <div className="pt-2 border-t border-slate-100 space-y-1 px-1">
-                    <div className="text-[10px] text-slate-500">
-                      💡 <em>{t("कॉलम का क्रम बदलने के लिए उसका शीर्षक खींचें।", "Drag column headers to reorder them.")}</em>
-                    </div>
                     <Link
                       href="/settings?tab=table-manager"
                       className="flex items-center justify-between text-[11px] font-bold text-indigo-600 hover:text-indigo-800 pt-1"
@@ -2041,10 +1968,8 @@ function FIRRegisterPageContent() {
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
                 {columnOrder.map((col) => {
                   if (!visibleColumns[col]) return null;
-                  const isDragging = draggedCol === col;
-                  const isOver = dragOverCol === col;
 
-                  // Keep header chrome (drag handle + label + search + sort) readable;
+                  // Keep header chrome (label + search + sort) readable;
                   // a narrower table scrolls horizontally instead of crushing labels.
                   const minWidthClass =
                     col === "daysPending"
@@ -2064,39 +1989,8 @@ function FIRRegisterPageContent() {
                   return (
                     <th
                       key={col}
-                      draggable={!activeSearchCol}
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("text/plain", col);
-                        setDraggedCol(col);
-                      }}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "move";
-                      }}
-                      onDragEnter={() => {
-                        if (draggedCol && draggedCol !== col) {
-                          setDragOverCol(col);
-                        }
-                      }}
-                      onDragLeave={(e) => {
-                        if (e.currentTarget === e.target) {
-                          setDragOverCol(null);
-                        }
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        handleColumnDrop(col);
-                      }}
-                      onDragEnd={() => {
-                        setDraggedCol(null);
-                        setDragOverCol(null);
-                      }}
-                      className={`py-2.5 px-2 transition-all select-none cursor-grab active:cursor-grabbing ${minWidthClass} ${
+                      className={`py-2.5 px-2 transition-all select-none ${minWidthClass} ${
                         col === "daysPending" ? "text-center" : ""
-                      } ${
-                        isDragging ? "opacity-30 bg-slate-200" : ""
-                      } ${
-                        isOver ? "border-l-4 border-l-blue-600 bg-blue-50/80 shadow-inner" : ""
                       }`}
                     >
                       {renderColumnHeader(col)}
