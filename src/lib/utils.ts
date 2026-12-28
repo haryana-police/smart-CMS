@@ -176,8 +176,8 @@ export function formatDateTime(date: string | Date | null | undefined): string {
     }).formatToParts(d);
     const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
     if (map.day && map.month && map.year && map.hour && map.minute) {
-      const ampm = (map.dayPeriod || (d.getHours() >= 12 ? "PM" : "AM")).toUpperCase();
-      return `${map.day}/${map.month}/${map.year} ${map.hour.padStart(2, "0")}:${map.minute.padStart(2, "0")} ${ampm}`;
+      const hh = (map.hour === "24" ? "00" : map.hour).padStart(2, "0");
+      return `${map.day}/${map.month}/${map.year} ${hh}:${map.minute.padStart(2, "0")}`;
     }
   } catch {
     // Fallback below

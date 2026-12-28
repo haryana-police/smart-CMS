@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -824,9 +825,8 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="date"
-                            max={new Date().toISOString().split("T")[0]}
+                          <DatePickerDDMMYYYY
+                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                             value={row.departureDate}
                             onChange={(e) => updateTourJourneyRow(row.id, { departureDate: e.target.value })}
                             className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
@@ -858,9 +858,8 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="date"
-                            max={new Date().toISOString().split("T")[0]}
+                          <DatePickerDDMMYYYY
+                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                             value={row.arrivalDate}
                             onChange={(e) => updateTourJourneyRow(row.id, { arrivalDate: e.target.value })}
                             className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
@@ -1297,9 +1296,8 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="date"
-                            max={new Date().toISOString().split("T")[0]}
+                          <DatePickerDDMMYYYY
+                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                             value={row.departureDate}
                             onChange={(e) => updateClaimJourneyRow(row.id, { departureDate: e.target.value })}
                             className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
@@ -1323,9 +1321,8 @@ export default function TADAPage() {
                           />
                         </td>
                         <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="date"
-                            max={new Date().toISOString().split("T")[0]}
+                          <DatePickerDDMMYYYY
+                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                             value={row.arrivalDate}
                             onChange={(e) => updateClaimJourneyRow(row.id, { arrivalDate: e.target.value })}
                             className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
@@ -1600,9 +1597,8 @@ export default function TADAPage() {
                       <label className="text-[11px] font-semibold text-slate-600 block mb-1">
                         5. Treasury Voucher Date
                       </label>
-                      <input
-                        type="date"
-                        max={new Date().toISOString().split("T")[0]}
+                      <DatePickerDDMMYYYY
+                        placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                         value={bill.form2JourneyDetails.treasuryVoucherDate}
                         onChange={(e) =>
                           setBill((prev) => ({
@@ -1642,9 +1638,8 @@ export default function TADAPage() {
                       <label className="text-[11px] font-semibold text-slate-600 block mb-1">
                         10. Advance Reference Date
                       </label>
-                      <input
-                        type="date"
-                        max={new Date().toISOString().split("T")[0]}
+                      <DatePickerDDMMYYYY
+                        placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                         value={bill.form2JourneyDetails.advanceRefDate}
                         onChange={(e) =>
                           setBill((prev) => ({
@@ -1784,9 +1779,8 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">2. {t('बिल दिनांक', 'Bill Date')}</label>
-                  <input
-                    type="date"
-                    max={new Date().toISOString().split("T")[0]}
+                  <DatePickerDDMMYYYY
+                    placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                     value={bill.form3MainPage.billDate}
                     onChange={(e) =>
                       setBill((prev) => ({
@@ -1832,9 +1826,8 @@ export default function TADAPage() {
 
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">5. {t('दिनांक', 'Voucher Date')}</label>
-                  <input
-                    type="date"
-                    max={new Date().toISOString().split("T")[0]}
+                  <DatePickerDDMMYYYY
+                    placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                     value={bill.form3MainPage.voucherDate}
                     onChange={(e) =>
                       setBill((prev) => ({

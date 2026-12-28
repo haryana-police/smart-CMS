@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React from "react";
 
@@ -79,7 +80,7 @@ export function CyberProformaDocument({ fields, set, readOnly = false }: {
         </div>
         <div className="flex items-center gap-2 sm:justify-end">
           <span className={label}>Date -</span>
-          <input type="date" value={fields.issueDate} onChange={(event) => change("issueDate")(event.target.value)} className={`${box} w-40`} />
+          <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={fields.issueDate} onChange={(event) => change("issueDate")(event.target.value)} className={`${box} w-40`} />
         </div>
       </div>
 
@@ -90,7 +91,7 @@ export function CyberProformaDocument({ fields, set, readOnly = false }: {
           <div className="flex items-center gap-2"><span className={label}>Complaint No.</span><span className="font-semibold">{fields.complaintNumber}</span></div>
         )}
         <div className="flex items-center gap-2"><span className={label}>Incident Date</span>
-          <input type="date" value={fields.incidentDate} onChange={(event) => change("incidentDate")(event.target.value)} className={box} />
+          <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={fields.incidentDate} onChange={(event) => change("incidentDate")(event.target.value)} className={box} />
         </div>
         <div className="flex items-center gap-2"><span className={label}>Section(s)</span>
           <Field name="sections" value={fields.sections} onChange={change("sections")} placeholder="e.g. 318(4), 316(2) BNS" />

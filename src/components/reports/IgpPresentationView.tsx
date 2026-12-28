@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -128,7 +129,7 @@ function BriefingSlide({index, briefing, edits, edit, today}:{
             onChange={value=>edit(titleKey,value)} />
           {coverDetails && <div style={{fontSize:'0.55em',marginTop:'0.6em',display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'0.65em'}}>
             <span>Report cutoff: {displayDate(briefing.cutoff)}</span>
-            <label>Meeting date <input type="date" max={today} value={edits.meetingDate || ''}
+            <label>Meeting date <DatePickerDDMMYYYY placeholder="DD/MM/YYYY" max={today} value={edits.meetingDate || ''}
               onChange={e=>{if(e.target.value<=today)edit('meetingDate',e.target.value);}} /></label>
             <label>Time <TimeInput24h value={edits.meetingTime || ''} onChange={e=>edit('meetingTime',e.target.value)} /></label>
             <label>Venue <input type="text" placeholder="—" value={edits.meetingVenue || ''}
@@ -185,7 +186,7 @@ export function IgpPresentationView({data}:{data:IgpBriefing}) {
         </select></label>
         <button type="button" aria-label="Next slide" className="border p-1" disabled={slide===igpSlides.length-1} onClick={()=>setSlide(slide+1)}><ChevronRight size={16}/></button>
       </div>}
-      <label className="flex items-center gap-2">Report cutoff <input type="date" aria-label="IGP report cutoff" value={cutoff} max={today}
+      <label className="flex items-center gap-2">Report cutoff <DatePickerDDMMYYYY placeholder="DD/MM/YYYY" aria-label="IGP report cutoff" value={cutoff} max={today}
         className="border p-1.5" onChange={e=>{if(e.target.value>today){setError('Future dates are not allowed.');return;}setCutoff(e.target.value);setError('');}} /></label>
       <button type="button" className="border px-3 py-2" disabled={!valid || loading} onClick={()=>void refresh()}>{loading?'Loading…':'Refresh Autofill'}</button>
       <button type="button" className="ml-auto flex items-center gap-2 bg-blue-900 px-3 py-2 text-white disabled:opacity-50" disabled={!ready}

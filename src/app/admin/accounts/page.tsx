@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
@@ -3826,18 +3827,16 @@ export default function AccountManagementPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Start Date</label>
-                  <input
-                    type="date"
-                    value={allocStartDate}
+                  <DatePickerDDMMYYYY
+                    allowFutureDates placeholder="DD/MM/YYYY" value={allocStartDate}
                     onChange={(e) => setAllocStartDate(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2"
                   />
                 </div>
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">End Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={allocEndDate}
+                  <DatePickerDDMMYYYY
+                    allowFutureDates placeholder="DD/MM/YYYY" value={allocEndDate}
                     onChange={(e) => setAllocEndDate(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2"
                   />

@@ -1,4 +1,5 @@
 'use client';
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEffect,useRef,useState,type CSSProperties,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent,type ClipboardEvent as ReactClipboardEvent } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { WEEKLY_TEMPLATE,fixedKey,dataKey,validDiaryPeriod,diaryToday,validDiaryKey,emptyDiaryLayout,type DiaryLayout,type DiaryPacket,type DiaryValue,type DiaryTemplateRow,type DiarySheet } from '@/lib/weeklyDiary';
@@ -627,8 +628,8 @@ export function WeeklyDiaryWorkbook() {
     <div className="no-print bg-white border p-3 space-y-2 text-xs">
       <div className="flex flex-wrap items-center gap-3">
         <label>Police Station <select aria-label="Weekly diary police station" disabled={busy} value={station} onChange={e=>changePeriod(setStation,e.target.value)} className="border p-2"><option value="">Select station</option>{[...new Set([station,...stations].filter(Boolean))].map(s=><option key={s}>{s}</option>)}</select></label>
-        <label>From <input aria-label="Weekly diary from" type="date" max={today} disabled={busy} value={from} onChange={e=>{if(e.target.value>today){setError('Future dates are not allowed.');return;}changePeriod(setFrom,e.target.value);}} className="border p-2" /></label>
-        <label>To <input aria-label="Weekly diary to" type="date" min={from || undefined} max={today} disabled={busy} value={to} onChange={e=>{if(e.target.value>today){setError('Future dates are not allowed.');return;}changePeriod(setTo,e.target.value);}} className="border p-2" /></label>
+        <label>From <DatePickerDDMMYYYY aria-label="Weekly diary from" placeholder="DD/MM/YYYY" max={today} disabled={busy} value={from} onChange={e=>{if(e.target.value>today){setError('Future dates are not allowed.');return;}changePeriod(setFrom,e.target.value);}} className="border p-2" /></label>
+        <label>To <DatePickerDDMMYYYY aria-label="Weekly diary to" placeholder="DD/MM/YYYY" min={from || undefined} max={today} disabled={busy} value={to} onChange={e=>{if(e.target.value>today){setError('Future dates are not allowed.');return;}changePeriod(setTo,e.target.value);}} className="border p-2" /></label>
         <button disabled={!valid || busy || loading} onClick={()=>{if((!Object.keys(edits).length&&!layoutDirty)||confirm('Reload backend data without unsaved edits?'))setRefresh(r=>r+1);}} className="border px-3 py-2">Refresh Autofill</button>
         <button disabled={!matching || loading || busy} onClick={save} className="bg-blue-900 text-white px-3 py-2">Save All Sheets</button>
         <button disabled={!matching || loading || busy || !history.length} onClick={()=>undoEdit()} className="border px-3 py-2">Undo</button><button disabled={!matching || loading || busy || !redo.length} onClick={()=>undoEdit(true)} className="border px-3 py-2">Redo</button>

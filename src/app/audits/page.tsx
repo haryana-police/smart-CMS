@@ -1,4 +1,5 @@
 'use client';
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -91,8 +92,8 @@ export default function AuditsPage(){
       <div className="flex flex-wrap gap-2 items-end">
         <label className="text-xs">Audit template<select className={control+' block max-w-56'} defaultValue="" onChange={e=>{if(e.target.value){setName(e.target.value);setFilter({...initial,...templates[e.target.value]});}}}><option value="">Choose a template</option>{Object.keys(templates).map(t=><option key={t}>{t}</option>)}</select></label><label className="text-xs">Source<select className={control+' block'} value={filter.source} onChange={e=>change({source:e.target.value})}><option value="all">All sources</option>{auditSources.map(s=><option key={s}>{s}</option>)}</select></label>
         <label className="text-xs">Date preset<select className={control+' block'} defaultValue="" onChange={e=>{if(e.target.value)change(auditPeriod(e.target.value));}}><option value="">Custom / all dates</option>{['Today','Yesterday','Last 7 days','Last 15 days','Last 30 days','This month','Previous month','This quarter','This year','Previous year','Financial year','Calendar year'].map(p=><option key={p}>{p}</option>)}</select></label><label className="text-xs">Date field<select className={control+' block'} value={filter.dateField} onChange={e=>change({dateField:e.target.value})}>{['registered','updated','assigned','submitted'].map(s=><option key={s}>{s}</option>)}</select></label>
-        <label className="text-xs">From<input className={control+' block'} type="date" value={filter.from||''} onChange={e=>change({from:e.target.value})}/></label>
-        <label className="text-xs">To<input className={control+' block'} type="date" value={filter.to||''} onChange={e=>change({to:e.target.value})}/></label>
+        <label className="text-xs">From<DatePickerDDMMYYYY className={control+' block'} allowFutureDates placeholder="DD/MM/YYYY" value={filter.from||''} onChange={e=>change({from:e.target.value})}/></label>
+        <label className="text-xs">To<DatePickerDDMMYYYY className={control+' block'} allowFutureDates placeholder="DD/MM/YYYY" value={filter.to||''} onChange={e=>change({to:e.target.value})}/></label>
         <input aria-label="Search audit records" className={control} placeholder="Search reference, officer, status…" value={filter.search||''} onChange={e=>change({search:e.target.value})}/>
         <button className={control} onClick={()=>setAdvanced(!advanced)}>Advanced filters / columns</button><button className={control} onClick={()=>setFilter(initial)}>Clear all</button><button className={control} onClick={()=>setRevision(v=>v+1)}>Refresh</button>
       </div>

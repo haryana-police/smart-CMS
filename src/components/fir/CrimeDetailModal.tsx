@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { CoinCurrencySection, type CurrencyRow } from "./CoinCurrencySection";
@@ -2253,7 +2254,7 @@ export function CrimeDetailModal({
 
                         <div className="grid grid-cols-2 gap-3 max-sm:items-stretch">
                           <label className="text-xs font-semibold max-sm:flex max-sm:flex-col max-sm:justify-between">Property status<select className="mt-1 w-full rounded border p-2 max-sm:h-10" value={propStatus} onChange={e=>setPropStatus(e.target.value)}><option value="">Not recorded</option><option value="STOLEN">Stolen / missing</option><option value="RECOVERED">Recovered</option><option value="SEIZED">Seized</option></select></label>
-                          <label className="text-xs font-semibold max-sm:flex max-sm:flex-col max-sm:justify-between">Actual recovery / seizure date<input className="mt-1 w-full rounded border p-2 max-sm:h-10" type="date" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
+                          <label className="text-xs font-semibold max-sm:flex max-sm:flex-col max-sm:justify-between">Actual recovery / seizure date<DatePickerDDMMYYYY className="mt-1 w-full rounded border p-2 max-sm:h-10" allowFutureDates placeholder="DD/MM/YYYY" value={propRecoveredAt} onChange={e=>setPropRecoveredAt(e.target.value)} /></label>
                         </div>
                         <div className="flex justify-end pt-1">
                           <Button

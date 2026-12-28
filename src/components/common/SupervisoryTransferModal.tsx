@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, ArrowRightLeft, UserCheck, History, Building2, CheckCircle2, Loader2 } from "lucide-react";
 import type { RecordTransfer } from "@/lib/recordCustody";
 import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+import { TransferTimeline } from "@/components/common/TransferTimeline";
 import {
   classifyUnitCategory,
   getUnitCategoryOptions,
@@ -380,39 +381,14 @@ export function SupervisoryTransferModal({
             </div>
           </form>
         ) : (
-          <div className="p-5 max-h-80 overflow-y-auto space-y-2.5">
-            {history.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">
-                No transfer history recorded yet.
-              </p>
-            ) : (
-              history.map((h) => (
-                <div
-                  key={h.id}
-                  className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">
-                      {h.from.name} → {h.to.name}
-                    </span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
-                      {h.status}
-                    </span>
-                  </div>
-                  {h.markedTo && (
-                    <p className="text-slate-700">
-                      <strong>Marked To:</strong> {h.markedTo.name}
-                      {h.markedTo.rank ? ` (${h.markedTo.rank})` : ""}
-                    </p>
-                  )}
-                  <p className="text-slate-600">{h.reason}</p>
-                  <p className="text-[10px] text-slate-400">
-                    {h.requestedByName || h.requestedBy} •{" "}
-                    {new Date(h.requestedAt).toLocaleString("en-IN")}
-                  </p>
-                </div>
-              ))
-            )}
+          <div className="p-4 max-h-96 overflow-y-auto">
+            <TransferTimeline
+              kind={target.kind}
+              recordId={target.id}
+              recordReference={target.reference}
+              initialTransfers={history}
+              placeholder="Search station, district, officer, remarks..."
+            />
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -2026,9 +2027,8 @@ export function CrimeSitrepView({
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs" title="Change Report Date to audit strictly the back day's 24 hours">
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
             <span className="font-bold text-slate-600 text-[11px] whitespace-nowrap">Report Date:</span>
-            <input
-              type="date"
-              max={maxAllowedDate}
+            <DatePickerDDMMYYYY
+              placeholder="DD/MM/YYYY" max={maxAllowedDate}
               value={getIsoDateFromDisplay(data.reportDate)}
               onChange={(e) => handleReportDateChange(e.target.value)}
               className="bg-transparent font-semibold text-slate-800 text-xs focus:outline-none cursor-pointer"
@@ -2291,9 +2291,8 @@ export function CrimeSitrepView({
                 </div>
                 <div>
                   <label className="text-[10px] font-bold uppercase text-slate-600 block">Report Date</label>
-                  <input
-                    type="date"
-                    max={maxAllowedDate}
+                  <DatePickerDDMMYYYY
+                    placeholder="DD/MM/YYYY" max={maxAllowedDate}
                     value={getIsoDateFromDisplay(data.reportDate)}
                     onChange={(e) => handleReportDateChange(e.target.value)}
                     className="w-full mt-1 p-1.5 bg-white border border-slate-300 rounded text-xs font-mono"

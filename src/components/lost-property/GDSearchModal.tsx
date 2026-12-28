@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useState } from "react";
 import { X, Search, RotateCcw, Check, BookOpen, Calendar, User, FileText } from "lucide-react";
@@ -120,9 +121,8 @@ export function GDSearchModal({ isOpen, onClose, onSelectGD }: GDSearchModalProp
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Date Range From</label>
-              <input
-                type="date"
-                max={new Date().toISOString().split("T")[0]}
+              <DatePickerDDMMYYYY
+                placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-xs"
@@ -131,9 +131,8 @@ export function GDSearchModal({ isOpen, onClose, onSelectGD }: GDSearchModalProp
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Date Range To</label>
-              <input
-                type="date"
-                max={new Date().toISOString().split("T")[0]}
+              <DatePickerDDMMYYYY
+                placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-xs"

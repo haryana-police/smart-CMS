@@ -111,6 +111,8 @@ const SOURCE_OF_INFO_OPTIONS = [
   "Citizen Service Center",
   "Citizen/General Public",
   "CM Office",
+  "CM WINDOW",
+  "PM WINDOW",
   "Court",
   "CPs",
   "CVO (P) Haryana",
@@ -3313,9 +3315,8 @@ export function UidbRegistrationModal({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="block text-[10px] text-slate-600 mb-1">Date of Birth</label>
-                      <input
-                        type="date"
-                        max={new Date().toISOString().split("T")[0]}
+                      <DatePickerDDMMYYYY
+                        placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                         value={formData.dateOfBirth || ""}
                         onChange={(e) => handleDobChange(e.target.value)}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded bg-white text-xs font-mono"
@@ -3821,9 +3822,8 @@ export function UidbRegistrationModal({
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">Date Range From</label>
-                    <input
-                      type="date"
-                      max={new Date().toISOString().split("T")[0]}
+                    <DatePickerDDMMYYYY
+                      placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                       value={gdSearchFrom}
                       onChange={(e) => setGdSearchFrom(e.target.value)}
                       className="w-full px-2 py-1 border rounded bg-white"
@@ -3831,9 +3831,8 @@ export function UidbRegistrationModal({
                   </div>
                   <div>
                     <label className="block text-[10px] text-slate-600 mb-0.5">Date Range To</label>
-                    <input
-                      type="date"
-                      max={new Date().toISOString().split("T")[0]}
+                    <DatePickerDDMMYYYY
+                      placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
                       value={gdSearchTo}
                       onChange={(e) => setGdSearchTo(e.target.value)}
                       className="w-full px-2 py-1 border rounded bg-white"

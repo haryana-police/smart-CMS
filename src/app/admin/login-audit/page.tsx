@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -438,9 +439,8 @@ export default function LoginIpAuditPage() {
           <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
             From Date
           </label>
-          <input
-            type="date"
-            value={from}
+          <DatePickerDDMMYYYY
+            allowFutureDates placeholder="DD/MM/YYYY" value={from}
             onChange={(e) => setFrom(e.target.value)}
             className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
           />
@@ -451,9 +451,8 @@ export default function LoginIpAuditPage() {
             <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
               To Date
             </label>
-            <input
-              type="date"
-              value={to}
+            <DatePickerDDMMYYYY
+              allowFutureDates placeholder="DD/MM/YYYY" value={to}
               onChange={(e) => setTo(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
             />

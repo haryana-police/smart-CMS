@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -582,8 +583,8 @@ export function IifViWorkspace() {
                 onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }}
                 placeholder={searchBy === "case" ? "Enter Court Case No. or Court Name" : "Enter FIR number, police station, or case no."} />
             </label>
-            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date From<input className={inputStyle} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date To<input className={inputStyle} type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date From<DatePickerDDMMYYYY className={inputStyle} allowFutureDates placeholder="DD/MM/YYYY" value={from} onChange={event => setFrom(event.target.value)} /></label>
+            <label className="w-full min-w-0 sm:w-auto space-y-1 text-sm font-medium">Date To<DatePickerDDMMYYYY className={inputStyle} allowFutureDates placeholder="DD/MM/YYYY" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
             <button type="button" className={primaryStyle} onClick={applySearch}><Search size={15} />Search</button>
             <button type="button" className={buttonStyle} onClick={clearSearch}>Clear</button>
           </div>

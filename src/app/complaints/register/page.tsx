@@ -3989,6 +3989,8 @@ export default function RegisterComplaintPage() {
                           <option value="Citizen Service Center">Citizen Service Center</option>
                           <option value="Citizen/General Public">Citizen/General Public</option>
                           <option value="CM Office">CM Office</option>
+                          <option value="CM WINDOW">CM WINDOW</option>
+                          <option value="PM WINDOW">PM WINDOW</option>
                           <option value="Court">Court</option>
                           <option value="CPs">CPs</option>
                           <option value="CVO (P) Haryana">CVO (P) Haryana</option>
@@ -4201,9 +4203,8 @@ export default function RegisterComplaintPage() {
                           <label className="block text-xs font-semibold text-slate-700 mb-1 leading-none">
                             Date of Birth
                           </label>
-                          <input
-                            type="date"
-                            value={comp.dateOfBirth || ""}
+                          <DatePickerDDMMYYYY
+                            allowFutureDates placeholder="DD/MM/YYYY" value={comp.dateOfBirth || ""}
                             onChange={(e) => handleComplainantChange(idx, "dateOfBirth", e.target.value)}
                             className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
                           />
@@ -5251,9 +5252,8 @@ export default function RegisterComplaintPage() {
                                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                                     Date of Birth
                                   </label>
-                                  <input
-                                    type="date"
-                                    value={acc.dateOfBirth || ""}
+                                  <DatePickerDDMMYYYY
+                                    allowFutureDates placeholder="DD/MM/YYYY" value={acc.dateOfBirth || ""}
                                     onChange={(e) =>
                                       handleAccusedChange(idx, "dateOfBirth", e.target.value)
                                     }

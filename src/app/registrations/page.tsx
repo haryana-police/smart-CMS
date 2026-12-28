@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
@@ -1411,9 +1412,8 @@ function RegistrationsContent() {
                     Date &amp; Time
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input
-                      type="date"
-                      required
+                    <DatePickerDDMMYYYY
+                      placeholder="DD/MM/YYYY" required
                       max={new Date().toISOString().split("T")[0]}
                       value={formData.date || ""}
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}

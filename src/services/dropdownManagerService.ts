@@ -148,6 +148,8 @@ export const DROPDOWN_CATEGORIES: DropdownCategory[] = [
       { code: "CITIZEN_CSC", label: "Citizen Service Center", description: "Forwarded via Saral/CSC police desk", isActive: true },
       { code: "CITIZEN_PUBLIC", label: "Citizen/General Public", description: "Direct complaint submitted by affected citizen", isActive: true },
       { code: "CM_OFFICE", label: "CM Office", description: "Chief Minister Office reference", isActive: true },
+      { code: "CM_WINDOW", label: "CM WINDOW", description: "Chief Minister Window grievance portal", isActive: true },
+      { code: "PM_WINDOW", label: "PM WINDOW", description: "Prime Minister Window grievance portal", isActive: true },
       { code: "COURT", label: "Court", description: "Directed by Court", isActive: true },
       { code: "CPS", label: "CPs", description: "Commissioners of Police", isActive: true },
       { code: "CVO_P_HARYANA", label: "CVO (P) Haryana", description: "Chief Vigilance Officer (Police) Haryana", isActive: true },

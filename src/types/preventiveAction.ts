@@ -224,6 +224,8 @@ export const PREVENTIVE_SOURCE_OPTIONS = [
   "Citizen Service Center",
   "Citizen/General Public",
   "CM Office",
+  "CM WINDOW",
+  "PM WINDOW",
   "Court",
   "CPs",
   "CVO (P) Haryana",

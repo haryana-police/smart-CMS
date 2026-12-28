@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   Check,
   Send,
+  ArrowRightLeft,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -18,6 +19,18 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { ComplaintService } from "@/services/complaintService";
 import { OfficerNotification } from "@/types";
+
+type TransferNotif = {
+  id: string;
+  kind: "FIR" | "ZERO_FIR" | "COMPLAINT";
+  recordId: string;
+  reference: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  unread: boolean;
+  href: string;
+};
 
 type FinalReportNotif = {
   id: string;
@@ -120,6 +133,7 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
   const [finalReports, setFinalReports] = useState<FinalReportNotif[]>([]);
   const [finalReportsError, setFinalReportsError] = useState(false);
   const [cyberNotifs, setCyberNotifs] = useState<CyberNotif[]>([]);
+  const [transferNotifs, setTransferNotifs] = useState<TransferNotif[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEscapeKey(isOpen, () => setIsOpen(false));
@@ -226,6 +240,31 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     };
   }, [currentUser.id]);
 
+  // Transfer notifications: FIR, Zero FIR, and Complaint transfers (server-side, jurisdiction-scoped).
+  useEffect(() => {
+    let cancelled = false;
+    const loadTransfers = async () => {
+      try {
+        const response = await fetch("/api/transfer-notifications", { cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!cancelled) {
+          setTransferNotifs(Array.isArray(result.notifications) ? result.notifications : []);
+        }
+      } catch {
+        /* keep last known rows */
+      }
+    };
+    void loadTransfers();
+    const timer = window.setInterval(() => void loadTransfers(), 15000);
+    window.addEventListener("officer_notifications_updated", loadTransfers);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("officer_notifications_updated", loadTransfers);
+    };
+  }, [currentUser.id]);
+
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -244,7 +283,21 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
   const unreadCount =
     notifications.filter((n) => !n.read).length +
     finalReports.filter((n) => n.unread).length +
-    cyberNotifs.filter((n) => n.unread).length;
+    cyberNotifs.filter((n) => n.unread).length +
+    transferNotifs.filter((n) => n.unread).length;
+
+  const handleTransferNotificationClick = (notif: TransferNotif) => {
+    void fetch("/api/transfer-notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read", ids: [notif.id] }),
+    }).catch(() => {});
+    setTransferNotifs((prev) =>
+      prev.map((row) => (row.id === notif.id ? { ...row, unread: false } : row))
+    );
+    setIsOpen(false);
+    router.push(notif.href);
+  };
 
   const handleCyberNotificationClick = (notif: CyberNotif) => {
     void fetch("/api/cyber-notifications", {
@@ -282,6 +335,12 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
       body: JSON.stringify({ action: "read" }),
     }).catch(() => {});
     setCyberNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+    void fetch("/api/transfer-notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read" }),
+    }).catch(() => {});
+    setTransferNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
     window.dispatchEvent(new Event("officer_notifications_updated"));
   };
 
@@ -391,7 +450,71 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
                 </span>
               </button>
             ))}
-            {notifications.length === 0 && finalReports.length === 0 && cyberNotifs.length === 0 ? (
+            {transferNotifs.map((notif) => {
+              const badgeClass =
+                notif.kind === "ZERO_FIR"
+                  ? "bg-purple-100 text-purple-800 border-purple-200"
+                  : notif.kind === "FIR"
+                    ? "bg-red-100 text-red-700 border-red-200"
+                    : "bg-blue-100 text-blue-800 border-blue-200";
+              const badgeLabel =
+                notif.kind === "ZERO_FIR" ? "ZERO FIR" : notif.kind === "FIR" ? "FIR" : "COMPLAINT";
+              return (
+                <button
+                  key={`trf-${notif.id}`}
+                  type="button"
+                  onClick={() => handleTransferNotificationClick(notif)}
+                  className={`block w-full text-left p-3 transition-colors cursor-pointer ${
+                    notif.unread ? "bg-indigo-50 hover:bg-indigo-100" : "bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <span className="flex items-start gap-2">
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
+                        notif.unread ? "bg-[#203c88] text-white" : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      <ArrowRightLeft className="h-3 w-3" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-1.5">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className={`shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${badgeClass}`}>
+                            {badgeLabel}
+                          </span>
+                          <span
+                            className={`truncate text-xs ${
+                              notif.unread ? "font-black text-slate-950" : "font-semibold text-slate-700"
+                            }`}
+                          >
+                            {notif.title}
+                          </span>
+                        </span>
+                        {notif.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-[#203c88]" />}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-slate-600 line-clamp-2">
+                        {notif.message}
+                      </span>
+                      <span className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                        <span className="flex items-center gap-1 font-mono">
+                          <Clock className="h-3 w-3" />
+                          {notif.createdAt
+                            ? new Date(notif.createdAt).toLocaleTimeString("en-GB", {
+                                timeZone: "Asia/Kolkata",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hour12: false,
+                              })
+                            : "Recently"}
+                        </span>
+                        <span className="font-bold text-blue-700">Open record</span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {notifications.length === 0 && finalReports.length === 0 && cyberNotifs.length === 0 && transferNotifs.length === 0 ? (
               <div className="p-8 text-center text-slate-400 space-y-2">
                 <Bell className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-xs font-semibold text-slate-600">{t("No Notifications Yet")}</p>

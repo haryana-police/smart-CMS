@@ -1,4 +1,5 @@
 "use client";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronDown, Search, X } from "lucide-react";
@@ -108,9 +109,8 @@ export function SearchableCaseSelect({
             {enableDateFilter && (
               <div className="relative flex items-center">
                 <Calendar className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="date"
-                  value={dateFilter}
+                <DatePickerDDMMYYYY
+                  allowFutureDates placeholder="DD/MM/YYYY" value={dateFilter}
                   onChange={(event) => setDateFilter(event.target.value)}
                   title="Filter by date"
                   aria-label="Filter by date"
