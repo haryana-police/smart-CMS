@@ -91,7 +91,7 @@ STRICT RULES:
 4. FORMAT: Output clean, well-punctuated narrative text suitable for the Police General Diary Brief. Do not include markdown meta-commentary, greetings, or explanations like "Here is the extracted text". Just provide the extracted body text directly.`;
 
     let extractedText = "";
-    if (processingAIAvailable() && fileParts.length) {
+    if ((await processingAIAvailable()) && fileParts.length) {
       try {
         extractedText = await processWithAI([{ text: prompt }, ...fileParts]);
       } catch (error) {

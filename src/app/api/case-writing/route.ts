@@ -80,7 +80,7 @@ export async function POST(req: Request) {
         modelUsed: null,
       });
       if (source.length > 600000) return localResult('The saved sources are too large for an AI advisory.');
-      if (!processingAIAvailable()) return localResult('AI advisory is unavailable with the current server settings.');
+    if (!(await processingAIAvailable())) return localResult('AI advisory is unavailable with the current server settings.');
       try {
         const summary = await processWithAI([{ text: `Write a concise advisory for an investigating officer. Explain which facts support or weaken the supplied candidate provisions, and identify missing evidence. Use only the supplied provision references. Do not decide guilt, invent citations or claim an action was completed without a source. Respond in the language of the case facts.
   Candidate provisions: ${JSON.stringify(report.suggestedSections.map(item => ({ act: item.actShortName, section: item.sectionNumber, title: item.sectionTitle })))}

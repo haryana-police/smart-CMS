@@ -1,4 +1,4 @@
-import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/openRouter";
+import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/geminiProcessing";
 import { apiAccess } from "@/lib/apiSecurity";
 import { NextRequest, NextResponse } from "next/server";
 import { ComplaintItem, InvestigationSummaryReport } from "@/types";
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       language
     );
 
-    if (processingAIAvailable()) {
+  if (await processingAIAvailable()) {
       const evidence = JSON.stringify(await savedCaseEvidence([complaint.id], apiUser));
       const prompt = `You are an elite Senior Police Supervisory Officer & Investigative Analyst for Haryana Police (CMS Portal / BNSS 2023).
 Analyze the following police complaint case details covering Overview, Attached Documents, and Historical Timeline.

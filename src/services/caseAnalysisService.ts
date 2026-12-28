@@ -94,10 +94,11 @@ async function analyze(fir: FIRItem, user: UserSession, force: boolean): Promise
   const sources = [...historical, ...current];
   const fingerprint = analysisHash([VERSION, PROCESSING_MODEL, current.map(s => s.id).sort(), evidence.map(e => [e.id, e.processingStatus]).sort(), unprocessedDocuments]);
   if (!force && previous?.fingerprint === fingerprint && previous.aiStatus === 'COMPLETED') return previous;
+  const aiAvailable = await processingAIAvailable();
   const result: CaseAnalysis = { firId: fir.id, fingerprint, analyzedAt: new Date().toISOString(), sources,
     conflicts: compareCaseFacts(sources), ...resolveInvestigationGraph(buildCaseGraph(current)), aiStatus: 'UNAVAILABLE',
-    pendingEvidence: evidence.filter(e => e.processingStatus !== 'COMPLETED' || (processingAIAvailable() && !e.structuredData?.investigation)).length + unprocessedDocuments };
-  if (!processingAIAvailable()) result.aiMessage = 'AI comparison is unavailable: check the server AI settings. Saved field differences are still shown.';
+    pendingEvidence: evidence.filter(e => e.processingStatus !== 'COMPLETED' || (aiAvailable && !e.structuredData?.investigation)).length + unprocessedDocuments };
+  if (!aiAvailable) result.aiMessage = 'AI comparison is unavailable: check the server AI settings. Saved field differences are still shown.';
   else if (sources.length < 2) { result.aiStatus = 'COMPLETED'; result.aiMessage = 'Add another source to compare statements.'; }
   else {
     try {

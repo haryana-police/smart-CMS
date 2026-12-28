@@ -65,6 +65,7 @@ export async function processWithAI(parts: ProcessingPart[], options: {
   system?: string;
   retryTransient?: boolean;
   allowPdfInProduction?: boolean;
+  allowAudioInProduction?: boolean;
 } = {}) {
   if (!externalProcessingAllowed()) throw new Error('External AI processing is disabled.');
   const doc = await loadAiConfigDocument().catch(() => null);
@@ -123,7 +124,7 @@ export async function processWithAI(parts: ProcessingPart[], options: {
     if (mime.startsWith('image/')) return { type: 'image_url', image_url: { url } };
     if (mime.startsWith('video/')) return { type: 'video_url', video_url: { url } };
     const bytes = Buffer.from(data, 'base64');
-    if (production && mime.startsWith('audio/')) throw new Error('Provide a locally prepared transcript for production processing.');
+    if (production && mime.startsWith('audio/') && !options.allowAudioInProduction) throw new Error('Provide a locally prepared transcript for production processing.');
     if (mime.startsWith('audio/')) return { type: 'text', text: await transcribeAttachment(key, mime, bytes, signal) };
     const extracted = officeText(bytes, mime);
     if (extracted) return { type: 'text', text: extracted };

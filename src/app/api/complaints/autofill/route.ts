@@ -202,7 +202,11 @@ Return ONLY a valid, parseable JSON object matching this schema without markdown
       runOptions: { json?: boolean; maxTokens?: number; timeout?: number | null } = options
     ) =>
       useOpenRouter
-        ? processWithOpenRouterAI(inputParts, { ...runOptions, allowPdfInProduction: true })
+        ? processWithOpenRouterAI(inputParts, {
+            ...runOptions,
+            allowPdfInProduction: true,
+            allowAudioInProduction: true,
+          })
         : processWithGeminiAI(inputParts, runOptions);
     const fieldsOnly = { text: "Output override: extract the registration fields and concise complaint.description. Leave incident.details empty and omit rawText. Do not transcribe or repeat the entire document." };
     let rawText: string;

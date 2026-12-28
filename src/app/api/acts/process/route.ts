@@ -1,4 +1,4 @@
-import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/openRouter";
+import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/geminiProcessing";
 import { apiAccess } from "@/lib/apiSecurity";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -91,7 +91,7 @@ Return ONLY a valid, parseable JSON object matching this schema without markdown
 }`;
 
     // If AI processing is configured, invoke AI document analysis
-    if (processingAIAvailable()) {
+  if (await processingAIAvailable()) {
       let contents: any[] = [];
 
       if (file) {

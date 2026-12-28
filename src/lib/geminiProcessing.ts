@@ -1,12 +1,20 @@
 import 'server-only';
-import { officeText, type ProcessingPart } from '@/lib/openRouter';
+import { officeText, processWithAI as processWithOpenRouterAI, type ProcessingPart } from '@/lib/openRouter';
 import { loadAiConfigDocument, resolveProviderCredentials } from '@/lib/aiConfig';
 
 export const PROCESSING_MODEL = process.env.CMS_GEMINI_MODEL?.trim() || process.env.CMS_CASE_ANALYSIS_MODEL?.trim() || process.env.CMS_EVIDENCE_MODEL?.trim() || 'gemini-3.8-flash';
 
-export function processingAIAvailable() {
-  return Boolean(process.env.GEMINI_API_KEY?.trim()) &&
-    (process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true');
+export async function processingAIAvailable() {
+  const externalAllowed =
+    process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true';
+  if (!externalAllowed) return false;
+  const doc = await loadAiConfigDocument().catch(() => null);
+  const analysisCfg = doc?.analysis;
+  if (analysisCfg && analysisCfg.enabled === false) return false;
+  const providerId =
+    analysisCfg?.providerId && analysisCfg.providerId !== 'gemini' ? analysisCfg.providerId : 'gemini';
+  const creds = await resolveProviderCredentials(providerId).catch(() => null);
+  return Boolean(creds?.apiKey);
 }
 
 export async function processWithAI(parts: ProcessingPart[], options: {
@@ -19,13 +27,23 @@ export async function processWithAI(parts: ProcessingPart[], options: {
 } = {}) {
   const doc = await loadAiConfigDocument().catch(() => null);
   const analysisCfg = doc?.analysis;
+  const externalAllowed =
+    process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true';
+  if (!externalAllowed || analysisCfg?.enabled === false) {
+    throw new Error('External AI processing is disabled.');
+  }
+  if (analysisCfg?.providerId && analysisCfg.providerId !== 'gemini') {
+    return processWithOpenRouterAI(parts, {
+      ...options,
+      allowPdfInProduction: true,
+      allowAudioInProduction: true,
+    });
+  }
   const creds = await resolveProviderCredentials(
     analysisCfg?.providerId === 'gemini' ? 'gemini' : 'gemini'
   ).catch(() => null);
   const apiKey = creds?.apiKey || process.env.GEMINI_API_KEY?.trim();
-  const externalAllowed =
-    process.env.NODE_ENV !== 'production' || process.env.CMS_ALLOW_EXTERNAL_AI_PROCESSING === 'true';
-  if (!apiKey || !externalAllowed) {
+  if (!apiKey) {
     throw new Error('Gemini is unavailable. Check the server AI settings.');
   }
   const baseUrl = (creds?.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');

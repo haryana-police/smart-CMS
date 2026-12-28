@@ -275,7 +275,7 @@ export async function POST(req: NextRequest) {
     }
     if (action === "run_auto_analysis") {
       const result = await telecomService.runAutoAnalysis(body.firId);
-      const { PROCESSING_MODEL, processWithAI } = await import("@/lib/openRouter");
+      const { PROCESSING_MODEL, processWithAI } = await import("@/lib/geminiProcessing");
       const { totalCalls, incomingCalls, outgoingCalls, smsIncoming, smsOutgoing, daytimeCalls, nighttimeCalls, uniqueContactedNumbers } = result.stats;
       const aggregates = {
         totalCalls, incomingCalls, outgoingCalls, smsIncoming, smsOutgoing, daytimeCalls, nighttimeCalls, uniqueContactedNumbers,

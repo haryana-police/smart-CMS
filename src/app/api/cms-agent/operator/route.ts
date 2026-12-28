@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { PROCESSING_MODEL, processingAIAvailable, processWithAI } from "@/lib/openRouter";
+import { PROCESSING_MODEL, processingAIAvailable, processWithAI } from "@/lib/geminiProcessing";
 import { WEBSITE_ARCHITECTURE } from "@/services/agent/cmsCapabilityRegistry";
 import { privatePlanningSnapshot, redactSensitiveText } from '@/services/agent/operatorExperience';
 
@@ -40,9 +40,9 @@ export async function GET(req: NextRequest) {
   const apiUser = await apiAccess(req); if (apiUser instanceof Response) return apiUser;
 
   if(req.nextUrl.searchParams.has("health")) {
-    return NextResponse.json({available:processingAIAvailable(),model:PROCESSING_MODEL});
+    return NextResponse.json({available:await processingAIAvailable(),model:PROCESSING_MODEL});
   }
-  return NextResponse.json({routes:await routes(), modelAvailable:processingAIAvailable()}, {headers:{'Cache-Control':'no-store'}});
+  return NextResponse.json({routes:await routes(), modelAvailable:await processingAIAvailable()}, {headers:{'Cache-Control':'no-store'}});
 }
 
 const action = z.discriminatedUnion('type',[

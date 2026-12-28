@@ -80,7 +80,7 @@ Return ONLY valid JSON matching this exact structure without markdown backticks:
   "rawText": "Extracted text..."
 }`;
 
-    if (processingAIAvailable()) {
+  if (await processingAIAvailable()) {
       let contents: any[] = [];
 
       if (file) {

@@ -1,6 +1,6 @@
 import { readEvidenceStore, writeEvidenceStore } from "@/services/processedEvidenceStore";
 import { canAccessEvidenceCase } from "@/services/evidenceCaseAccess";
-import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/openRouter";
+import { processingAIAvailable, PROCESSING_MODEL, processWithAI } from "@/lib/geminiProcessing";
 import { apiAccess } from "@/lib/apiSecurity";
 import { after, NextRequest, NextResponse } from "next/server";
 import { authorizedAnalysisFir, refreshCaseAnalysis } from "@/services/caseAnalysisService";
@@ -91,6 +91,7 @@ function extractLocalDocumentText(buffer: Buffer | null, fileType: string, fileN
 
 export async function POST(req: NextRequest) {
   const apiUser = await apiAccess(req); if (apiUser instanceof Response) return apiUser;
+  const aiAvailable = await processingAIAvailable();
 
   try {
     const formData = await req.formData();
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
         r.ownerId === apiUser.id && r.caseId === (caseId || undefined) && r.rawDocument?.sha256Hash === sha256Hash
     );
 
-    const activePromptAudit = processingAIAvailable() ? investigationPrompts().audit : undefined;
+    const activePromptAudit = aiAvailable ? investigationPrompts().audit : undefined;
     const storedPromptAudit = existing?.structuredData?.investigation?.promptAudit;
     const promptUnchanged = !activePromptAudit || (storedPromptAudit?.extractionHash === activePromptAudit.extractionHash && storedPromptAudit?.resolutionHash === activePromptAudit.resolutionHash);
     if (existing?.processingStatus === 'PROCESSING' && Date.now() - Date.parse(existing.updatedAt) < 600000) return NextResponse.json({ success: false, error: 'This evidence is already processing. Retry shortly.' }, { status: 409 });
@@ -211,7 +212,7 @@ export async function POST(req: NextRequest) {
       processingStatus: "PROCESSING",
       verificationStatus: "AI_EXTRACTED",
       processingVersion: 1,
-      processingEngine: processingAIAvailable() ? PROCESSING_MODEL : "Local-Parser",
+      processingEngine: aiAvailable ? PROCESSING_MODEL : "Local-Parser",
       retryCount: existing ? (existing.retryCount || 0) + 1 : 0,
       auditTrail: [
         ...(existing?.auditTrail || []),
@@ -220,7 +221,7 @@ export async function POST(req: NextRequest) {
           action: existing ? "REPROCESSED" : "PROCESS_STARTED",
           performedBy: uploadedBy,
           timestamp: nowIso,
-          details: `Evidence processing initialized via ${processingAIAvailable() ? PROCESSING_MODEL : "Local Parser"}.`,
+          details: `Evidence processing initialized via ${aiAvailable ? PROCESSING_MODEL : "Local Parser"}.`,
         },
       ],
       createdAt: existing ? existing.createdAt : nowIso,
@@ -241,7 +242,7 @@ export async function POST(req: NextRequest) {
       let extractedData: any = null;
       let promptAudit: ReturnType<typeof withInvestigationPrompt>['audit'] | undefined;
 
-      if (processingAIAvailable()) {
+    if (aiAvailable) {
         let contents: any[] = [];
         const cmsPrompt = `You are a Law Enforcement Evidence Analyzer & Crime Case Document Parser for Haryana Police (BNSS 2023 / BNS 2023 / IPC).
 STRICT ANTI-HALLUCINATION:
@@ -328,7 +329,7 @@ Return a valid JSON object matching:
 
       // Use the AI result or local parsing when AI is unconfigured
       const localExtractedText = fallbackText.trim() || extractLocalDocumentText(fileBuffer, fileType, fileName);
-      if (processingAIAvailable() && (!extractedData || !Array.isArray(extractedData.investigation?.entities))) {
+      if (aiAvailable && (!extractedData || !Array.isArray(extractedData.investigation?.entities))) {
         throw new Error("AI entity extraction did not return the required investigation data. Original evidence is retained; retry processing.");
       }
       const extractedRawText =

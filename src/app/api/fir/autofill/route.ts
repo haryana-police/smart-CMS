@@ -150,7 +150,7 @@ Return ONLY a valid, parseable JSON object matching this schema with no markdown
       ];
     }
 
-    if (!processingAIAvailable()) {
+    if (!(await processingAIAvailable())) {
       return NextResponse.json(
         { error: "AI processing is unavailable. Check the server AI settings." },
         { status: 500 }

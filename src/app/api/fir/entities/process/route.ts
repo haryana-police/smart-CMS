@@ -1,5 +1,5 @@
 import { readRuntimeJson } from "@/lib/runtimeJsonStore";
-import { processingAIAvailable } from "@/lib/openRouter";
+import { processingAIAvailable } from "@/lib/geminiProcessing";
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { NextRequest } from 'next/server';
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     if (typeof body.firId !== 'string') return Response.json({ error: 'FIR ID required.' }, { status: 400 });
     const fir = await authorizedAnalysisFir(body.firId, user);
     if (!fir) return Response.json({ error: 'FIR not found or access denied.' }, { status: 404 });
-    if (!processingAIAvailable()) return Response.json({ jobs: [], aiAvailable: false });
+    if (!(await processingAIAvailable())) return Response.json({ jobs: [], aiAvailable: false });
     let all: UniversalEvidenceRecord[] = [];
     try { all = await readRuntimeJson(path.join(process.cwd(), 'prisma', 'processed-evidence-store.json')); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }

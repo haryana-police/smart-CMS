@@ -1,7 +1,7 @@
 import { apiAccess } from "@/lib/apiSecurity";
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { processWithAI } from "@/lib/openRouter";
+import { processWithAI } from "@/lib/geminiProcessing";
 
 export const runtime='nodejs';
 const resultSchema=z.object({text:z.string().max(40000),summary:z.string().max(4000),uncertainties:z.array(z.string().max(500)).max(20)});

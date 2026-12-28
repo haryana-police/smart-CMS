@@ -65,7 +65,7 @@ export async function prepareScrutinyFields(fir: FIRItem, user: UserSession, acc
     }
   }
   if (!sources.length) warnings.push('No completed processed documents found for this FIR. Saved FIR facts were used.');
-  else if (!processingAIAvailable()) warnings.push('AI is unavailable. Saved FIR facts were used.');
+  else if (!(await processingAIAvailable())) warnings.push('AI is unavailable. Saved FIR facts were used.');
   else if (JSON.stringify(sources).length>600000) warnings.push('Document set is too large for this autofill pass. Saved FIR facts were used; no document was silently truncated.');
   else {
     try {
