@@ -157,7 +157,7 @@ function saveComplaintsToStorage(items:ComplaintItem[]){
 async function hydrateComplaints(){
  if(typeof window==='undefined'||mutationDepth)return;
  if(hydration)return hydration;
- hydration=(async()=>{const response=await fetch('/api/complaints',{cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error||'Complaints could not be loaded. Sign in and retry.');
+ hydration=(async()=>{const response=await fetch('/api/complaints?light=1',{cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error||'Complaints could not be loaded. Sign in and retry.');
  complaintsStore=body.complaints.map((c:ComplaintItem)=>restoreDataUrlsForComplaint(stabilizeComplaint(c)));
  serverSnapshot=new Map(complaintsStore.map(c=>[c.id,structuredClone(c)]));hydrated=true;
  removeLegacyComplaintCache();
@@ -567,6 +567,13 @@ export const ComplaintService = {
 
   getByComplaintNumber(complaintNumber: string): ComplaintItem | undefined {
     return this.getComplaintByIdSync(complaintNumber);
+  },
+
+  async getComplaintsListPreview(): Promise<ComplaintItem[]> {
+    const response = await fetch("/api/complaints?light=1", { cache: "no-store" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "Complaints could not be loaded. Sign in and retry.");
+    return (body.complaints || []).map((c: ComplaintItem) => stabilizeComplaint(c));
   },
 
   async getStatusCounts(assignedEoFilter?: string, viewerStation?: string, viewerRole?: string): Promise<{
@@ -2344,6 +2351,48 @@ export const ComplaintService = {
             if (serverUrl && serverUrl.length > 50) {
               if (doc.fileName) evidenceBlobStore.put(doc.fileName, serverUrl);
               return serverUrl;
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 6. Fallback: fetch the single complaint record with full original bytes (legacy uploads stored inside ComplaintRecord)
+    try {
+      if (typeof window !== "undefined" && complaintId) {
+        const res = await fetch(`/api/complaints/${encodeURIComponent(complaintId)}`, { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          const full = json?.complaint;
+          if (full) {
+            const targetName = (doc.fileName || "").toLowerCase().trim();
+            const targetOrig = (doc.originalName || "").toLowerCase().trim();
+            const matchedDoc = (full.documents || []).find(
+              (d: any) =>
+                (doc.id && d.id === doc.id) ||
+                (targetName && (d.fileName || "").toLowerCase().trim() === targetName) ||
+                (targetOrig && (d.originalName || "").toLowerCase().trim() === targetOrig)
+            );
+            const matchedAtt = (full.attachments || []).find(
+              (a: any) =>
+                (doc.id && `doc_${a.id}` === doc.id) ||
+                (targetName && (a.name || "").toLowerCase().trim() === targetName)
+            );
+            const fullUrl =
+              matchedDoc?.dataUrl ||
+              matchedDoc?.fileUrl ||
+              matchedAtt?.dataUrl ||
+              "";
+            if (
+              fullUrl &&
+              fullUrl.length > 50 &&
+              !fullUrl.includes("HARYANA%20POLICE%20OFFICIAL%20DOCKET")
+            ) {
+              if (doc.id) evidenceBlobStore.put(doc.id, fullUrl);
+              if (doc.fileName) evidenceBlobStore.put(doc.fileName, fullUrl);
+              return fullUrl;
             }
           }
         }
