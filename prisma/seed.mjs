@@ -123,7 +123,7 @@ async function seedTestDistrictAccounts() {
   }
 
   const testUsers = [
-    { pno: "TEST-SP-01", fullName: "Test SP", role: "SP", rank: "SP", unitId: "unit-test-district" },
+    { pno: "TEST-SP-01", fullName: "Test SP", role: "SP_DISTRICT", rank: "SP", unitId: "unit-test-district" },
     { pno: "TEST-SHO-01", fullName: "Test SHO 1", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-1" },
     { pno: "TEST-SHO-02", fullName: "Test SHO 2", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-ps-2" },
     { pno: "TEST-CYBER-01", fullName: "Test Cyber Cell", role: "SHO", rank: "INSPECTOR", unitId: "unit-test-cyber" },

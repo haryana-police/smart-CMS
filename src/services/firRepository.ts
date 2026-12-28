@@ -6,6 +6,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { FIRItem, UserSession } from '@/types';
 import { canManageLegacyChallan, canRegisterFir, firSequenceNumber, firYearOf, isFirVisibleToUser, resolveNewFirNumber, stationMatches } from '@/lib/firIntegrity';
+import { isZeroFirRecord, nextZeroFirNumber } from '@/lib/zeroFir';
 import { dedupeFirRecords } from '@/lib/firDuplicates';
 import { officerAssignmentMatches, type AssignmentReleaseMeta, type AssignmentReleaseResult } from '@/lib/officerAssignment';
 import { isDeepStrictEqual } from 'node:util';
@@ -522,13 +523,51 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
           }
           yearNumberPeers.set(next.firYear, peers);
         }
-        const collision=peers.some(f=>firYearOf(f)===next.firYear && stationMatches(next.policeStation,next.district,f.policeStation,f.district) && firSequenceNumber(f.firNumber,next.firYear)===firSequenceNumber(next.firNumber,next.firYear));
-        if(change.preserveNumber){
-          if(collision)throw new FirRepositoryConflict("Legacy FIR number conflicts with a server record. The browser backup is retained; review before importing.");
-        }else{
-          next={...next,firNumber:resolveNewFirNumber(peers,next.firNumber,next.firYear,next.policeStation,next.district)};
+        const isZero = isZeroFirRecord(next);
+        if (isZero) {
+          const allocatedZero = nextZeroFirNumber(peers, next.policeStation, next.firYear);
+          const hasTarget = Boolean((next.zeroFirTargetPs || next.actionTakenData?.transferredPs || '').trim());
+          next = {
+            ...next,
+            isZeroFir: true,
+            firNumber: allocatedZero,
+            zeroFirSourcePs: next.zeroFirSourcePs || next.policeStation,
+            zeroFirSourceDistrict: next.zeroFirSourceDistrict || next.district,
+            zeroFirStatus: next.zeroFirStatus || (hasTarget ? 'TRANSFERRED' : 'PENDING'),
+            zeroFirTransferredAt: hasTarget ? (next.zeroFirTransferredAt || new Date().toISOString()) : next.zeroFirTransferredAt,
+            zeroFirTransferredBy: hasTarget ? (next.zeroFirTransferredBy || user.name) : next.zeroFirTransferredBy,
+          };
+        } else {
+          const collision=peers.some(f=>!isZeroFirRecord(f as Partial<FIRItem>) && firYearOf(f)===next.firYear && stationMatches(next.policeStation,next.district,f.policeStation,f.district) && firSequenceNumber(f.firNumber,next.firYear)===firSequenceNumber(next.firNumber,next.firYear));
+          if(change.preserveNumber){
+            if(collision)throw new FirRepositoryConflict("Legacy FIR number conflicts with a server record. The browser backup is retained; review before importing.");
+          }else{
+            next={...next,firNumber:resolveNewFirNumber(peers,next.firNumber,next.firYear,next.policeStation,next.district)};
+          }
         }
         peers.push({ firNumber: next.firNumber, firYear: next.firYear, firDate: next.firDate, policeStation: next.policeStation, district: next.district });
+        // If converting a received Zero FIR into a Regular FIR, mark the source Zero FIR as converted.
+        if (!isZero && next.isZeroFirTransferIn && next.originalZeroFirNumber && db) {
+          const origMatches = await db.$queryRaw<{ id: string }[]>`
+            SELECT id FROM "FirRecord"
+            WHERE payload->>'firNumber' = ${next.originalZeroFirNumber}
+              AND COALESCE(payload->>'isZeroFir', 'false') = 'true'
+            LIMIT 1`;
+          if (origMatches[0]?.id) {
+            const [origZero] = await readCaseRecordsByIds<FIRItem>('firs', [origMatches[0].id], target, db);
+            if (origZero && !origZero.convertedRegularFirNumber) {
+              toWrite.push({
+                ...origZero,
+                zeroFirStatus: 'CONVERTED_TO_REGULAR',
+                convertedRegularFirId: next.id,
+                convertedRegularFirNumber: next.firNumber,
+                convertedRegularFirAt: new Date().toISOString(),
+                persistenceVersion: (origZero.persistenceVersion || 0) + 1,
+                updatedAt: new Date().toISOString(),
+              });
+            }
+          }
+        }
       }
       savedBatch.push(next);
       toWrite.push(next);

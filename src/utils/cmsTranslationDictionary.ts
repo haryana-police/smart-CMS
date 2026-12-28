@@ -44,7 +44,6 @@ export const CMS_DICTIONARY: Record<string, string> = {
   "Complaint": "शिकायत",
   "Complaint Description": "शिकायत विवरण",
   "Complaint Summary": "शिकायत सारांश",
-  "Field Enquiry Workspace": "जांच कार्यक्षेत्र",
   "Enquiry Workspace": "जांच कार्यक्षेत्र",
   "FIR Register": "एफ.आई.आर. रजिस्टर",
   "Part A": "भाग A",

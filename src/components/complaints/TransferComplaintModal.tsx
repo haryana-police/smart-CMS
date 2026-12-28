@@ -24,6 +24,7 @@ import {
 import { ComplaintItem, ComplaintTransferRecord } from "@/types";
 import { ComplaintService } from "@/services/complaintService";
 import { useAuth } from "@/context/AuthContext";
+import { TransferTimeline } from "@/components/common/TransferTimeline";
 import { isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import {
@@ -80,6 +81,7 @@ function getStationsForDistrict(district: string): string[] {
 }
 
 const STATES_LIST = [
+  "Haryana",
   "Delhi",
   "Uttar Pradesh",
   "Rajasthan",
@@ -140,6 +142,8 @@ export function TransferComplaintModal({
 
   // History State & Record Custody Units
   const [transferHistoryList, setTransferHistoryList] = useState<ComplaintTransferRecord[]>([]);
+  const [timelineCount, setTimelineCount] = useState(0);
+  const [timelineRefreshKey, setTimelineRefreshKey] = useState(0);
   const [recordTransferUnits, setRecordTransferUnits] = useState<HierarchyUnit[]>([]);
   const [historySearchQuery, setHistorySearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -219,10 +223,9 @@ export function TransferComplaintModal({
     if (!isOpen) return;
     if (currentUser?.name) setTransferredBy(currentUser.name);
     const activeDistrict = currentUser?.district || "Panipat";
-    if (transferType === "OTHER_STATION") {
-      setTargetDistrict(activeDistrict);
-    }
-  }, [isOpen, currentUser, transferType]);
+    setTargetState((prev) => prev || "Haryana");
+    setTargetDistrict((prev) => prev || activeDistrict);
+  }, [isOpen, currentUser]);
 
   // Set default order number on mount using user's district code
   useEffect(() => {
@@ -305,26 +308,46 @@ export function TransferComplaintModal({
     });
   }, [transferHistoryList, historySearchQuery]);
 
-  // Handle scope change defaults
-  const handleScopeChange = (type: "OTHER_STATION" | "OTHER_DISTRICT" | "OTHER_STATE") => {
-    setTransferType(type);
-    const activeDistrict = selectedComplaint?.district || currentUser?.district || "Panipat";
-    if (type === "OTHER_STATION") {
-      setTargetState("Haryana");
-      setTargetDistrict(activeDistrict);
-      const candidates = getStationsForDistrict(activeDistrict).filter(
-        (ps) => ps.toLowerCase() !== (selectedComplaint?.policeStation || "").toLowerCase()
-      );
-      setTargetPoliceStation(candidates[0] || "");
-    } else if (type === "OTHER_DISTRICT") {
-      setTargetState("Haryana");
-      const otherDist = HARYANA_DISTRICTS.find((d) => d.toLowerCase() !== activeDistrict.toLowerCase()) || "Karnal";
-      setTargetDistrict(otherDist);
-      setTargetPoliceStation("");
+  // Build dynamic Haryana district options (always includes current officer's district & live units' districts)
+  const homeDistrict = (selectedComplaint?.district || currentUser?.district || "Panipat").trim();
+  const haryanaDistrictOptions = useMemo(() => {
+    const set = new Set<string>(HARYANA_DISTRICTS);
+    if (homeDistrict) set.add(homeDistrict);
+    for (const u of recordTransferUnits) {
+      const d = (u.district || "").trim();
+      if (d) set.add(d);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [homeDistrict, recordTransferUnits]);
+
+  // Automatically derive transferType from selected Target State & Target District
+  const handleTargetStateChange = (nextState: string) => {
+    setTargetState(nextState);
+    setSelectedUnitCategory("");
+    setTargetPoliceStation("");
+    setSelectedMarkedOfficerId("");
+    if (nextState === "Haryana") {
+      setTargetDistrict(homeDistrict);
+      setTransferType("OTHER_STATION");
     } else {
-      setTargetState("Delhi");
       setTargetDistrict("");
-      setTargetPoliceStation("");
+      setTransferType("OTHER_STATE");
+    }
+  };
+
+  const handleTargetDistrictChange = (nextDist: string) => {
+    setTargetDistrict(nextDist);
+    setSelectedUnitCategory("");
+    setTargetPoliceStation("");
+    setSelectedMarkedOfficerId("");
+    if (targetState === "Haryana") {
+      setTransferType(
+        nextDist.trim().toLowerCase() === homeDistrict.toLowerCase()
+          ? "OTHER_STATION"
+          : "OTHER_DISTRICT"
+      );
+    } else {
+      setTransferType("OTHER_STATE");
     }
   };
 
@@ -370,12 +393,9 @@ export function TransferComplaintModal({
             (!targetDistrict.trim() || u.district.trim().toLowerCase() === targetDistrict.trim().toLowerCase())
         );
         if (destUnit) {
-          if (!selectedMarkedOfficerId) {
-            alert("Please select an IO / SHO / Incharge to mark this complaint to.");
-            setIsSubmitting(false);
-            return;
-          }
-          const markedOfficer = destOfficers.find((o) => o.id === selectedMarkedOfficerId);
+          const markedOfficer = selectedMarkedOfficerId
+            ? destOfficers.find((o) => o.id === selectedMarkedOfficerId)
+            : undefined;
           const rtRes = await fetch("/api/record-transfers", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -403,6 +423,7 @@ export function TransferComplaintModal({
           setSuccessToast(
             `Complaint transferred to ${destUnit.name}${markedOfficer ? ` & marked to ${markedOfficer.name}` : ""}.`
           );
+          setTimelineRefreshKey((k) => k + 1);
           onTransferSuccess(selectedComplaint);
           setIsSubmitting(false);
           setTimeout(() => {
@@ -491,58 +512,44 @@ export function TransferComplaintModal({
       <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in-50 zoom-in-95">
         
         {/* Header */}
-        <div className="bg-[#0b192c] text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-blue-300">
-              <ArrowRightLeft className="w-5 h-5 text-blue-400" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="text-base sm:text-lg font-bold tracking-tight">
-                  Transfer Complaint
-                </h2>
-              </div>
-
-            </div>
+        {/* Navigation Tabs */}
+        <div className="bg-slate-100 border-b border-slate-200 px-4 sm:px-6 pt-2 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab("TRANSFER")}
+              className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
+                activeTab === "TRANSFER"
+                  ? "border-blue-700 text-blue-900 bg-white rounded-t-lg shadow-2xs"
+                  : "border-transparent text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Send className="w-4 h-4 text-blue-600" />
+              <span>Transfer Complaint</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("HISTORY")}
+              className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
+                activeTab === "HISTORY"
+                  ? "border-blue-700 text-blue-900 bg-white rounded-t-lg shadow-2xs"
+                  : "border-transparent text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <History className="w-4 h-4 text-purple-600" />
+              <span>Transfer History</span>
+              <span className="ml-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                {timelineCount}
+              </span>
+            </button>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="text-white hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="text-slate-600 hover:text-slate-900 min-w-[36px] min-h-[36px] mb-1.5 flex items-center justify-center rounded-lg hover:bg-slate-200/80 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="bg-slate-100 border-b border-slate-200 px-4 sm:px-6 pt-2 flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("TRANSFER")}
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
-              activeTab === "TRANSFER"
-                ? "border-blue-700 text-blue-900 bg-white rounded-t-lg shadow-2xs"
-                : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Send className="w-4 h-4 text-blue-600" />
-            <span>Transfer Complaint</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("HISTORY")}
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
-              activeTab === "HISTORY"
-                ? "border-blue-700 text-blue-900 bg-white rounded-t-lg shadow-2xs"
-                : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <History className="w-4 h-4 text-purple-600" />
-            <span>Transfer History</span>
-            <span className="ml-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-              {transferHistoryList.length}
-            </span>
           </button>
         </div>
 
@@ -558,75 +565,10 @@ export function TransferComplaintModal({
         {activeTab === "TRANSFER" && (
           <form onSubmit={handleSubmitTransfer} className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
             
-            {/* Step 1: Select Scope */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                1. Select Jurisdiction Scope <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Other Station */}
-                <button
-                  type="button"
-                  onClick={() => handleScopeChange("OTHER_STATION")}
-                  className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3 ${
-                    transferType === "OTHER_STATION"
-                      ? "border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20 shadow-xs"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className={`p-2 rounded-lg shrink-0 ${transferType === "OTHER_STATION" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Other Station</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Same District</div>
-                  </div>
-                </button>
-
-                {/* Other District */}
-                <button
-                  type="button"
-                  onClick={() => handleScopeChange("OTHER_DISTRICT")}
-                  className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3 ${
-                    transferType === "OTHER_DISTRICT"
-                      ? "border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-500/20 shadow-xs"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className={`p-2 rounded-lg shrink-0 ${transferType === "OTHER_DISTRICT" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Other District</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Same State</div>
-                  </div>
-                </button>
-
-                {/* Other State */}
-                <button
-                  type="button"
-                  onClick={() => handleScopeChange("OTHER_STATE")}
-                  className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3 ${
-                    transferType === "OTHER_STATE"
-                      ? "border-purple-600 bg-purple-50/80 ring-2 ring-purple-500/20 shadow-xs"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className={`p-2 rounded-lg shrink-0 ${transferType === "OTHER_STATE" ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    <Globe2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Other State</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Inter-State Transfer</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Step 2: Select Complaint (Searchable Dropdown) */}
+            {/* Step 1: Select Complaint (Searchable Dropdown) */}
             <div className="relative" ref={dropdownRef}>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                2. Select Complaint from Register <span className="text-red-500">*</span>
+                1. Select Complaint from Register <span className="text-red-500">*</span>
               </label>
 
               {/* Input trigger */}
@@ -774,60 +716,44 @@ export function TransferComplaintModal({
               )}
             </div>
 
-            {/* Step 3: Destination Details */}
+            {/* Step 2: Destination Details */}
             <div className="bg-slate-50/70 border border-slate-200 p-4 rounded-xl space-y-4">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-blue-600" />
-                <span>3. Destination Police Jurisdiction</span>
+                <span>2. Destination Police Jurisdiction</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                {/* State */}
+                {/* State (always editable dropdown, defaults to Haryana) */}
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Target State <span className="text-red-500">*</span>
                   </label>
-                  {transferType === "OTHER_STATE" ? (
-                    <select
-                      value={targetState}
-                      onChange={(e) => setTargetState(e.target.value)}
-                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                    >
-                      {STATES_LIST.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value="Haryana"
-                      disabled
-                      className="w-full text-xs px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-semibold cursor-not-allowed"
-                    />
-                  )}
+                  <select
+                    value={targetState}
+                    onChange={(e) => handleTargetStateChange(e.target.value)}
+                    className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  >
+                    {STATES_LIST.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* District */}
+                {/* District (always editable dropdown for Haryana, defaults to officer's district) */}
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Target District <span className="text-red-500">*</span>
                   </label>
-                  {transferType === "OTHER_STATION" ? (
-                    <input
-                      type="text"
-                      value={targetDistrict}
-                      disabled
-                      className="w-full text-xs px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-semibold cursor-not-allowed"
-                    />
-                  ) : transferType === "OTHER_DISTRICT" ? (
+                  {targetState === "Haryana" ? (
                     <select
                       value={targetDistrict}
-                      onChange={(e) => setTargetDistrict(e.target.value)}
+                      onChange={(e) => handleTargetDistrictChange(e.target.value)}
                       className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                     >
-                      {HARYANA_DISTRICTS.map((dist) => (
+                      {haryanaDistrictOptions.map((dist) => (
                         <option key={dist} value={dist}>
                           {dist}
                         </option>
@@ -837,7 +763,7 @@ export function TransferComplaintModal({
                     <input
                       type="text"
                       value={targetDistrict}
-                      onChange={(e) => setTargetDistrict(e.target.value)}
+                      onChange={(e) => handleTargetDistrictChange(e.target.value)}
                       placeholder="e.g. New Delhi / South West"
                       className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                     />
@@ -934,7 +860,7 @@ export function TransferComplaintModal({
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Mark To (Officer / SHO / Incharge / IO) <span className="text-red-500">*</span>
+                      Mark To (Officer / SHO / Incharge / IO) <span className="text-slate-400 font-normal">(Optional)</span>
                     </label>
                     <select
                       value={selectedMarkedOfficerId}
@@ -984,83 +910,10 @@ export function TransferComplaintModal({
               )}
             </div>
 
-            {/* Step 4: Order & Transfer Meta */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              {/* Order / Memo No */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Order / Memo No.
-                </label>
-                <input
-                  type="text"
-                  value={orderNumber}
-                  onChange={(e) => setOrderNumber(e.target.value)}
-                  placeholder="e.g. TRF/DCP/2026/042"
-                  className="w-full text-xs font-mono px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
-
-              {/* Dispatch Date */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Dispatch Date <span className="text-red-500">*</span>
-                </label>
-                <DatePickerDDMMYYYY
-                  size="sm"
-                  max={getTodayIsoIST()}
-                  value={dispatchDate}
-                  onValueChange={setDispatchDate}
-                  placeholder="DD/MM/YYYY"
-                />
-              </div>
-
-              {/* Transferred By */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Authorized By <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={transferredBy}
-                  onChange={(e) => setTransferredBy(e.target.value)}
-                  placeholder="Officer Name"
-                  className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
-            </div>
-
-            {/* Step 5: Transfer Reason */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                4. Transfer Reason / Legal Ground <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={transferReason}
-                onChange={(e) => setTransferReason(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 mb-2"
-              >
-                {TRANSFER_REASON_PRESETS.map((rs, idx) => (
-                  <option key={idx} value={rs}>
-                    {rs}
-                  </option>
-                ))}
-                <option value="OTHER_CUSTOM_REASON">Other Reason (Type custom ground below)...</option>
-              </select>
-
-              {transferReason === "OTHER_CUSTOM_REASON" && (
-                <textarea
-                  rows={2}
-                  placeholder="Enter detailed transfer reason..."
-                  onChange={(e) => setTransferReason(e.target.value)}
-                  className="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              )}
-            </div>
-
-            {/* Step 6: Remarks */}
+            {/* Step 3: Remarks */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                5. Remarks / Instructions for Receiving PS
+                3. Remarks / Instructions for Receiving PS
               </label>
               <textarea
                 rows={2}
@@ -1093,138 +946,15 @@ export function TransferComplaintModal({
           </form>
         )}
 
-        {/* Tab 2: Transfer History */}
+        {/* Tab 2: Transfer History — Unified Transfer Timeline */}
         {activeTab === "HISTORY" && (
-          <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
-            {/* Search Filter */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={historySearchQuery}
-                  onChange={(e) => setHistorySearchQuery(e.target.value)}
-                  placeholder="Search by complaint number, station, officer, or order no..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none"
-                />
-              </div>
-              <div className="text-xs text-slate-500 font-mono">
-                Total {filteredHistory.length} Transfer Record(s)
-              </div>
-            </div>
-
-            {/* History Table */}
-            {filteredHistory.length === 0 ? (
-              <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl">
-                <History className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-bold text-slate-600">No Transfer History Available</p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Whenever a complaint is transferred to another police station, district, or state, its complete record will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-800">
-                    <thead className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3 px-3.5">Date & Time</th>
-                        <th className="py-3 px-3.5">Complaint No. & Complainant</th>
-                        <th className="py-3 px-3.5">Type</th>
-                        <th className="py-3 px-3.5">Source ➔ Destination PS</th>
-                        <th className="py-3 px-3.5">Order No. & Officer</th>
-                        <th className="py-3 px-3.5">Reason & Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredHistory.map((item) => {
-                        const typeBadge =
-                          item.transferType === "OTHER_STATION" ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
-                              Other Station
-                            </span>
-                          ) : item.transferType === "OTHER_DISTRICT" ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
-                              Other District
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
-                              Other State
-                            </span>
-                          );
-
-                        return (
-                          <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                            {/* Date */}
-                            <td className="py-3 px-3.5 whitespace-nowrap">
-                              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                                <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                                <span>{formatDate(item.dispatchDate)}</span>
-                              </div>
-                              <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                {item.dispatchTime || "N/A"}
-                              </div>
-                            </td>
-
-                            {/* Complaint No & Complainant */}
-                            <td className="py-3 px-3.5">
-                              <span className="font-mono font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded block w-fit">
-                                {item.complaintNumber}
-                              </span>
-                              <div className="font-bold text-slate-800 mt-0.5">
-                                {item.complainantName || "Complainant"}
-                              </div>
-                            </td>
-
-                            {/* Type */}
-                            <td className="py-3 px-3.5">{typeBadge}</td>
-
-                            {/* Source -> Destination */}
-                            <td className="py-3 px-3.5">
-                              <div className="text-[11px] text-slate-500">
-                                {item.sourcePoliceStation} ({item.sourceDistrict})
-                              </div>
-                              <div className="flex items-center gap-1 font-bold text-slate-900 mt-0.5">
-                                <span className="text-blue-600">➔</span>
-                                <span>{item.targetPoliceStation}</span>
-                              </div>
-                              <div className="text-[10px] text-slate-600">
-                                {item.targetDistrict}, {item.targetState}
-                              </div>
-                            </td>
-
-                            {/* Order & Officer */}
-                            <td className="py-3 px-3.5">
-                              <div className="font-mono text-[11px] font-bold text-slate-800">
-                                {item.orderNumber || "Ref: N/A"}
-                              </div>
-                              <div className="text-[11px] text-slate-600 mt-0.5">
-                                {item.transferredBy}
-                              </div>
-                              <div className="text-[10px] text-slate-400">
-                                {item.transferredByRank}
-                              </div>
-                            </td>
-
-                            {/* Reason */}
-                            <td className="py-3 px-3.5 max-w-xs">
-                              <p className="text-slate-800 line-clamp-2 text-[11px]">
-                                {item.transferReason}
-                              </p>
-                              {item.remarks && (
-                                <p className="text-[10px] text-slate-500 italic mt-0.5 line-clamp-1">
-                                  Note: {item.remarks}
-                                </p>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+            <TransferTimeline
+              kind="COMPLAINT"
+              refreshKey={timelineRefreshKey}
+              onCountChange={setTimelineCount}
+              placeholder="Search by complaint no., station, district, officer, remarks..."
+            />
           </div>
         )}
 

@@ -437,6 +437,20 @@ export interface ComplaintItem extends TransferableRecord {
   linkedComplaintReason?: string;
   submissionToken?: string;
   linkedComplaintsList?: LinkedComplaintEntry[];
+  reopenCount?: number;
+  reopenHistory?: Array<{
+    id: string;
+    reopenedAt: string;
+    reopenedBy: string;
+    reopenedById?: string;
+    reopenedByPno?: string;
+    reopenedByRole?: string;
+    previousStatus: string;
+    reason: string;
+    supplementaryDocId?: string;
+    supplementaryDocName?: string;
+    acknowledgementNo?: string;
+  }>;
   isTransferred?: boolean;
   transferType?: "OTHER_STATION" | "OTHER_DISTRICT" | "OTHER_STATE";
   transferredToState?: string;
@@ -611,6 +625,7 @@ export interface ComplaintAuditRecord {
   complaintId: string;
   action:
     | 'COMPLAINT_REGISTERED'
+    | 'COMPLAINT_REOPENED'
     | 'EO_ASSIGNED'
     | 'EO_REASSIGNED'
     | 'REPORT_GENERATED'
@@ -1966,6 +1981,23 @@ export interface FIRItem extends TransferableRecord {
   originalZeroFirPs?: string;
   originalZeroFirDistrict?: string;
   originalZeroFirDate?: string;
+
+  // Dedicated Zero FIR Register metadata
+  isZeroFir?: boolean;
+  zeroFirStatus?: "PENDING" | "TRANSFERRED" | "RECEIVED" | "CONVERTED_TO_REGULAR";
+  zeroFirTransferType?: "INTRA_STATE" | "OUT_OF_STATE";
+  zeroFirTargetState?: string;
+  zeroFirTargetDistrict?: string;
+  zeroFirTargetPs?: string;
+  zeroFirTargetAddress?: string;
+  zeroFirSourcePs?: string;
+  zeroFirSourceDistrict?: string;
+  zeroFirTransferredAt?: string;
+  zeroFirTransferredBy?: string;
+  zeroFirTransferRemarks?: string;
+  convertedRegularFirId?: string;
+  convertedRegularFirNumber?: string;
+  convertedRegularFirAt?: string;
 
   // Reciprocal FIR Linking & Duplicate Tagging
   isDuplicate?: boolean;

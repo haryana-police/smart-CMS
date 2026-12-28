@@ -319,7 +319,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   )}
                   <Link href="/enquiry-workspace" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/enquiry-workspace"))}>
                     <ClipboardList className={drawerIconClass(pathname.startsWith("/enquiry-workspace"))} />
-                    <span className="truncate">{t("Field Enquiry Workspace")}</span>
+                    <span className="truncate">{t("Enquiry Workspace")}</span>
                   </Link>
                 </>
               ) : isFir ? (

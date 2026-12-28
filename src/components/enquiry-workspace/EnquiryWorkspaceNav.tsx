@@ -31,8 +31,8 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
       <div className="flex items-center gap-1.5 md:gap-2 w-full md:w-auto min-w-0">
         <Link
           href="/enquiry-workspace"
-          aria-label={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ पर वापस जाएं" : "Back to Field Enquiry Workspace Hub"}
-          title={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ" : "Back to Field Enquiry Workspace Hub"}
+          aria-label={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ पर वापस जाएं" : "Back to Enquiry Workspace Hub"}
+          title={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ" : "Back to Enquiry Workspace Hub"}
           className="md:hidden w-9 h-10 shrink-0 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl inline-flex items-center justify-center text-slate-700 shadow-2xs transition-colors"
         >
           <ArrowLeft className="w-4 h-4 shrink-0" />

@@ -9,7 +9,7 @@ const SHORTCUTS = [
   { keys: "Alt + 2", desc: "Roznamcha GD" },
   { keys: "Alt + 3", desc: "Complaints Register" },
   { keys: "Alt + 4", desc: "FIR Register" },
-  { keys: "Alt + 5", desc: "Field Enquiry Workspace" },
+  { keys: "Alt + 5", desc: "Enquiry Workspace" },
   { keys: "/  or  Ctrl + K", desc: "Focus Search Box" },
   { keys: "N", desc: "New Entry (GD / Complaint / FIR)" },
   { keys: "Ctrl + S / Ctrl + Enter", desc: "Save / Submit Active Form" },

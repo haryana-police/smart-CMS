@@ -45,21 +45,69 @@ function getTopBarPageMeta(pathname: string): TopBarPageMeta | null {
   if (pathname.startsWith("/admin/crimegpt")) {
     return { label: "CrimeGPT", href: "/admin/crimegpt" };
   }
-  if (pathname.startsWith("/admin") || pathname.startsWith("/settings")) {
+  if (pathname.startsWith("/admin/locations")) {
+    return { label: "System Management (Locations)", href: "/admin/locations", badge: "Developer Admin" };
+  }
+  if (pathname.startsWith("/admin/accounts")) {
+    return { label: "System Management (Accounts)", href: "/admin/accounts", badge: "Developer Admin" };
+  }
+  if (pathname.startsWith("/admin/backups")) {
+    return { label: "System Management (DB Backups)", href: "/admin/backups", badge: "Developer Admin" };
+  }
+  if (pathname.startsWith("/admin/ai-features")) {
+    return { label: "System Management (AI Features)", href: "/admin/ai-features", badge: "Developer Admin" };
+  }
+  if (pathname.startsWith("/settings")) {
+    return { label: "System Management (Settings)", href: "/settings", badge: "Developer Admin" };
+  }
+  if (pathname.startsWith("/admin")) {
     return {
       label: "System Management",
       href: "/admin",
       badge: "Developer Admin",
     };
   }
+  if (pathname.startsWith("/general-diary/new")) {
+    return { label: "Roznamcha GD (New Entry)", href: "/general-diary/new" };
+  }
   if (pathname.startsWith("/general-diary")) {
     return { label: "Roznamcha GD", href: "/general-diary" };
   }
-  if (pathname.startsWith("/fir") || pathname.startsWith("/fir-workspace")) {
+  if (pathname.startsWith("/fir/zero")) {
+    return { label: "FIR Module (Zero FIR Register)", href: "/fir/zero" };
+  }
+  if (pathname.startsWith("/fir/ui")) {
+    return { label: "FIR Module (UI)", href: "/fir/ui" };
+  }
+  if (pathname.startsWith("/fir/register")) {
+    return { label: "FIR Module (Register FIR)", href: "/fir/register" };
+  }
+  if (pathname.startsWith("/fir-workspace")) {
+    return { label: "FIR Module (Investigation Workspace)", href: "/fir-workspace" };
+  }
+  if (pathname.startsWith("/fir")) {
     return { label: "FIR Module", href: "/fir" };
   }
-  if (pathname.startsWith("/complaints") || pathname.startsWith("/enquiry-workspace")) {
+  if (pathname.startsWith("/complaints/register")) {
+    return { label: "Complaints & Enquiry (Register Complaint)", href: "/complaints/register" };
+  }
+  if (pathname.startsWith("/enquiry-workspace")) {
+    return { label: "Complaints & Enquiry (Enquiry Workspace)", href: "/enquiry-workspace" };
+  }
+  if (pathname.startsWith("/complaints")) {
     return { label: "Complaints & Enquiry", href: "/complaints" };
+  }
+  if (pathname.startsWith("/registrations/ncr")) {
+    return { label: "Registrations (NCR)", href: "/registrations/ncr" };
+  }
+  if (pathname.startsWith("/registrations/missing")) {
+    return { label: "Registrations (Missing Person)", href: "/registrations/missing" };
+  }
+  if (pathname.startsWith("/registrations/uidb")) {
+    return { label: "Registrations (UIDB)", href: "/registrations/uidb" };
+  }
+  if (pathname.startsWith("/registrations/kalandra")) {
+    return { label: "Registrations (Kalandra)", href: "/registrations/kalandra" };
   }
   if (pathname.startsWith("/registrations")) {
     return { label: "Registrations", href: "/registrations" };
@@ -67,8 +115,17 @@ function getTopBarPageMeta(pathname: string): TopBarPageMeta | null {
   if (pathname.startsWith("/reports")) {
     return { label: "Reports", href: "/reports" };
   }
-  if (pathname.startsWith("/cyber-requests") || pathname.startsWith("/telecom")) {
+  if (pathname.startsWith("/telecom")) {
+    return { label: "IT / Cyber Cell (Telecom)", href: "/telecom" };
+  }
+  if (pathname.startsWith("/cyber-requests")) {
     return { label: "IT / Cyber Cell", href: "/cyber-requests" };
+  }
+  if (pathname.startsWith("/prosecution/scrutiny")) {
+    return { label: "Prosecution & Courts (Scrutiny)", href: "/prosecution/scrutiny" };
+  }
+  if (pathname.startsWith("/prosecution/court-affidavits")) {
+    return { label: "Prosecution & Courts (Court Affidavits)", href: "/prosecution/court-affidavits" };
   }
   if (pathname.startsWith("/prosecution")) {
     return { label: "Prosecution & Courts", href: "/prosecution" };

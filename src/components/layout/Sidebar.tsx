@@ -401,7 +401,7 @@ export function Sidebar() {
   // COMPLAINTS NAVIGATION ITEMS
   const complaintNavItems: NavItem[] = [
     { name: "Complaints Register", href: "/complaints", icon: FileText },
-    { name: "Field Enquiry Workspace", href: "/enquiry-workspace", icon: UserCheck },
+    { name: "Enquiry Workspace", href: "/enquiry-workspace", icon: UserCheck },
   ];
 
   // FIR NAVIGATION ITEMS (Complete Parity with Complaints module)
@@ -416,6 +416,7 @@ export function Sidebar() {
         { name: "Part B", href: "/fir/ui?section=part-b", icon: FileCheck2 },
       ],
     },
+    { name: "Zero FIR Register", href: "/fir/zero", icon: FileText },
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
   ];
 

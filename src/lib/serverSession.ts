@@ -71,12 +71,12 @@ async function officerSession(user: { id: string; pno: string; beltNumber?: stri
   // ASP and DSP both work a sub-division supervisor scope, but an ASP commands the
   // whole district (the HRMS sync posts them against a station unit, so the usual
   // parent-chain walk would leave their jurisdiction empty and hide every case).
-  const supervisory = user.role === 'DSP_SUBDIV' || user.role === 'ASP';
+  const supervisory = user.role === 'DSP_SUBDIV' || user.role === 'ASP' || user.role === 'SP_DISTRICT' || user.role === 'SP';
   const units = supervisory ? await prisma.policeUnit.findMany({
     where: { district: user.unit.district }, select: { id: true, parentId: true, name: true },
   }) : [];
   const scope = new Set([user.unit.id]);
-  if (user.role === 'ASP') for (const unit of units) scope.add(unit.id);
+  if (user.role === 'ASP' || user.role === 'SP_DISTRICT' || user.role === 'SP') for (const unit of units) scope.add(unit.id);
   for (let pass = 0; pass < units.length; pass++) {
     for (const unit of units) if (unit.parentId && scope.has(unit.parentId)) scope.add(unit.id);
   }

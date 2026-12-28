@@ -2,6 +2,7 @@ import { isMhcOrMmRole } from "@/lib/officerRoles";
 import type { TransferableRecord } from './recordCustody';
 import type { FIRItem } from '@/types';
 import { MOCK_ENQUIRY_OFFICERS } from '@/lib/mockData';
+import { isZeroFirRecord } from '@/lib/zeroFir';
 
 /** Only the Station House Officer may register a fresh FIR. */
 export function canRegisterFir(role?: string): boolean {
@@ -94,6 +95,7 @@ export function nextFirNumber(
   const hasStation = Boolean((policeStation || '').trim());
 
   const filtered = firs.filter((f) => {
+    if (isZeroFirRecord(f as Partial<FIRItem>)) return false;
     if (firYearOf(f) !== year) return false;
     if (!hasStation) return true;
     // The form speaks "PS Chandni Bagh Panipat"; HRMS/imports say
@@ -129,6 +131,7 @@ export function resolveNewFirNumber(
   if (!Number.isFinite(proposedSequence) || proposedSequence < nextSequence) return allocated;
   const collision = firs.some(
     (f) =>
+      !isZeroFirRecord(f as Partial<FIRItem>) &&
       firYearOf(f) === year &&
       (!policeStation || stationMatches(policeStation, district, f.policeStation, f.district)) &&
       firSequenceNumber(f.firNumber, year) === proposedSequence
@@ -205,6 +208,28 @@ export function isFirVisibleToUser(
   if (!user || !fir) return false;
 
   const role = user.role || '';
+  if (role === 'SUPER_ADMIN') return true;
+
+  // Intra-state transferred Zero FIRs are also visible to the receiving PS & its district superiors.
+  const zeroFir = fir as Partial<FIRItem>;
+  if (
+    isZeroFirRecord(zeroFir) &&
+    zeroFir.zeroFirTransferType !== 'OUT_OF_STATE' &&
+    zeroFir.zeroFirTargetPs
+  ) {
+    const norm = (value?: string) => (value || '').trim().toLowerCase();
+    const targetDist = norm(zeroFir.zeroFirTargetDistrict);
+    const sameTargetDist = !targetDist || norm(user.district) === targetDist;
+    if (sameTargetDist && stationMatches(user.stationName, user.district, zeroFir.zeroFirTargetPs, zeroFir.zeroFirTargetDistrict)) {
+      if (role === 'SHO' || isMhcOrMmRole(role) || user.id === 'usr_sho_1' || user.id === 'usr_mhc_1') {
+        return true;
+      }
+    }
+    if (sameTargetDist && (role === 'SP_DISTRICT' || role === 'ASP_HQ' || (role === 'DSP_SUBDIV' && (user.rank === 'ASP' || !user.jurisdictionUnits?.length || user.jurisdictionUnits.some(name => stationMatches(name, user.district, zeroFir.zeroFirTargetPs, zeroFir.zeroFirTargetDistrict)))))) {
+      return true;
+    }
+  }
+
   if (fir.custodyUnit && !user.unitId && role !== 'SUPER_ADMIN') return false;
   const jurisdiction = fir.custodyUnit ? { district: fir.custodyUnit.district, policeStation: fir.custodyUnit.name } : fir;
   const isSuperior =

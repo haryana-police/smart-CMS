@@ -8,6 +8,7 @@ import { formatPoliceRank } from "@/lib/complaintFormatters";
 import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
+import { nextZeroFirNumber } from "@/lib/zeroFir";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import {
@@ -254,25 +255,63 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [firTime, setFirTime] = useState(() => getNowLocal().time);
 
   const isNcrMode = searchParams.get("type")?.toUpperCase() === "NCR";
+  const fromZeroFirIdParam = searchParams.get("fromZeroFir");
+  const [isZeroFirMode, setIsZeroFirMode] = useState<boolean>(
+    () => !isNcrMode && !fromZeroFirIdParam && searchParams.get("zeroFir") === "true"
+  );
+  const [zeroFirTransferType, setZeroFirTransferType] = useState<"INTRA_STATE" | "OUT_OF_STATE">("INTRA_STATE");
+  const [zeroFirTargetState, setZeroFirTargetState] = useState("Haryana");
+  const [zeroFirTargetDistrict, setZeroFirTargetDistrict] = useState("");
+  const [zeroFirTargetPs, setZeroFirTargetPs] = useState("");
+  const [zeroFirTargetAddress, setZeroFirTargetAddress] = useState("");
+  const [stateStations, setStateStations] = useState<{ districts: string[]; byDistrict: Record<string, string[]> }>({
+    districts: [],
+    byDistrict: {},
+  });
+
+  useEffect(() => {
+    if (!isZeroFirMode) return;
+    let active = true;
+    fetch("/api/fir/zero/stations")
+      .then((res) => (res.ok ? res.json() : { districts: [], byDistrict: {} }))
+      .then((data) => {
+        if (!active) return;
+        setStateStations({
+          districts: Array.isArray(data?.districts) ? data.districts : [],
+          byDistrict: data?.byDistrict && typeof data.byDistrict === "object" ? data.byDistrict : {},
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isZeroFirMode]);
 
   // Generated FIR/NCR Number for display (Strictly per Police Station and Year)
   const [autoFirNumber, setAutoFirNumber] = useState<{ firNumber: string; firYear: number }>(() => {
     const station = currentUser?.stationName || "PS City Panipat";
     const date = getNowLocal().date;
-    return isNcrMode
-      ? RegistrationService.generateNextNcrNumber(station, date)
-      : firService.generateNextFirNumber(station, date, currentUser?.district || "Panipat");
+    if (isNcrMode) return RegistrationService.generateNextNcrNumber(station, date);
+    if (!fromZeroFirIdParam && searchParams.get("zeroFir") === "true") {
+      const year = Number(date.slice(0, 4)) || new Date().getFullYear();
+      return { firNumber: nextZeroFirNumber(firService.getAllFirs(), station, year), firYear: year };
+    }
+    return firService.generateNextFirNumber(station, date, currentUser?.district || "Panipat");
   });
   const [isManualFirNumber, setIsManualFirNumber] = useState(false);
 
-  // Keep FIR/NCR number reactive to policeStation or firDate changes unless manually edited
+  // Keep FIR/NCR/Zero FIR number reactive to policeStation, firDate, and Zero FIR toggle unless manually edited
   useEffect(() => {
     if (isManualFirNumber) return;
-    const next = isNcrMode
-      ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
-      : firService.generateNextFirNumber(policeStation, firDate, district);
-    setAutoFirNumber(next);
-  }, [policeStation, firDate, district, isNcrMode, isManualFirNumber]);
+    if (isNcrMode) {
+      setAutoFirNumber(RegistrationService.generateNextNcrNumber(policeStation, firDate));
+    } else if (isZeroFirMode) {
+      const year = Number((firDate || "").slice(0, 4)) || new Date().getFullYear();
+      setAutoFirNumber({ firNumber: nextZeroFirNumber(firService.getAllFirs(), policeStation, year), firYear: year });
+    } else {
+      setAutoFirNumber(firService.generateNextFirNumber(policeStation, firDate, district));
+    }
+  }, [policeStation, firDate, district, isNcrMode, isZeroFirMode, isManualFirNumber]);
 
   // The number is allocated from this station's register, which is hydrated from
   // the server after the first paint and changes whenever another FIR is saved.
@@ -655,6 +694,34 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   // TAB 4: FIR Content (No voice buttons, 10,000 char counter)
   const [firContentText, setFirContentText] = useState("");
   const [briefFacts, setBriefFacts] = useState("");
+
+  // Pre-fill Regular FIR form when converting a received Zero FIR (?fromZeroFir=<id>)
+  const zeroFirHydratedRef = useRef(false);
+  useEffect(() => {
+    if (!fromZeroFirIdParam || zeroFirHydratedRef.current) return;
+    const source = firService.getAllFirs().find((f) => f.id === fromZeroFirIdParam);
+    if (!source) return;
+    zeroFirHydratedRef.current = true;
+    setIsZeroFirMode(false);
+    setIsZeroFirTransferIn(true);
+    setSourceOfComplaint("Zero FIR Transfer In (u/s 173(1) BNSS)");
+    setOriginalZeroFirNumber(source.firNumber || "");
+    setOriginalZeroFirPs(source.zeroFirSourcePs || source.policeStation || "");
+    setOriginalZeroFirDistrict(source.zeroFirSourceDistrict || source.district || "");
+    setOriginalZeroFirDate(source.firDate || "");
+    if (Array.isArray(source.actsAndSectionsList) && source.actsAndSectionsList.length) {
+      setActsAndSectionsList(source.actsAndSectionsList);
+    }
+    if (Array.isArray(source.occurrencesList) && source.occurrencesList.length) {
+      setOccurrencesList(source.occurrencesList as ExtendedFIROccurrenceItem[]);
+    }
+    if (source.firContentText || source.incidentDetails) {
+      setFirContentText(source.firContentText || source.incidentDetails || "");
+    }
+    if (source.briefFacts) {
+      setBriefFacts(source.briefFacts);
+    }
+  }, [fromZeroFirIdParam]);
   const [reasonsForDelay, setReasonsForDelay] = useState("");
   const [uploadedContentFiles, setUploadedContentFiles] = useState<string[]>([]);
 
@@ -2339,6 +2406,24 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       originalZeroFirPs: isZeroFirTransferIn ? originalZeroFirPs : undefined,
       originalZeroFirDistrict: isZeroFirTransferIn ? originalZeroFirDistrict : undefined,
       originalZeroFirDate: isZeroFirTransferIn ? originalZeroFirDate : undefined,
+      ...(isZeroFirMode
+        ? {
+            isZeroFir: true,
+            zeroFirSourcePs: policeStation,
+            zeroFirSourceDistrict: district,
+            zeroFirStatus: (zeroFirTargetPs || transferredPs).trim() ? "TRANSFERRED" : "PENDING",
+            zeroFirTransferType: (zeroFirTargetPs || transferredPs).trim() ? zeroFirTransferType : undefined,
+            zeroFirTargetState:
+              (zeroFirTargetPs || transferredPs).trim()
+                ? zeroFirTransferType === "OUT_OF_STATE"
+                  ? zeroFirTargetState.trim() || "Other State"
+                  : "Haryana"
+                : undefined,
+            zeroFirTargetDistrict: (zeroFirTargetDistrict || transferredDistrict).trim() || undefined,
+            zeroFirTargetPs: (zeroFirTargetPs || transferredPs).trim() || undefined,
+            zeroFirTargetAddress: zeroFirTargetAddress.trim() || undefined,
+          }
+        : {}),
       remarks: isZeroFirTransferIn && originalZeroFirNumber
         ? `${actRemarks ? actRemarks + " | " : ""}Re-registered upon transfer from Zero FIR No. ${originalZeroFirNumber} (${originalZeroFirPs || "Other PS"}, ${originalZeroFirDistrict || ""})`
         : actRemarks,
@@ -2684,9 +2769,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     setConfirmConfig({
       isOpen: true,
       title: "Confirm Statutory FIR Registration",
-      description: `You are about to register FIR No. ${trimmedFirNumber} under Section 173 BNSS at ${policeStation}, ${district}. Once registered, statutory notifications will be issued to the Court and supervisory officers.`,
+      description: `You are about to register ${isZeroFirMode ? "Zero FIR" : "FIR"} No. ${trimmedFirNumber} under Section 173 BNSS at ${policeStation}, ${district}.${isZeroFirMode ? " This will be saved in the Zero FIR Register (regular FIR serial number will not be used)." : " Once registered, statutory notifications will be issued to the Court and supervisory officers."}`,
       variant: "primary",
-      confirmLabel: "Yes, Register FIR",
+      confirmLabel: isZeroFirMode ? "Yes, Register Zero FIR" : "Yes, Register FIR",
       onConfirm: () => {
         setConfirmConfig((prev) => ({ ...prev, isOpen: false }));
         executeRegistration();
@@ -2967,23 +3052,48 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           </div>
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between gap-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">FIR Number</label>
-              {isManualFirNumber && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsManualFirNumber(false);
-                    const next = isNcrMode
-                      ? RegistrationService.generateNextNcrNumber(policeStation, firDate)
-                      : firService.generateNextFirNumber(policeStation, firDate, district);
-                    setAutoFirNumber(next);
-                  }}
-                  className="text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer"
-                  title="Reset to next auto-generated number"
-                >
-                  Auto
-                </button>
-              )}
+              <label className="text-[10px] uppercase font-bold text-slate-500 block">
+                {isZeroFirMode ? "Zero FIR No." : "FIR Number"}
+              </label>
+              <div className="flex items-center gap-2">
+                {!isNcrMode && !fromZeroFirIdParam && (
+                  <label className="flex items-center gap-1 text-[10px] font-bold text-purple-800 cursor-pointer select-none whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={isZeroFirMode}
+                      onChange={(e) => {
+                        setIsZeroFirMode(e.target.checked);
+                        setIsManualFirNumber(false);
+                        if (e.target.checked) {
+                          setActionType("Transferred");
+                        }
+                      }}
+                      className="rounded border-purple-400 text-purple-700 focus:ring-purple-500 w-3 h-3"
+                    />
+                    Zero FIR
+                  </label>
+                )}
+                {isManualFirNumber && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsManualFirNumber(false);
+                      if (isNcrMode) {
+                        setAutoFirNumber(RegistrationService.generateNextNcrNumber(policeStation, firDate));
+                      } else if (isZeroFirMode) {
+                        const year = Number((firDate || "").slice(0, 4)) || new Date().getFullYear();
+                        setAutoFirNumber({ firNumber: nextZeroFirNumber(firService.getAllFirs(), policeStation, year), firYear: year });
+                      } else {
+                        setAutoFirNumber(firService.generateNextFirNumber(policeStation, firDate, district));
+                      }
+                    }}
+                    className="text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                    title="Reset to next auto-generated number"
+                  >
+                    Auto
+                  </button>
+                )}
+              </div>
             </div>
             <input
               type="text"
@@ -5627,49 +5737,171 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 )}
 
                 {/* Transferred PS Details Box */}
-                {actionType === "Transferred" && (
-                  <div className="bg-amber-50/70 p-3 rounded-lg border border-amber-200 space-y-2 animate-in fade-in-30">
-                    <label className="font-bold text-amber-900 block text-xs">
-                      Transferred Police Station &amp; District (Zero FIR)
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] text-slate-500">Transferred Police Station</span>
-                          <VoiceInputButton
-                            onTranscript={(t) => setTransferredPs(t)}
-                            currentValue={transferredPs}
-                            fieldLabel="Transferred Police Station"
-                            iconOnly={true}
-                          />
+                {(actionType === "Transferred" || isZeroFirMode) && (
+                  <div className="bg-amber-50/70 p-3 rounded-lg border border-amber-200 space-y-2.5 animate-in fade-in-30">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="font-bold text-amber-900 block text-xs">
+                        {isZeroFirMode
+                          ? "Zero FIR Transfer Destination (Optional — leave blank to keep Pending)"
+                          : "Transferred Police Station & District (Zero FIR)"}
+                      </label>
+                      {isZeroFirMode && (
+                        <div className="flex items-center gap-3 text-xs font-semibold text-slate-700">
+                          <label className="flex items-center gap-1 cursor-pointer">
+                            <input
+                              type="radio"
+                              checked={zeroFirTransferType === "INTRA_STATE"}
+                              onChange={() => {
+                                setZeroFirTransferType("INTRA_STATE");
+                                setZeroFirTargetState("Haryana");
+                                setZeroFirTargetPs("");
+                              }}
+                            />
+                            Within State (Haryana)
+                          </label>
+                          <label className="flex items-center gap-1 cursor-pointer">
+                            <input
+                              type="radio"
+                              checked={zeroFirTransferType === "OUT_OF_STATE"}
+                              onChange={() => {
+                                setZeroFirTransferType("OUT_OF_STATE");
+                                setZeroFirTargetState("");
+                                setZeroFirTargetDistrict("");
+                                setZeroFirTargetPs("");
+                              }}
+                            />
+                            Out of State
+                          </label>
                         </div>
-                        <input
-                          type="text"
-                          placeholder="Transferred Police Station Name"
-                          value={transferredPs}
-                          onChange={(e) => setTransferredPs(e.target.value)}
-                          className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] text-slate-500">Transferred District</span>
-                          <VoiceInputButton
-                            onTranscript={(t) => setTransferredDistrict(t)}
-                            currentValue={transferredDistrict}
-                            fieldLabel="Transferred District"
-                            iconOnly={true}
-                          />
-                        </div>
-                        <input
-                          type="text"
-                          placeholder="Transferred District"
-                          value={transferredDistrict}
-                          onChange={(e) => setTransferredDistrict(e.target.value)}
-                          className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs"
-                        />
-                      </div>
+                      )}
                     </div>
+                    {isZeroFirMode && zeroFirTransferType === "INTRA_STATE" ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <span className="text-[10px] text-slate-500 block mb-1">District (Haryana)</span>
+                          <select
+                            value={zeroFirTargetDistrict}
+                            onChange={(e) => {
+                              setZeroFirTargetDistrict(e.target.value);
+                              setZeroFirTargetPs("");
+                              setTransferredDistrict(e.target.value);
+                              setTransferredPs("");
+                            }}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs font-medium"
+                          >
+                            <option value="">Select District (Optional)</option>
+                            {stateStations.districts.map((d) => (
+                              <option key={d} value={d}>{d}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500 block mb-1">Police Station</span>
+                          <select
+                            value={zeroFirTargetPs}
+                            onChange={(e) => {
+                              setZeroFirTargetPs(e.target.value);
+                              setTransferredPs(e.target.value);
+                            }}
+                            disabled={!zeroFirTargetDistrict}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs font-medium disabled:opacity-60"
+                          >
+                            <option value="">Select Police Station</option>
+                            {(stateStations.byDistrict[zeroFirTargetDistrict] || []).map((ps) => (
+                              <option key={ps} value={ps}>{ps}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    ) : isZeroFirMode && zeroFirTransferType === "OUT_OF_STATE" ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <span className="text-[10px] text-slate-500 block mb-1">State</span>
+                          <input
+                            type="text"
+                            placeholder="e.g. Delhi / Uttar Pradesh"
+                            value={zeroFirTargetState}
+                            onChange={(e) => setZeroFirTargetState(e.target.value)}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500 block mb-1">District</span>
+                          <input
+                            type="text"
+                            placeholder="Target District"
+                            value={zeroFirTargetDistrict}
+                            onChange={(e) => {
+                              setZeroFirTargetDistrict(e.target.value);
+                              setTransferredDistrict(e.target.value);
+                            }}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500 block mb-1">Police Station</span>
+                          <input
+                            type="text"
+                            placeholder="Target Police Station Name"
+                            value={zeroFirTargetPs}
+                            onChange={(e) => {
+                              setZeroFirTargetPs(e.target.value);
+                              setTransferredPs(e.target.value);
+                            }}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <span className="text-[10px] text-slate-500 block mb-1">PS Address / Forwarding Details</span>
+                          <input
+                            type="text"
+                            placeholder="Optional full address, SHO contact, or forwarding memo details..."
+                            value={zeroFirTargetAddress}
+                            onChange={(e) => setZeroFirTargetAddress(e.target.value)}
+                            className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[10px] text-slate-500">Transferred Police Station</span>
+                            <VoiceInputButton
+                              onTranscript={(t) => setTransferredPs(t)}
+                              currentValue={transferredPs}
+                              fieldLabel="Transferred Police Station"
+                              iconOnly={true}
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Transferred Police Station Name"
+                            value={transferredPs}
+                            onChange={(e) => setTransferredPs(e.target.value)}
+                            className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[10px] text-slate-500">Transferred District</span>
+                            <VoiceInputButton
+                              onTranscript={(t) => setTransferredDistrict(t)}
+                              currentValue={transferredDistrict}
+                              fieldLabel="Transferred District"
+                              iconOnly={true}
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Transferred District"
+                            value={transferredDistrict}
+                            onChange={(e) => setTransferredDistrict(e.target.value)}
+                            className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -6246,7 +6478,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   className="min-h-[44px] w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
                 >
                   <Scale className="w-4 h-4" />
-                  <span>{submitting ? "Registering..." : "Register FIR"}</span>
+                  <span>{submitting ? "Registering..." : isZeroFirMode ? "Register Zero FIR" : "Register FIR"}</span>
                 </Button>
               </>
             )}
@@ -6336,7 +6568,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md px-3 sm:px-5 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Scale className="w-4 h-4" />
-                <span className="hidden sm:inline">{submitting ? "Registering..." : "Register FIR"}</span>
+                <span className="hidden sm:inline">{submitting ? "Registering..." : isZeroFirMode ? "Register Zero FIR" : "Register FIR"}</span>
               </Button>
             )}
           </div>

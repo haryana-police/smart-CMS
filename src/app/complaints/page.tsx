@@ -72,6 +72,8 @@ import { ShoApproveCategoryModal, SHOCategoryOption } from "@/components/complai
 import { TableManagerService, ManagedColumn } from "@/services/tableManagerService";
 import { TransferComplaintModal } from "@/components/complaints/TransferComplaintModal";
 import { LinkDelinkComplaintsModal } from "@/components/complaints/LinkDelinkComplaintsModal";
+import { ReopenComplaintModal, isComplaintClosedStatus } from "@/components/complaints/ReopenComplaintModal";
+import { SOURCE_OF_COMPLAINT_OPTIONS } from "@/components/fir/firDropdownConstants";
 
 type ComplaintSortField =
   | "complaintNumber"
@@ -371,6 +373,62 @@ function ComplaintListContent() {
   const [eoFilter, setEoFilter] = useState<string>(() =>
     currentUser?.role === "ENQUIRY_OFFICER" ? "MINE" : "ALL"
   );
+  // Multi-select searchable Source of Complaint filter
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [sourceDropdownOpen, setSourceDropdownOpen] = useState(false);
+  const [sourceSearchQuery, setSourceSearchQuery] = useState("");
+  const sourceDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!sourceDropdownOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (sourceDropdownRef.current && !sourceDropdownRef.current.contains(e.target as Node)) {
+        setSourceDropdownOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSourceDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sourceDropdownOpen]);
+
+  const getComplaintSources = (c: ComplaintItem): string[] => {
+    const out: string[] = [];
+    const raw = c as unknown as Record<string, any>;
+    if (typeof raw.sourceOfComplaint === "string" && raw.sourceOfComplaint.trim()) {
+      out.push(raw.sourceOfComplaint.trim());
+    }
+    if (typeof raw.source === "string" && raw.source.trim()) {
+      out.push(raw.source.trim());
+    }
+    if (Array.isArray(raw.complainants)) {
+      for (const comp of raw.complainants) {
+        if (typeof comp?.sourceOfComplaint === "string" && comp.sourceOfComplaint.trim()) {
+          out.push(comp.sourceOfComplaint.trim());
+        }
+      }
+    }
+    return Array.from(new Set(out));
+  };
+
+  const allSourceOptions = useMemo(() => {
+    const set = new Set<string>(SOURCE_OF_COMPLAINT_OPTIONS);
+    for (const c of complaints) {
+      for (const s of getComplaintSources(c)) set.add(s);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [complaints]);
+
+  const filteredSourceOptions = useMemo(() => {
+    const q = sourceSearchQuery.trim().toLowerCase();
+    if (!q) return allSourceOptions;
+    return allSourceOptions.filter((s) => s.toLowerCase().includes(q));
+  }, [allSourceOptions, sourceSearchQuery]);
 
   const [sortField, setSortField] = useState<ComplaintSortField>("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -434,6 +492,7 @@ function ComplaintListContent() {
   // Transfer and Link/Delink Modals
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isLinkDelinkModalOpen, setIsLinkDelinkModalOpen] = useState(false);
+  const [reopenComplaint, setReopenComplaint] = useState<ComplaintItem | null>(null);
 
   // Personal Saved Complaint Drafts (PostgreSQL-backed, strictly scoped to current user)
   const [savedDrafts, setSavedDrafts] = useState<Array<{
@@ -972,6 +1031,14 @@ function ComplaintListContent() {
       list = list.filter((c) => (c.assignedEoName || "") === eoFilter);
     }
 
+    // Source of Complaint multi-select filter
+    if (selectedSources.length > 0) {
+      const wanted = new Set(selectedSources.map((s) => s.toLowerCase()));
+      list = list.filter((c) =>
+        getComplaintSources(c).some((src) => wanted.has(src.toLowerCase()))
+      );
+    }
+
     // Column-specific search filters
     for (const [col, term] of Object.entries(columnSearch)) {
       if (!term || !term.trim()) continue;
@@ -1080,9 +1147,9 @@ function ComplaintListContent() {
       if (aVal > bVal) return sortOrder === "asc" ? 1 : -1;
       return 0;
     });
-  }, [complaints, columnSearch, sortField, sortOrder, dateFrom, dateTo, currentUser?.role, currentUser?.id, currentUser?.name, eoFilter, supervisoryStations]);
+  }, [complaints, columnSearch, sortField, sortOrder, dateFrom, dateTo, currentUser?.role, currentUser?.id, currentUser?.name, eoFilter, selectedSources, supervisoryStations]);
 
-  const pageKey=JSON.stringify([searchQuery,selectedStatuses,priorityFilter,categoryFilter,dateFrom,dateTo,columnSearch,sortField,sortOrder]);
+  const pageKey=JSON.stringify([searchQuery,selectedStatuses,priorityFilter,categoryFilter,dateFrom,dateTo,columnSearch,sortField,sortOrder,selectedSources]);
   const pageCount=Math.max(1,Math.ceil(sortedComplaints.length/20));
   const page=registerPage.key===pageKey?Math.min(registerPage.page,pageCount):1;
   const pageComplaints=sortedComplaints.slice((page-1)*20,page*20);
@@ -1101,6 +1168,7 @@ function ComplaintListContent() {
     setCategoryFilter("ALL");
     setDateFrom("");
     setDateTo("");
+    setSelectedSources([]);
   }
 
   const emptyComplaints = (
@@ -2150,6 +2218,115 @@ function ComplaintListContent() {
                   )}
                 </div>
 
+                {/* 5b. Searchable Multi-Select Source of Complaint Filter */}
+                <div className="relative shrink-0" ref={sourceDropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setSourceDropdownOpen((prev) => !prev)}
+                    title="Filter by Source of Complaint"
+                    className={`min-h-[40px] sm:min-h-0 h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap ${
+                      selectedSources.length > 0
+                        ? "bg-blue-50 border-blue-400 text-blue-900"
+                        : "bg-white border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate max-w-[160px]">
+                      {selectedSources.length === 0
+                        ? "All Sources"
+                        : selectedSources.length === 1
+                          ? selectedSources[0]
+                          : `${selectedSources.length} Sources`}
+                    </span>
+                    <ChevronDown
+                      className={`w-3 h-3 text-slate-400 transition-transform ${
+                        sourceDropdownOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {sourceDropdownOpen && (
+                    <div className="absolute left-0 top-full mt-1.5 w-72 z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2.5 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
+                      <div className="relative mb-2">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={sourceSearchQuery}
+                          onChange={(e) => setSourceSearchQuery(e.target.value)}
+                          placeholder="Search source..."
+                          className="w-full h-8 pl-8 pr-7 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                        />
+                        {sourceSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setSourceSearchQuery("")}
+                            aria-label="Clear source search"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 text-[10px] font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSources([...allSourceOptions])}
+                          className="text-blue-700 hover:text-blue-900 cursor-pointer"
+                        >
+                          Select All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSources([]);
+                            setSourceSearchQuery("");
+                          }}
+                          className="text-slate-500 hover:text-red-600 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+
+                      <div className="max-h-64 overflow-y-auto space-y-0.5 text-xs">
+                        {filteredSourceOptions.length === 0 ? (
+                          <p className="text-[11px] text-slate-400 text-center py-3">
+                            No matching source
+                          </p>
+                        ) : (
+                          filteredSourceOptions.map((src) => {
+                            const checked = selectedSources.includes(src);
+                            return (
+                              <label
+                                key={src}
+                                className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors ${
+                                  checked
+                                    ? "bg-blue-50 text-blue-900 font-semibold"
+                                    : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedSources((prev) =>
+                                      prev.includes(src)
+                                        ? prev.filter((item) => item !== src)
+                                        : [...prev, src]
+                                    )
+                                  }
+                                  className="w-3.5 h-3.5 rounded text-blue-600 shrink-0"
+                                />
+                                <span className="truncate">{src}</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* 6. Column Visibility Dropdown (Desktop only — hidden on < md mobile view) */}
                 <div className="relative shrink-0 hidden md:block" ref={columnDropdownRef}>
                   <button
@@ -2650,6 +2827,18 @@ function ComplaintListContent() {
                                 <span>Receipt</span>
                               </Button>
                             )}
+                            {isSho && !isMhc && isComplaintClosedStatus(c.status) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setReopenComplaint(c)}
+                                className="w-full text-xs font-bold gap-1 justify-center text-amber-800 border-amber-300 bg-amber-50 hover:bg-amber-100 cursor-pointer shadow-2xs"
+                                title="Re-open closed complaint"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5 text-amber-700" />
+                                <span>Re-open Complaint</span>
+                              </Button>
+                            )}
 </ActionsDropdown>
 {isDevAdmin && (
   <div className="mt-1 flex items-center justify-end gap-1">
@@ -3029,6 +3218,87 @@ function ComplaintListContent() {
                 </div>
               </div>
 
+              {/* Linked Complaints (Cross / Repeat / Related) */}
+              {((selectedComplaint.linkedComplaintsList && selectedComplaint.linkedComplaintsList.length > 0) ||
+                selectedComplaint.linkedComplaintNumber) && (
+                <div className="p-3.5 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2 text-xs">
+                  <div className="flex items-center justify-between border-b border-indigo-200/70 pb-1.5">
+                    <span className="font-bold text-indigo-950 flex items-center gap-1.5">
+                      <span>Linked Complaints (Cross / Repeat / Related)</span>
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">
+                      {selectedComplaint.linkedComplaintsList?.length || 1} linked
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {(selectedComplaint.linkedComplaintsList && selectedComplaint.linkedComplaintsList.length > 0
+                      ? selectedComplaint.linkedComplaintsList
+                      : [
+                          {
+                            complaintId: "",
+                            complaintNumber: selectedComplaint.linkedComplaintNumber || "",
+                            linkType: selectedComplaint.isCrossComplaint ? "CROSS" : "RELATED",
+                            reason: selectedComplaint.linkedComplaintReason || "Cross-referenced complaint",
+                          },
+                        ]
+                    ).map((lnk, idx) => {
+                      const targetId =
+                        lnk.complaintId ||
+                        complaints.find((item) => item.complaintNumber === lnk.complaintNumber)?.id ||
+                        "";
+                      return (
+                        <div
+                          key={lnk.complaintId || lnk.complaintNumber || idx}
+                          className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-mono font-bold text-indigo-900">{lnk.complaintNumber}</span>
+                            <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                              {lnk.linkType === "DUPLICATE" ? "Repeat / Duplicate" : lnk.linkType || "RELATED"}
+                            </span>
+                            {lnk.reason && (
+                              <div className="text-[11px] text-slate-500 mt-0.5">{lnk.reason}</div>
+                            )}
+                          </div>
+                          {targetId && (
+                            <Link
+                              href={`/complaints/${targetId}`}
+                              className="text-[11px] font-bold text-blue-700 hover:underline shrink-0"
+                            >
+                              Open →
+                            </Link>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Re-open History */}
+              {selectedComplaint.reopenHistory && selectedComplaint.reopenHistory.length > 0 && (
+                <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2 text-xs">
+                  <div className="font-bold text-amber-950 border-b border-amber-200/70 pb-1.5">
+                    Re-open History ({selectedComplaint.reopenHistory.length})
+                  </div>
+                  <div className="space-y-1.5">
+                    {selectedComplaint.reopenHistory.map((h) => (
+                      <div key={h.id} className="p-2 rounded-lg bg-white border border-amber-100 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-amber-900">{h.acknowledgementNo || "Re-opened"}</span>
+                          <span className="text-[10px] text-slate-500">{new Date(h.reopenedAt).toLocaleString("en-IN")}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-700">Reason: {h.reason}</div>
+                        <div className="text-[10px] text-slate-500">
+                          By: {h.reopenedBy}
+                          {h.supplementaryDocName ? ` · Doc: ${h.supplementaryDocName}` : ""}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* If assigned, show duty roster and directions box */}
               {selectedComplaint.assignedEoName && (
                 <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl space-y-2 text-xs">
@@ -3210,6 +3480,16 @@ function ComplaintListContent() {
                 Registered by: {selectedComplaint.registeredBy}
               </span>
               <div className="flex items-center gap-2">
+                {isSho && !isMhc && isComplaintClosedStatus(selectedComplaint.status) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setReopenComplaint(selectedComplaint)}
+                    className="text-xs font-bold gap-1 text-amber-800 border-amber-300 bg-amber-50 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-700" /> Re-open Complaint
+                  </Button>
+                )}
                 <Link href={`/complaints/${selectedComplaint.id}`}>
                   <Button size="sm" variant="primary" className="bg-[#0b192c] text-white hover:bg-slate-800 gap-1 text-xs">
                     <Eye className="w-3.5 h-3.5" /> Open Full Profile
@@ -3558,6 +3838,20 @@ function ComplaintListContent() {
           fetchComplaints();
         }}
       />
+
+      {/* Re-open Closed Complaint Modal + Acknowledgement Slip */}
+      {reopenComplaint && (
+        <ReopenComplaintModal
+          isOpen={Boolean(reopenComplaint)}
+          complaint={reopenComplaint}
+          currentUser={currentUser}
+          onClose={() => setReopenComplaint(null)}
+          onReopened={(updated) => {
+            setSelectedComplaint(updated);
+            void fetchComplaints();
+          }}
+        />
+      )}
 
       {/* Link & Delink Complaints Modal */}
       <LinkDelinkComplaintsModal

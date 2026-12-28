@@ -19,6 +19,7 @@ import {
 import { FIRItem, FIRTransferRecord } from "@/types";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { useAuth } from "@/context/AuthContext";
+import { TransferTimeline } from "@/components/common/TransferTimeline";
 import { isSpOrUnallottedDsp } from "@/lib/officerRoles";
 import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import {
@@ -40,7 +41,15 @@ interface TransferFIRModalProps {
   preSelectedFirId?: string;
 }
 
+const HARYANA_DISTRICTS = [
+  "Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad",
+  "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal",
+  "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula",
+  "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar",
+];
+
 const INTER_STATE_LIST = [
+  "Haryana",
   "Delhi (NCT)",
   "Punjab",
   "Rajasthan",
@@ -104,9 +113,10 @@ export function TransferFIRModal({
   // Destination Mode: "SAME" or "DIFFERENT"
   const [destMode, setDestMode] = useState<"SAME" | "DIFFERENT">("SAME");
 
-  // Common destination (if same)
-  const [commonState, setCommonState] = useState(INTER_STATE_LIST[0]);
-  const [commonDistrict, setCommonDistrict] = useState("");
+  // Common destination (if same) — defaults to Haryana + officer's current district
+  const activeDistrict = (currentUser?.district || "Panipat").trim();
+  const [commonState, setCommonState] = useState("Haryana");
+  const [commonDistrict, setCommonDistrict] = useState(() => activeDistrict);
   const [commonStation, setCommonStation] = useState("");
 
   // Individual destinations per FIR: { [firId]: FirDestItem }
@@ -114,6 +124,7 @@ export function TransferFIRModal({
 
   // Transfer metadata
   const [ground, setGround] = useState(STATUTORY_GROUNDS[0]);
+  const [remarks, setRemarks] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [dispatchDate, setDispatchDate] = useState(() => getTodayIsoIST());
   const [transferredBy, setTransferredBy] = useState(currentUser?.name || "Station House Officer (SHO)");
@@ -130,12 +141,15 @@ export function TransferFIRModal({
   const [selectedMarkedOfficerId, setSelectedMarkedOfficerId] = useState("");
 
   useEffect(() => {
-    if (isOpen && canDirectTransfer) {
+    if (!isOpen) return;
+    setCommonState("Haryana");
+    setCommonDistrict(activeDistrict);
+    if (canDirectTransfer) {
       setTransferScope("SAME_DISTRICT");
-    } else if (isOpen && !canDirectTransfer) {
+    } else {
       setTransferScope("INTER_STATE");
     }
-  }, [isOpen, canDirectTransfer]);
+  }, [isOpen, canDirectTransfer, activeDistrict]);
 
   useEffect(() => {
     if (!isOpen || !canDirectTransfer) return;
@@ -149,14 +163,52 @@ export function TransferFIRModal({
       .catch(() => {});
   }, [isOpen, canDirectTransfer]);
 
-  const activeDistrict = (currentUser?.district || "Panipat").trim();
+  const haryanaDistrictOptions = useMemo(() => {
+    const set = new Set<string>(HARYANA_DISTRICTS);
+    if (activeDistrict) set.add(activeDistrict);
+    for (const u of recordTransferUnits) {
+      const d = (u.district || "").trim();
+      if (d) set.add(d);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [activeDistrict, recordTransferUnits]);
+
+  const handleCommonStateChange = (nextState: string) => {
+    setCommonState(nextState);
+    setSelectedUnitCategory("");
+    setCommonStation("");
+    setSelectedMarkedOfficerId("");
+    if (nextState === "Haryana") {
+      setCommonDistrict(activeDistrict);
+      setTransferScope(canDirectTransfer ? "SAME_DISTRICT" : "INTER_STATE");
+    } else {
+      setCommonDistrict("");
+      setTransferScope("INTER_STATE");
+    }
+  };
+
+  const handleCommonDistrictChange = (nextDist: string) => {
+    setCommonDistrict(nextDist);
+    setSelectedUnitCategory("");
+    setCommonStation("");
+    setSelectedMarkedOfficerId("");
+    if (
+      canDirectTransfer &&
+      commonState === "Haryana" &&
+      nextDist.trim().toLowerCase() === activeDistrict.toLowerCase()
+    ) {
+      setTransferScope("SAME_DISTRICT");
+    } else {
+      setTransferScope("INTER_STATE");
+    }
+  };
 
   const districtUnitsForHierarchy = useMemo(() => {
-    const dist = activeDistrict.toLowerCase();
+    const dist = (commonDistrict || activeDistrict).toLowerCase();
     return recordTransferUnits.filter(
       (u) => !dist || u.district.trim().toLowerCase() === dist
     );
-  }, [recordTransferUnits, activeDistrict]);
+  }, [recordTransferUnits, commonDistrict, activeDistrict]);
 
   const unitCategoryOptions = useMemo(
     () => getUnitCategoryOptions(activeDistrict),
@@ -206,6 +258,8 @@ export function TransferFIRModal({
 
   // History & toast
   const [historyList, setHistoryList] = useState<FIRTransferRecord[]>([]);
+  const [timelineCount, setTimelineCount] = useState(0);
+  const [timelineRefreshKey, setTimelineRefreshKey] = useState(0);
   const [historySearch, setHistorySearch] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -390,11 +444,9 @@ export function TransferFIRModal({
         alert("Selected destination station/unit could not be resolved. Please re-select.");
         return;
       }
-      if (!selectedMarkedOfficerId) {
-        alert("Please select an Officer / SHO / Incharge / IO to mark the FIR to.");
-        return;
-      }
-      const markedOfficer = destOfficers.find((o) => o.id === selectedMarkedOfficerId);
+      const markedOfficer = selectedMarkedOfficerId
+        ? destOfficers.find((o) => o.id === selectedMarkedOfficerId)
+        : undefined;
       setSubmitting(true);
       try {
         const updatedList: FIRItem[] = [];
@@ -407,7 +459,7 @@ export function TransferFIRModal({
               kind: "FIR",
               recordId: firId,
               destinationId: destUnit.id,
-              reason: ground.trim(),
+              reason: remarks.trim() || ground.trim(),
               markedTo: markedOfficer
                 ? {
                     id: markedOfficer.id,
@@ -435,6 +487,7 @@ export function TransferFIRModal({
         setToast(
           `${selectedFirIds.length} FIR(s) transferred to ${destUnit.name}${markedOfficer ? ` & marked to ${markedOfficer.name}` : ""}.`
         );
+        setTimelineRefreshKey((k) => k + 1);
         loadHistory();
         onSuccess(updatedList);
         setTimeout(() => {
@@ -500,27 +553,9 @@ export function TransferFIRModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in-50">
       <div role="dialog" aria-modal="true" className="relative w-full max-w-[calc(100vw-1rem)] sm:max-w-3xl max-h-[92dvh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs">
-        {/* Minimalist Header */}
-        <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-2 min-w-0">
-            <ArrowRightLeft className="w-4 h-4 text-amber-400 shrink-0" />
-            <h2 className="text-sm font-bold tracking-tight text-white truncate">
-              Transfer FIR (Inter-State Only)
-            </h2>
-          </div>
-
-          <button
-            onClick={onClose}
-            aria-label="Close modal"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-md hover:bg-white/10 text-white hover:text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
         {/* Minimalist Tabs */}
-        <div className="px-3.5 sm:px-5 pt-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-1">
+        <div className="px-3.5 sm:px-5 pt-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1 min-w-0">
             <button
               type="button"
               onClick={() => setTab("TRANSFER")}
@@ -541,10 +576,17 @@ export function TransferFIRModal({
                   : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              Transfer History ({historyList.length})
+              Transfer History ({timelineCount})
             </button>
           </div>
-          <span className="text-[11px] text-slate-400 hidden sm:inline">Haryana Police CMS</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="w-8 h-8 mb-1 rounded-md hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Toast */}
@@ -720,39 +762,13 @@ export function TransferFIRModal({
                 )}
               </div>
 
-              {/* 2. Destination (Same District 3-step for SP/ASP/DSP or Inter-State) */}
+              {/* 2. Destination Station & District */}
               <div className="space-y-2.5 pt-2 border-t border-slate-100">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-800">
                     2. Destination Station &amp; District:
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
-                    {canDirectTransfer && (
-                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTransferScope("SAME_DISTRICT");
-                            setCommonStation("");
-                            setSelectedMarkedOfficerId("");
-                          }}
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
-                            transferScope === "SAME_DISTRICT" ? "bg-white text-blue-900 shadow-2xs" : "text-slate-500"
-                          }`}
-                        >
-                          Same District ({activeDistrict})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTransferScope("INTER_STATE")}
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
-                            transferScope === "INTER_STATE" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
-                          }`}
-                        >
-                          Inter-State / Other
-                        </button>
-                      </div>
-                    )}
                     {transferScope === "INTER_STATE" && selectedFirIds.length > 1 && (
                       <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
                         <button
@@ -783,21 +799,31 @@ export function TransferFIRModal({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
                         <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">Target State *</span>
-                        <input
-                          type="text"
-                          value="Haryana"
-                          readOnly
-                          className="w-full p-2 bg-slate-100 border border-slate-300 rounded-md text-xs text-slate-700 font-semibold"
-                        />
+                        <select
+                          value={commonState}
+                          onChange={(e) => handleCommonStateChange(e.target.value)}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                        >
+                          {INTER_STATE_LIST.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
                         <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">Target District *</span>
-                        <input
-                          type="text"
-                          value={activeDistrict}
-                          readOnly
-                          className="w-full p-2 bg-slate-100 border border-slate-300 rounded-md text-xs text-slate-700 font-semibold"
-                        />
+                        <select
+                          value={commonDistrict}
+                          onChange={(e) => handleCommonDistrictChange(e.target.value)}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                        >
+                          {haryanaDistrictOptions.map((dist) => (
+                            <option key={dist} value={dist}>
+                              {dist}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
                         <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">
@@ -848,7 +874,7 @@ export function TransferFIRModal({
 
                       <div>
                         <span className="text-[10px] text-slate-600 block mb-0.5 font-bold">
-                          Mark To (Officer / SHO / Incharge / IO) <span className="text-red-500">*</span>
+                          Mark To (Officer / SHO / Incharge / IO) <span className="text-slate-400 font-normal">(Optional)</span>
                         </span>
                         <select
                           value={selectedMarkedOfficerId}
@@ -883,10 +909,10 @@ export function TransferFIRModal({
                 ) : destMode === "SAME" || selectedFirIds.length <= 1 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">State / UT:</span>
+                      <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Target State:</span>
                       <select
                         value={commonState}
-                        onChange={(e) => setCommonState(e.target.value)}
+                        onChange={(e) => handleCommonStateChange(e.target.value)}
                         className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold"
                       >
                         {INTER_STATE_LIST.map((st) => (
@@ -898,13 +924,27 @@ export function TransferFIRModal({
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">District:</span>
-                      <input
-                        type="text"
-                        placeholder="e.g. New Delhi, Patiala, Jaipur"
-                        value={commonDistrict}
-                        onChange={(e) => setCommonDistrict(e.target.value)}
-                        className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs"
-                      />
+                      {commonState === "Haryana" ? (
+                        <select
+                          value={commonDistrict}
+                          onChange={(e) => handleCommonDistrictChange(e.target.value)}
+                          className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs"
+                        >
+                          {haryanaDistrictOptions.map((dist) => (
+                            <option key={dist} value={dist}>
+                              {dist}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          placeholder="e.g. New Delhi, Patiala, Jaipur"
+                          value={commonDistrict}
+                          onChange={(e) => handleCommonDistrictChange(e.target.value)}
+                          className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs"
+                        />
+                      )}
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Police Station:</span>
@@ -975,42 +1015,18 @@ export function TransferFIRModal({
                 )}
               </div>
 
-              {/* 3. Reason & Authority */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
-                <div>
-                  <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Statutory Reason:</span>
-                  <select
-                    value={ground}
-                    onChange={(e) => setGround(e.target.value)}
-                    className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs"
-                  >
-                    {STATUTORY_GROUNDS.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">SP / Court Order No.:</span>
-                  <input
-                    type="text"
-                    value={orderNumber}
-                    onChange={(e) => setOrderNumber(e.target.value)}
-                    className="w-full p-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Dispatch Date:</span>
-                  <DatePickerDDMMYYYY
-                    value={dispatchDate}
-                    max={getTodayIsoIST()}
-                    onValueChange={setDispatchDate}
-                    size="sm"
-                    placeholder="DD/MM/YYYY"
-                    className="w-full"
-                  />
-                </div>
+              {/* 3. Remarks (Optional) */}
+              <div className="pt-2 border-t border-slate-100">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  3. Remarks / Instructions for Receiving PS <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="e.g. Original documents and case diary enclosed. Please initiate further action on priority."
+                  className="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                />
               </div>
 
               {/* Submit Buttons */}
@@ -1038,73 +1054,13 @@ export function TransferFIRModal({
               </div>
             </form>
           ) : (
-            /* History Register Tab (कब, कहाँ, कौनसी FIR) */
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="relative flex-1">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search history by FIR No., Complainant, District, Station..."
-                    value={historySearch}
-                    onChange={(e) => setHistorySearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1 bg-white border border-slate-200 rounded-lg text-xs"
-                  />
-                </div>
-                <span className="text-[11px] text-slate-500 font-semibold whitespace-nowrap">
-                  Total Transfers: {filteredHistory.length}
-                </span>
-              </div>
-
-              {filteredHistory.length === 0 ? (
-                <div className="p-6 text-center text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
-                  No transfer records found.
-                </div>
-              ) : (
-                <div className="border border-slate-200 rounded-lg overflow-x-auto bg-white">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
-                        <th className="py-2 px-3">कौनसी FIR</th>
-                        <th className="py-2 px-3">Date &amp; Time</th>
-                        <th className="py-2 px-3">Destination</th>
-                        <th className="py-2 px-3">आदेश व अधिकृत अधिकारी</th>
-                        <th className="py-2 px-3">कारण / Ground</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredHistory.map((item) => (
-                        <tr key={item.id} className="hover:bg-slate-50/80">
-                          <td className="py-2.5 px-3 align-top">
-                            <span className="font-mono font-bold text-red-700 block">{item.firNumber}</span>
-                            {item.complainantName && (
-                              <span className="text-[11px] text-slate-600 block">{item.complainantName}</span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 align-top whitespace-nowrap">
-                            <div className="font-semibold text-slate-800">{item.dispatchDate}</div>
-                            <div className="text-[10px] text-slate-400">{item.dispatchTime || "10:00"} hrs</div>
-                          </td>
-                          <td className="py-2.5 px-3 align-top">
-                            <div className="font-bold text-blue-700">{item.targetPoliceStation}</div>
-                            <div className="text-[11px] text-slate-600">
-                              {item.targetDistrict}, {item.targetState}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 align-top">
-                            <div className="font-mono text-[11px] text-slate-800">{item.orderNumber || "—"}</div>
-                            <div className="text-[10px] text-slate-500">{item.transferredBy}</div>
-                          </td>
-                          <td className="py-2.5 px-3 align-top max-w-xs text-slate-600 text-[11px]">
-                            {item.statutoryGround}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+            /* History Register Tab — Unified Transfer Timeline */
+            <TransferTimeline
+              kind="FIR"
+              refreshKey={timelineRefreshKey}
+              onCountChange={setTimelineCount}
+              placeholder="Search FIR no., station, district, officer, remarks..."
+            />
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { isMhcOrMmRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { isZeroFirRecord } from "@/lib/zeroFir";
 import { SupervisoryTransferModal, type SupervisoryTransferTarget } from "@/components/common/SupervisoryTransferModal";
 import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
@@ -489,7 +490,7 @@ function FIRRegisterPageContent() {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = firService.getAllFirs();
+      const data = firService.getAllFirs().filter((f) => !isZeroFirRecord(f));
       setFirs(data);
 
       // FIR Register is the master list: every FIR in scope, whatever its
