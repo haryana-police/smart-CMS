@@ -1556,10 +1556,10 @@ function ComplaintListContent() {
   return (
     <div className="cms-complaints space-y-3 animate-in fade-in-50">
       {/* Top Header — actions available on mobile as well */}
-      <div className="cms-page-heading flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
-          {/* Search Bar (inline on left of top toolbar) */}
-          <div className="cms-search relative w-full sm:w-[300px] sm:flex-none">
+      <div className="cms-page-heading flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+          {/* Search Bar (inline on left of top toolbar; shrinks gracefully when sidebar is open) */}
+          <div className="cms-search relative w-full sm:flex-1 sm:min-w-[120px] sm:max-w-[300px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -1608,7 +1608,7 @@ function ComplaintListContent() {
               fetchSavedDrafts();
             }}
             aria-label="Refresh Complaints Register"
-            className="hidden min-[441px]:flex h-8 px-2 sm:px-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden min-[441px]:flex h-8 px-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -1622,7 +1622,7 @@ function ComplaintListContent() {
               fetchSavedDrafts();
               setIsSavedDraftsModalOpen(true);
             }}
-            className="hidden min-[441px]:flex h-8 px-2 sm:px-2.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden min-[441px]:flex h-8 px-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="View your saved complaint drafts"
           >
             <FileText className="w-3.5 h-3.5 text-blue-600" />

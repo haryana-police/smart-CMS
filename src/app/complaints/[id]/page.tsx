@@ -2924,21 +2924,37 @@ export default function ComplaintProfilePage() {
               <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-2xs ${
                 !isReportViewed ? "bg-amber-600 text-white animate-pulse" : "bg-blue-700 text-white"
               }`}>
-                {!isReportViewed ? "Review Pending" : "SHO Approval Required"}
+                {!isReportViewed
+                  ? t("समीक्षा लंबित", "Review Pending")
+                  : t("SHO अनुमोदन आवश्यक", "SHO Approval Required")}
               </span>
               <h3 className={`font-bold text-sm ${!isReportViewed ? "text-amber-950" : "text-blue-950"}`}>
-                Enquiry Report Ready for SHO Decision ({complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"})
+                {t(
+                  `SHO निर्णय के लिए जांच आख्या तैयार (${complaint.assignedEoName || complaint.eoRecommendedBy || "जांच अधिकारी"})`,
+                  `Enquiry Report Ready for SHO Decision (${complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"})`
+                )}
               </h3>
             </div>
             <p className={`text-xs leading-relaxed ${!isReportViewed ? "text-amber-900" : "text-blue-900"}`}>
-              EO Recommendation: <strong className="font-bold uppercase bg-white px-2 py-0.5 rounded border border-current">
+              {t("EO अनुशंसा:", "EO Recommendation:")}{" "}
+              <strong className="font-bold uppercase bg-white px-2 py-0.5 rounded border border-current">
                 {complaint.eoRecommendedCategory
-                  ? (complaint.eoRecommendedCategory === "FIR_RECOMMEND" ? "FIR Recommend" : complaint.eoRecommendedCategory === "CLOSURE" ? "Closure" : "NCR")
-                  : (complaint.eoOutcome || "Pending")}
-              </strong>.
+                  ? (complaint.eoRecommendedCategory === "FIR_RECOMMEND"
+                    ? t("FIR अनुशंसित", "FIR Recommend")
+                    : complaint.eoRecommendedCategory === "CLOSURE"
+                      ? t("समाप्ति / क्लोज़र", "Closure")
+                      : "NCR")
+                  : (complaint.eoOutcome || t("लंबित", "Pending"))}
+              </strong>.{" "}
               {!isReportViewed
-                ? " कृपया पहले जांच आख्या (Enquiry Report) देखें। रिपोर्ट देखने के बाद ही Approve या Reject का विकल्प उपलब्ध होगा।"
-                : " जांच आख्या का अवलोकन पूर्ण हुआ। अब आप रिपोर्ट को Approve (अंतिम श्रेणी चयन) या Reject कर सकते हैं।"}
+                ? t(
+                    "कृपया पहले जांच आख्या देखें। रिपोर्ट देखने के बाद ही स्वीकृत या अस्वीकृत करने का विकल्प उपलब्ध होगा।",
+                    "Please view the Enquiry Report first. Approve or Reject options will be available after viewing the report."
+                  )
+                : t(
+                    "जांच आख्या का अवलोकन पूर्ण हुआ। अब आप रिपोर्ट को स्वीकृत (अंतिम श्रेणी चयन) या अस्वीकृत कर सकते हैं।",
+                    "Enquiry Report review is complete. You can now Approve (select final category) or Reject the report."
+                  )}
             </p>
           </div>
 
@@ -2961,7 +2977,7 @@ export default function ComplaintProfilePage() {
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
               >
                 <Eye className="w-4 h-4" />
-                <span>View Report</span>
+                <span>{t("रिपोर्ट देखें", "View Report")}</span>
               </Button>
             ) : (
               <>
@@ -2974,7 +2990,7 @@ export default function ComplaintProfilePage() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
                 >
                   <CheckCircle className="w-4 h-4" />
-                  <span>{isShoApproving ? "Approving..." : "Approve Report"}</span>
+                  <span>{isShoApproving ? t("स्वीकृत हो रही है...", "Approving...") : t("रिपोर्ट स्वीकृत करें", "Approve Report")}</span>
                 </Button>
                 <Button
                   type="button"
@@ -2987,7 +3003,7 @@ export default function ComplaintProfilePage() {
                   className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
                 >
                   <X className="w-4 h-4" />
-                  <span>Reject Report</span>
+                  <span>{t("रिपोर्ट अस्वीकृत करें", "Reject Report")}</span>
                 </Button>
               </>
             )}
