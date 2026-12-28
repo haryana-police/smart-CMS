@@ -105,6 +105,9 @@ import { finalReportClient, type FinalReportHistoryEvent } from "@/services/fina
 import { CmsFinalReportModal } from "@/components/fir/CmsFinalReportModal";
 import { canFillIifForms, isRecordCreator } from "@/lib/recordOwnership";
 import { ModifyActsModal } from "@/components/fir/ModifyActsModal";
+import { SitLinkedFirsPicker } from "@/components/sit/SitLinkedFirsPicker";
+import { SitLinkedEntriesBanner } from "@/components/sit/SitLinkedEntriesBanner";
+import type { SitLinkedContextResponse } from "@/types/sit";
 
 type ActiveTab =
   | "overview"
@@ -320,6 +323,13 @@ export default function FIRProfilePage() {
 
   // Upload Case Diary (Zimni) Modal
   const [isUploadZimniModalOpen, setIsUploadZimniModalOpen] = useState(false);
+  const [sitLinkedContext, setSitLinkedContext] = useState<SitLinkedContextResponse>({
+    activeSits: [],
+    candidateFirs: [],
+    incomingLinks: [],
+  });
+  const [zimniLinkTargetFirIds, setZimniLinkTargetFirIds] = useState<string[]>([]);
+  const [finalReportLinkTargetFirIds, setFinalReportLinkTargetFirIds] = useState<string[]>([]);
   const [uploadZimniTitle, setUploadZimniTitle] = useState("");
   const [uploadZimniDate, setUploadZimniDate] = useState(() => getTodayIsoIST());
   const [uploadZimniTime, setUploadZimniTime] = useState(() => new Date().toTimeString().slice(0, 5));
@@ -561,6 +571,21 @@ export default function FIRProfilePage() {
     });
     return unsub;
   }, [firId, currentUser]);
+
+  // Load SIT cross-reference context (clubbed FIRs & incoming linked diaries/reports)
+  useEffect(() => {
+    if (!firId) return;
+    let cancelled = false;
+    fetch(`/api/sit/linked-context?firId=${encodeURIComponent(firId)}`, { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as SitLinkedContextResponse) : null))
+      .then((data) => {
+        if (!cancelled && data) setSitLinkedContext(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [firId, currentUser?.id, reportRefresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -860,6 +885,20 @@ export default function FIRProfilePage() {
       };
 
       await firService.addCaseDiary(fir.id, note);
+      if (zimniLinkTargetFirIds.length > 0) {
+        await fetch("/api/sit/entry-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceFirId: fir.id,
+            entryType: "CASE_DIARY",
+            entryId: note.id,
+            entryTitle: `Zimni #${nextNum}: ${note.summary}`,
+            entrySnippet: note.details.slice(0, 240),
+            targetFirIds: zimniLinkTargetFirIds,
+          }),
+        }).catch((err) => console.warn("SIT case diary link warning:", err));
+      }
       await firService.addAuditRecord(
         fir.id,
         "CASE_DIARY_RECORDED",
@@ -902,6 +941,7 @@ export default function FIRProfilePage() {
       setUploadZimniFileName("");
       setUploadZimniFileDataUrl("");
       setUploadZimniFileSize("");
+      setZimniLinkTargetFirIds([]);
       setIsUploadZimniModalOpen(false);
       fetchFir();
     } catch (err) {
@@ -2883,6 +2923,11 @@ export default function FIRProfilePage() {
       {/* 2. CASE DIARIES / ZIMNI TAB */}
       {activeTab === "case_diaries" && (
         <div className="space-y-4">
+          <SitLinkedEntriesBanner
+            links={sitLinkedContext.incomingLinks}
+            entryType="CASE_DIARY"
+            heading="Linked Case Diaries from SIT FIRs"
+          />
           <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
             <div className="flex items-center gap-2">
               <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
@@ -3450,6 +3495,20 @@ export default function FIRProfilePage() {
       {/* 5. REPORTS TAB (Official Reports Docket) */}
       {activeTab === "reports" && (
         <div className="space-y-4">
+          <SitLinkedEntriesBanner
+            links={sitLinkedContext.incomingLinks}
+            entryType="FINAL_REPORT"
+            heading="Linked Final & SIT Reports"
+          />
+          {sitLinkedContext.candidateFirs.length > 0 && (
+            <SitLinkedFirsPicker
+              compact
+              label="Link next saved Final Report to SIT clubbed FIRs"
+              candidates={sitLinkedContext.candidateFirs}
+              selectedIds={finalReportLinkTargetFirIds}
+              onChange={setFinalReportLinkTargetFirIds}
+            />
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
             <div>
               <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
@@ -3964,6 +4023,21 @@ export default function FIRProfilePage() {
           existing={editingFinalReport}
           onClose={() => { setIsFinalReportModalOpen(false); setEditingFinalReport(undefined); }}
           onSaved={(report) => {
+            if (finalReportLinkTargetFirIds.length > 0) {
+              void fetch("/api/sit/entry-links", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  sourceFirId: fir.id,
+                  entryType: "FINAL_REPORT",
+                  entryId: report.id,
+                  entryTitle: `${report.title || report.reportType || "Final Report"}`,
+                  entrySnippet: (report.summary || "").slice(0, 240),
+                  targetFirIds: finalReportLinkTargetFirIds,
+                }),
+              }).catch((err) => console.warn("SIT final report link warning:", err));
+              setFinalReportLinkTargetFirIds([]);
+            }
             setBackendReports(rows => [report, ...rows.filter(r => r.id !== report.id)]);
             setReportRefresh(n => n + 1);
             handleTabChange("reports");
@@ -4260,6 +4334,17 @@ export default function FIRProfilePage() {
                   className="w-full text-xs p-2.5 rounded-lg border border-slate-300 font-serif leading-relaxed"
                 />
               </div>
+
+              {sitLinkedContext.candidateFirs.length > 0 && (
+                <SitLinkedFirsPicker
+                  compact
+                  label="Also link this Case Diary to SIT clubbed FIRs"
+                  candidates={sitLinkedContext.candidateFirs}
+                  selectedIds={zimniLinkTargetFirIds}
+                  onChange={setZimniLinkTargetFirIds}
+                  textToScan={`${uploadZimniTitle} ${uploadZimniRemarks}`}
+                />
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <Button

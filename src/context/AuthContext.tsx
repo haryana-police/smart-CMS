@@ -99,7 +99,8 @@ export function AuthProvider({children}:{children:React.ReactNode}){
        if (active && (user.id !== currentUser.id || user.unitId !== currentUser.unitId ||
            user.role !== currentUser.role || user.stationName !== currentUser.stationName ||
            user.district !== currentUser.district ||
-           JSON.stringify(user.jurisdictionUnits) !== JSON.stringify(currentUser.jurisdictionUnits))) {
+           JSON.stringify(user.jurisdictionUnits) !== JSON.stringify(currentUser.jurisdictionUnits) ||
+           JSON.stringify(user.sitFirIds || []) !== JSON.stringify(currentUser.sitFirIds || []))) {
          window.location.reload();
        }
      } catch { /* Protected requests still check the current posting. */ }

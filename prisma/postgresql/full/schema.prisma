@@ -654,3 +654,151 @@ model GrievanceComment {
 
   @@index([grievanceId])
 }
+
+// Special Investigation Team (SIT): one or many FIRs clubbed under a team of
+// investigating officers. SIT numbers are server-generated (SIT/NNN/MM/YYYY).
+model Sit {
+  id               String             @id @default(cuid())
+  sitNumber        String             @unique
+  title            String?
+  purpose          String?
+  status           String             @default("ACTIVE")
+  district         String?
+  createdById      String
+  createdByName    String
+  createdByRole    String?
+  createdByStation String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  closedAt         DateTime?
+  closedById       String?
+  closedByName     String?
+  firs             SitFir[]
+  members          SitMember[]
+  timeline         SitTimelineEntry[]
+  reports          SitReport[]
+
+  @@index([status])
+  @@index([createdById])
+  @@index([district])
+}
+
+// FIRs clubbed into a SIT. firId refers to the FIR runtime register record;
+// no FK is kept so registers imported through the JSON store can still be used.
+model SitFir {
+  id        String   @id @default(cuid())
+  sitId     String
+  firId     String
+  firNumber String?
+  addedAt   DateTime @default(now())
+  sit       Sit      @relation(fields: [sitId], references: [id], onDelete: Cascade)
+
+  @@unique([sitId, firId])
+  @@index([firId])
+  @@index([sitId])
+}
+
+// SIT members: roster IOs are linked through userId; "Other" members are plain
+// text entries (isCustom = true) and have no userId.
+model SitMember {
+  id              String   @id @default(cuid())
+  sitId           String
+  userId          String?
+  name            String
+  rank            String?
+  pno             String?
+  role            String?
+  policeStation   String?
+  policeStationId String?
+  district        String?
+  isCustom        Boolean  @default(false)
+  isHead          Boolean  @default(false)
+  addedAt         DateTime @default(now())
+  sit             Sit      @relation(fields: [sitId], references: [id], onDelete: Cascade)
+
+  @@index([sitId])
+  @@index([userId])
+}
+
+// SIT Investigation Timeline (auto events + manual progress notes).
+model SitTimelineEntry {
+  id        String   @id @default(cuid())
+  sitId     String
+  eventType String
+  title     String
+  details   String?
+  actorId   String?
+  actorName String
+  actorRole String?
+  createdAt DateTime @default(now())
+  sit       Sit      @relation(fields: [sitId], references: [id], onDelete: Cascade)
+
+  @@index([sitId, createdAt])
+}
+
+// Progress reports submitted strictly by the SIT Head to the senior officer (creator).
+model SitReport {
+  id              String   @id @default(cuid())
+  sitId           String
+  reportNumber    String
+  subject         String
+  summary         String
+  findings        String?
+  recommendations String?
+  status          String   @default("SUBMITTED")
+  submittedById   String
+  submittedByName String
+  submittedByRank String?
+  submittedByRole String?
+  submittedToId   String
+  submittedToName String
+  createdAt       DateTime @default(now())
+  sit             Sit      @relation(fields: [sitId], references: [id], onDelete: Cascade)
+
+  @@index([sitId, createdAt])
+  @@index([submittedById])
+  @@index([submittedToId])
+}
+
+// Server-side PostgreSQL bell notifications for SIT members and senior officers.
+model SitNotification {
+  id              String   @id @default(cuid())
+  sitId           String
+  sitNumber       String
+  recipientUserId String
+  type            String
+  title           String
+  message         String
+  isRead          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([recipientUserId, isRead, createdAt])
+  @@index([sitId])
+}
+
+// Cross-reference links when a SIT Head/Member shares a Case Diary, Final Report,
+// or SIT Progress Report with other FIRs clubbed in the same active SIT.
+model SitFirEntryLink {
+  id            String   @id @default(cuid())
+  sitId         String
+  sourceFirId   String?
+  targetFirId   String
+  entryType     String   // "CASE_DIARY" | "FINAL_REPORT" | "SIT_REPORT"
+  entryId       String
+  entryTitle    String?
+  entrySnippet  String?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@unique([entryType, entryId, targetFirId])
+  @@index([targetFirId, entryType])
+  @@index([sourceFirId, entryType])
+  @@index([sitId])
+}
+
+// Per-month SIT number sequence (periodKey = MM/YYYY).
+model SitCounter {
+  periodKey  String @id
+  lastNumber Int    @default(0)
+}

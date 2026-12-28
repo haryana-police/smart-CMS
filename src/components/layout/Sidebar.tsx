@@ -39,6 +39,7 @@ import {
   Bot,
   BrainCircuit,
   ExternalLink,
+  UsersRound,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -417,6 +418,7 @@ export function Sidebar() {
       ],
     },
     { name: "Zero FIR Register", href: "/fir/zero", icon: FileText },
+    { name: "SIT", href: "/fir/sit", icon: UsersRound },
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
   ];
 

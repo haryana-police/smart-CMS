@@ -68,6 +68,11 @@ export interface UserSession {
   zone?: string;
   avatarUrl?: string;
   isDeveloper?: boolean;
+  /**
+   * FIR ids the user can view because they created or were added to a Special
+   * Investigation Team (SIT). Attached by the session resolver.
+   */
+  sitFirIds?: string[];
 }
 
 export type ComplaintPriority = 'ROUTINE' | 'URGENT' | 'CRITICAL_SENSITIVE' | 'CM_WINDOW_VIP';

@@ -1898,3 +1898,75 @@ END $$;
 
 \unrestrict zFDhRllWK3aCr1d5jShxt8Pcw4yJO8c0uKxKzw1K4fH5xON2MJYXbPPTPY8CWrH
 
+-- Special Investigation Team (SIT) tables. Kept idempotent so reloading this
+-- dump never drops already-created SIT records.
+CREATE TABLE IF NOT EXISTS "Sit" (
+    "id" TEXT NOT NULL,
+    "sitNumber" TEXT NOT NULL,
+    "title" TEXT,
+    "purpose" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+    "district" TEXT,
+    "createdById" TEXT NOT NULL,
+    "createdByName" TEXT NOT NULL,
+    "createdByRole" TEXT,
+    "createdByStation" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "closedAt" TIMESTAMP(3),
+    "closedById" TEXT,
+    "closedByName" TEXT,
+    CONSTRAINT "Sit_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "Sit_sitNumber_key" ON "Sit"("sitNumber");
+CREATE INDEX IF NOT EXISTS "Sit_status_idx" ON "Sit"("status");
+CREATE INDEX IF NOT EXISTS "Sit_createdById_idx" ON "Sit"("createdById");
+CREATE INDEX IF NOT EXISTS "Sit_district_idx" ON "Sit"("district");
+CREATE TABLE IF NOT EXISTS "SitFir" (
+    "id" TEXT NOT NULL,
+    "sitId" TEXT NOT NULL,
+    "firId" TEXT NOT NULL,
+    "firNumber" TEXT,
+    "addedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SitFir_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "SitFir_sitId_firId_key" ON "SitFir"("sitId", "firId");
+CREATE INDEX IF NOT EXISTS "SitFir_firId_idx" ON "SitFir"("firId");
+CREATE INDEX IF NOT EXISTS "SitFir_sitId_idx" ON "SitFir"("sitId");
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SitFir_sitId_fkey') THEN
+        ALTER TABLE "SitFir" ADD CONSTRAINT "SitFir_sitId_fkey"
+            FOREIGN KEY ("sitId") REFERENCES "Sit"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS "SitMember" (
+    "id" TEXT NOT NULL,
+    "sitId" TEXT NOT NULL,
+    "userId" TEXT,
+    "name" TEXT NOT NULL,
+    "rank" TEXT,
+    "pno" TEXT,
+    "role" TEXT,
+    "policeStation" TEXT,
+    "policeStationId" TEXT,
+    "district" TEXT,
+    "isCustom" BOOLEAN NOT NULL DEFAULT false,
+    "addedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SitMember_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX IF NOT EXISTS "SitMember_sitId_idx" ON "SitMember"("sitId");
+CREATE INDEX IF NOT EXISTS "SitMember_userId_idx" ON "SitMember"("userId");
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SitMember_sitId_fkey') THEN
+        ALTER TABLE "SitMember" ADD CONSTRAINT "SitMember_sitId_fkey"
+            FOREIGN KEY ("sitId") REFERENCES "Sit"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS "SitCounter" (
+    "periodKey" TEXT NOT NULL,
+    "lastNumber" INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT "SitCounter_pkey" PRIMARY KEY ("periodKey")
+);
+

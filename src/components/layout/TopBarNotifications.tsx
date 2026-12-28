@@ -6,31 +6,18 @@ import {
   Bell,
   FileText,
   CheckCheck,
-  Clock,
-  ArrowRight,
   ShieldAlert,
-  Check,
   Send,
-  ArrowRightLeft,
   X,
+  UsersRound,
+  Crown,
+  Lock,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { ComplaintService } from "@/services/complaintService";
 import { OfficerNotification } from "@/types";
-
-type TransferNotif = {
-  id: string;
-  kind: "FIR" | "ZERO_FIR" | "COMPLAINT";
-  recordId: string;
-  reference: string;
-  title: string;
-  message: string;
-  createdAt: string;
-  unread: boolean;
-  href: string;
-};
 
 type FinalReportNotif = {
   id: string;
@@ -45,6 +32,17 @@ type CyberNotif = {
   id: string;
   requestId: string;
   requestNumber: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  unread: boolean;
+};
+
+type SitNotif = {
+  id: string;
+  sitId: string;
+  sitNumber: string;
+  type: string;
   title: string;
   message: string;
   createdAt: string;
@@ -120,6 +118,40 @@ async function fetchFinalReportsShared(userId: string, force = false): Promise<v
   return req;
 }
 
+function formatRelativeTime(value?: string): string {
+  if (!value) return "Just now";
+  const ts = new Date(value).getTime();
+  if (Number.isNaN(ts)) return "Just now";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+  });
+}
+
+function formatIstTooltip(value?: string): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })} IST`;
+}
+
 interface TopBarNotificationsProps {
   isMobile?: boolean;
 }
@@ -133,7 +165,7 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
   const [finalReports, setFinalReports] = useState<FinalReportNotif[]>([]);
   const [finalReportsError, setFinalReportsError] = useState(false);
   const [cyberNotifs, setCyberNotifs] = useState<CyberNotif[]>([]);
-  const [transferNotifs, setTransferNotifs] = useState<TransferNotif[]>([]);
+  const [sitNotifs, setSitNotifs] = useState<SitNotif[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEscapeKey(isOpen, () => setIsOpen(false));
@@ -240,28 +272,26 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     };
   }, [currentUser.id]);
 
-  // Transfer notifications: FIR, Zero FIR, and Complaint transfers (server-side, jurisdiction-scoped).
+  // SIT notifications: member added, head assigned, report submitted, closed.
   useEffect(() => {
     let cancelled = false;
-    const loadTransfers = async () => {
+    const loadSitNotifs = async () => {
       try {
-        const response = await fetch("/api/transfer-notifications", { cache: "no-store" });
+        const response = await fetch("/api/sit/notifications", { cache: "no-store" });
         if (!response.ok) return;
         const result = await response.json();
-        if (!cancelled) {
-          setTransferNotifs(Array.isArray(result.notifications) ? result.notifications : []);
-        }
+        if (!cancelled) setSitNotifs(Array.isArray(result.notifications) ? result.notifications : []);
       } catch {
         /* keep last known rows */
       }
     };
-    void loadTransfers();
-    const timer = window.setInterval(() => void loadTransfers(), 15000);
-    window.addEventListener("officer_notifications_updated", loadTransfers);
+    void loadSitNotifs();
+    const timer = window.setInterval(() => void loadSitNotifs(), 15000);
+    window.addEventListener("officer_notifications_updated", loadSitNotifs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      window.removeEventListener("officer_notifications_updated", loadTransfers);
+      window.removeEventListener("officer_notifications_updated", loadSitNotifs);
     };
   }, [currentUser.id]);
 
@@ -284,19 +314,17 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
     notifications.filter((n) => !n.read).length +
     finalReports.filter((n) => n.unread).length +
     cyberNotifs.filter((n) => n.unread).length +
-    transferNotifs.filter((n) => n.unread).length;
+    sitNotifs.filter((n) => n.unread).length;
 
-  const handleTransferNotificationClick = (notif: TransferNotif) => {
-    void fetch("/api/transfer-notifications", {
+  const handleSitNotificationClick = (notif: SitNotif) => {
+    void fetch("/api/sit/notifications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "read", ids: [notif.id] }),
     }).catch(() => {});
-    setTransferNotifs((prev) =>
-      prev.map((row) => (row.id === notif.id ? { ...row, unread: false } : row))
-    );
+    setSitNotifs((prev) => prev.map((row) => (row.id === notif.id ? { ...row, unread: false } : row)));
     setIsOpen(false);
-    router.push(notif.href);
+    router.push(`/fir/sit?sitId=${encodeURIComponent(notif.sitId)}`);
   };
 
   const handleCyberNotificationClick = (notif: CyberNotif) => {
@@ -335,13 +363,113 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
       body: JSON.stringify({ action: "read" }),
     }).catch(() => {});
     setCyberNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
-    void fetch("/api/transfer-notifications", {
+    void fetch("/api/sit/notifications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "read" }),
     }).catch(() => {});
-    setTransferNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+    setSitNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
     window.dispatchEvent(new Event("officer_notifications_updated"));
+  };
+
+  const unifiedItems = [
+    ...sitNotifs.map((n) => {
+      const type = String(n.type || "").toUpperCase();
+      const iconKind =
+        type === "HEAD_ASSIGNED"
+          ? "head"
+          : type === "REPORT_SUBMITTED"
+            ? "report"
+            : type === "SIT_CLOSED"
+              ? "closed"
+              : "member";
+      return {
+        key: `sit:${n.id}`,
+        title: n.title,
+        message: n.message,
+        createdAt: n.createdAt,
+        sortTs: n.createdAt ? new Date(n.createdAt).getTime() : 0,
+        unread: Boolean(n.unread),
+        iconKind,
+        onClick: () => handleSitNotificationClick(n),
+      };
+    }),
+    ...finalReports.map((n) => ({
+      key: `fr:${n.id}`,
+      title: n.title,
+      message: n.message,
+      createdAt: "",
+      sortTs: Number.MAX_SAFE_INTEGER,
+      unread: Boolean(n.unread),
+      iconKind: "report" as const,
+      onClick: () => {
+        setIsOpen(false);
+        window.location.assign(
+          `/fir/${encodeURIComponent(n.firId)}?tab=reports&reportId=${encodeURIComponent(n.id)}&reportVersion=${n.version}`,
+        );
+      },
+    })),
+    ...cyberNotifs.map((n) => ({
+      key: `cyber:${n.id}`,
+      title: n.title,
+      message: n.message,
+      createdAt: n.createdAt,
+      sortTs: n.createdAt ? new Date(n.createdAt).getTime() : 0,
+      unread: Boolean(n.unread),
+      iconKind: "cyber" as const,
+      onClick: () => handleCyberNotificationClick(n),
+    })),
+    ...notifications.map((n) => ({
+      key: `cmp:${n.id}`,
+      title: n.title,
+      message: n.message,
+      createdAt: n.createdAt || "",
+      sortTs: n.createdAt ? new Date(n.createdAt).getTime() : 0,
+      unread: !n.read,
+      iconKind: n.title.toLowerCase().includes("report") ? ("report" as const) : ("complaint" as const),
+      onClick: () => handleNotificationClick(n),
+    })),
+  ].sort((a, b) => b.sortTs - a.sortTs);
+
+  const renderIcon = (kind: string, unread: boolean) => {
+    switch (kind) {
+      case "head":
+        return (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+            <Crown className="h-3.5 w-3.5" />
+          </span>
+        );
+      case "member":
+        return (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+            <UsersRound className="h-3.5 w-3.5" />
+          </span>
+        );
+      case "closed":
+        return (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+            <Lock className="h-3.5 w-3.5" />
+          </span>
+        );
+      case "report":
+        return (
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${unread ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
+            <FileText className="h-3.5 w-3.5" />
+          </span>
+        );
+      case "cyber":
+        return (
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${unread ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500"}`}>
+            <Send className="h-3.5 w-3.5" />
+          </span>
+        );
+      default:
+        return (
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${unread ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500"}`}>
+            <ShieldAlert className="h-3.5 w-3.5" />
+          </span>
+        );
+    }
   };
 
   return (
@@ -357,16 +485,16 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
         aria-label={t("Officer Notifications")}
         aria-expanded={isOpen}
       >
-        <Bell className={isMobile ? "w-4 h-4" : "w-4 h-4"} />
+        <Bell className="w-4 h-4" />
 
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex items-center justify-center min-w-[17px] h-[17px] px-1 text-[10px] font-black text-white bg-rose-600 rounded-full ring-2 ring-white animate-pulse">
+          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[17px] h-[17px] px-1 text-[10px] font-black text-[#0b192c] bg-amber-400 rounded-full ring-2 ring-white">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Dropdown Menu Popover */}
+      {/* Dropdown Menu Popover — Option 1 Clean Unified Feed (No Filter Chips / Today Divider) */}
       {isOpen && (
         <>
           {isMobile && (
@@ -377,30 +505,34 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
             />
           )}
           <div
-            className={`z-50 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in-0 zoom-in-95 ${
+            className={`z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl animate-in fade-in-0 zoom-in-95 ${
               isMobile
                 ? "fixed left-2.5 right-2.5 top-[58px] w-auto"
-                : "absolute right-0 mt-2 w-88 sm:w-96"
+                : "absolute right-0 mt-2 w-[380px] sm:w-[400px]"
             }`}
           >
-            {/* Header (desktop only — hidden on mobile) */}
-            {!isMobile && (
-            <div className="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Bell className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="font-bold text-xs tracking-wide truncate">
-                  {t("Officer Notifications")} {unreadCount > 0 && `(${unreadCount})`}
+            {/* Slim Dark Navy Header */}
+            <div className="flex items-center justify-between gap-2 bg-[#0b192c] px-4 py-2.5 text-white">
+              <div className="flex min-w-0 items-center gap-2">
+                <Bell className="h-4 w-4 shrink-0 text-amber-400" />
+                <span className="truncate text-[13px] font-bold tracking-tight">
+                  {t("Officer Notifications")}
                 </span>
+                {unreadCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1.5 text-[10.5px] font-extrabold text-[#0b192c]">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex shrink-0 items-center gap-1">
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
-                    className="min-h-[44px] sm:min-h-0 px-2 text-[11px] text-slate-300 hover:text-white flex items-center gap-1 font-semibold cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                     title={t("Mark all read")}
                   >
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <CheckCheck className="h-3.5 w-3.5 text-emerald-400" />
                     <span>{t("Mark all read")}</span>
                   </button>
                 )}
@@ -409,178 +541,79 @@ export function TopBarNotifications({ isMobile = false }: TopBarNotificationsPro
                     type="button"
                     onClick={() => setIsOpen(false)}
                     aria-label={t("Close notifications")}
-                    className="min-w-[44px] min-h-[44px] sm:min-w-8 sm:min-h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
             </div>
-            )}
 
-          {/* List */}
-          <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
-            {finalReportsError && <p role="alert" className="p-3 text-xs text-red-700">Final report notifications unavailable. Retrying automatically.</p>}
-            {finalReports.map(notif => <button key={notif.id} className="block w-full text-left p-3 bg-blue-50 hover:bg-blue-100" onClick={() => { setIsOpen(false); window.location.assign(`/fir/${encodeURIComponent(notif.firId)}?tab=reports&reportId=${encodeURIComponent(notif.id)}&reportVersion=${notif.version}`); }}><span className="block text-xs font-bold">{notif.title}</span><span className="block text-xs mt-1">{notif.message}</span><span className="block text-xs underline mt-1">Open FIR report</span></button>)}
-            {cyberNotifs.map((notif) => (
-              <button
-                key={notif.id}
-                type="button"
-                onClick={() => handleCyberNotificationClick(notif)}
-                className={`block w-full text-left p-3 transition-colors ${notif.unread ? "bg-amber-50 hover:bg-amber-100" : "bg-white hover:bg-slate-50"}`}
-              >
-                <span className="flex items-start gap-2">
-                  <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${notif.unread ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500"}`}>
-                    <Send className="h-3 w-3" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-1">
-                      <span className={`truncate text-xs ${notif.unread ? "font-black text-slate-950" : "font-semibold text-slate-700"}`}>{notif.title}</span>
-                      {notif.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-slate-600 line-clamp-2">{notif.message}</span>
-                    <span className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                      <span className="flex items-center gap-1 font-mono">
-                        <Clock className="h-3 w-3" />
-                        {notif.createdAt ? new Date(notif.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}
-                      </span>
-                      <span className="font-bold text-blue-700">Open requests</span>
-                    </span>
-                  </span>
-                </span>
-              </button>
-            ))}
-            {transferNotifs.map((notif) => {
-              const badgeClass =
-                notif.kind === "ZERO_FIR"
-                  ? "bg-purple-100 text-purple-800 border-purple-200"
-                  : notif.kind === "FIR"
-                    ? "bg-red-100 text-red-700 border-red-200"
-                    : "bg-blue-100 text-blue-800 border-blue-200";
-              const badgeLabel =
-                notif.kind === "ZERO_FIR" ? "ZERO FIR" : notif.kind === "FIR" ? "FIR" : "COMPLAINT";
-              return (
-                <button
-                  key={`trf-${notif.id}`}
-                  type="button"
-                  onClick={() => handleTransferNotificationClick(notif)}
-                  className={`block w-full text-left p-3 transition-colors cursor-pointer ${
-                    notif.unread ? "bg-indigo-50 hover:bg-indigo-100" : "bg-white hover:bg-slate-50"
-                  }`}
-                >
-                  <span className="flex items-start gap-2">
-                    <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
-                        notif.unread ? "bg-[#203c88] text-white" : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      <ArrowRightLeft className="h-3 w-3" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-1.5">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <span className={`shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${badgeClass}`}>
-                            {badgeLabel}
-                          </span>
-                          <span
-                            className={`truncate text-xs ${
-                              notif.unread ? "font-black text-slate-950" : "font-semibold text-slate-700"
-                            }`}
-                          >
-                            {notif.title}
-                          </span>
-                        </span>
-                        {notif.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-[#203c88]" />}
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-slate-600 line-clamp-2">
-                        {notif.message}
-                      </span>
-                      <span className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                        <span className="flex items-center gap-1 font-mono">
-                          <Clock className="h-3 w-3" />
-                          {notif.createdAt
-                            ? new Date(notif.createdAt).toLocaleTimeString("en-GB", {
-                                timeZone: "Asia/Kolkata",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                hour12: false,
-                              })
-                            : "Recently"}
-                        </span>
-                        <span className="font-bold text-blue-700">Open record</span>
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-            {notifications.length === 0 && finalReports.length === 0 && cyberNotifs.length === 0 && transferNotifs.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 space-y-2">
-                <Bell className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-xs font-semibold text-slate-600">{t("No Notifications Yet")}</p>
-              </div>
-            ) : (
-              notifications.map((notif) => {
-                const isViewReport = notif.title.toLowerCase().includes("report");
-                return (
-                  <div
-                    key={notif.id}
-                    onClick={() => handleNotificationClick(notif)}
-                    className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-50 flex items-start gap-2.5 ${
-                      !notif.read ? "bg-blue-50/60" : "bg-white"
+            {/* Unified Clean List */}
+            <div className="max-h-[400px] divide-y divide-slate-100 overflow-y-auto">
+              {finalReportsError && (
+                <p role="alert" className="bg-rose-50 px-3.5 py-2 text-[11px] text-rose-700">
+                  Final report notifications unavailable. Retrying automatically.
+                </p>
+              )}
+
+              {unifiedItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center text-slate-400">
+                  <Bell className="h-7 w-7 text-slate-300" />
+                  <p className="text-xs font-semibold text-slate-600">{t("No Notifications Yet")}</p>
+                </div>
+              ) : (
+                unifiedItems.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                      item.unread
+                        ? "bg-indigo-50/45 hover:bg-indigo-50/80"
+                        : "bg-white hover:bg-slate-50"
                     }`}
                   >
-                    <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                        !notif.read
-                          ? "bg-blue-600 text-white shadow-2xs"
-                          : "bg-slate-100 text-slate-500"
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        item.unread ? "bg-indigo-600" : "bg-transparent"
                       }`}
-                    >
-                      {isViewReport ? (
-                        <FileText className="w-3.5 h-3.5" />
-                      ) : (
-                        <ShieldAlert className="w-3.5 h-3.5" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <h4
-                          className={`text-xs truncate ${
-                            !notif.read
-                              ? "font-black text-slate-950"
-                              : "font-semibold text-slate-700"
+                    />
+                    {renderIcon(item.iconKind, item.unread)}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span
+                          className={`truncate text-[12px] leading-snug ${
+                            item.unread ? "font-bold text-slate-900" : "font-semibold text-slate-700"
                           }`}
                         >
-                          {notif.title}
-                        </h4>
-                        {!notif.read && (
-                          <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
-                        )}
+                          {item.title}
+                        </span>
+                        <span
+                          className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400"
+                          title={formatIstTooltip(item.createdAt)}
+                        >
+                          {formatRelativeTime(item.createdAt)}
+                        </span>
                       </div>
-
-                      <p className="text-[11px] text-slate-600 leading-snug line-clamp-2 mt-0.5">
-                        {notif.message}
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                        {item.message}
                       </p>
-
-                      <div className="flex items-center justify-between pt-1.5 text-[10px] text-slate-400">
-                        <span className="font-mono flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {notif.createdAt ? new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Recently"}
-                        </span>
-                        <span className="font-bold text-blue-700 flex items-center gap-0.5">
-                          View Report <ArrowRight className="w-2.5 h-2.5" />
-                        </span>
-                      </div>
                     </div>
-                  </div>
-                );
-              })
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* Slim Footer */}
+            {unifiedItems.length > 0 && (
+              <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-center text-[10.5px] font-medium text-slate-400">
+                {unreadCount === 0
+                  ? "All caught up"
+                  : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`}
+              </div>
             )}
           </div>
-
-        </div>
         </>
       )}
     </div>

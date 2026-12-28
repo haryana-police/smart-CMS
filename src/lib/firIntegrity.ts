@@ -202,10 +202,14 @@ export function stationMatches(aName?: string, aDistrict?: string, bName?: strin
 }
 
 export function isFirVisibleToUser(
-  user?: { id?: string; pno?: string; name?: string; role?: string; rank?: string; stationName?: string; district?: string; unitId?: string; jurisdictionUnits?: string[] } | null,
-  fir?: Pick<FIRItem, 'assignedIoId' | 'assignedIoName' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>> & TransferableRecord | null
+  user?: { id?: string; pno?: string; name?: string; role?: string; rank?: string; stationName?: string; district?: string; unitId?: string; jurisdictionUnits?: string[]; sitFirIds?: string[] } | null,
+  fir?: Pick<FIRItem, 'id' | 'assignedIoId' | 'assignedIoName' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>> & TransferableRecord | null
 ): boolean {
   if (!user || !fir) return false;
+
+  // SIT creators/members are granted view access to every FIR clubbed in their
+  // SIT (the session carries this list as `sitFirIds`).
+  if (fir.id && user.sitFirIds?.length && user.sitFirIds.includes(fir.id)) return true;
 
   const role = user.role || '';
   if (role === 'SUPER_ADMIN') return true;

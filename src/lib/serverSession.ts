@@ -4,6 +4,22 @@ import type { UserSession } from '@/types';
 import type { MasterAccount } from '@/types/adminMaster';
 
 const globals = globalThis as typeof globalThis & { cmsSessionSecret?: string };
+
+/**
+ * Attach the FIR ids granted through SIT membership/creation to the session.
+ * The SIT module uses this so members can open every FIR clubbed in their SIT
+ * while all existing `isFirVisibleToUser` call sites keep working unchanged.
+ */
+async function withSitAccess(user: UserSession | null): Promise<UserSession | null> {
+  if (!user) return null;
+  try {
+    const { getSitAccessFirIds } = await import('@/lib/sitAccess');
+    const sitFirIds = await getSitAccessFirIds(user);
+    return sitFirIds.length ? { ...user, sitFirIds } : user;
+  } catch {
+    return user;
+  }
+}
 // Demo login is ON by default so a freshly deployed test VM works with no runtime setup.
 // It now covers only the one-click officer roster (database/seeded accounts) and the
 // one-click developer admin. An operational deployment must set DISABLE_DEMO_LOGIN=true;
@@ -196,7 +212,7 @@ export async function resolveUserByIdentifier(identifier: string): Promise<UserS
       where: { OR: [{ id: trimmed }, { pno: trimmed.toUpperCase() }] },
       include: { unit: true },
     });
-    if (found) return await officerSession(found);
+    if (found) return await withSitAccess(await officerSession(found));
   } catch {}
   if (demoEnabled()) {
     try {
@@ -265,12 +281,12 @@ export async function viewableOfficer(id: string): Promise<UserSession | null> {
   try {
     user = await prisma.user.findUnique({ where: { id }, include: { unit: true } });
   } catch {}
-  if (user) return await officerSession(user);
+  if (user) return await withSitAccess(await officerSession(user));
   if (demoEnabled()) {
     try {
       const { getAccountById } = await import('@/services/accountMasterService');
       const acc = await getAccountById(id);
-      if (acc && acc.status === 'ACTIVE') return masterAccountToSession(acc);
+      if (acc && acc.status === 'ACTIVE') return await withSitAccess(masterAccountToSession(acc));
     } catch {}
   }
   return null;
@@ -283,12 +299,12 @@ async function baseSessionUser(userId: string, demo: boolean): Promise<UserSessi
   try {
     user = await prisma.user.findUnique({ where: { id: userId }, include: { unit: true } });
   } catch {}
-  if (user) return await officerSession(user);
+  if (user) return await withSitAccess(await officerSession(user));
   if (demo && demoEnabled()) {
     try {
       const { getAccountById } = await import('@/services/accountMasterService');
       const acc = await getAccountById(userId);
-      if (acc && acc.status === 'ACTIVE') return masterAccountToSession(acc);
+      if (acc && acc.status === 'ACTIVE') return await withSitAccess(masterAccountToSession(acc));
     } catch {}
   }
   return null;
@@ -345,7 +361,7 @@ export async function validLogin(pno: string, pin: string): Promise<UserSession 
   if (user) {
     const [salt, hash, extra] = user.passwordHash.split(':');
     if (extra || !salt || !/^[a-f0-9]{128}$/.test(hash ?? '')) return null;
-    return timingSafeEqual(scryptSync(pin, salt, 64), Buffer.from(hash, 'hex')) ? officerSession(user) : null;
+    return timingSafeEqual(scryptSync(pin, salt, 64), Buffer.from(hash, 'hex')) ? withSitAccess(await officerSession(user)) : null;
   }
   if (demoEnabled()) {
     try {
@@ -356,7 +372,7 @@ export async function validLogin(pno: string, pin: string): Promise<UserSession 
           const [salt, hash, extra] = acc.passwordHash.split(':');
           if (!extra && salt && /^[a-f0-9]{128}$/.test(hash ?? '')) {
             const match = timingSafeEqual(scryptSync(pin, salt, 64), Buffer.from(hash, 'hex'));
-            if (match) return masterAccountToSession(acc);
+            if (match) return await withSitAccess(masterAccountToSession(acc));
           }
         }
       }
