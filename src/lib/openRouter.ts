@@ -64,6 +64,7 @@ export async function processWithAI(parts: ProcessingPart[], options: {
   timeout?: number | null;
   system?: string;
   retryTransient?: boolean;
+  allowPdfInProduction?: boolean;
 } = {}) {
   if (!externalProcessingAllowed()) throw new Error('External AI processing is disabled.');
   const doc = await loadAiConfigDocument().catch(() => null);
@@ -127,7 +128,7 @@ export async function processWithAI(parts: ProcessingPart[], options: {
     const extracted = officeText(bytes, mime);
     if (extracted) return { type: 'text', text: extracted };
     if (bytes.subarray(0, 5).toString() === '%PDF-') {
-      if (production) throw new Error('Provide locally extracted PDF text for production processing.');
+      if (production && !options.allowPdfInProduction) throw new Error('Provide locally extracted PDF text for production processing.');
       hasPdf = true;
       return { type: 'file', file: { filename: 'document.pdf', file_data: `data:application/pdf;base64,${data}` } };
     }
