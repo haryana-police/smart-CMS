@@ -549,6 +549,7 @@ async function main() {
         mobileNumber: person.mobile?.trim() || null,
         email: person.email?.trim() || null,
         status: manualLocked ? (existingProfile.status || "INACTIVE") : "ACTIVE",
+        authSource: "HRMS",
       };
       if (manualLocked) skippedManualInactive++;
 

@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual, scryptSync } from 'node:crypto';
 import { INVESTIGATING_OFFICER_LABEL, normalizeOfficerRole } from '@/lib/officerRoles';
+import { isLoginEligibleAccount } from '@/lib/accountAuth';
 import type { UserSession } from '@/types';
 import type { MasterAccount } from '@/types/adminMaster';
 
@@ -81,8 +82,15 @@ export function issueSession(userId: string, _legacyStation?: string, demo = fal
   return value + '.' + createHmac('sha256', secret()).update(value).digest('hex');
 }
 
-async function officerSession(user: { id: string; pno: string; beltNumber?: string | null; fullName: string; rank: string; role: string; status: string; unit: {id: string; name: string; code: string; district: string} }): Promise<UserSession | null> {
-  if (user.status !== 'ACTIVE') return null;
+async function officerSession(user: { id: string; pno: string; beltNumber?: string | null; fullName: string; rank: string; role: string; status: string; authSource?: string | null; unit: {id: string; name: string; code: string; district: string} }): Promise<UserSession | null> {
+  if (!isLoginEligibleAccount({
+    id: user.id,
+    pno: user.pno,
+    fullName: user.fullName,
+    authSource: user.authSource,
+    status: user.status,
+    unit: user.unit,
+  })) return null;
   const { prisma } = await import('@/lib/prisma');
   // ASP and DSP both work a sub-division supervisor scope, but an ASP commands the
   // whole district (the HRMS sync posts them against a station unit, so the usual
@@ -218,9 +226,9 @@ export async function resolveUserByIdentifier(identifier: string): Promise<UserS
     try {
       const { getAccountById, getAccountByUsername } = await import('@/services/accountMasterService');
       const byId = await getAccountById(trimmed);
-      if (byId && byId.status === 'ACTIVE') return masterAccountToSession(byId);
+      if (byId && isLoginEligibleAccount(byId)) return masterAccountToSession(byId);
       const byUsername = await getAccountByUsername(trimmed);
-      if (byUsername && byUsername.status === 'ACTIVE') return masterAccountToSession(byUsername);
+      if (byUsername && isLoginEligibleAccount(byUsername)) return masterAccountToSession(byUsername);
     } catch {}
   }
   return null;
@@ -286,7 +294,7 @@ export async function viewableOfficer(id: string): Promise<UserSession | null> {
     try {
       const { getAccountById } = await import('@/services/accountMasterService');
       const acc = await getAccountById(id);
-      if (acc && acc.status === 'ACTIVE') return await withSitAccess(masterAccountToSession(acc));
+      if (acc && isLoginEligibleAccount(acc)) return await withSitAccess(masterAccountToSession(acc));
     } catch {}
   }
   return null;
@@ -304,7 +312,7 @@ async function baseSessionUser(userId: string, demo: boolean): Promise<UserSessi
     try {
       const { getAccountById } = await import('@/services/accountMasterService');
       const acc = await getAccountById(userId);
-      if (acc && acc.status === 'ACTIVE') return await withSitAccess(masterAccountToSession(acc));
+      if (acc && isLoginEligibleAccount(acc)) return await withSitAccess(masterAccountToSession(acc));
     } catch {}
   }
   return null;
@@ -367,7 +375,7 @@ export async function validLogin(pno: string, pin: string): Promise<UserSession 
     try {
       const { getAccountByUsername } = await import('@/services/accountMasterService');
       const acc = await getAccountByUsername(pno);
-      if (acc && acc.status === 'ACTIVE') {
+      if (acc && isLoginEligibleAccount(acc)) {
         if (acc.passwordHash) {
           const [salt, hash, extra] = acc.passwordHash.split(':');
           if (!extra && salt && /^[a-f0-9]{128}$/.test(hash ?? '')) {

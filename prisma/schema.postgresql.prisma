@@ -83,6 +83,7 @@ model User {
   rank               PoliceRank
   role               SystemRole
   status             UserStatus          @default(ACTIVE)
+  authSource         String              @default("HRMS")
   mobileNumber       String?              @unique
   email              String?             @unique
   passwordHash       String

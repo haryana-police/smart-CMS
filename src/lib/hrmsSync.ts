@@ -2,6 +2,7 @@ import { Client } from "pg";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { HRMS_COMMISSIONERATES, HRMS_RANGES, HRMS_ROOT } from "@/lib/hrmsSchema";
+import { isTestAccountIdentity } from "@/lib/accountAuth";
 
 /**
  * Pull-only HRMS sync for CMS.
@@ -96,7 +97,7 @@ function configuredDistrictUnits(): string[] {
       .filter(Boolean);
     if (parsed.length > 0) return parsed;
   }
-  return ["panipat-district"];
+  return [HRMS_ROOT.hrmsId];
 }
 
 function cleanDistrictLabel(name: string): string {
@@ -197,6 +198,7 @@ function mapStationRole(
     return "ENQUIRY_OFFICER";
   }
   if (title.includes("MHC") || title.includes("MALKHANA")) return above ? "MHC_GD_INCHARGE" : null;
+  if (title === "MM" || /\bMM\b/.test(title) || title.includes("MOHARRIR")) return above ? "MM" : null;
   return null;
 }
 
@@ -232,10 +234,19 @@ function mapUnitOfficerRole(
   if (goRole) return goRole;
   const title = String(roleTitle || "").trim().toUpperCase();
   if (title.includes("INCHARGE") || title.includes("HEAD")) return "INCHARGE";
-  // Strict policy: ONLY IO (ENQUIRY_OFFICER), MHC (MHC_GD_INCHARGE), Incharge, SHO, and
-  // superior officers (DSP, ASP, SP) get HRMS-synced CMS login IDs. All other roles
-  // (MM, Station Staff, etc.) remain in station rosters only.
+  // Strict policy: ONLY IO (ENQUIRY_OFFICER), MHC, MM, Incharge, SHO, and
+  // superior officers (DSP, ASP, SP) get HRMS-synced CMS login IDs. Other
+  // station staff remain in station rosters only.
   return null;
+}
+
+function roleDisplayFor(role: string): string {
+  if (role === 'ENQUIRY_OFFICER') return 'IO';
+  if (role === 'MHC_GD_INCHARGE') return 'MHC';
+  if (role === 'SP_DISTRICT') return 'SP';
+  if (role === 'DSP_SUBDIV') return 'DSP';
+  if (role === 'INCHARGE') return 'Incharge';
+  return role;
 }
 
 function rosterCategoryFromRole(roleOrTitle?: string | null): "SHO" | "EO_IO" | "GENERAL" | "ERV" | "RIDER" | "MHC" | "MM" {
@@ -330,7 +341,13 @@ async function findLegacyCounterpart(
   pno: string,
   beltNumber: string,
   fullName: string,
-): Promise<{ id: string } | null> {
+): Promise<{
+  id: string;
+  pno: string;
+  fullName?: string | null;
+  authSource: string;
+  unit: { name: string; district: string } | null;
+} | null> {
   const keys = [...new Set([normalizePno(pno), normalizePno(beltNumber)])].filter(Boolean);
   if (keys.length === 0) return null;
 
@@ -343,7 +360,14 @@ async function findLegacyCounterpart(
         { pno: { startsWith: "HRMS-", mode: "insensitive" } },
       ],
     },
-    select: { id: true, pno: true, fullName: true, beltNumber: true },
+    select: {
+      id: true,
+      pno: true,
+      fullName: true,
+      beltNumber: true,
+      authSource: true,
+      unit: { select: { name: true, district: true } },
+    },
   });
 
   const target = fullName.trim().toLowerCase();
@@ -749,7 +773,7 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
       rank: user.rank,
       rankDisplay: existing.rankDisplay || user.rank,
       role: user.role,
-      roleDisplay: existing.roleDisplay || user.role,
+      roleDisplay: roleDisplayFor(user.role),
       assignedUnitType: assignedUnitTypeFor(user.role, user.unit.type),
       assignedUnitId: user.unitId,
       assignedUnitName: user.unit.name,
@@ -762,6 +786,7 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
       jurisdictionType,
       specialAllocations: Array.isArray(existing.specialAllocations) ? existing.specialAllocations : [],
       status: user.status,
+      authSource: user.authSource,
       createdAt: existing.createdAt || now,
       updatedAt: now,
     };
@@ -927,8 +952,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       throw new Error("HRMS_DATABASE_URL is not configured");
     }
 
-    const fullUnitMap = unitMap();
-    const districtUnitIds = configuredDistrictUnits();
+  const fullUnitMap = unitMap();
+  const districtUnitIds = configuredDistrictUnits();
+  const stateWideSync = districtUnitIds.includes(HRMS_ROOT.hrmsId);
     const goStaffs = goStaffsUnit();
     const defaultPin = process.env.CMS_DEFAULT_OFFICER_PIN || "1234";
 
@@ -1137,13 +1163,32 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
     ) => {
       const rawPno = person.upc?.trim() || person.belt_no?.trim() || `HRMS-${person.hrms_id}`;
       const pno = normalizePno(rawPno);
-      eligiblePnos.add(pno);
       const fullName = (person.name || "").trim() || `Officer ${person.hrms_id}`;
       const beltNumber = person.belt_no?.trim() || pno;
       const profile = existingProfileByPno.get(pno);
       const targetStatus = profile?.manualStatusOverride === true ? (profile.status || "INACTIVE") : "ACTIVE";
 
-      const existing = await prisma.user.findUnique({ where: { pno }, select: { id: true } });
+      const existing = await prisma.user.findUnique({
+        where: { pno },
+        select: {
+          id: true,
+          pno: true,
+          fullName: true,
+          authSource: true,
+          unit: { select: { district: true, name: true } },
+        },
+      });
+
+      if (existing && (existing.authSource === "TEST" || isTestAccountIdentity({
+        id: existing.id,
+        pno: existing.pno,
+        fullName: existing.fullName,
+        authSource: existing.authSource,
+        unit: existing.unit,
+      }))) {
+        return;
+      }
+      eligiblePnos.add(pno);
 
       if (existing) {
         await prisma.user.update({
@@ -1157,6 +1202,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
             status: targetStatus,
+            authSource: "HRMS",
           },
         });
         updated += 1;
@@ -1165,6 +1211,18 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
 
       const legacyMatch = await findLegacyCounterpart(pno, beltNumber, fullName);
       if (legacyMatch) {
+        if (
+          legacyMatch.authSource === "TEST" ||
+          isTestAccountIdentity({
+            id: legacyMatch.id,
+            pno: legacyMatch.pno,
+            fullName: legacyMatch.fullName,
+            authSource: legacyMatch.authSource,
+            unit: legacyMatch.unit,
+          })
+        ) {
+          return;
+        }
         await prisma.user.update({
           where: { id: legacyMatch.id },
           data: {
@@ -1176,6 +1234,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
             status: targetStatus,
+            authSource: "HRMS",
           },
         });
         updated += 1;
@@ -1195,6 +1254,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
             mobileNumber: person.mobile?.trim() || null,
             email: person.email?.trim() || null,
             status: targetStatus,
+            authSource: "HRMS",
             passwordHash: hashPin(defaultPin),
           },
         });
@@ -1230,26 +1290,45 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       await upsertOfficer(person, targetUnitId, cmsRole, normalizeCmsRank(person.rank, person.rank_exemptee));
     }
 
-    // Deactivate stale HRMS-synced accounts that are no longer assigned a valid login role
-    // (e.g. old auto-created ENQUIRY_OFFICER/IO accounts in Gunmen, Police Lines, Standing Guard, DPO branches).
-    // Respect manualStatusOverride and never delete rows so historical FKs stay intact.
-    const activeHrmsUsers = await prisma.user.findMany({
-      where: { id: { startsWith: "usr_hrms_" }, status: "ACTIVE" },
-      select: { id: true, pno: true },
+    // HRMS is the authoritative login source. Any active real officer account
+    // not present in the current HRMS pull (including legacy/manual accounts
+    // that are not HRMS-synced) is retired from login. Test accounts are kept.
+    // Rows are deactivated, never deleted, so FIR/complaint history stays intact.
+    const staleScopeUnitIds = new Set(Object.values(resolvedCmsUnitMap));
+    const staleScopeDistricts = new Set(
+      Array.from(districtNameById.values())
+        .map((name) => String(name || "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+    const activeUsers = await prisma.user.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        pno: true,
+        fullName: true,
+        authSource: true,
+        unitId: true,
+        unit: { select: { name: true, district: true } },
+      },
     });
-    const staleIds = activeHrmsUsers
+    const staleIds = activeUsers
       .filter((u) => {
-        const pno = normalizePno(u.pno);
-        if (eligiblePnos.has(pno)) return false;
-        const profile = existingProfileByPno.get(pno);
-        if (profile?.manualStatusOverride === true) return false;
+        if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
+        if (eligiblePnos.has(normalizePno(u.pno))) return false;
+        if (!stateWideSync) {
+          const inSyncedUnit = staleScopeUnitIds.has(u.unitId);
+          const inSyncedDistrict = staleScopeDistricts.has(
+            String(u.unit?.district || "").trim().toLowerCase(),
+          );
+          if (!inSyncedUnit && !inSyncedDistrict) return false;
+        }
         return true;
       })
       .map((u) => u.id);
     if (staleIds.length > 0) {
       const deactivated = await prisma.user.updateMany({
         where: { id: { in: staleIds } },
-        data: { status: "INACTIVE" },
+        data: { status: "INACTIVE", authSource: "LEGACY" },
       });
       removed = deactivated.count;
     }

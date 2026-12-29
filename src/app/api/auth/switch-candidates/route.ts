@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isDeveloperUsername, sessionUser, demoEnabled } from '@/lib/serverSession';
+import { isLoginEligibleAccount } from '@/lib/accountAuth';
 
 export const runtime = 'nodejs';
 
@@ -38,6 +39,14 @@ export async function GET(req: Request) {
       take: 1000,
     });
     for (const u of dbUsers) {
+      if (!isLoginEligibleAccount({
+        id: u.id,
+        pno: u.pno,
+        fullName: u.fullName,
+        authSource: u.authSource,
+        status: u.status,
+        unit: u.unit,
+      })) continue;
       const uname = (u.pno || '').trim();
       const lower = uname.toLowerCase();
       if (!uname || isDeveloperUsername(uname) || isDeveloperUsername(u.id) || lower.endsWith('.demo')) continue;
@@ -65,7 +74,7 @@ export async function GET(req: Request) {
       const { getAllAccounts } = await import('@/services/accountMasterService');
       const accounts = await getAllAccounts();
       for (const acc of accounts) {
-        if (acc.status !== 'ACTIVE') continue;
+        if (!isLoginEligibleAccount(acc)) continue;
         const uname = (acc.pno || acc.id || '').trim();
         const lower = uname.toLowerCase();
         if (!uname || isDeveloperUsername(uname) || isDeveloperUsername(acc.id) || lower.endsWith('.demo')) continue;

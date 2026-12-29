@@ -11,6 +11,7 @@ import type {
   AccountAuditLog,
 } from '../types/adminMaster';
 import { INVESTIGATING_OFFICER_LABEL, normalizeOfficerRole } from "@/lib/officerRoles";
+import { isLoginEligibleAccount, isTestAccountIdentity, type AccountAuthSource } from "@/lib/accountAuth";
 import { readMasterLocationReferences } from './masterLocationReferences';
 
 const STORE_PATH = path.join(process.cwd(), 'prisma', 'accounts-master-store.json');
@@ -46,11 +47,19 @@ export async function getActiveStationOfficers(station: string, district: string
         fullName: true,
         rank: true,
         role: true,
+        authSource: true,
         mobileNumber: true,
         unit: { select: { name: true, district: true } },
       },
     });
-    return rows.map((row) => ({
+    return rows.filter((row) => isLoginEligibleAccount({
+      id: row.id,
+      pno: row.pno,
+      fullName: row.fullName,
+      authSource: row.authSource,
+      status: 'ACTIVE',
+      unit: row.unit,
+    })).map((row) => ({
       id: row.id,
       pno: row.pno,
       beltNumber: row.beltNumber || row.pno,
@@ -65,7 +74,7 @@ export async function getActiveStationOfficers(station: string, district: string
     }));
   }
   const normalize = (value: string) => value.trim().toLowerCase();
-  return (await getAllAccounts()).filter(account => account.status === 'ACTIVE' &&
+  return (await getAllAccounts()).filter(account => isLoginEligibleAccount(account) &&
     normalize(account.policeStation) === normalize(cleanStation) &&
     normalize(account.district) === normalize(cleanDistrict));
 }
@@ -78,6 +87,7 @@ type DbAccountRow = {
   rank: string;
   role: string;
   status: string;
+  authSource: string;
   mobileNumber: string | null;
   email: string | null;
   passwordHash: string;
@@ -126,6 +136,7 @@ function accountFromDbRow(row: DbAccountRow, profile?: MasterAccount): MasterAcc
     policeStation: row.unit.name || row.unit.code || row.unitId,
     jurisdictionType: 'SINGLE_STATION',
     status: 'ACTIVE',
+    authSource: row.authSource as MasterAccount['authSource'],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -149,6 +160,7 @@ function accountFromDbRow(row: DbAccountRow, profile?: MasterAccount): MasterAcc
     assignedUnitName: row.unit.name || base.assignedUnitName || row.unitId,
     district: row.unit.district || base.district,
     policeStation: row.unit.name || base.policeStation || row.unit.code || row.unitId,
+    authSource: row.authSource as AccountAuthSource,
   });
 }
 
@@ -436,6 +448,17 @@ export async function createAccount(
 ): Promise<MasterAccount> {
   const store = await readAccountsStore();
   const normalizedPno = input.pno.trim().toUpperCase();
+  const testAccount = isTestAccountIdentity({
+    pno: normalizedPno,
+    fullName: input.fullName,
+    district: input.district,
+    policeStation: input.policeStation,
+  });
+  if (usesUserTable() && !testAccount) {
+    throw new Error(
+      'Manual officer accounts are disabled. Real officer accounts are created and updated by the HRMS sync; test accounts in Test District remain allowed.',
+    );
+  }
 
   const existing = store.accounts.find(
     (a) => a.username.toUpperCase() === normalizedPno || a.pno.toUpperCase() === normalizedPno
@@ -481,6 +504,7 @@ export async function createAccount(
     jurisdictionType: input.jurisdictionType,
     specialAllocations: input.specialAllocations || [],
     status: 'ACTIVE',
+    authSource: (testAccount ? 'TEST' : 'MANUAL') as AccountAuthSource,
     passwordHash,
     createdAt: now,
     updatedAt: now,
@@ -497,6 +521,7 @@ export async function createAccount(
         rank: newAccount.rank,
         role: newAccount.role,
         status: newAccount.status,
+        authSource: newAccount.authSource || 'MANUAL',
         mobileNumber: newAccount.mobileNumber || null,
         email: newAccount.email,
         passwordHash,
@@ -543,6 +568,33 @@ export async function updateAccount(
       : {}),
     updatedAt: new Date().toISOString(),
   });
+
+  if (usesUserTable() && previous.authSource === 'HRMS' && !isTestAccountIdentity(previous)) {
+    const protectedFields: Array<keyof MasterAccount> = [
+      'role',
+      'rank',
+      'assignedUnitId',
+      'assignedUnitName',
+      'assignedUnitType',
+      'policeStation',
+      'district',
+      'range',
+      'state',
+      'zone',
+      'authorizedDistricts',
+      'authorizedPoliceStations',
+      'jurisdictionType',
+      'specialAllocations',
+    ];
+    const changed = protectedFields.some(
+      (field) => JSON.stringify(previous[field]) !== JSON.stringify(updated[field]),
+    );
+    if (changed) {
+      throw new Error(
+        'Role, posting and jurisdiction for HRMS-synced officers are managed by HRMS. Update the officer in HRMS and run the HRMS sync instead.',
+      );
+    }
+  }
 
   if (usesUserTable()) {
     const row = await prisma.user.findUnique({ where: { id } });

@@ -142,6 +142,7 @@ CREATE TABLE public."BuilderTemplate" (
     "createdByName" text,
     "createdByRank" text,
     status text DEFAULT 'ACTIVE'::text NOT NULL,
+    "authSource" text DEFAULT 'HRMS'::text NOT NULL,
     version integer DEFAULT 1 NOT NULL,
     "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updatedAt" timestamp(3) without time zone NOT NULL
@@ -1969,4 +1970,3 @@ CREATE TABLE IF NOT EXISTS "SitCounter" (
     "lastNumber" INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT "SitCounter_pkey" PRIMARY KEY ("periodKey")
 );
-

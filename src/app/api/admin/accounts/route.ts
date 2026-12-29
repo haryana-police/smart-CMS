@@ -1,5 +1,6 @@
 import { apiAccess, forbidden } from '@/lib/apiSecurity';
 import { demoEnabled, sessionPrincipal } from '@/lib/serverSession';
+import { isLoginEligibleAccount } from '@/lib/accountAuth';
 import {
   getAllAccounts,
   createAccount,
@@ -50,7 +51,7 @@ export async function GET(req: Request) {
         { status: 500, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    const officers = accounts.filter(account => account.status === 'ACTIVE').map(account => ({
+    const officers = accounts.filter(account => isLoginEligibleAccount(account)).map(account => ({
       id: account.id,
       pno: account.pno,
       idLabel: officerIdLabel(account.rank, account.pno, account.beltNumber),

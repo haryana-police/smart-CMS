@@ -254,6 +254,7 @@ export type AccountRole =
   | 'DSP_SUBDIV'
   | 'INSPECTOR'
   | 'SHO'
+  | 'INCHARGE'
   | 'SI'
   | 'ASI'
   | 'ENQUIRY_OFFICER'
@@ -335,6 +336,8 @@ export interface MasterAccount {
   jurisdictionType: JurisdictionType;
   specialAllocations?: SpecialStationAllocation[];
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  /** Login source: HRMS-synced, preserved test account, or legacy/manual. */
+  authSource?: 'HRMS' | 'TEST' | 'MANUAL' | 'LEGACY';
   // True when an admin explicitly set INACTIVE/SUSPENDED in CMS so HRMS sync
   // never automatically flips the account back to ACTIVE.
   manualStatusOverride?: boolean;

@@ -200,6 +200,7 @@ model User {
   rank                 String
   role                 String
   status               String              @default("ACTIVE")
+  authSource           String              @default("HRMS")
   mobileNumber         String?              @unique
   email                String?             @unique
   passwordHash         String

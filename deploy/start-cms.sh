@@ -34,11 +34,14 @@ fi
 node scripts/sync-5-accounts.mjs
 node scripts/sync-fir-76-2024.mjs
 
-# HRMS roster sync (officers/SHO/IO/MHC/MM) - only when the VM .env provides
-# HRMS_DATABASE_URL (setu_dev restored on the VM). The script itself exits 0
-# when the variable is missing; the guard keeps a failing HRMS connection from
-# blocking the app from starting.
-if ! node scripts/sync-hrms-panipat-district.mjs; then
+# HRMS is the authoritative login source. The app runs the state-wide HRMS pull
+# inside the Node instrumentation hook on server startup and daily at 12:01 AM.
+# The old Panipat-only script is kept for explicit single-district runs only;
+# running it after the state-wide sync would make Panipat-specific postings win
+# briefly on every restart.
+if [ "${CMS_HRMS_DISTRICT_UNITS:-all}" = "all" ]; then
+  echo "[start-cms] State-wide HRMS sync will run inside the app after startup."
+elif ! node scripts/sync-hrms-panipat-district.mjs; then
   echo "[start-cms] WARNING: HRMS roster sync failed; continuing with existing users." >&2
 fi
 

@@ -258,6 +258,7 @@ export function isFirVisibleToUser(
   // Station-level personnel: SHO and MHC see every record of their station.
   const isStationStaff =
     role === "SHO" ||
+    role === "INCHARGE" ||
     isMhcOrMmRole(role) ||
     user.id === "usr_sho_1" ||
     user.id === "usr_mhc_1";

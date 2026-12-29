@@ -110,7 +110,7 @@ export function canViewComplaint(user: AuthUserContext, complaint: ComplaintItem
   }
   if(isSuperiorToSho(user.role))return {allowed:Boolean(norm(user.district)&&norm(user.district)===norm(jurisdiction.district)),reason:'Complaint is outside your district.'};
   if(complaint.custodyUnit && user.unitId !== complaint.custodyUnit.id)return {allowed:false,reason:'Complaint is outside your unit.'};
-  if(['SHO','MHC_GD_INCHARGE', 'MM'].includes(user.role||'')){
+  if(['SHO','INCHARGE','MHC_GD_INCHARGE', 'MM'].includes(user.role||'')){
     // Station staff see every complaint of their own station — and nothing outside it.
     if(!norm(user.stationName)||norm(user.stationName)!==norm(jurisdiction.policeStation))return {allowed:false,reason:'Complaint is outside your police station.'};
     return {allowed:true};
@@ -129,7 +129,7 @@ export function canViewComplaint(user: AuthUserContext, complaint: ComplaintItem
  */
 export function canCreateDocument(user: AuthUserContext, complaint: ComplaintItem): PermissionResult {
   const scope=canViewComplaint(user,complaint);if(!scope.allowed)return scope;
-  if (isShoOrSuperior(user.role) || isMhcOrMmRole(user.role)) {
+  if (isShoOrSuperior(user.role) || isMhcOrMmRole(user.role) || user.role === 'INCHARGE') {
     return { allowed: true };
   }
   if (isComplaintAssignedToEo(complaint)) {
