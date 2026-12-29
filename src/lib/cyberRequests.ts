@@ -48,8 +48,35 @@ export function isCyberUnitUser(user: Viewer): boolean {
   return user.unitId === CYBER_UNIT_ID || /cyber|\bit\s*cell\b/.test(norm(user.stationName));
 }
 
+export function isAspOfficer(user: Viewer): boolean {
+  if (!user) return false;
+  const role = String(user.role || "").toUpperCase();
+  const rank = norm((user as { rank?: string }).rank);
+  return role === "ASP" || role === "ASP_HQ" || (role === "DSP_SUBDIV" && /\basp\b/.test(rank));
+}
+
+export function isSpOfficer(user: Viewer): boolean {
+  return Boolean(user && String(user.role || "").toUpperCase() === "SP_DISTRICT");
+}
+
+/** True when the officer may handle/reply/close a forwarded IT/Cyber request:
+ *  - SUPER_ADMIN
+ *  - District Cyber/IT Cell staff
+ *  - District ASP (regular districts like Panipat)
+ *  - District SP (Test District or supervisory oversight)
+ */
 export function canHandleCyberRequests(user: Viewer): boolean {
-  return Boolean(user && isCyberUnitUser(user));
+  return Boolean(user && (isCyberUnitUser(user) || isAspOfficer(user) || isSpOfficer(user)));
+}
+
+/** Station SHO may review and forward (or return/reject) their station's PENDING_SHO requests. */
+export function canShoForwardCyberRequest(
+  user: Viewer,
+  request: Pick<CyberRequest, "policeStation" | "district">
+): boolean {
+  if (!user) return false;
+  if (user.role === "SUPER_ADMIN") return true;
+  return user.role === "SHO" && stationMatches(user.stationName, user.district, request.policeStation, request.district);
 }
 
 /** Who may open the request: IO (own cases), station staff (own station), district officers. */
@@ -73,6 +100,10 @@ export function canViewCyberRequest(user: Viewer, request: Pick<CyberRequest, "r
 export function cyberStatusLabel(status: string, cellType?: RequestCellType): string {
   const cell = requestCellLabel(cellType);
   switch (status) {
+    case "PENDING_SHO":
+      return "Pending SHO Review";
+    case "FORWARDED_TO_SUPERVISOR":
+      return `Forwarded to ASP / SP (${cell})`;
     case "SENT": return `Pending with ${cell}`;
     case "ACKNOWLEDGED": return `Seen by ${cell}`;
     case "REPLIED": return "Reply received";

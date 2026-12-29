@@ -8,6 +8,7 @@ import { isFirVisibleToUser } from "@/lib/firIntegrity";
 import { buildCyberProformaHtml, CYBER_PROFORMA_OPTIONS } from "@/lib/cyberProforma";
 import {
   canHandleCyberRequests,
+  canShoForwardCyberRequest,
   canViewCyberRequest,
   cyberStatusLabel,
   cyberStatusTone,
@@ -152,6 +153,8 @@ export default function CyberRequestsPanel({
   const [allegations, setAllegations] = useState("");
   const [documentsRequired, setDocumentsRequired] = useState("");
   const [shoName, setShoName] = useState("");
+  const [shoRank, setShoRank] = useState("");
+  const [shoPhone, setShoPhone] = useState("");
   const [natgridReason, setNatgridReason] = useState("");
   const [natgridDepartments, setNatgridDepartments] = useState("");
   const [natgridInfoRequired, setNatgridInfoRequired] = useState("");
@@ -163,7 +166,43 @@ export default function CyberRequestsPanel({
   const [targetPeriod, setTargetPeriod] = useState("");
   const [ioRank, setIoRank] = useState("");
   const [ioPno, setIoPno] = useState("");
+  const [ioPhone, setIoPhone] = useState("");
   const [issueDate, setIssueDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  // Auto-carry IO details from logged-in user & live Station SHO from HRMS/PostgreSQL roster
+  useEffect(() => {
+    if (!currentUser) return;
+    if (!ioRank) setIoRank(currentUser.rankDisplay || currentUser.rank || "");
+    if (!ioPno) setIoPno(currentUser.pno || "");
+    if (!ioPhone) setIoPhone((currentUser as { phone?: string; mobile?: string }).phone || (currentUser as { phone?: string; mobile?: string }).mobile || "");
+  }, [currentUser, ioRank, ioPno, ioPhone]);
+
+  useEffect(() => {
+    const ps = (policeStation || currentUser?.stationName || "").trim();
+    const dist = (district || currentUser?.district || "").trim();
+    if (!ps) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ purpose: "transfer", station: ps });
+    if (dist) params.set("district", dist);
+    fetch(`/api/fir/io-roster?${params.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { officers: [] }))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data?.officers)) return;
+        const sho = data.officers.find(
+          (o: { role?: string; name?: string }) =>
+            String(o.role || "").toUpperCase() === "SHO"
+        );
+        if (sho) {
+          setShoName((prev) => prev || sho.name || "");
+          setShoRank((prev) => prev || sho.rank || "SHO");
+          setShoPhone((prev) => prev || sho.phone || sho.mobile || "");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [policeStation, district, currentUser?.stationName, currentUser?.district]);
 
   const [replyNote, setReplyNote] = useState("");
   const [replyFiles, setReplyFiles] = useState<CyberAttachment[]>([]);
@@ -319,7 +358,10 @@ export default function CyberRequestsPanel({
     ioName: currentUser?.name || "",
     ioRank,
     ioPno,
+    ioPhone,
     shoName,
+    shoRank,
+    shoPhone,
     natgridReason,
     natgridDepartments,
     natgridInfoRequired,
@@ -345,7 +387,10 @@ export default function CyberRequestsPanel({
       case "noticeeAddress": setNoticeeAddress(value); break;
       case "ioRank": setIoRank(value); break;
       case "ioPno": setIoPno(value); break;
+      case "ioPhone": setIoPhone(value); break;
       case "shoName": setShoName(value); break;
+      case "shoRank": setShoRank(value); break;
+      case "shoPhone": setShoPhone(value); break;
       case "natgridReason": setNatgridReason(value); break;
       case "natgridDepartments": setNatgridDepartments(value); break;
       case "natgridInfoRequired": setNatgridInfoRequired(value); break;
@@ -517,8 +562,26 @@ export default function CyberRequestsPanel({
     }
   };
 
+  const postFirToIframe = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win || !linkedFirId) return;
+    const fir = firs.find((item) => item.id === linkedFirId);
+    const tpl = proformaType === "NATGRID" ? "natgrid_proforma" : "cdr_requisition";
+    if (fir) {
+      win.postMessage({ type: "CMS_TEMPLATE_FIR_DATA", fir, template: tpl }, window.location.origin);
+    }
+  };
+
+  // Push FIR / proforma changes into the already-mounted iframe instantly (no full reload)
+  useEffect(() => {
+    if (view === "forms" && linkType === "FIR" && linkedFirId) {
+      postFirToIframe();
+    }
+  }, [view, linkType, linkedFirId, proformaType, firs]);
+
   const attachIframeResize = () => {
     syncIframeHeight();
+    postFirToIframe();
     try {
       const frame = iframeRef.current;
       const body = frame?.contentDocument?.body;
@@ -783,7 +846,10 @@ export default function CyberRequestsPanel({
         officerName: proformaFields.ioName || currentUser.name,
         officerRank: proformaFields.ioRank || (currentUser as { rank?: string }).rank,
         officerPno: proformaFields.ioPno || (currentUser as { pno?: string }).pno,
+        officerPhone: proformaFields.ioPhone || undefined,
         shoName: proformaFields.shoName || undefined,
+        shoRank: proformaFields.shoRank || undefined,
+        shoPhone: proformaFields.shoPhone || undefined,
         natgridReason: proformaFields.natgridReason || undefined,
         natgridDepartments: proformaFields.natgridDepartments || undefined,
         natgridInfoRequired: proformaFields.natgridInfoRequired || undefined,
@@ -1063,23 +1129,35 @@ export default function CyberRequestsPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </button>
-        <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
-          <Send className="h-3.5 w-3.5" /> New Request
-        </button>
-      </div>
+      {view !== "forms" && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </button>
+          <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
+            <Send className="h-3.5 w-3.5" /> New Request
+          </button>
+        </div>
+      )}
 
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
       {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{notice}</div>}
 
       {view === "forms" ? (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-xs">
-          <div className="flex gap-2">
-            <button onClick={() => setLinkType("FIR")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "FIR" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>FIR</button>
-            <button onClick={() => setLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-2">
+              <button onClick={() => setLinkType("FIR")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "FIR" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>FIR</button>
+              <button onClick={() => setLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+              </button>
+              <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
+                <Send className="h-3.5 w-3.5" /> New Request
+              </button>
+            </div>
           </div>
           <div className="grid items-end gap-3 sm:grid-cols-2">
             <div className="block">
@@ -1099,7 +1177,7 @@ export default function CyberRequestsPanel({
           </div>
           {linkType === "FIR" && linkedFirId ? (
             <iframe
-              key={`proforma-${linkedFirId}-${proformaType}`}
+              key="proforma-embed"
               ref={iframeRef}
               title="Proforma template"
               src={`/fir-workspace/templates?firId=${encodeURIComponent(linkedFirId)}&template=${proformaType === "NATGRID" ? "natgrid_proforma" : "cdr_requisition"}&embed=1`}
@@ -1676,22 +1754,38 @@ export default function CyberRequestsPanel({
       {rowMenu && (() => {
         const request = requests.find((item) => item.id === rowMenu.id);
         if (!request) return null;
-        const pending = request.status === "SENT" || request.status === "ACKNOWLEDGED";
+        const isPendingSho = request.status === "PENDING_SHO";
+        const canForward = isPendingSho && canShoForwardCyberRequest(currentUser, request);
+        const targetLabel = /test/i.test(String(request.district || "")) ? "SP" : "ASP";
+        const pending =
+          request.status === "SENT" ||
+          request.status === "ACKNOWLEDGED" ||
+          request.status === "FORWARDED_TO_SUPERVISOR";
+        const canRejectNow = (pending && canReply) || canForward;
         const canClose = request.status === "REPLIED" && request.requestedById === currentUser?.id;
         const itemClass = "flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
         return (
           <div
-            className="fixed z-40 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+            className="fixed z-40 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
             style={{ left: rowMenu.left, top: rowMenu.top }}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
           >
             <p className="truncate border-b border-slate-100 px-3 py-1.5 font-mono text-[10px] font-bold text-slate-400">{request.requestNumber}</p>
+            {canForward && (
+              <button
+                type="button"
+                onClick={() => { setRowMenu(null); void act(request, { action: "forward" }); }}
+                className={itemClass}
+              >
+                <Send className="h-3.5 w-3.5 text-blue-700" /> Forward to {targetLabel}
+              </button>
+            )}
             <button
               type="button"
               disabled={!pending}
               onClick={() => {
-                if (!canReply) { setRowMenu(null); setError("Reply sirf Cyber Cell staff kar sakta hai."); return; }
+                if (!canReply) { setRowMenu(null); setError("Reply sirf ASP / SP / Cyber Cell staff kar sakta hai."); return; }
                 openReplyPanel(request);
               }}
               className={itemClass}
@@ -1700,14 +1794,13 @@ export default function CyberRequestsPanel({
             </button>
             <button
               type="button"
-              disabled={!pending}
+              disabled={!canRejectNow}
               onClick={() => {
-                if (!canReply) { setRowMenu(null); setError("Reject sirf Cyber Cell staff kar sakta hai."); return; }
                 openRejectPanel(request);
               }}
               className={itemClass}
             >
-              <X className="h-3.5 w-3.5 text-red-600" /> Reject
+              <X className="h-3.5 w-3.5 text-red-600" /> {isPendingSho ? "Return / Reject" : "Reject"}
             </button>
             <button
               type="button"

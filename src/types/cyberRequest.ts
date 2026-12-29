@@ -7,7 +7,14 @@ export type ItCellItemType = "PENDRIVE" | "HARD_DISK" | "SSD" | "MEMORY_CARD" | 
 
 export type CyberProformaType = "CDR" | "NATGRID" | "OTHER" | "IT_HARDWARE";
 
-export type CyberRequestStatus = "SENT" | "ACKNOWLEDGED" | "REPLIED" | "CLOSED" | "REJECTED";
+export type CyberRequestStatus =
+  | "PENDING_SHO"
+  | "FORWARDED_TO_SUPERVISOR"
+  | "SENT"
+  | "ACKNOWLEDGED"
+  | "REPLIED"
+  | "CLOSED"
+  | "REJECTED";
 
 export interface CyberAttachment {
   id: string;
@@ -74,6 +81,10 @@ export interface CyberRequest {
   repliedAt?: string;
   acknowledgedBy?: string;
   acknowledgedAt?: string;
+  forwardedBySho?: string;
+  forwardedByShoId?: string;
+  forwardedByShoAt?: string;
+  forwardedToRole?: "ASP" | "SP";
   rejectionReason?: string;
   timeline: CyberRequestTimelineEvent[];
   auditTrail: CyberRequestAuditEntry[];

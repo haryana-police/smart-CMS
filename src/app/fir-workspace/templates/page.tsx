@@ -38,6 +38,7 @@ import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { autoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { formatDate } from "@/lib/utils";
+import { extractBriefFactsFromFirContent } from "@/lib/briefFactsExtractor";
 import { printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
 import {
   useTableResize,
@@ -832,6 +833,8 @@ function FIRTemplatesContent() {
   const [voiceLang, setVoiceLang] = useState<"hi-IN" | "en-IN">("hi-IN");
   const [copied, setCopied] = useState(false);
 
+  const [fetchedFir, setFetchedFir] = useState<FIRItem | null>(null);
+
   // Load all FIRs (Do NOT auto-select the first FIR; keep empty so user explicitly chooses)
   useEffect(() => {
     const list = firService.getAllFirs();
@@ -841,20 +844,79 @@ function FIRTemplatesContent() {
     }
   }, [firIdParam]);
 
+  // Direct server hydration for selected FIR (critical when opened inside Cyber Cell iframe
+  // or when local cache only has summary rows / is empty).
+  useEffect(() => {
+    const id = (selectedFirId || firIdParam || "").trim();
+    if (!id) {
+      setFetchedFir(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/fir/records/${encodeURIComponent(id)}`, { cache: "no-store", credentials: "same-origin" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        const rec = data?.record || data?.fir || null;
+        if (!cancelled && rec) {
+          setFetchedFir(rec as FIRItem);
+          setFirs((prev) => {
+            const exists = prev.some((item) => item.id === rec.id);
+            return exists
+              ? prev.map((item) => (item.id === rec.id ? (rec as FIRItem) : item))
+              : [rec as FIRItem, ...prev];
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFirId, firIdParam]);
+
+  // Also accept direct FIR payload & template switch from parent CyberRequestsPanel iframe host (instant zero-latency fill)
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "CMS_TEMPLATE_FIR_DATA" && event.data?.fir?.id) {
+        const incoming = event.data.fir as FIRItem;
+        const nextTpl = event.data?.template;
+        if (nextTpl === "cdr_requisition" || nextTpl === "natgrid_proforma") {
+          setSelectedTemplate(nextTpl);
+        }
+        setFetchedFir(incoming);
+        setSelectedFirId(incoming.id);
+        setFirs((prev) => {
+          const exists = prev.some((item) => item.id === incoming.id);
+          return exists ? prev.map((item) => (item.id === incoming.id ? { ...item, ...incoming } : item)) : [incoming, ...prev];
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
   useEffect(() => {
     if (templateParam === "cdr_requisition" || templateParam === "natgrid_proforma") {
       setSelectedTemplate(templateParam);
     }
   }, [templateParam]);
 
-  const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+  const activeFir =
+    (fetchedFir && (fetchedFir.id === selectedFirId || fetchedFir.firNumber === selectedFirId)
+      ? fetchedFir
+      : null) || firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
 
   // When active FIR or template changes, sync formData
   useEffect(() => {
     const baseSource = templateLang === "en" ? DEFAULT_SAMPLE_DATA_EN : DEFAULT_SAMPLE_DATA_HI;
     const baseSample = emptyNoticeTemplate(baseSource[selectedTemplate] || baseSource.section_35_notice);
     if (!activeFir) {
-      setFormData(baseSample);
+      if (!selectedFirId && !firIdParam) {
+        setFormData(baseSample);
+      }
       return;
     }
 
@@ -916,7 +978,15 @@ function FIRTemplatesContent() {
       complainantName: activeFir.complainantName || baseSample.complainantName,
       incidentDate: toDDMMYYYY((activeFir as any)?.incidentDate || activeFir.incidentDateFrom || activeFir.firDate || baseSample.incidentDate),
       sectionsOfLaw: activeFir.actsAndSections || baseSample.sectionsOfLaw,
-      allegationsBrief: activeFir.briefFacts || (activeFir as any).incidentDetails || baseSample.allegationsBrief,
+      allegationsBrief:
+        selectedTemplate === "cdr_requisition"
+          ? baseSource.cdr_requisition.allegationsBrief
+          : selectedTemplate === "natgrid_proforma"
+          ? extractBriefFactsFromFirContent(
+              activeFir.briefFacts || activeFir.firContentText || (activeFir as any).incidentDetails || "",
+              190
+            ) || baseSample.allegationsBrief
+          : activeFir.briefFacts || (activeFir as any).incidentDetails || baseSample.allegationsBrief,
       noticeeName: targetNoticeeName,
       noticeeFather: targetNoticeeFather,
       noticeeAddress: targetNoticeeAddress,
@@ -927,10 +997,24 @@ function FIRTemplatesContent() {
       accusedAadhaar: (primaryAccused as any)?.aadhaar || baseSample.accusedAadhaar || "",
       accusedPan: (primaryAccused as any)?.pan || baseSample.accusedPan || "",
       vsName: targetNoticeeName || baseSample.vsName,
-      officerName: activeFir.assignedIoName || currentUser.name || baseSample.officerName,
-      officerRank: activeFir.assignedIoRank || currentUser.rankDisplay || baseSample.officerRank,
+      officerName:
+        activeFir.actionTakenData?.investigationOfficerName ||
+        activeFir.assignedIoName ||
+        currentUser.name ||
+        baseSample.officerName,
+      officerRank:
+        activeFir.actionTakenData?.investigationOfficerRank ||
+        activeFir.assignedIoRank ||
+        currentUser.rankDisplay ||
+        (currentUser as { rank?: string }).rank ||
+        baseSample.officerRank,
+      officerPhone:
+        activeFir.actionTakenData?.investigationOfficerMobile ||
+        activeFir.assignedIoPhone ||
+        (currentUser as { phone?: string; mobile?: string }).phone ||
+        (currentUser as { phone?: string; mobile?: string }).mobile ||
+        baseSample.officerPhone,
       officerPno: activeFir.assignedIoBeltNumber || "",
-      officerPhone: activeFir.assignedIoPhone || "",
       arrestPoliceStation: activeFir.policeStation || baseSample.policeStation,
       arrestDistrict: activeFir.district || baseSample.district,
       casePs: activeFir.policeStation || baseSample.policeStation,
@@ -951,6 +1035,56 @@ function FIRTemplatesContent() {
     }
       setNoticeEdited(false);
   }, [activeFir, selectedTemplate, selectedRecipient, currentUser, resetVersion]);
+
+  // Cache station SHO roster per station+district so switching FIRs never re-fetches
+  const shoCacheRef = useRef<Map<string, { shoName: string; shoPhone: string }>>(new Map());
+
+  // Auto-fill the station's real SHO (name, rank, mobile) from PostgreSQL/HRMS roster
+  useEffect(() => {
+    const ps = (activeFir?.policeStation || currentUser?.stationName || "").trim();
+    const dist = (activeFir?.district || currentUser?.district || "").trim();
+    if (!ps) return;
+    const cacheKey = `${dist.toLowerCase()}|${ps.toLowerCase()}`;
+    const cached = shoCacheRef.current.get(cacheKey);
+    if (cached) {
+      setFormData((prev) => ({
+        ...prev,
+        shoName: cached.shoName,
+        shoPhone: cached.shoPhone || prev.shoPhone || "",
+      }));
+      return;
+    }
+    let cancelled = false;
+    const params = new URLSearchParams({ purpose: "transfer", station: ps });
+    if (dist) params.set("district", dist);
+    fetch(`/api/fir/io-roster?${params.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { officers: [] }))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data?.officers)) return;
+        const sho = data.officers.find(
+          (o: { role?: string }) => String(o.role || "").toUpperCase() === "SHO"
+        );
+        if (sho && sho.name) {
+          const shoNameWithRank = [
+            sho.name,
+            sho.rank ? `(${sho.rank})` : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          const shoMobile = String(sho.phone || sho.mobile || "").trim();
+          shoCacheRef.current.set(cacheKey, { shoName: shoNameWithRank, shoPhone: shoMobile });
+          setFormData((prev) => ({
+            ...prev,
+            shoName: shoNameWithRank,
+            shoPhone: shoMobile || prev.shoPhone || "",
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFir?.policeStation, activeFir?.district, currentUser?.stationName, currentUser?.district]);
 
   const handleFieldChange = (field: keyof NoticeFormData, val: any) => {
     setNoticeEdited(true);
@@ -2424,12 +2558,12 @@ function FIRTemplatesContent() {
               {/* 7. Signatures and Forwarding blocks */}
               <div className="pt-6 space-y-10">
                 <div className="flex justify-end">
-                  <div className="w-64 space-y-1.5 text-xs">
+                  <div className="w-80 space-y-1.5 text-xs">
                     <p className="font-bold text-slate-950">
                       {templateLang === "hi" ? "हस्ताक्षर अनुसंधान अधिकारी" : "Signature of Investigating Officer"}
                     </p>
-                    <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 font-semibold text-slate-800">
                         {templateLang === "hi" ? "नाम-" : "Name-"}
                       </span>
                       <input
@@ -2437,11 +2571,11 @@ function FIRTemplatesContent() {
                         value={formData.officerName || ""}
                         onChange={(e) => handleFieldChange("officerName", e.target.value)}
                         placeholder="................................"
-                        className="w-full text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-400 px-1 py-0.5 outline-none"
+                        className="flex-1 min-w-0 text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-slate-300 focus:border-purple-400 px-2 py-1 outline-none"
                       />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 font-semibold text-slate-800">
                         {templateLang === "hi" ? "रैन्क-" : "Rank-"}
                       </span>
                       <input
@@ -2449,11 +2583,11 @@ function FIRTemplatesContent() {
                         value={formData.officerRank || ""}
                         onChange={(e) => handleFieldChange("officerRank", e.target.value)}
                         placeholder="..............................."
-                        className="w-full text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-400 px-1 py-0.5 outline-none"
+                        className="flex-1 min-w-0 text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-slate-300 focus:border-purple-400 px-2 py-1 outline-none"
                       />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 font-semibold text-slate-800">
                         {templateLang === "hi" ? "फोन न0-" : "Phone No.-"}
                       </span>
                       <input
@@ -2461,11 +2595,11 @@ function FIRTemplatesContent() {
                         value={formData.officerPhone || ""}
                         onChange={(e) => handleFieldChange("officerPhone", e.target.value)}
                         placeholder="..........................."
-                        className="w-full text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-400 px-1 py-0.5 outline-none"
+                        className="flex-1 min-w-0 text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-slate-300 focus:border-purple-400 px-2 py-1 outline-none"
                       />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <span className="font-semibold text-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 font-semibold text-slate-800">
                         {templateLang === "hi" ? "थाना/यूनिट-" : "Police Station/Unit-"}
                       </span>
                       <input
@@ -2473,7 +2607,7 @@ function FIRTemplatesContent() {
                         value={formData.policeStation || ""}
                         onChange={(e) => handleFieldChange("policeStation", e.target.value)}
                         placeholder="...................."
-                        className="w-full text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-400 px-1 py-0.5 outline-none"
+                        className="flex-1 min-w-0 text-xs text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border border-slate-300 focus:border-purple-400 px-2 py-1 outline-none"
                       />
                     </div>
                   </div>

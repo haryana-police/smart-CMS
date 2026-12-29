@@ -30,7 +30,10 @@ export interface CyberProformaFields {
   ioName: string;
   ioRank: string;
   ioPno: string;
+  ioPhone?: string;
   shoName: string;
+  shoRank?: string;
+  shoPhone?: string;
   natgridReason: string;
   natgridDepartments: string;
   natgridInfoRequired: string;
@@ -165,11 +168,23 @@ export function CyberProformaDocument({ fields, set, readOnly = false }: {
             <Field name="ioName" value={fields.ioName} onChange={change("ioName")} placeholder="Name" />
             <Field name="ioRank" value={fields.ioRank} onChange={change("ioRank")} placeholder="Rank" />
           </div>
-          <div className="mt-1"><Field name="ioPno" value={fields.ioPno} onChange={change("ioPno")} placeholder="P.I.S. / Belt No." /></div>
+          <div className="mt-1 grid gap-1 sm:grid-cols-[1fr_1fr]">
+            <Field name="ioPno" value={fields.ioPno} onChange={change("ioPno")} placeholder="P.I.S. / Belt No." />
+            <Field name="ioPhone" value={fields.ioPhone || ""} onChange={change("ioPhone")} placeholder="Mobile No." />
+          </div>
         </div>
-        <div>
-          <div className={label}>SHO / In-charge Cyber Cell</div>
-          <div className="mt-1"><Field name="shoName" value={fields.shoName} onChange={change("shoName")} placeholder="Name & Rank" /></div>
+        <div className="rounded-md border border-slate-300 bg-slate-50/70 p-2">
+          <div className={label}>SHO / Forwarded Stamp</div>
+          <div className="mt-1 grid gap-1 sm:grid-cols-[1fr_1fr]">
+            <Field name="shoName" value={fields.shoName} onChange={change("shoName")} placeholder="SHO Name" />
+            <Field name="shoRank" value={fields.shoRank || ""} onChange={change("shoRank")} placeholder="Rank" />
+          </div>
+          <div className="mt-1">
+            <Field name="shoPhone" value={fields.shoPhone || ""} onChange={change("shoPhone")} placeholder="SHO Mobile No." />
+          </div>
+          <div className="mt-1.5 border-t border-slate-300 pt-1 text-[10px] font-semibold text-slate-600 text-center">
+            Station House Officer · {fields.policeStation || "Police Station"}{fields.district ? `, ${fields.district}` : ""}
+          </div>
         </div>
       </div>
       <div className="mt-4 border-t border-slate-400 pt-2 text-center text-[10px] text-slate-500">

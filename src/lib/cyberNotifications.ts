@@ -4,11 +4,11 @@
 // own store so both the cyber unit and the requesting IO see the event on any
 // device.
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
-import { isCyberUnitUser } from "@/lib/cyberRequests";
+import { isAspOfficer, isCyberUnitUser, isSpOfficer } from "@/lib/cyberRequests";
 
 export const CYBER_NOTIFICATION_STORE = "prisma/cyber-notifications-store.json";
 
-export type CyberNotificationAudience = "CYBER_UNIT" | "REQUESTER";
+export type CyberNotificationAudience = "CYBER_UNIT" | "REQUESTER" | "SHO" | "SUPERVISOR";
 
 export interface CyberNotification {
   id: string;
@@ -17,6 +17,7 @@ export interface CyberNotification {
   /** CYBER_UNIT: every cyber cell officer of the request's district. */
   audience: CyberNotificationAudience;
   /** REQUESTER: the IO who raised the request. */
+  policeStation?: string;
   recipientUserId?: string;
   district: string;
   title: string;
@@ -48,6 +49,7 @@ export async function pushCyberNotification(entry: {
   audience: CyberNotificationAudience;
   /** Required for REQUESTER notifications. */
   recipientUserId?: string;
+  policeStation?: string;
   district?: string;
   title: string;
   message: string;
@@ -59,6 +61,7 @@ export async function pushCyberNotification(entry: {
     requestNumber: entry.requestNumber,
     audience: entry.audience,
     recipientUserId: entry.recipientUserId,
+    policeStation: entry.policeStation,
     district: entry.district || "",
     title: entry.title,
     message: entry.message,
@@ -89,6 +92,21 @@ export function visibleCyberNotifications(user: Viewer, rows: CyberNotification[
   return rows
     .filter((row) => {
       if (row.audience === "REQUESTER") return Boolean(row.recipientUserId && row.recipientUserId === user.id);
+      if (row.audience === "SHO") {
+        if (user.role === "SUPER_ADMIN") return true;
+        return (
+          user.role === "SHO" &&
+          (!norm(row.policeStation) || norm(user.stationName) === norm(row.policeStation)) &&
+          (!district || !norm(row.district) || district === norm(row.district))
+        );
+      }
+      if (row.audience === "SUPERVISOR") {
+        if (user.role === "SUPER_ADMIN") return true;
+        return (
+          (isAspOfficer(user) || isSpOfficer(user)) &&
+          (!district || !norm(row.district) || district === norm(row.district))
+        );
+      }
       if (!cyberUser) return false;
       // A cyber officer without a district scope sees every district's requests.
       return !district || !norm(row.district) || district === norm(row.district);

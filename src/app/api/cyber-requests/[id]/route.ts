@@ -1,6 +1,6 @@
 import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
-import { canViewCyberRequest, isCyberUnitUser, requestCellLabel, requestCellTypeOf } from "@/lib/cyberRequests";
+import { canHandleCyberRequests, canShoForwardCyberRequest, canViewCyberRequest, requestCellLabel, requestCellTypeOf } from "@/lib/cyberRequests";
 import { pushCyberNotification, type CyberNotificationAudience } from "@/lib/cyberNotifications";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 
@@ -82,8 +82,30 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     // Filled by the branch below, sent to the other side after the write succeeds.
     let notify: { audience: CyberNotificationAudience; title: string; message: string } | null = null;
 
-    if (action === "reply") {
-      if (!isCyberUnitUser(user)) return Response.json({ error: `Only the ${cellLabel} can reply to a request.` }, { status: 403 });
+    if (action === "forward") {
+      if (!canShoForwardCyberRequest(user, request)) {
+        return Response.json({ error: "Only the station SHO can forward this request to ASP / SP." }, { status: 403 });
+      }
+      if (request.status !== "PENDING_SHO") {
+        return Response.json({ error: "This request has already been forwarded or processed." }, { status: 400 });
+      }
+      const isTestDistrict = /test/i.test(String(request.district || ""));
+      const targetRole: "ASP" | "SP" = isTestDistrict ? "SP" : "ASP";
+      const note = String(body?.note || "").trim();
+      request.status = "FORWARDED_TO_SUPERVISOR";
+      request.forwardedBySho = actor;
+      request.forwardedByShoId = user.id;
+      request.forwardedByShoAt = now;
+      request.forwardedToRole = targetRole;
+      entry(`Forwarded to ${targetRole}`, `Forwarded by SHO ${actor}${note ? ` — ${note}` : ""}.`);
+      audit("CYBER_REQUEST_FORWARDED_BY_SHO", `${request.requestNumber} forwarded by SHO ${actor} to ${targetRole}.`);
+      notify = {
+        audience: "SUPERVISOR",
+        title: `${cellLabel} Request Forwarded by SHO`,
+        message: `${request.requestNumber} (${request.policeStation}) forwarded by ${actor} for ${targetRole} review.`,
+      };
+    } else if (action === "reply") {
+      if (!canHandleCyberRequests(user)) return Response.json({ error: `Only the ASP / SP / ${cellLabel} can reply to a request.` }, { status: 403 });
       const replyNote = String(body?.replyNote || "").trim();
       const replyDocuments = attachmentsOf(body?.replyDocuments);
       if (!replyNote && !replyDocuments.length) return Response.json({ error: "Add a reply note or reply files." }, { status: 400 });
@@ -114,7 +136,10 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
         message: `${request.requestNumber} — closed by ${request.requestedBy || actor}.`,
       };
     } else if (action === "reject") {
-      if (!isCyberUnitUser(user)) return Response.json({ error: `Only the ${cellLabel} can reject a request.` }, { status: 403 });
+      const canReject =
+        canHandleCyberRequests(user) ||
+        (request.status === "PENDING_SHO" && canShoForwardCyberRequest(user, request));
+      if (!canReject) return Response.json({ error: `Only the Station SHO or ASP / SP / ${cellLabel} can reject this request.` }, { status: 403 });
       const reason = String(body?.rejectionReason || "").trim();
       if (!reason) return Response.json({ error: "Give a reason for rejecting the request." }, { status: 400 });
       request.status = "REJECTED";
@@ -155,6 +180,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
           requestNumber: request.requestNumber,
           audience: notify.audience,
           recipientUserId: notify.audience === "REQUESTER" ? request.requestedById : undefined,
+          policeStation: request.policeStation,
           district: request.district,
           title: notify.title,
           message: notify.message,

@@ -125,6 +125,10 @@ export async function POST(req: Request) {
     }, 0) + 1;
 
     const now = stamp();
+    const isShoCreator = user.role === "SHO";
+    const isTestDistrict = /test/i.test(String(district || ""));
+    const targetSupervisorRole: "ASP" | "SP" = isTestDistrict ? "SP" : "ASP";
+    const initialStatus = isShoCreator ? "FORWARDED_TO_SUPERVISOR" : "PENDING_SHO";
     const targetUnitName = cellType === "IT_CELL" ? IT_UNIT_NAME : CYBER_UNIT_NAME;
     const request: CyberRequest = {
       id: `${cellType === "IT_CELL" ? "itr" : "ccr"}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -148,15 +152,21 @@ export async function POST(req: Request) {
       requestedAt: now,
       cyberUnit: targetUnitName,
       cyberUnitId: CYBER_UNIT_ID,
-      status: "SENT",
+      status: initialStatus,
+      forwardedBySho: isShoCreator ? (user.name || user.id) : undefined,
+      forwardedByShoId: isShoCreator ? user.id : undefined,
+      forwardedByShoAt: isShoCreator ? now : undefined,
+      forwardedToRole: isShoCreator ? targetSupervisorRole : undefined,
       requestDocuments,
       timeline: [{
         id: `tl-${Date.now()}`,
         date: now,
-        title: `Request sent to ${cellLabel}`,
+        title: isShoCreator
+          ? `Request sent to ${targetSupervisorRole} (${cellLabel})`
+          : `Request submitted for SHO Review (${cellLabel})`,
         description: cellType === "IT_CELL"
-          ? `${itItemLabel(itemType, true)}${itemSpecification ? ` (${itemSpecification})` : ""} request sent for ${firNumber || complaintNumber || "the case"}.`
-          : `${proformaType} requisition sent for ${firNumber || complaintNumber || "the case"}.`,
+          ? `${itItemLabel(itemType, true)}${itemSpecification ? ` (${itemSpecification})` : ""} request for ${firNumber || complaintNumber || "the case"}.`
+          : `${proformaType} requisition for ${firNumber || complaintNumber || "the case"}.`,
         actor: user.name || "IO",
       }],
       auditTrail: [{
@@ -165,7 +175,7 @@ export async function POST(req: Request) {
         action: cellType === "IT_CELL" ? "IT_REQUEST_SENT" : "CYBER_REQUEST_SENT",
         officerName: user.name || "IO",
         role: user.role || "IO",
-        details: `${cellLabel} request (${cellType === "IT_CELL" ? itItemLabel(itemType, true) : proformaType}) ${firNumber || complaintNumber || ""} sent to ${targetUnitName}.`.trim(),
+        details: `${cellLabel} request (${cellType === "IT_CELL" ? itItemLabel(itemType, true) : proformaType}) ${firNumber || complaintNumber || ""} routed to ${isShoCreator ? targetSupervisorRole : "Station SHO"}.`.trim(),
       }],
       createdAt: now,
       updatedAt: now,
@@ -173,15 +183,15 @@ export async function POST(req: Request) {
 
     store.requests.unshift(request);
     await writeRuntimeJson(STORE, store);
-    // Bell notification for the district cyber/IT cell. A failure here must never
-    // fail the request itself.
+    // Bell notification: SHO first for IO-raised requests; ASP/SP directly if SHO raised it.
     try {
       await pushCyberNotification({
         requestId: request.id,
         requestNumber: request.requestNumber,
-        audience: "CYBER_UNIT",
+        audience: isShoCreator ? "SUPERVISOR" : "SHO",
+        policeStation: request.policeStation,
         district: request.district,
-        title: `New ${cellLabel} Request`,
+        title: isShoCreator ? `New ${cellLabel} Request (from SHO)` : `New ${cellLabel} Request — SHO Review`,
         message: `${request.requestNumber} — ${request.subject} · ${request.firNumber ? `FIR ${request.firNumber}` : `Complaint ${request.complaintNumber || ""}`} · ${request.policeStation} (by ${request.requestedBy})`,
       });
     } catch (notificationError) {

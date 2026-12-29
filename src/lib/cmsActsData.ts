@@ -7,6 +7,7 @@ import { ARMS_ACT_1959_SECTIONS } from "./armsActSectionsData";
 import { PUNJAB_EXCISE_1914_SECTIONS } from "./punjabExciseSectionsData";
 import { HARYANA_POLICE_2007_SECTIONS } from "./haryanaPoliceSectionsData";
 import { GAUVANSH_ACT_2015_SECTIONS } from "./gauvanshSectionsData";
+import { HARYANA_GAMBLING_2025_SECTIONS } from "./haryanaGambling2025Data";
 import { NDPS_ACT_1985_SECTIONS } from "./ndpsSectionsData";
 import { SC_ST_ACT_1989_SECTIONS } from "./scstSectionsData";
 import { DOWRY_ACT_1961_SECTIONS } from "./dowrySectionsData";
@@ -159,6 +160,13 @@ export const CMS_ACTS_CATALOG: CMSActItem[] = [
     shortName: "Haryana Gauvansh Sanrakshan Act, 2015",
     category: "State Acts (Haryana)",
     sections: GAUVANSH_ACT_2015_SECTIONS,
+  },
+  {
+    id: "act_haryana_gambling_2025",
+    title: "The Haryana Prevention of Public Gambling Act, 2025",
+    shortName: "Haryana Prevention of Public Gambling Act, 2025",
+    category: "State Acts (Haryana)",
+    sections: HARYANA_GAMBLING_2025_SECTIONS,
   },
   {
     id: "act_dppa_1984",
@@ -387,6 +395,14 @@ export function getUnifiedActsCatalog(userActs: any[] = []): UnifiedActOption[] 
       map.set(normalizeKey("The Haryana Gauvansh Sanrakshan and Gausamvardhan Act, 2015"), actOption);
       map.set(normalizeKey("The Haryana Gauvansh Sanrakshan and Gausamvardhan Act,2015"), actOption);
       map.set(normalizeKey("Haryana Gauvansh Sanrakshan Act"), actOption);
+    }
+    if (cAct.id === "act_haryana_gambling_2025") {
+      map.set(normalizeKey("Haryana Prevention of Public Gambling Act, 2025"), actOption);
+      map.set(normalizeKey("Haryana Prevention of Public Gambling Act,2025"), actOption);
+      map.set(normalizeKey("The Haryana Prevention of Public Gambling Act, 2025"), actOption);
+      map.set(normalizeKey("The Haryana Prevention of Public Gambling Act,2025"), actOption);
+      map.set(normalizeKey("Haryana Prevention of Public Gambling Act"), actOption);
+      map.set(normalizeKey("Public Gambling Act, 2025"), actOption);
     }
     if (cAct.id === "act_ndps_1985") {
       map.set(normalizeKey("Narcotic Drugs and Psychotropic Substances Act, 1985"), actOption);
