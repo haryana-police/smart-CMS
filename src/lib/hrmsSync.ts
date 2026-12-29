@@ -1191,6 +1191,16 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
     let skipped = 0;
     let removed = 0;
     const eligiblePnos = new Set<string>();
+    const eligibleUnitIds = new Set<string>();
+    const eligibleDistricts = new Set<string>();
+    const cmsUnitDistrictById = new Map<string, string>();
+    for (const u of hrmsUnits) {
+      const cmsId = resolvedCmsUnitMap[u.id];
+      const distName = districtNameById.get(u.id);
+      if (cmsId && distName) {
+        cmsUnitDistrictById.set(cmsId, String(distName).trim().toLowerCase());
+      }
+    }
 
     const upsertOfficer = async (
       person: HrmsPerson,
@@ -1226,6 +1236,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         return;
       }
       eligiblePnos.add(pno);
+      eligibleUnitIds.add(cmsUnitId);
+      const mappedDist = cmsUnitDistrictById.get(cmsUnitId) || existing?.unit?.district?.trim().toLowerCase();
+      if (mappedDist) eligibleDistricts.add(mappedDist);
 
       if (existing) {
         await prisma.user.update({
@@ -1350,6 +1363,14 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         unit: { select: { name: true, district: true } },
       },
     });
+    const skippedEmptyDistricts = Array.from(staleScopeDistricts).filter(
+      (d) => !eligibleDistricts.has(d),
+    );
+    if (skippedEmptyDistricts.length > 0) {
+      console.warn(
+        `[hrms-sync] Preserving existing active accounts for district(s) with 0 eligible officers in this pull: ${skippedEmptyDistricts.join(", ")}`,
+      );
+    }
     if (eligiblePnos.size === 0) {
       if (stateWideSync) {
         throw new Error("HRMS personnel were returned but none mapped to a CMS login role; the sync aborted before retiring existing accounts.");
@@ -1360,10 +1381,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         .filter((u) => {
           if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
           if (eligiblePnos.has(normalizePno(u.pno))) return false;
-          const inSyncedUnit = staleScopeUnitIds.has(u.unitId);
-          const inSyncedDistrict = staleScopeDistricts.has(
-            String(u.unit?.district || "").trim().toLowerCase(),
-          );
+          const inSyncedUnit = staleScopeUnitIds.has(u.unitId) && eligibleUnitIds.has(u.unitId);
+          const distKey = String(u.unit?.district || "").trim().toLowerCase();
+          const inSyncedDistrict = staleScopeDistricts.has(distKey) && eligibleDistricts.has(distKey);
           return inSyncedUnit || inSyncedDistrict;
         })
         .map((u) => u.id);
