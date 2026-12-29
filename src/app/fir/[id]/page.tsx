@@ -4032,7 +4032,7 @@ export default function FIRProfilePage() {
                   entryType: "FINAL_REPORT",
                   entryId: report.id,
                   entryTitle: `${report.title || report.reportType || "Final Report"}`,
-                  entrySnippet: (report.summary || "").slice(0, 240),
+                  entrySnippet: (report.conclusionSummary || "").slice(0, 240),
                   targetFirIds: finalReportLinkTargetFirIds,
                 }),
               }).catch((err) => console.warn("SIT final report link warning:", err));
