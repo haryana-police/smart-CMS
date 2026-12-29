@@ -86,10 +86,16 @@ const ABOVE_CONSTABLE_RANKS = new Set([
 
 function configuredDistrictUnits(): string[] {
   const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
+  const allDistrictUnits = Array.from(
+    new Set([
+      ...HRMS_RANGES.flatMap((range) => range.districts.map((district) => district.id)),
+      ...HRMS_COMMISSIONERATES.flatMap((range) => range.districts.map((district) => district.id)),
+    ]),
+  );
   if (raw) {
     const trimmed = raw.trim().toLowerCase();
     if (trimmed === "all" || trimmed === "phq" || trimmed === "*") {
-      return ["phq"];
+      return [...allDistrictUnits, HRMS_ROOT.hrmsId];
     }
     const parsed = raw
       .split(",")
@@ -97,7 +103,11 @@ function configuredDistrictUnits(): string[] {
       .filter(Boolean);
     if (parsed.length > 0) return parsed;
   }
-  return [HRMS_ROOT.hrmsId];
+  // Default: every district/commissionerate plus the PHQ root. Starting from
+  // the 24 district roots (known-good HRMS unit ids) avoids an empty pull if
+  // the PHQ root is absent in a particular HRMS snapshot; the PHQ entry is
+  // additive when present.
+  return [...allDistrictUnits, HRMS_ROOT.hrmsId];
 }
 
 function cleanDistrictLabel(name: string): string {
@@ -954,8 +964,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
 
   const fullUnitMap = unitMap();
   const districtUnitIds = configuredDistrictUnits();
-  const stateWideSync = districtUnitIds.includes(HRMS_ROOT.hrmsId);
-    const goStaffs = goStaffsUnit();
+  const goStaffs = goStaffsUnit();
     const defaultPin = process.env.CMS_DEFAULT_OFFICER_PIN || "1234";
 
     const hrms = new Client({ connectionString: hrmsUrl });
@@ -992,7 +1001,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         `SELECT 1 FROM information_schema.columns
           WHERE table_name = 'persons' AND column_name = 'status' LIMIT 1`,
       );
-      const activeOnly = statusColumn.length > 0 ? "AND COALESCE(p.status, 'Active') = 'Active'" : "";
+      const activeOnly = statusColumn.length > 0
+        ? `AND LOWER(TRIM(COALESCE(p.status::text, 'Active'))) = 'active'`
+        : "";
 
       const unitsQuery = `
         WITH RECURSIVE tree AS (
@@ -1064,9 +1075,30 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         ORDER BY p.name
       `;
       goStaffPersons = (await hrms.query(goStaffQuery, [goUnitCandidates])).rows as HrmsPerson[];
+
+      // Some HRMS snapshots use a different personnel-status vocabulary. If
+      // the status predicate matched nothing, retry once without it instead of
+      // treating the whole state as having zero officers (which would retire
+      // every existing login account).
+      if (statusColumn.length > 0 && activeOnly && stationPersons.length === 0 && goStaffPersons.length === 0) {
+        console.warn("[hrms-sync] HRMS status filter returned no personnel; retrying without the status predicate.");
+        stationPersons = (await hrms.query(stationQuery.replace(activeOnly, ""), [resolvedUnitIds])).rows as HrmsPerson[];
+        goStaffPersons = (await hrms.query(goStaffQuery.replace(activeOnly, ""), [goUnitCandidates])).rows as HrmsPerson[];
+      }
     } finally {
       await hrms.end().catch(() => {});
     }
+
+    if (hrmsUnits.length === 0) {
+      throw new Error("HRMS sync aborted: no HRMS units were returned; existing CMS accounts were left untouched.");
+    }
+    if (stationPersons.length === 0 && goStaffPersons.length === 0) {
+      throw new Error("HRMS sync aborted: no HRMS personnel were returned; existing CMS accounts were left untouched.");
+    }
+    console.log(
+      `[hrms-sync] Scope ${districtUnitIds.length} roots -> ${hrmsUnits.length} units; ` +
+      `${stationPersons.length} unit personnel, ${goStaffPersons.length} go-staff.`,
+    );
 
     const hrmsUnitById = new Map<string, HrmsUnit>(hrmsUnits.map((u) => [u.id, u]));
     const resolvedCmsUnitMap: Record<string, string> = { ...fullUnitMap };
@@ -1294,7 +1326,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
     // not present in the current HRMS pull (including legacy/manual accounts
     // that are not HRMS-synced) is retired from login. Test accounts are kept.
     // Rows are deactivated, never deleted, so FIR/complaint history stays intact.
-    const staleScopeUnitIds = new Set(Object.values(resolvedCmsUnitMap));
+    const staleScopeUnitIds = new Set(
+      hrmsUnits.map((unit) => resolvedCmsUnitMap[unit.id]).filter(Boolean),
+    );
     const staleScopeDistricts = new Set(
       Array.from(districtNameById.values())
         .map((name) => String(name || "").trim().toLowerCase())
@@ -1311,26 +1345,27 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         unit: { select: { name: true, district: true } },
       },
     });
-    const staleIds = activeUsers
-      .filter((u) => {
-        if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
-        if (eligiblePnos.has(normalizePno(u.pno))) return false;
-        if (!stateWideSync) {
+    if (eligiblePnos.size === 0) {
+      console.warn("[hrms-sync] No HRMS person mapped to a CMS login role; stale-account retirement skipped.");
+    } else {
+      const staleIds = activeUsers
+        .filter((u) => {
+          if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
+          if (eligiblePnos.has(normalizePno(u.pno))) return false;
           const inSyncedUnit = staleScopeUnitIds.has(u.unitId);
           const inSyncedDistrict = staleScopeDistricts.has(
             String(u.unit?.district || "").trim().toLowerCase(),
           );
-          if (!inSyncedUnit && !inSyncedDistrict) return false;
-        }
-        return true;
-      })
-      .map((u) => u.id);
-    if (staleIds.length > 0) {
-      const deactivated = await prisma.user.updateMany({
-        where: { id: { in: staleIds } },
-        data: { status: "INACTIVE", authSource: "LEGACY" },
-      });
-      removed = deactivated.count;
+          return inSyncedUnit || inSyncedDistrict;
+        })
+        .map((u) => u.id);
+      if (staleIds.length > 0) {
+        const deactivated = await prisma.user.updateMany({
+          where: { id: { in: staleIds } },
+          data: { status: "INACTIVE", authSource: "LEGACY" },
+        });
+        removed = deactivated.count;
+      }
     }
 
     // Build full live HRMS roster list (including constables/ERV/Riders/all unit staff)
