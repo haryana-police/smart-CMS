@@ -32,6 +32,34 @@ function msUntilNext1201AM(): number {
   return next.getTime() - now.getTime();
 }
 
+async function runLegacyPanipatFallback(): Promise<void> {
+  if (process.env.CMS_HRMS_LEGACY_FALLBACK === "false") return;
+  try {
+    const { spawn } = await import("node:child_process");
+    await new Promise<void>((resolve) => {
+      const child = spawn(
+        process.execPath,
+        ["scripts/sync-hrms-panipat-district.mjs"],
+        { cwd: process.cwd(), env: process.env, stdio: "inherit" },
+      );
+      child.once("error", (error) => {
+        console.error("[hrms:auto-sync] Panipat fallback could not start:", error);
+        resolve();
+      });
+      child.once("exit", (code) => {
+        if (code === 0) {
+          console.warn("[hrms:auto-sync] State-wide sync failed; legacy Panipat roster fallback completed.");
+        } else {
+          console.error(`[hrms:auto-sync] Panipat fallback exited with code ${code ?? "unknown"}.`);
+        }
+        resolve();
+      });
+    });
+  } catch (error) {
+    console.error("[hrms:auto-sync] Panipat fallback failed:", error);
+  }
+}
+
 export async function registerNodeInstrumentation(): Promise<void> {
   await ensureInvestiqOnBoot();
   if (!process.env.HRMS_DATABASE_URL) return;
@@ -44,6 +72,7 @@ export async function registerNodeInstrumentation(): Promise<void> {
       console.log(`[hrms:auto-sync] Synced ${res.synced} users (remaining: ${res.remaining}) at ${res.syncedAt}`);
     } catch (error) {
       console.error("[hrms:auto-sync] Failed:", error);
+      await runLegacyPanipatFallback();
     }
   };
 

@@ -84,14 +84,18 @@ const ABOVE_CONSTABLE_RANKS = new Set([
   "SP",
 ]);
 
-function configuredDistrictUnits(): string[] {
-  const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
-  const allDistrictUnits = Array.from(
+function allHrmsDistrictUnits(): string[] {
+  return Array.from(
     new Set([
       ...HRMS_RANGES.flatMap((range) => range.districts.map((district) => district.id)),
       ...HRMS_COMMISSIONERATES.flatMap((range) => range.districts.map((district) => district.id)),
     ]),
   );
+}
+
+function configuredDistrictUnits(): string[] {
+  const raw = process.env.CMS_HRMS_DISTRICT_UNITS;
+  const allDistrictUnits = allHrmsDistrictUnits();
   if (raw) {
     const trimmed = raw.trim().toLowerCase();
     if (trimmed === "all" || trimmed === "phq" || trimmed === "*") {
@@ -964,6 +968,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
 
   const fullUnitMap = unitMap();
   const districtUnitIds = configuredDistrictUnits();
+  const stateWideSync = allHrmsDistrictUnits().every((id) => districtUnitIds.includes(id));
   const goStaffs = goStaffsUnit();
     const defaultPin = process.env.CMS_DEFAULT_OFFICER_PIN || "1234";
 
@@ -1346,6 +1351,9 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       },
     });
     if (eligiblePnos.size === 0) {
+      if (stateWideSync) {
+        throw new Error("HRMS personnel were returned but none mapped to a CMS login role; the sync aborted before retiring existing accounts.");
+      }
       console.warn("[hrms-sync] No HRMS person mapped to a CMS login role; stale-account retirement skipped.");
     } else {
       const staleIds = activeUsers
