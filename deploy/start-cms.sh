@@ -2,6 +2,23 @@
 set -eu
 
 : "${POSTGRES_DATABASE_URL:?Set POSTGRES_DATABASE_URL before starting CMS}"
+
+# The runtime schema is copied from prisma/postgresql/full, so its migrations
+# folder only carries whatever was committed there. Migrations added under
+# prisma/migrations were silently skipped ("No pending migrations to apply")
+# and left the app querying columns that never got created (User.authSource).
+# Copy any migration folder that exists under prisma/migrations but is missing
+# from runtime-postgresql before deploying.
+if [ -d /app/prisma/migrations ] && [ -d /app/runtime-postgresql/migrations ]; then
+  for migration_dir in /app/prisma/migrations/*/; do
+    migration_name=$(basename "$migration_dir")
+    if [ ! -d "/app/runtime-postgresql/migrations/$migration_name" ]; then
+      echo "[start-cms] copying missing runtime migration: $migration_name"
+      cp -r "$migration_dir" "/app/runtime-postgresql/migrations/$migration_name"
+    fi
+  done
+fi
+
 ./node_modules/.bin/prisma migrate deploy --schema /app/runtime-postgresql/schema.prisma
 
 # Data guard: remember the row counts, then prove the startup seeds below did

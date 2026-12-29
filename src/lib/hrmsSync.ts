@@ -1202,6 +1202,25 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       }
     }
 
+    // Returns the contact value when no OTHER user already holds it, else null.
+    // User.mobileNumber / User.email are @unique, and HRMS reuses both across
+    // people; a blind write throws P2002 and used to abort the whole pull.
+    const uniqueContactValue = async (
+      field: "mobileNumber" | "email",
+      value: string | null,
+      excludeUserId: string | null,
+    ): Promise<string | null> => {
+      if (!value) return null;
+      const holder = await prisma.user.findFirst({
+        where: {
+          [field]: value,
+          ...(excludeUserId ? { NOT: { id: excludeUserId } } : {}),
+        },
+        select: { id: true },
+      });
+      return holder ? null : value;
+    };
+
     const upsertOfficer = async (
       person: HrmsPerson,
       cmsUnitId: string,
@@ -1240,22 +1259,44 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       const mappedDist = cmsUnitDistrictById.get(cmsUnitId) || existing?.unit?.district?.trim().toLowerCase();
       if (mappedDist) eligibleDistricts.add(mappedDist);
 
+      // User.mobileNumber / User.email are UNIQUE in the CMS schema, while HRMS
+      // can carry the same number/email on several people (or a disguised
+      // duplicate). Writing it blindly made ONE row abort the whole state-wide
+      // pull with P2002, so the sync fell back to the district-only roster.
+      // Keep the contact value only when no other user holds it; otherwise
+      // store NULL for that field and let the rest of the record sync.
+      const mobileForWrite = await uniqueContactValue(
+        "mobileNumber",
+        person.mobile?.trim() || null,
+        existing?.id ?? null,
+      );
+      const emailForWrite = await uniqueContactValue(
+        "email",
+        person.email?.trim() || null,
+        existing?.id ?? null,
+      );
+
       if (existing) {
-        await prisma.user.update({
-          where: { pno },
-          data: {
-            fullName,
-            rank: cmsRank,
-            role: cmsRole,
-            beltNumber,
-            unitId: cmsUnitId,
-            mobileNumber: person.mobile?.trim() || null,
-            email: person.email?.trim() || null,
-            status: targetStatus,
-            authSource: "HRMS",
-          },
-        });
-        updated += 1;
+        try {
+          await prisma.user.update({
+            where: { pno },
+            data: {
+              fullName,
+              rank: cmsRank,
+              role: cmsRole,
+              beltNumber,
+              unitId: cmsUnitId,
+              mobileNumber: mobileForWrite,
+              email: emailForWrite,
+              status: targetStatus,
+              authSource: "HRMS",
+            },
+          });
+          updated += 1;
+        } catch (error) {
+          skipped += 1;
+          console.warn(`[hrms-sync] skipped update ${pno}:`, (error as Error).message.slice(0, 160));
+        }
         return;
       }
 
@@ -1273,23 +1314,49 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         ) {
           return;
         }
-        await prisma.user.update({
-          where: { id: legacyMatch.id },
-          data: {
-            fullName,
-            rank: cmsRank,
-            role: cmsRole,
-            beltNumber,
-            unitId: cmsUnitId,
-            mobileNumber: person.mobile?.trim() || null,
-            email: person.email?.trim() || null,
-            status: targetStatus,
-            authSource: "HRMS",
-          },
-        });
-        updated += 1;
+        const legacyMobile = await uniqueContactValue(
+          "mobileNumber",
+          person.mobile?.trim() || null,
+          legacyMatch.id,
+        );
+        const legacyEmail = await uniqueContactValue(
+          "email",
+          person.email?.trim() || null,
+          legacyMatch.id,
+        );
+        try {
+          await prisma.user.update({
+            where: { id: legacyMatch.id },
+            data: {
+              fullName,
+              rank: cmsRank,
+              role: cmsRole,
+              beltNumber,
+              unitId: cmsUnitId,
+              mobileNumber: legacyMobile,
+              email: legacyEmail,
+              status: targetStatus,
+              authSource: "HRMS",
+            },
+          });
+          updated += 1;
+        } catch (error) {
+          skipped += 1;
+          console.warn(`[hrms-sync] skipped adopt ${pno}:`, (error as Error).message.slice(0, 160));
+        }
         return;
       }
+
+      const createMobile = await uniqueContactValue(
+        "mobileNumber",
+        person.mobile?.trim() || null,
+        null,
+      );
+      const createEmail = await uniqueContactValue(
+        "email",
+        person.email?.trim() || null,
+        null,
+      );
 
       try {
         await prisma.user.create({
@@ -1301,8 +1368,8 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
             role: cmsRole,
             beltNumber,
             unitId: cmsUnitId,
-            mobileNumber: person.mobile?.trim() || null,
-            email: person.email?.trim() || null,
+            mobileNumber: createMobile,
+            email: createEmail,
             status: targetStatus,
             authSource: "HRMS",
             passwordHash: hashPin(defaultPin),
