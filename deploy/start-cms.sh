@@ -7,12 +7,22 @@ set -eu
 # folder only carries whatever was committed there. Migrations added under
 # prisma/migrations were silently skipped ("No pending migrations to apply")
 # and left the app querying columns that never got created (User.authSource).
-# Copy any migration folder that exists under prisma/migrations but is missing
-# from runtime-postgresql before deploying.
-if [ -d /app/prisma/migrations ] && [ -d /app/runtime-postgresql/migrations ]; then
+# Copy any NEW migration folder that exists under prisma/migrations but is
+# missing from runtime-postgresql before deploying. Only folders newer than the
+# newest runtime migration are copied: prisma/migrations still carries an older
+# SQLite-lineage history (20261122..._init with DATETIME columns) that must
+# never be applied to PostgreSQL.
+latest_runtime=""
+for existing_dir in /app/runtime-postgresql/migrations/*/; do
+  existing_name=$(basename "$existing_dir")
+  if [ "$existing_name" \> "$latest_runtime" ]; then
+    latest_runtime="$existing_name"
+  fi
+done
+if [ -d /app/prisma/migrations ] && [ -n "$latest_runtime" ]; then
   for migration_dir in /app/prisma/migrations/*/; do
     migration_name=$(basename "$migration_dir")
-    if [ ! -d "/app/runtime-postgresql/migrations/$migration_name" ]; then
+    if [ ! -d "/app/runtime-postgresql/migrations/$migration_name" ] && [ "$migration_name" \> "$latest_runtime" ]; then
       echo "[start-cms] copying missing runtime migration: $migration_name"
       cp -r "$migration_dir" "/app/runtime-postgresql/migrations/$migration_name"
     fi
