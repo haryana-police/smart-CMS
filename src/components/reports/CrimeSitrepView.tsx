@@ -1,7 +1,7 @@
 "use client";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   CrimeSitrepData,
   SitrepFirEntry,
@@ -37,6 +37,8 @@ import {
   Sliders,
   RotateCcw,
   GripVertical,
+  ChevronDown,
+  CheckCircle2,
 } from "lucide-react";
 import { printA4Element } from "@/utils/printElement";
 import { ReportsService, formatDisplayDateIn } from "@/services/reportsService";
@@ -47,6 +49,9 @@ interface CrimeSitrepViewProps {
   onGenerateAndSave?: () => Promise<void>;
   onSaveReport?: (updated: CrimeSitrepData) => void;
   onNavigateToSaved?: () => void;
+  onAuditLive?: () => Promise<void>;
+  isAuditing?: boolean;
+  auditSuccess?: boolean;
 }
 
 const DEFAULT_SECTION_ORDER = [
@@ -138,6 +143,9 @@ export function CrimeSitrepView({
   onGenerateAndSave,
   onSaveReport,
   onNavigateToSaved,
+  onAuditLive,
+  isAuditing = false,
+  auditSuccess = false,
 }: CrimeSitrepViewProps) {
   const [data, setData] = useState<CrimeSitrepData>(initialData);
   const [isEditingHeader, setIsEditingHeader] = useState(false);
@@ -145,6 +153,26 @@ export function CrimeSitrepView({
   const [selectedPs, setSelectedPs] = useState("ALL");
   const [notification, setNotification] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isActionsMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
+        setIsActionsMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsActionsMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isActionsMenuOpen]);
 
   // Template Layout Customization State (Arrange position & Size)
   const [sectionOrder, setSectionOrder] = useState<string[]>(() => {
@@ -1987,63 +2015,161 @@ export function CrimeSitrepView({
       )}
 
       {/* Main Operational Action Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
+      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2.5 print:hidden">
+        {/* Top Row: Generate on left; Save/Export dropdown + Audit Portal Data on right */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* GENERATE CRIMESITREP BUTTON (Centralized database audit for district) */}
           <button
             onClick={handleGenerateCrimeSitrepClick}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs active:scale-95 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs active:scale-95 transition-all cursor-pointer"
             title="Scan all police stations in this district for previous day (24 hours) and generate SP Crime SITREP"
           >
             <Sparkles className={`w-3.5 h-3.5 ${isGenerating ? "animate-spin" : ""}`} />
             <span>{isGenerating ? "Auditing Stations..." : "Generate CrimeSITREP"}</span>
           </button>
 
-          {/* SAVE TO REPORTS HISTORY BUTTON (Exact User Request) */}
-          <button
-            onClick={handleSaveToReportsHistory}
-            disabled={isGenerating}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-xs active:scale-95 transition-all"
-            title="Save this generated/audited Crime SITREP report into Reports History and download preview"
-          >
-            <BookmarkCheck className="w-3.5 h-3.5 text-white" />
-            <span>Save to Reports History</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            {auditSuccess && (
+              <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-300 px-2.5 py-1.5 rounded-lg">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="font-medium whitespace-nowrap">Audit complete.</span>
+              </div>
+            )}
 
+            {/* Save / Export Actions Dropdown */}
+            <div className="relative" ref={actionsMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                aria-haspopup="menu"
+                aria-expanded={isActionsMenuOpen}
+                title="Save to Reports History, Export CSV, Download PDF, or Print A4"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-600" />
+                <span>Save / Export</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isActionsMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {isActionsMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-40"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={isGenerating}
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      void handleSaveToReportsHistory();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 transition-colors cursor-pointer text-left"
+                    title="Save this generated/audited Crime SITREP report into Reports History and download preview"
+                  >
+                    <BookmarkCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>Save to Reports History</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      handleExportCsv();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                  >
+                    <Download className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>Export CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setIsActionsMenuOpen(false);
+                      const filename = `CRIME_SITREP_${data.district}_${data.reportDate.replace(/\//g, "-")}`;
+                      showToast("PDF तैयार हो रहा है... कृपया प्रतीक्षा करें");
+                      await downloadSitrepDataAsPdf(data, filename);
+                      showToast("PDF सफलतापूर्वक डाउनलोड हो गया!");
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors cursor-pointer text-left"
+                    title="Download Crime SITREP as official PDF template"
+                  >
+                    <Download className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span>Download PDF</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      handlePrint();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#0b192c] shrink-0" />
+                    <span>Print A4</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {onAuditLive && (
+              <button
+                type="button"
+                onClick={onAuditLive}
+                disabled={isAuditing}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 border border-[#203c88] bg-[#203c88] text-white text-xs font-semibold rounded-lg hover:bg-[#172e70] active:bg-[#0f1f4d] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                title="Execute live audit against registered FIRs and GD records"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? "animate-spin" : ""}`} />
+                <span>{isAuditing ? "Auditing Database..." : "Audit Portal Data"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Second Row: History, Report Date, Search, Station Filter, Layout & Header controls in one row */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0">
           {/* VIEW REPORTS HISTORY (NAVIGATION) */}
           {onNavigateToSaved && (
             <button
               onClick={onNavigateToSaved}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="View all saved historical reports"
             >
-              <History className="w-3.5 h-3.5 text-slate-500" />
+              <History className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               <span>View Reports History</span>
             </button>
           )}
 
           {/* AUDIT DATE PICKER (Selects Report Date, automatically auditing its previous 24 hours) */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs" title="Change Report Date to audit strictly the back day's 24 hours">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs shrink-0" title="Change Report Date to audit strictly the back day's 24 hours">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="font-bold text-slate-600 text-[11px] whitespace-nowrap">Report Date:</span>
             <DatePickerDDMMYYYY
               placeholder="DD/MM/YYYY" max={maxAllowedDate}
               value={getIsoDateFromDisplay(data.reportDate)}
               onChange={(e) => handleReportDateChange(e.target.value)}
-              className="bg-transparent font-semibold text-slate-800 text-xs focus:outline-none cursor-pointer"
+              className="bg-transparent font-semibold text-slate-800 text-xs focus:outline-none cursor-pointer w-[125px]"
             />
           </div>
 
           {/* Search Input */}
-          <div className="relative min-w-[160px] max-w-xs">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+          <div className="relative flex-1 min-w-[140px]">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
             <input
               type="text"
               placeholder="Search FIR, Section, IO..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-800"
             />
           </div>
 
@@ -2051,7 +2177,7 @@ export function CrimeSitrepView({
           <select
             value={selectedPs}
             onChange={(e) => setSelectedPs(e.target.value)}
-            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700"
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 shrink-0 max-w-[180px]"
           >
             <option value="ALL">All Stations ({data.firEntries.length})</option>
             {policeStations.map((ps) => (
@@ -2060,60 +2186,27 @@ export function CrimeSitrepView({
               </option>
             ))}
           </select>
-        </div>
 
-        {/* Layout & Print Actions */}
-        <div className="flex items-center gap-2">
           {/* CUSTOMIZE LAYOUT BUTTON (Reorder sections & table size) */}
           <button
             onClick={() => setIsCustomizingLayout(!isCustomizingLayout)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isCustomizingLayout ? "bg-indigo-50 text-indigo-700 border-indigo-300" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
             title="Arrange positions of sections, tables and adjust sizes"
           >
-            <Sliders className="w-3.5 h-3.5 text-indigo-600" />
-            <span>{isCustomizingLayout ? "Close Layout Manager" : "Customize Layout & Size"}</span>
+            <Sliders className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span>{isCustomizingLayout ? "Close Layout" : "Customize Layout & Size"}</span>
           </button>
 
           <button
             onClick={() => setIsEditingHeader(!isEditingHeader)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isEditingHeader ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
-            <Edit2 className="w-3.5 h-3.5" />
+            <Edit2 className="w-3.5 h-3.5 shrink-0" />
             <span>{isEditingHeader ? "Close Header" : "Edit Header"}</span>
-          </button>
-
-          <button
-            onClick={handleExportCsv}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={async () => {
-              const filename = `CRIME_SITREP_${data.district}_${data.reportDate.replace(/\//g, "-")}`;
-              showToast("PDF तैयार हो रहा है... कृपया प्रतीक्षा करें");
-              await downloadSitrepDataAsPdf(data, filename);
-              showToast("PDF सफलतापूर्वक डाउनलोड हो गया!");
-            }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-2xs transition-colors active:scale-95"
-            title="Download Crime SITREP as official PDF template"
-          >
-            <Download className="w-3.5 h-3.5 text-red-600" />
-            <span>Download PDF</span>
-          </button>
-
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#0b192c] hover:bg-[#081225] rounded-lg shadow-2xs transition-colors"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print A4</span>
           </button>
         </div>
       </div>

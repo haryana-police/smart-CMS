@@ -2155,7 +2155,7 @@ export default function FIRProfilePage() {
                   type="button"
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
-                    setIsFinalFormModalOpen(true);
+                    handleOpenGenerateReportDraft("CHARGESHEET");
                   }}
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-emerald-50 transition-colors cursor-pointer"
                 >
@@ -3605,17 +3605,6 @@ export default function FIRProfilePage() {
                   </div>
                 )}
               </div>
-
-              {/* Final Report Button */}
-              <Button
-                data-agent-section="Reports toolbar"
-                size="sm"
-                onClick={() => { setEditingFinalReport(undefined); setIsFinalReportModalOpen(true); }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
-              >
-                <Scale className="w-3.5 h-3.5" />
-                <span>Final Report</span>
-              </Button>
             </div>
           </div>
 

@@ -151,24 +151,26 @@ function ReportsContent() {
           </div>
         </div>
 
-        {/* Live Database Audit Control */}
-        <div className="flex items-center gap-3">
-          {auditSuccess && (
-            <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span className="font-medium">Audit complete. Live records synchronized.</span>
-            </div>
-          )}
-          <button
-            onClick={handleAuditLive}
-            disabled={isAuditing}
-            className="flex items-center gap-2 px-4 py-2 border border-[#203c88] bg-[#203c88] text-white text-xs font-semibold hover:bg-[#172e70] active:bg-[#0f1f4d] disabled:opacity-50 transition-colors cursor-pointer"
-            title="Execute live audit against registered FIRs and GD records"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? "animate-spin" : ""}`} />
-            <span>{isAuditing ? "Auditing Database..." : "Audit Portal Data"}</span>
-          </button>
-        </div>
+        {/* Live Database Audit Control (moved into CrimeSITREP toolbar on that tab) */}
+        {activeTab !== "CrimeSITREP_District" && (
+          <div className="flex items-center gap-3">
+            {auditSuccess && (
+              <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span className="font-medium">Audit complete. Live records synchronized.</span>
+              </div>
+            )}
+            <button
+              onClick={handleAuditLive}
+              disabled={isAuditing}
+              className="flex items-center gap-2 px-4 py-2 border border-[#203c88] bg-[#203c88] text-white text-xs font-semibold hover:bg-[#172e70] active:bg-[#0f1f4d] disabled:opacity-50 transition-colors cursor-pointer"
+              title="Execute live audit against registered FIRs and GD records"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? "animate-spin" : ""}`} />
+              <span>{isAuditing ? "Auditing Database..." : "Audit Portal Data"}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Report sections (Crime SITREP, Weekly Crime Diary, IGP Meeting Presentation,
@@ -206,6 +208,9 @@ function ReportsContent() {
               onGenerateAndSave={handleGenerateAndSaveSITREP}
               onSaveReport={(updated) => setSitrepData(updated)}
               onNavigateToSaved={() => handleTabChange("Saved Reports")}
+              onAuditLive={handleAuditLive}
+              isAuditing={isAuditing}
+              auditSuccess={auditSuccess}
             />
           )}
 

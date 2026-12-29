@@ -717,7 +717,7 @@ export function ModifyActsModal({
                                           {sec.sectionNumber}
                                         </span>
                                         {sec.title && (
-                                          <span className="text-[11px] text-slate-600 font-normal">
+                                          <span className="text-[11px] text-slate-800 font-bold">
                                             — {sec.title}
                                           </span>
                                         )}
