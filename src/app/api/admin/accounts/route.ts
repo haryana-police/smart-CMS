@@ -3,6 +3,7 @@ import { demoEnabled, sessionPrincipal } from '@/lib/serverSession';
 import { isLoginEligibleAccount } from '@/lib/accountAuth';
 import {
   getAllAccounts,
+  getOfficerSwitcherAccounts,
   createAccount,
   updateAccount,
   toggleAccountStatus,
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
     if (!demoEnabled()) return forbidden();
     let accounts;
     try {
-      accounts = await getAllAccounts();
+      accounts = await getOfficerSwitcherAccounts();
     } catch (error) {
       // Keep the reason in the response (and the server log) instead of an empty
       // 500: the login roster is the first screen an operator sees on a new VM.

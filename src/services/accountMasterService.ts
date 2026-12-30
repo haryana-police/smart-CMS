@@ -404,6 +404,16 @@ export async function getAllAccounts(): Promise<MasterAccount[]> {
   return store.accounts;
 }
 
+// Login-page officer picker only needs identity + posting fields straight from
+// the User table. readAccountsStore() also hydrates the JSON profile store and
+// resolves every account's district/station against the location master, which
+// is seconds of work for ~10k statewide accounts and froze the login page.
+export async function getOfficerSwitcherAccounts(): Promise<MasterAccount[]> {
+  if (!usesUserTable()) return getAllAccounts();
+  const rows = await readDbAccounts();
+  return rows.map((row) => accountFromDbRow(row));
+}
+
 export async function getAccountByUsername(username: string): Promise<MasterAccount | null> {
   const store = await readAccountsStore();
   const normalized = username.trim().toUpperCase();
