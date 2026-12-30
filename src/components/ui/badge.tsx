@@ -122,6 +122,36 @@ export function StatusBadge({
     );
   }
 
+  // 4b. Sent to SHO
+  if (s === "Sent to SHO" || s === "SENT_TO_SHO" || s === "PENDING_SHO_REVIEW") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50/90 text-blue-800 border border-blue-200/80 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-800/80",
+          className
+        )}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
+        <span>Sent to SHO</span>
+      </span>
+    );
+  }
+
+  // 4c. Sent to SO
+  if (s === "Sent to SO" || s === "SENT_TO_SO") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50/90 text-indigo-800 border border-indigo-200/80 dark:bg-indigo-950/70 dark:text-indigo-200 dark:border-indigo-800/80",
+          className
+        )}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />
+        <span>Sent to SO</span>
+      </span>
+    );
+  }
+
   // 5. Complete
   if (
     s === "Completed" ||

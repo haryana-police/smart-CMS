@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -802,7 +803,7 @@ export function Sidebar() {
           {isExpanded && (
             <div className="flex items-center gap-1.5 text-[11px] animate-in fade-in duration-150 min-w-0">
               <span className="font-medium text-slate-600 group-hover:text-rose-700 transition-colors truncate">
-                {t("Haryana Police IT")}
+                {t("Sign Out")}
               </span>
             </div>
           )}
@@ -813,7 +814,7 @@ export function Sidebar() {
       </div>
 
       {/* Sign Out Confirmation Modal */}
-      {showSignOutModal && (
+      {showSignOutModal && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in-0 duration-150">
           <div
             className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-sm w-full p-6 text-slate-800 animate-in zoom-in-95 duration-150"
@@ -860,7 +861,8 @@ export function Sidebar() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </aside>
   );

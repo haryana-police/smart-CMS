@@ -319,7 +319,13 @@ export const ComplaintService = {
             sUpper === "ENQUIRY_IN_PROGRESS" ||
             sUpper === "RE_ENQUIRY"
           ) {
-            return main === "Pending";
+            return main === "Pending" || main === "Sent to SHO" || main === "Sent to SO";
+          }
+          if (sUpper === "SENT_TO_SHO" || sUpper === "SENT TO SHO") {
+            return main === "Sent to SHO";
+          }
+          if (sUpper === "SENT_TO_SO" || sUpper === "SENT TO SO") {
+            return main === "Sent to SO";
           }
           if (
             sUpper === "COMPLETE" ||
@@ -357,7 +363,14 @@ export const ComplaintService = {
         sUpper === "ENQUIRY_IN_PROGRESS" ||
         sUpper === "RE_ENQUIRY"
       ) {
-        list = list.filter((c) => getMainComplaintStatus(c) === "Pending");
+        list = list.filter((c) => {
+          const m = getMainComplaintStatus(c);
+          return m === "Pending" || m === "Sent to SHO" || m === "Sent to SO";
+        });
+      } else if (sUpper === "SENT_TO_SHO" || sUpper === "SENT TO SHO") {
+        list = list.filter((c) => getMainComplaintStatus(c) === "Sent to SHO");
+      } else if (sUpper === "SENT_TO_SO" || sUpper === "SENT TO SO") {
+        list = list.filter((c) => getMainComplaintStatus(c) === "Sent to SO");
       } else if (
         sUpper === "COMPLETE" ||
         sUpper === "COMPLETED" ||
@@ -3032,16 +3045,6 @@ export const ComplaintService = {
     const complaint = complaintsStore[index];
     if (!data.soName?.trim()) throw new Error("Select the Supervisory Officer before sending.");
     if (!data.status?.trim()) throw new Error("Select a status before sending to SO.");
-    if (complaint.shoDecision !== "APPROVE" && complaint.workflowState !== "SHO_APPROVED" && complaint.workflowState !== "SENT_TO_SO" && !complaint.isFirRegistered) {
-      throw new Error("The SHO must approve the report before it is sent to SO.");
-    }
-    if (
-      complaint.shoFinalCategory !== "FIR" &&
-      complaint.shoFinalCategory !== "FIR Recommend" &&
-      complaint.shoFinalCategory !== "FIR_RECOMMEND"
-    ) {
-      throw new Error("Only FIR Recommended reports can be sent to SO.");
-    }
 
     const nowIso = new Date().toISOString();
     let foundTarget = false;
@@ -3070,6 +3073,14 @@ export const ComplaintService = {
       reports: updatedReports,
       workflowState: "SENT_TO_SO",
       status: "REPORT_SUBMITTED",
+      shoDecision: complaint.shoDecision || "APPROVE",
+      shoDecisionAt: complaint.shoDecisionAt || nowIso,
+      shoDecisionBy: complaint.shoDecisionBy || officerName,
+      shoApprovedBy: complaint.shoApprovedBy || officerName,
+      shoApprovedAt: complaint.shoApprovedAt || nowIso,
+      shoFinalCategory: complaint.shoFinalCategory || data.status,
+      finalCategory: complaint.finalCategory || data.status,
+      shoActionRequired: false,
       isSentToSo: true,
       sentToSoAt: nowIso,
       sentToSoBy: officerName,

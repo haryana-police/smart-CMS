@@ -80,6 +80,8 @@ export type ComplaintPriority = 'ROUTINE' | 'URGENT' | 'CRITICAL_SENSITIVE' | 'C
 export type MainComplaintStatus =
   | 'Not Assigned'
   | 'Pending'
+  | 'Sent to SHO'
+  | 'Sent to SO'
   | 'Complete'
   | 'FIR Register'
   | 'FIR Recommend'
@@ -174,10 +176,10 @@ export function getMainComplaintStatus(
       complaint.workflowState === "FIR_RECOMMENDED" ||
       complaint.status === "PENDING_SHO_REVIEW")
   ) {
-    return "Pending";
+    return "Sent to SHO";
   }
 
-  // New two-stage approval: SHO has recommended, SO has not finalized yet.
+  // New two-stage approval: SHO has recommended/forwarded to SO, SO has not finalized yet.
   if (
     !complaint.isFirRegistered &&
     (complaint.workflowState === "SHO_APPROVED" ||
@@ -185,7 +187,7 @@ export function getMainComplaintStatus(
       complaint.soActionRequired) &&
     complaint.soDecision !== "APPROVE"
   ) {
-    return "Pending";
+    return "Sent to SO";
   }
 
   // 3. SHO-approved FIR recommendation awaiting registration

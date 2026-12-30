@@ -1899,36 +1899,39 @@ function NoticeTemplatesContent() {
                 </div>
               </div>
 
-              {/* 1. शीर्ष हेडिंग: हरियाणा पुलिस (केंद्रित, रेखांकित) */}
-              <div className="text-center pt-2">
-                <input
-                  type="text"
-                  value={formData.headerDept || "हरियाणा पुलिस"}
-                  onChange={(e) => handleFieldChange("headerDept", e.target.value)}
-                  className="font-black text-slate-950 underline underline-offset-8 text-xl sm:text-2xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wider"
-                  placeholder="हरियाणा पुलिस"
-                />
-              </div>
+              {/* Desktop: Single row (थाना/यूनिट | हरियाणा पुलिस | जिला) | Mobile: Stacked */}
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 font-bold text-base text-slate-950 pt-2">
+                {/* 1. शीर्ष हेडिंग: हरियाणा पुलिस (Mobile: top centered, Desktop: center column) */}
+                <div className="text-center md:order-2 md:shrink-0">
+                  <input
+                    type="text"
+                    value={formData.headerDept || "हरियाणा पुलिस"}
+                    onChange={(e) => handleFieldChange("headerDept", e.target.value)}
+                    className="font-black text-slate-950 underline underline-offset-8 md:no-underline text-xl sm:text-2xl md:text-lg text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 md:px-4 md:py-1 md:w-48 outline-none tracking-wider md:tracking-normal"
+                    placeholder="हरियाणा पुलिस"
+                  />
+                </div>
 
-              {/* 2. थाना/यूनिट एवं जिला अम्बाला। पंक्ति */}
-              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 sm:gap-4 font-bold text-base text-slate-950 pt-2">
-                <div className="flex items-center gap-1.5 w-full sm:flex-1 sm:max-w-md min-w-0">
-                  <span className="whitespace-nowrap">थाना/यूनिट</span>
+                {/* 2. थाना/यूनिट (Left) */}
+                <div className="flex items-center gap-1.5 w-full md:w-auto md:order-1 min-w-0">
+                  <span className="whitespace-nowrap md:text-sm">थाना/यूनिट</span>
                   <input
                     type="text"
                     value={formData.policeStation || ""}
                     onChange={(e) => handleFieldChange("policeStation", e.target.value)}
                     placeholder="............................................"
-                    className="w-full min-w-0 font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none"
+                    className="w-full md:w-40 min-w-0 font-bold md:text-sm text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 md:px-2 outline-none"
                   />
                 </div>
-                <div className="flex items-center sm:justify-end gap-1 w-full sm:w-auto min-w-0">
+
+                {/* 3. जिला (Right) */}
+                <div className="flex items-center sm:justify-end gap-1 w-full md:w-auto md:order-3 min-w-0">
                   <input
                     type="text"
                     value={formData.district ? (formData.district.startsWith("जिला") ? formData.district : `जिला ${formData.district}`) : "जिला अम्बाला।"}
                     onChange={(e) => handleFieldChange("district", e.target.value)}
                     placeholder="जिला अम्बाला।"
-                    className="font-bold text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none sm:text-right w-full sm:w-44 min-w-0"
+                    className="font-bold md:text-sm text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 md:px-2 outline-none sm:text-right w-full md:w-44 min-w-0"
                   />
                 </div>
               </div>
@@ -1939,31 +1942,31 @@ function NoticeTemplatesContent() {
                   type="text"
                   value={formData.docTitle || "सूचना-पत्र"}
                   onChange={(e) => handleFieldChange("docTitle", e.target.value)}
-                  className="font-black text-slate-950 text-lg sm:text-xl text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wide w-full max-w-full"
+                  className="font-black text-slate-950 text-lg sm:text-xl md:text-base text-center bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 outline-none tracking-wide w-full max-w-full"
                   placeholder="सूचना-पत्र"
                 />
               </div>
 
               {/* 4. क्रमांक एवं दिनांक पंक्ति */}
-              <div className="flex flex-wrap items-center gap-3 sm:gap-8 font-medium text-slate-900 pb-2">
+              <div className="flex flex-wrap items-center md:justify-between gap-3 sm:gap-8 md:gap-4 font-medium text-slate-900 pb-2">
                 <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-                  <span className="whitespace-nowrap">क्रमांक</span>
+                  <span className="whitespace-nowrap md:text-sm">क्रमांक</span>
                   <input
                     type="text"
                     value={formData.dispatchNo || ""}
                     onChange={(e) => handleFieldChange("dispatchNo", e.target.value)}
                     placeholder=".................."
-                    className="w-full sm:w-44 min-w-0 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
+                    className="w-full sm:w-44 md:w-40 min-w-0 md:text-sm text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-                  <span className="whitespace-nowrap">दिनांक</span>
+                <div className="flex items-center gap-1.5 w-full sm:w-auto md:ml-auto min-w-0">
+                  <span className="whitespace-nowrap md:text-sm md:font-semibold md:text-blue-900">दिनांक</span>
                   <input
                     type="text"
                     value={formData.issueDate || ""}
                     onChange={(e) => handleFieldChange("issueDate", e.target.value)}
                     placeholder="................."
-                    className="w-full sm:w-36 min-w-0 text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold"
+                    className="w-full sm:w-36 md:w-28 min-w-0 md:text-sm text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-dotted border-slate-700 focus:border-blue-500 px-1 py-0.5 outline-none font-semibold md:text-center"
                   />
                 </div>
               </div>
@@ -4497,23 +4500,7 @@ function NoticeTemplatesContent() {
         </div>
 
         {/* Bottom Save Bar (Always Available) */}
-        <div className="no-print p-4 bg-white border border-slate-200 rounded-xl shadow-md flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ScrollText className="w-5 h-5 text-purple-600" />
-            <div>
-              <p className="text-xs font-bold text-slate-900">
-                {complaint
-                  ? `Save document to Complaint ${complaint.complaintNumber}?`
-                  : "Save this notice directly to a Complaint Docket"}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {complaint
-                  ? "Persists the formatted legal document into the complaint's Documents docket."
-                  : "Select a complaint from the system to attach this generated legal notice."}
-              </p>
-            </div>
-          </div>
-
+        <div className="no-print p-4 bg-white border border-slate-200 rounded-xl shadow-md flex flex-wrap items-center justify-end gap-3">
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -4569,23 +4556,15 @@ function NoticeTemplatesContent() {
         {previewModalOpen && (
           <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in-50">
             <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-              <div className="p-4 bg-[#0b192c] text-white flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2">
-                  <Eye className="w-5 h-5 text-blue-400" />
-                  <div>
-                    <h3 className="font-bold text-sm">Official Legal Notice Preview</h3>
-                    <p className="text-[11px] text-slate-300">
-                      Print-ready A4 document view ({activeTemplate.replace(/_/g, " ").toUpperCase()})
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
+              <div className="px-4 py-2 bg-[#0b192c] text-white flex items-center justify-between shrink-0">
+                <h3 className="font-bold text-xs sm:text-sm">Official Legal Notice Preview</h3>
+                <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     onClick={handleDownloadNotice}
-                    className="text-xs font-semibold bg-white/10 text-white hover:bg-white/20 border-white/20"
+                    className="h-7 px-2.5 text-xs font-semibold bg-white/10 text-white hover:bg-white/20 border-white/20"
                   >
                     <Download className="w-3.5 h-3.5 mr-1" />
                     Download
@@ -4595,7 +4574,7 @@ function NoticeTemplatesContent() {
                     size="sm"
                     variant="outline"
                     onClick={handlePrint}
-                    className="text-xs font-semibold bg-white/10 text-white hover:bg-white/20 border-white/20"
+                    className="h-7 px-2.5 text-xs font-semibold bg-white/10 text-white hover:bg-white/20 border-white/20"
                   >
                     <Printer className="w-3.5 h-3.5 mr-1" />
                     Print A4
@@ -4603,9 +4582,9 @@ function NoticeTemplatesContent() {
                   <button
                     type="button"
                     onClick={() => setPreviewModalOpen(false)}
-                    className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                    className="p-1 text-slate-300 hover:text-white rounded-lg cursor-pointer"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>

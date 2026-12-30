@@ -606,7 +606,7 @@ export function generateNoticeDocumentHtml(
         <td style="width: 50%; text-align: left;">
           क्रमांक <span class="dotted-fill">${formData.dispatchNo || ".................."}</span>
         </td>
-        <td style="width: 50%; text-align: left; padding-left: 20px;">
+        <td style="width: 50%; text-align: right;">
           दिनांक <span class="dotted-fill">${formData.issueDate || "................."}</span>
         </td>
       </tr>
@@ -660,7 +660,7 @@ export function generateNoticeDocumentHtml(
             &nbsp;
           </div>
         </td>
-        <td style="width: 55%; vertical-align: top; line-height: 2.1;">
+        <td style="width: 55%; vertical-align: top; text-align: right; line-height: 2.1;">
           ${formData.ioSignLabel || "जांच अधिकारी के हस्ताक्षर"} <span class="dotted-fill">.................................</span><br/>
           नाम व पद <span class="dotted-fill">${formData.officerName || ".................................................."} ${formData.officerRank ? `, ${formData.officerRank}` : ""}</span><br/>
           थाना/यूनिट <span class="dotted-fill">${formData.policeStation || "................................................."}</span><br/>

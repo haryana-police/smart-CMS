@@ -89,6 +89,8 @@ type ComplaintSortField =
 const STATUS_OPTIONS = [
   { key: "NOT_ASSIGNED", label: "Not Assigned" },
   { key: "PENDING", label: "Pending" },
+  { key: "SENT_TO_SHO", label: "Sent to SHO" },
+  { key: "SENT_TO_SO", label: "Sent to SO" },
   { key: "COMPLETE", label: "Complete" },
   { key: "FIR_RECOMMEND", label: "FIR Recommend" },
   { key: "FIR_REGISTER", label: "Direct FIR (FIR Register)" },
@@ -99,6 +101,8 @@ const STATUS_OPTIONS = [
 const ALL_STATUS_KEYS = [
   "NOT_ASSIGNED",
   "PENDING",
+  "SENT_TO_SHO",
+  "SENT_TO_SO",
   "COMPLETE",
   "FIR_RECOMMEND",
   "FIR_REGISTER",
@@ -796,20 +800,25 @@ function ComplaintListContent() {
 
   const handleOpenFirRegisterModal = (c: ComplaintItem) => {
     setFirCaseTypeInput(c.caseType || "ADULT");
-    setFirSectionsInput(c.firSections || "Section 303(2), 115(2), 3(5) BNS, 2023");
+    setFirSectionsInput(c.firSections || "");
     setFirMajorActInput("Bharatiya Nyaya Sanhita, 2023 (BNS)");
     setFirRegisterModalComplaint(c);
   };
 
   const handleRegisterFirSubmit = async () => {
     if (!firRegisterModalComplaint) return;
+    const sections = firSectionsInput.trim();
+    if (!sections) {
+      alert("Please enter Acts & Sections Applicable.");
+      return;
+    }
     setIsRegisteringFir(true);
     try {
       const { gdRecord } = await ComplaintService.createFirCriminalCaseGdEntry(
         firRegisterModalComplaint.id,
         {
           caseType: firCaseTypeInput,
-          actsAndSections: firSectionsInput.trim() || "Section 303(2), 115(2), 3(5) BNS, 2023",
+          actsAndSections: sections,
           majorAct: firMajorActInput,
           officerName: currentUser.name,
           officerPno: currentUser.pno || "HR-04291882",
@@ -848,7 +857,7 @@ function ComplaintListContent() {
       fetchComplaints();
     } catch (e) {
       console.error(e);
-      alert("Error sending report to SHO");
+      alert(e instanceof Error ? e.message : "Error sending report to SHO");
     } finally {
       setIsSendingToSho(false);
     }

@@ -9,10 +9,11 @@ import { DocumentLanguageToggle } from "./DocumentLanguageToggle";
 
 interface EnquiryWorkspaceNavProps {
   complaintId?: string | null;
+  leftAction?: React.ReactNode;
   rightAction?: React.ReactNode;
 }
 
-export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspaceNavProps) {
+export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: EnquiryWorkspaceNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isHindi } = useLanguage();
@@ -37,6 +38,21 @@ export function EnquiryWorkspaceNav({ complaintId, rightAction }: EnquiryWorkspa
         >
           <ArrowLeft className="w-4 h-4 shrink-0" />
         </Link>
+
+        {(leftAction || activeComplaintId) && (
+          <div className="hidden md:flex shrink-0">
+            {leftAction || (
+              <Link
+                href={`/complaints/${encodeURIComponent(activeComplaintId!)}`}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                title={isHindi ? "शिकायत प्रोफ़ाइल पर वापस जाएं" : "Back to Complaint Profile"}
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>{isHindi ? "वापस" : "Back"}</span>
+              </Link>
+            )}
+          </div>
+        )}
 
         <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-4 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
           <Link

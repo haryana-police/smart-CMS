@@ -1497,16 +1497,6 @@ function EnquiryDraftsContent() {
       {/* Top Workspace Navigation Tabs */}
       <EnquiryWorkspaceNav
         complaintId={complaint?.id}
-        rightAction={
-          complaint ? (
-            <Link href={`/complaints/${complaint.id}`} className="hidden sm:inline-block">
-              <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-300 h-8 cursor-pointer">
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Complaint Profile</span>
-              </Button>
-            </Link>
-          ) : null
-        }
       />
 
 
@@ -2348,17 +2338,8 @@ function EnquiryDraftsContent() {
           {showSignatures && (
             <div className="pt-6 flex justify-end">
               <div className="w-64 text-right space-y-1">
-                {/* Hand Signature Stamp Placeholder */}
-                <div className="h-12 flex items-end justify-end pb-1 pr-4">
-                  <svg width="120" height="38" viewBox="0 0 120 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                      d="M10 28C25 12 45 6 70 18C90 26 85 8 110 10"
-                      stroke="#1e293b"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
+                {/* Space reserved for officer signature */}
+                <div className="h-12" />
 
                 <div className="flex items-center justify-end gap-1 group">
                   <input

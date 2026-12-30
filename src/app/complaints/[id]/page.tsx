@@ -536,7 +536,7 @@ export default function ComplaintProfilePage() {
   const [firModalOpen, setFirModalOpen] = useState(false);
   const [firCaseType, setFirCaseType] = useState<string>("ADULT");
   const [firMajorAct, setFirMajorAct] = useState<string>("Bharatiya Nyaya Sanhita, 2023 (BNS)");
-  const [firSections, setFirSections] = useState("Section 303(2), 115(2), 3(5) BNS, 2023");
+  const [firSections, setFirSections] = useState("");
 
   const [aiReportModalOpen, setAiReportModalOpen] = useState(false);
   const [aiReportText, setAiReportText] = useState("");
@@ -1475,7 +1475,7 @@ export default function ComplaintProfilePage() {
       await loadComplaint();
     } catch (err) {
       console.error("Error sending report to SHO:", err);
-      alert("Error sending report to SHO");
+      alert(err instanceof Error ? err.message : "Error sending report to SHO");
     } finally {
       setSendingReportToSho(false);
     }
@@ -1671,7 +1671,11 @@ export default function ComplaintProfilePage() {
     }
 
     try {
-      const sections = firSections || complaint.firSections || "Section 303(2), 115(2), 3(5) BNS, 2023";
+      const sections = firSections.trim() || (complaint.firSections || "").trim();
+      if (!sections) {
+        alert("Please enter Acts & Sections Applicable.");
+        return;
+      }
       const { gdRecord } = await ComplaintService.createFirCriminalCaseGdEntry(
         complaint.id,
         {
@@ -2908,7 +2912,7 @@ export default function ComplaintProfilePage() {
               size="sm"
               onClick={() => {
                 setFirCaseType(complaint.caseType || "ADULT");
-                setFirSections(complaint.firSections || "Section 303(2), 115(2), 3(5) BNS, 2023");
+                setFirSections(complaint.firSections || "");
                 setFirModalOpen(true);
               }}
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm cursor-pointer animate-pulse"
@@ -3128,7 +3132,7 @@ export default function ComplaintProfilePage() {
               size="sm"
               onClick={() => {
                 setFirCaseType(complaint.caseType || "ADULT");
-                setFirSections(complaint.firSections || "Section 303(2), 115(2), 3(5) BNS, 2023");
+                setFirSections(complaint.firSections || "");
                 setFirModalOpen(true);
               }}
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm cursor-pointer animate-pulse"
@@ -3502,7 +3506,7 @@ export default function ComplaintProfilePage() {
                                 variant="primary"
                                 onClick={() => {
                                   setFirCaseType(complaint.caseType || "ADULT");
-                                  setFirSections(complaint.firSections || "Section 303(2), 115(2), 3(5) BNS, 2023");
+                                  setFirSections(complaint.firSections || "");
                                   setFirModalOpen(true);
                                 }}
                                 className="w-full text-xs font-bold gap-1 bg-red-600 hover:bg-red-700 text-white shadow-xs justify-center"
@@ -4447,7 +4451,7 @@ export default function ComplaintProfilePage() {
                               {/* Actions */}
                               <td className="py-3 px-3.5 align-top text-right">
                                 <div className="cms-report-row-actions flex flex-row items-center justify-end gap-1.5">
-{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (report.isFirRecommended || complaint.shoFinalCategory === "FIR" || complaint.shoFinalCategory === "FIR Recommend" || complaint.shoFinalCategory === "FIR_RECOMMEND") && (
+{isShoAuthored && isSho && !isMhc && !report.sentToSo && (
                                   <div className="flex items-center gap-1.5">
                                     <Button
                                       type="button"
@@ -4455,18 +4459,19 @@ export default function ComplaintProfilePage() {
                                       size="sm"
                                       onClick={() => handleOpenShoSendToSoModal(report)}
                                       disabled={sendingReportToSo}
-                                      className="h-8 w-8 p-0 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs"
+                                      className="text-[11px] h-7 px-2.5 gap-1 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs whitespace-nowrap"
                                       title="Send To SO (Forward this SHO report to the Supervisory Officer for final decision)"
                                       aria-label="Send To SO"
                                     >
-                                      <Send className="w-3.5 h-3.5" />
+                                      <Send className="w-3 h-3" />
+                                      <span>Send to SO</span>
                                     </Button>
                                     <Button
                                       type="button"
                                       variant="outline"
                                       size="sm"
                                       onClick={() => setDisposeModalOpen(true)}
-                                      className="h-8 w-8 p-0 flex items-center justify-center border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 font-bold cursor-pointer shadow-xs"
+                                      className="h-7 w-7 p-0 flex items-center justify-center border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 font-bold cursor-pointer shadow-xs"
                                       title="Dispose (Link to an already registered FIR and upload IIF-I Form PDF)"
                                       aria-label="Dispose"
                                     >
@@ -4706,7 +4711,7 @@ export default function ComplaintProfilePage() {
 
                           {/* Action buttons: View, Edit, Download, Print, Create New Version */}
                           <div className="pt-1 flex flex-wrap items-center justify-end gap-1.5">
-{isShoAuthored && isSho && !isMhc && !report.sentToSo && complaint.workflowState === "SHO_APPROVED" && (report.isFirRecommended || complaint.shoFinalCategory === "FIR" || complaint.shoFinalCategory === "FIR Recommend" || complaint.shoFinalCategory === "FIR_RECOMMEND") && (
+{isShoAuthored && isSho && !isMhc && !report.sentToSo && (
                                   <div className="flex items-center gap-1.5">
                                     <Button
                                       type="button"
@@ -4714,18 +4719,19 @@ export default function ComplaintProfilePage() {
                                       size="sm"
                                       onClick={() => handleOpenShoSendToSoModal(report)}
                                       disabled={sendingReportToSo}
-                                      className="h-8 w-8 p-0 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs"
+                                      className="text-[11px] h-7 px-2.5 gap-1 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs whitespace-nowrap"
                                       title="Send To SO (Forward this SHO report to the Supervisory Officer for final decision)"
                                       aria-label="Send To SO"
                                     >
-                                      <Send className="w-3.5 h-3.5" />
+                                      <Send className="w-3 h-3" />
+                                      <span>Send to SO</span>
                                     </Button>
                                     <Button
                                       type="button"
                                       variant="outline"
                                       size="sm"
                                       onClick={() => setDisposeModalOpen(true)}
-                                      className="h-8 w-8 p-0 flex items-center justify-center border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 font-bold cursor-pointer shadow-xs"
+                                      className="h-7 w-7 p-0 flex items-center justify-center border-amber-500 text-amber-800 bg-amber-50 hover:bg-amber-100 font-bold cursor-pointer shadow-xs"
                                       title="Dispose (Link to an already registered FIR and upload IIF-I Form PDF)"
                                       aria-label="Dispose"
                                     >

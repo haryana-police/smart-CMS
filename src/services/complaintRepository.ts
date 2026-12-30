@@ -80,12 +80,22 @@ function authorize(user:UserSession,next:ComplaintItem,old?:ComplaintItem,regist
    const intake=isMhcOrMmRole(user.role)&&!isComplaintAssignedToEo(old);
    if(intake){const allowed=new Set(['documents','attachments','timeline','auditTrail','updatedAt','daysPending']);for(const k of new Set([...Object.keys(old),...Object.keys(next)]))if(!allowed.has(k)&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Intake officers can only attach intake documents before assignment.');}
    else if(user.role!=='ENQUIRY_OFFICER'||!isUserAssignedEo(user,old))throw new ComplaintAccessError('Only assigned EO or supervisory officers can update this complaint.');
-   const submittingToSho=Boolean(next.isSentToSho)&&['SENT_TO_SHO','FIR_RECOMMENDED'].includes(next.workflowState||'');
-   const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary',...(submittingToSho?['progressReportRequested','shoDecision','shoDecisionAt','shoDecisionBy','rejectionReason','rejectionAt','rejectionBy']:[])]);
+   const isEoSubmittingToSho =
+     next.isSentToSho === true &&
+     ['REPORT_SUBMITTED','RECOMMENDED_FOR_FIR'].includes((next.status||'').toUpperCase().replaceAll(' ','_')) &&
+     ['SENT_TO_SHO','FIR_RECOMMENDED'].includes(next.workflowState||'');
+   const allowed=new Set(['status','workflowState','isSentToSho','sentToShoAt','sentToShoBy','shoActionRequired','isReportViewedBySho','shoReportViewedAt','isRecommendedForFir','recommendedAction','reports','documents','attachments','enquiryNotes','auditTrail','timeline','confidentialDossier','updatedAt','daysPending','legalAnalysis','investigationSummary']);
+   if(isEoSubmittingToSho){
+    for(const k of ['progressReportRequested','shoDecision','shoDecisionAt','shoDecisionBy','rejectionReason','rejectionAt','rejectionBy'])allowed.add(k);
+   }
    const keys=new Set([...Object.keys(old),...Object.keys(next)]);
    for(const k of keys)if(!allowed.has(k)&&!k.startsWith('eo')&&!sameJsonValue(old[k as keyof ComplaintItem],next[k as keyof ComplaintItem]))throw new ComplaintAccessError('Supervisory authority required.');
-   if(Boolean(old.isReportViewedBySho)!==Boolean(next.isReportViewedBySho)&&!(submittingToSho&&!next.isReportViewedBySho))throw new ComplaintAccessError('Only SHO can record report viewing.');
-   if(!sameJsonValue(old.shoActionRequired??null,next.shoActionRequired??null)&&!(submittingToSho&&next.shoActionRequired===true))throw new ComplaintAccessError('Only SHO can update SHO action required.');
+   if(isEoSubmittingToSho){
+    if(next.progressReportRequested===true)throw new ComplaintAccessError('Only SHO can request progress report.');
+    if(next.shoDecision!=null||next.shoDecisionAt!=null||next.shoDecisionBy!=null||next.rejectionReason!=null||next.rejectionAt!=null||next.rejectionBy!=null)throw new ComplaintAccessError('Only SHO can record supervisory decision.');
+   }
+   if(Boolean(old.isReportViewedBySho)!==Boolean(next.isReportViewedBySho)&&!(isEoSubmittingToSho&&!next.isReportViewedBySho))throw new ComplaintAccessError('Only SHO can record report viewing.');
+   if(!sameJsonValue(old.shoActionRequired??null,next.shoActionRequired??null)&&!(isEoSubmittingToSho&&next.shoActionRequired===true))throw new ComplaintAccessError('Only SHO can update SHO action required.');
    if(old.shoReportViewedAt!==next.shoReportViewedAt&&next.shoReportViewedAt)throw new ComplaintAccessError('Only SHO can record report viewing.');
    if(old.status!==next.status&&['COMPLETE','FIR_REGISTERED','FIR_REGISTER','DISPOSED_MUTUAL_ACCORD','DISPOSED_CIVIL_NATURE','DISPOSED_UNSUBSTANTIATED'].includes(next.status.toUpperCase().replaceAll(' ','_')))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
    if(old.workflowState!==next.workflowState&&['COMPLETE','FIR_REGISTERED','FIR_REGISTRATION_PENDING','FIR_REGISTER'].includes(next.workflowState||''))throw new ComplaintAccessError('Only supervisory officers can finalize complaints.');
