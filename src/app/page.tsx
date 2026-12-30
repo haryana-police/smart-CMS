@@ -37,7 +37,7 @@ import { Button } from "@/components/ui/button";
 export default function PostLoginPortalPage() {
   const { currentUser, sessionUser, isViewAs } = useAuth();
   const isDeveloperAdmin =
-    (sessionUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN") && !isViewAs;
+    sessionUser?.id === "cms_developer_admin" && !isViewAs;
   const { matchesSupervisoryStation } = useSupervisoryStation();
   const { switchToModule } = useModule();
 
@@ -262,8 +262,8 @@ export default function PostLoginPortalPage() {
           </p>
         </Link>
 
-        {/* MODULE: CRIMEGPT (AI database assistant — SP, ASP and Developer Administrator) */}
-        {canUseCrimeGpt(currentUser) && (
+        {/* MODULE: CRIMEGPT (Developer Admin Only) */}
+        {isDeveloperAdmin && (
           <Link
             href="/admin/crimegpt"
             className="cms-module-card cursor-pointer bg-violet-50/95 rounded-2xl sm:rounded-3xl border border-violet-300 border-t-[3px] border-t-violet-600 sm:border-t sm:border-t-violet-300 hover:border-violet-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
@@ -277,30 +277,32 @@ export default function PostLoginPortalPage() {
               </h3>
             </div>
             <p className="hidden sm:block text-xs font-medium text-violet-800/80 mt-4">
-              AI Database Assistant · SP, ASP &amp; Developer
+              AI Database Assistant · Developer Admin Only
             </p>
           </Link>
         )}
 
-        {/* MODULE: AI INVESTIGATION (InvestiQ) */}
-        <a
-          href="/ai-investigation"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="cms-module-card cursor-pointer bg-slate-100/95 rounded-2xl sm:rounded-3xl border border-slate-300 border-t-[3px] border-t-slate-800 sm:border-t sm:border-t-slate-300 hover:border-slate-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
-        >
-          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-slate-800 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
+        {/* MODULE: AI INVESTIGATION (InvestiQ — Developer Admin Only) */}
+        {isDeveloperAdmin && (
+          <a
+            href="/ai-investigation"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cms-module-card cursor-pointer bg-slate-100/95 rounded-2xl sm:rounded-3xl border border-slate-300 border-t-[3px] border-t-slate-800 sm:border-t sm:border-t-slate-300 hover:border-slate-500 p-3.5 sm:p-7 min-h-[108px] sm:min-h-[168px] min-w-0 shadow-sm sm:shadow-md hover:shadow-xl transition-all duration-200 group flex flex-col items-center justify-center text-center sm:items-stretch sm:justify-between sm:text-left text-inherit no-underline"
+          >
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 bg-slate-800 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
+                AI Investigation
+              </h3>
             </div>
-            <h3 className="text-[13px] sm:text-xl font-bold text-slate-900 leading-tight sm:leading-snug">
-              AI Investigation
-            </h3>
-          </div>
-          <p className="hidden sm:block text-xs font-medium text-slate-700/80 mt-4">
-            InvestiQ · AI Investigation Workspace
-          </p>
-        </a>
+            <p className="hidden sm:block text-xs font-medium text-slate-700/80 mt-4">
+              InvestiQ · AI Investigation Workspace
+            </p>
+          </a>
+        )}
 
         {/* MODULE: ADMINISTRATIVE MANAGEMENT (Developer Admin Only) */}
         {isDeveloperAdmin && (

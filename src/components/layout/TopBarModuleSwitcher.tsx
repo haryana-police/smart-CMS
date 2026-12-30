@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useModule, PoliceModule } from "@/context/ModuleContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { openAiInvestigation } from "@/lib/openAiInvestigation";
 
 interface TopBarModuleSwitcherProps {
@@ -33,6 +34,8 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
   const router = useRouter();
   const { activeModule, switchToModule } = useModule();
   const { isHindi } = useLanguage();
+  const { sessionUser, isViewAs } = useAuth();
+  const isDeveloperAdmin = sessionUser?.id === "cms_developer_admin" && !isViewAs;
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -269,7 +272,8 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
               );
             })}
 
-            {/* Dedicated New-Tab App: AI Investigation (InvestiQ) */}
+            {/* Dedicated New-Tab App: AI Investigation (InvestiQ — Developer Admin Only) */}
+            {isDeveloperAdmin && (
             <button
               type="button"
               onClick={() => {
@@ -291,6 +295,7 @@ export function TopBarModuleSwitcher({ isMobile = false }: TopBarModuleSwitcherP
                 <ExternalLink className="w-3 h-3" />
               </span>
             </button>
+            )}
           </div>
 
           {/* Quick Links Footer */}

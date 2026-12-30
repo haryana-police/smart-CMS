@@ -72,7 +72,7 @@ async function requireCrimeGptActor(req: Request) {
   const actor = await apiAccess(req);
   if (actor instanceof Response) return actor;
   if (!canUseCrimeGpt(actor)) {
-    return forbidden('CrimeGPT is available to the SP, ASP and Developer Administrator only.');
+    return forbidden('CrimeGPT is available to the Developer Administrator only.');
   }
   return actor;
 }

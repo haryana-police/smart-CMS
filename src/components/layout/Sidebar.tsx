@@ -79,9 +79,8 @@ export function Sidebar() {
   const { t } = useLanguage();
 
   const isDeveloperAdmin =
-    (sessionUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN") && !isViewAs;
-  const canOpenCrimeGpt =
-    (canUseCrimeGpt(sessionUser) || canUseCrimeGpt(currentUser)) && !isViewAs;
+    sessionUser?.id === "cms_developer_admin" && !isViewAs;
+  const canOpenCrimeGpt = isDeveloperAdmin;
 
   // State for hover-to-expand and optional lock pin
   const [isHovered, setIsHovered] = useState(false);
@@ -614,7 +613,8 @@ export function Sidebar() {
             items: [],
           })}
 
-          {/* 10. AI Investigation (Opens dedicated InvestiQ page in new tab) */}
+          {/* 10. AI Investigation (Opens dedicated InvestiQ page in new tab — Developer Admin Only) */}
+          {isDeveloperAdmin && (
           <a
             href="/ai-investigation"
             target="_blank"
@@ -641,6 +641,7 @@ export function Sidebar() {
               </span>
             )}
           </a>
+          )}
         </div>
 
         {/* DEVELOPER ONLY: ADMINISTRATIVE MANAGEMENT (Locations, Accounts, DB Backups, Management) */}

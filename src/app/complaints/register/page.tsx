@@ -1056,8 +1056,143 @@ export default function RegisterComplaintPage() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  const LAST_DROPDOWNS_KEY = `cms_complaint_last_dropdowns:${currentUser.id}`;
+
+  type SavedComplaintDropdowns = {
+    relationType?: ComplainantFormItem["relationType"];
+    gender?: ComplainantFormItem["gender"];
+    nationalityChoice?: ComplainantFormItem["nationalityChoice"];
+    otherNationality?: string;
+    nationality?: string;
+    countryCode?: string;
+    sourceOfComplaint?: string;
+    typeOfAccused?: string;
+    presentCity?: string;
+    presentDistrict?: string;
+    presentState?: string;
+    countryChoice?: ComplainantFormItem["countryChoice"];
+    otherCountry?: string;
+    presentCountry?: string;
+    isPermanentSameAsPresent?: boolean;
+    permanentCity?: string;
+    permanentDistrict?: string;
+    permanentState?: string;
+    permanentCountry?: string;
+    incidentCategory?: any;
+    incidentCategoryOther?: string;
+    intakeMode?: any;
+    complaintAgeType?: any;
+    complaintClassification?: any;
+    complaintPurpose?: string;
+  };
+
+  const applySavedDropdowns = (saved: SavedComplaintDropdowns) => {
+    setComplainants((prev) => {
+      const first = prev[0];
+      if (!first) return prev;
+      return [
+        {
+          ...first,
+          ...(saved.relationType !== undefined ? { relationType: saved.relationType } : {}),
+          ...(saved.gender ? { gender: saved.gender } : {}),
+          ...(saved.nationalityChoice ? { nationalityChoice: saved.nationalityChoice } : {}),
+          ...(saved.otherNationality !== undefined ? { otherNationality: saved.otherNationality } : {}),
+          ...(saved.nationality ? { nationality: saved.nationality } : {}),
+          ...(saved.countryCode ? { countryCode: saved.countryCode } : {}),
+          ...(saved.sourceOfComplaint !== undefined ? { sourceOfComplaint: saved.sourceOfComplaint } : {}),
+          ...(saved.typeOfAccused !== undefined ? { typeOfAccused: saved.typeOfAccused } : {}),
+          ...(saved.presentCity ? { presentCity: saved.presentCity } : {}),
+          ...(saved.presentDistrict ? { presentDistrict: saved.presentDistrict } : {}),
+          ...(saved.presentState ? { presentState: saved.presentState } : {}),
+          ...(saved.countryChoice ? { countryChoice: saved.countryChoice } : {}),
+          ...(saved.otherCountry !== undefined ? { otherCountry: saved.otherCountry } : {}),
+          ...(saved.presentCountry ? { presentCountry: saved.presentCountry } : {}),
+          ...(saved.isPermanentSameAsPresent !== undefined ? { isPermanentSameAsPresent: saved.isPermanentSameAsPresent } : {}),
+          ...(saved.permanentCity ? { permanentCity: saved.permanentCity } : {}),
+          ...(saved.permanentDistrict ? { permanentDistrict: saved.permanentDistrict } : {}),
+          ...(saved.permanentState ? { permanentState: saved.permanentState } : {}),
+          ...(saved.permanentCountry ? { permanentCountry: saved.permanentCountry } : {}),
+        },
+        ...prev.slice(1),
+      ];
+    });
+    if (saved.incidentCategory) setIncidentCategory(saved.incidentCategory);
+    if (saved.incidentCategoryOther !== undefined) setIncidentCategoryOther(saved.incidentCategoryOther);
+    if (saved.intakeMode) setIntakeMode(saved.intakeMode);
+    if (saved.complaintAgeType) setComplaintAgeType(saved.complaintAgeType);
+    if (saved.complaintClassification) setComplaintClassification(saved.complaintClassification);
+    if (saved.complaintPurpose !== undefined) setComplaintPurpose(saved.complaintPurpose);
+  };
+
+  // Restore last submitted dropdowns for this user on fresh form load (unless draft is loaded)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const hasDraft =
+        Boolean(window.localStorage.getItem(FORM_DRAFT_KEY)) ||
+        Boolean(window.localStorage.getItem(FORM_MANUAL_DRAFT_KEY));
+      if (hasDraft) return;
+      const raw = window.localStorage.getItem(LAST_DROPDOWNS_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as SavedComplaintDropdowns;
+      if (saved && typeof saved === "object") {
+        applySavedDropdowns(saved);
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [LAST_DROPDOWNS_KEY]);
+
   // Function to completely clear all fields in Register Complaint form & preserve backup draft
   const handleClearForm = (isAfterSuccess = false) => {
+    // Snapshot user's selected dropdowns BEFORE resetting when called after submit
+    let dropdownSnapshot: SavedComplaintDropdowns | null = null;
+    if (isAfterSuccess) {
+      const c0 = complainants[0];
+      dropdownSnapshot = {
+        relationType: c0?.relationType,
+        gender: c0?.gender,
+        nationalityChoice: c0?.nationalityChoice,
+        otherNationality: c0?.otherNationality,
+        nationality: c0?.nationality,
+        countryCode: c0?.countryCode,
+        sourceOfComplaint: c0?.sourceOfComplaint,
+        typeOfAccused: c0?.typeOfAccused,
+        presentCity: c0?.presentCity,
+        presentDistrict: c0?.presentDistrict,
+        presentState: c0?.presentState,
+        countryChoice: c0?.countryChoice,
+        otherCountry: c0?.otherCountry,
+        presentCountry: c0?.presentCountry,
+        isPermanentSameAsPresent: c0?.isPermanentSameAsPresent,
+        permanentCity: c0?.permanentCity,
+        permanentDistrict: c0?.permanentDistrict,
+        permanentState: c0?.permanentState,
+        permanentCountry: c0?.permanentCountry,
+        incidentCategory,
+        incidentCategoryOther,
+        intakeMode,
+        complaintAgeType,
+        complaintClassification,
+        complaintPurpose,
+      };
+      try {
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem(LAST_DROPDOWNS_KEY, JSON.stringify(dropdownSnapshot));
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+    } else {
+      try {
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem(LAST_DROPDOWNS_KEY);
+        }
+      } catch {
+        // ignore
+      }
+    }
     autofillAbort.current?.abort();
     setIsAutofilling(false);
     setProcessingFileInfo(null);
@@ -1154,6 +1289,10 @@ export default function RegisterComplaintPage() {
     setIsSendingGdSuggestion(false);
 
     // 6. Clear all draft & backup keys from localStorage so refresh keeps the form blank
+    // (When clearing after submit, keep user's last selected dropdowns saved until manual Clear!)
+    if (isAfterSuccess && dropdownSnapshot) {
+      applySavedDropdowns(dropdownSnapshot);
+    }
     setAutofilledFieldKeys(new Set());
     setDraftBannerDismissed(true);
     try {

@@ -30,8 +30,7 @@ export default function AdministrativeManagementPage() {
   const { currentUser, sessionUser, isViewAs } = useAuth();
   const isStrictDeveloperAdmin =
     sessionUser?.id === DEVELOPER_ADMIN_ID && !isViewAs;
-  const isDeveloperAdmin =
-    (sessionUser?.id === DEVELOPER_ADMIN_ID || currentUser?.role === "SUPER_ADMIN") && !isViewAs;
+  const isDeveloperAdmin = isStrictDeveloperAdmin;
 
   if (!isDeveloperAdmin) {
     return (

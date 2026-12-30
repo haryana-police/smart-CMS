@@ -7,6 +7,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
@@ -493,6 +494,47 @@ function ComplaintListContent() {
 
   // Quick Assign EO dropdown state (directly opens dropdown on click, no dialogue box)
   const [assignDropdownComplaintId, setAssignDropdownComplaintId] = useState<string | null>(null);
+  // Inline Reassign EO menu state — portaled so table overflow never clips it
+  const [reassignMenu, setReassignMenu] = useState<{ id: string; top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!reassignMenu) return;
+    const close = () => setReassignMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [reassignMenu]);
+
+  // Inline Print menu (Receipt / Complaint Preview) state — rendered in portal so table overflow never clips it
+  const [printMenu, setPrintMenu] = useState<{ id: string; top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!printMenu) return;
+    const close = () => setPrintMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [printMenu]);
   const assignmentRecord = complaints.find(item => item.id === assignDropdownComplaintId) || assigningComplaint || selectedComplaint;
   const assignmentScope = assignmentRecord?.custodyUnit;
   const { officers: eoRoster, loading: eoRosterLoading, error: eoRosterError } = useFirIoRoster(assignmentScope?.name || assignmentRecord?.policeStation, assignmentScope?.district || assignmentRecord?.district, isSho && !isMhc);
@@ -930,17 +972,39 @@ function ComplaintListContent() {
     }
   };
 
+  const lastAutoSyncRef = useRef(0);
+  const autoSyncInFlightRef = useRef(false);
+
   useEffect(() => {
     fetchComplaints();
     const handleUpdate = () => {
       fetchComplaints();
+      fetchSavedDrafts();
     };
     const handleFailure=(event:Event)=>setAssignToast(String((event as CustomEvent).detail));
+    const runAutoSync = (force = false) => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (autoSyncInFlightRef.current) return;
+      if (!force && now - lastAutoSyncRef.current < 8_000) return;
+      lastAutoSyncRef.current = now;
+      autoSyncInFlightRef.current = true;
+      Promise.allSettled([fetchComplaints(), fetchSavedDrafts()]).finally(() => {
+        autoSyncInFlightRef.current = false;
+      });
+    };
+    const handleVisibilityOrFocus = () => runAutoSync(false);
+    const intervalId = window.setInterval(() => runAutoSync(true), 30_000);
     window.addEventListener("complaints_save_error",handleFailure);
     window.addEventListener("complaints_updated", handleUpdate);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
     return () => {
+      window.clearInterval(intervalId);
       window.removeEventListener("complaints_updated", handleUpdate);
       window.removeEventListener("complaints_save_error",handleFailure);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
   }, [debouncedSearch, selectedStatuses, priorityFilter, categoryFilter, dateFrom, dateTo, currentUser]);
 
@@ -1850,33 +1914,6 @@ function ComplaintListContent() {
         onReassigned={fetchComplaints}
         policeStation={supervisoryStations}
       />
-
-      {/* Officer Persona & Assignment Scope Notice Banner */}
-      {isEo ? (
-        <div className="p-3.5 bg-blue-50/90 border border-blue-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-blue-950 shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-bold flex items-center gap-2">
-                <span>Personal Enquiry Docket: {currentUser.name}</span>
-                <span className="text-[10px] font-semibold bg-blue-200 text-blue-900 px-2 py-0.5 rounded-full border border-blue-300">
-                  Enquiry Officer View
-                </span>
-              </div>
-              <p className="text-[11px] text-blue-800 mt-0.5">
-                Showing exclusively complaints assigned to you (UPC: <strong className="font-mono">{currentUser.pno}</strong>). Other complaints are restricted to their respective officers or station supervision.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-mono text-xs font-bold bg-white text-blue-800 border border-blue-200 px-3 py-1 rounded-lg">
-              {complaints.length} Assigned {complaints.length === 1 ? "Case" : "Cases"}
-            </span>
-          </div>
-        </div>
-      ) : null}
 
       {/* Quick Assign Success Toast */}
       {assignToast && (
@@ -2810,16 +2847,212 @@ function ComplaintListContent() {
                                 <span>Register FIR</span>
                               </Button>
                             )}
-<ActionsDropdown label="Complaint actions">
-<Link href={`/complaints/${c.id}`} className="w-full">
-                              <Button
-                                size="sm"
-                                variant="primary"
-                                className="w-full text-xs font-semibold gap-1 justify-center"
-                              >
-                                <Eye className="w-3.5 h-3.5" /> View Profile
-                              </Button>
-                            </Link>
+<div className="flex items-center justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+  {/* Inline Print Icon Dropdown (portaled to body so table overflow never clips it) */}
+  <div className="relative shrink-0">
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (printMenu?.id === c.id) {
+          setPrintMenu(null);
+          return;
+        }
+        const rect = e.currentTarget.getBoundingClientRect();
+        const menuW = 180;
+        const menuH = 76;
+        const top =
+          window.innerHeight - rect.bottom >= menuH + 8
+            ? rect.bottom + 4
+            : Math.max(8, rect.top - menuH - 4);
+        const left = Math.min(Math.max(8, rect.right - menuW), window.innerWidth - menuW - 8);
+        setPrintMenu({ id: c.id, top, left });
+      }}
+      title="Print (Receipt / Complaint Preview)"
+      aria-label="Print options"
+      className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+    >
+      <Printer className="w-3.5 h-3.5" />
+    </button>
+    {printMenu?.id === c.id &&
+      typeof document !== "undefined" &&
+      createPortal(
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{ top: printMenu.top, left: printMenu.left, width: 180 }}
+          className="fixed z-[9999] rounded-lg border border-slate-200 bg-white py-1 shadow-xl text-left"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setPrintMenu(null);
+              setReceiptComplaint(c);
+              setShowReceiptModal(true);
+            }}
+            className="w-full px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 flex items-center gap-2 cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>Receipt</span>
+          </button>
+          <Link
+            href={`/complaints/${c.id}`}
+            onClick={() => setPrintMenu(null)}
+            className="w-full px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-800 flex items-center gap-2 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+            <span>Complaint Preview</span>
+          </Link>
+        </div>,
+        document.body
+      )}
+  </div>
+
+  {/* Inline Reassign EO Icon (SHO only, when EO already assigned; portaled so never clipped) */}
+  {isSho && !isMhc && c.assignedEoName && !c.directSendToFir && c.status !== "FIR_REGISTER" && (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (reassignMenu?.id === c.id) {
+            setReassignMenu(null);
+            return;
+          }
+          const rect = e.currentTarget.getBoundingClientRect();
+          const menuW = 224;
+          const menuH = 260;
+          const top =
+            window.innerHeight - rect.bottom >= menuH + 8
+              ? rect.bottom + 4
+              : Math.max(8, rect.top - menuH - 4);
+          const left = Math.min(Math.max(8, rect.right - menuW), window.innerWidth - menuW - 8);
+          setReassignMenu({ id: c.id, top, left });
+        }}
+        title="Reassign EO"
+        aria-label="Reassign EO"
+        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-[#203c88] hover:bg-blue-100 transition-colors cursor-pointer"
+      >
+        <UserCheck className="w-3.5 h-3.5" />
+      </button>
+      {reassignMenu?.id === c.id &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ top: reassignMenu.top, left: reassignMenu.left, width: 224 }}
+            className="fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-left"
+          >
+            <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+              <span>Reassign EO / IO</span>
+              <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+            </div>
+            <div className="max-h-56 overflow-y-auto py-0.5">
+              {eoRoster.length === 0 && (
+                <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                  {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
+                </p>
+              )}
+              {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                const label = formatOfficerLabel(eo.rank, eo.name);
+                return (
+                  <button
+                    key={eo.id}
+                    type="button"
+                    disabled={isQuickAssigning}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReassignMenu(null);
+                      handleQuickAssignEO(c.id, eo);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition-colors flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="truncate">{label}</span>
+                    {c.assignedEoId === eo.id && <CheckCircle className="w-3 h-3 text-emerald-600 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  )}
+
+  {/* Inline Re-open Complaint Icon (SHO only, on closed/complete complaints) */}
+  {isSho && !isMhc && isComplaintClosedStatus(c.status) && (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        setReopenComplaint(c);
+      }}
+      title="Re-open Complaint"
+      aria-label="Re-open Complaint"
+      className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
+    >
+      <svg
+        viewBox="0 0 64 56"
+        className="w-5 h-5"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        {/* Back coral folder tab */}
+        <path
+          d="M5 12C5 8.686 7.686 6 11 6H23L27 12H36V44H5V12Z"
+          fill="#FF7A66"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+        {/* Front golden folder */}
+        <path
+          d="M11 49L14 16C14.2 13.7 16.1 12 18.4 12H36L40 7H55C57.8 7 60 9.2 60 12V45C60 47.8 57.8 50 55 50H11Z"
+          fill="#FFCA63"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+        {/* Subtle top highlight */}
+        <path
+          d="M16.5 15.5H36.5L40.5 10.5H54.5"
+          stroke="#FFE6A8"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Circular reopen arrows */}
+        <path
+          d="M27.5 31C28.8 25.6 33.6 22 39 22C43.5 22 47.4 24.5 49.4 28.2"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M46.5 27.6L49.8 29.2L51.3 25.8"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M46.5 31C45.2 36.4 40.4 40 35 40C30.5 40 26.6 37.5 24.6 33.8"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M27.5 34.4L24.2 32.8L22.7 36.2"
+          stroke="#263445"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  )}
+</div>
+{/* Workflow actions rendered inline (no empty ⋮ menu) */}
+<div className="flex flex-col items-end gap-1 mt-1 empty:hidden" onClick={(e) => e.stopPropagation()}>
 {/* Direct FIR for SHO account: Show "Register FIR" button */}
 {/* If FIR registered, show link to FIR Register */}
 {(c.isFirRegistered || c.firNumber) && (
@@ -2914,35 +3147,7 @@ function ComplaintListContent() {
                               )
                             )}
 {/* SHO: Regular FIR Registration when recommended & approved */}
-{/* Receipt Button */}
-{c.assignedEoName && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setReceiptComplaint(c);
-                                  setShowReceiptModal(true);
-                                }}
-                                className="w-full text-xs font-semibold gap-1 justify-center text-emerald-800 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 cursor-pointer shadow-2xs"
-                                title="Official Receipt of registered complaints"
-                              >
-                                <Printer className="w-3.5 h-3.5 text-emerald-700" />
-                                <span>Receipt</span>
-                              </Button>
-                            )}
-                            {isSho && !isMhc && isComplaintClosedStatus(c.status) && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setReopenComplaint(c)}
-                                className="w-full text-xs font-bold gap-1 justify-center text-amber-800 border-amber-300 bg-amber-50 hover:bg-amber-100 cursor-pointer shadow-2xs"
-                                title="Re-open closed complaint"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5 text-amber-700" />
-                                <span>Re-open Complaint</span>
-                              </Button>
-                            )}
-</ActionsDropdown>
+</div>
 {isDevAdmin && (
   <div className="mt-1 flex items-center justify-end gap-1">
     <Link

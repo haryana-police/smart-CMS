@@ -66,8 +66,8 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
     currentUser?.role === "SP_DISTRICT" ||
     currentUser?.role === "SUPER_ADMIN" ||
     currentUser?.role === "ASP";
-  const isDeveloperAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
-  const canOpenCrimeGpt = canUseCrimeGpt(currentUser);
+  const isDeveloperAdmin = sessionUser?.id === "cms_developer_admin" && !isViewAs;
+  const canOpenCrimeGpt = isDeveloperAdmin;
   const canRegisterComplaint = isSho || currentUser?.role === "SUPER_ADMIN";
 
   const drawerItemClass = (active: boolean) =>
@@ -465,6 +465,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <span className="truncate">CrimeGPT</span>
                   </Link>
                 )}
+                {isDeveloperAdmin && (
                 <a
                   href="/ai-investigation"
                   target="_blank"
@@ -476,6 +477,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   <span className="truncate">{t("AI Investigation")} · InvestiQ</span>
                   <ExternalLink className="w-3 h-3 text-indigo-500 shrink-0 -ml-1.5" />
                 </a>
+                )}
               </div>
 
               {isDeveloperAdmin && (

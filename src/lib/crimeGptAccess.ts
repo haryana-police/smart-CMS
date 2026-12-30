@@ -11,15 +11,7 @@
  * `roleDisplay`. The check therefore looks at both the session role and the
  * displayed role, otherwise the ASP badge would never unlock the assistant.
  */
-export const CRIME_GPT_ROLES = [
-  "SUPER_ADMIN",
-  // Session/command roles.
-  "SP_DISTRICT",
-  "ASP",
-  "ASP_HQ",
-  // HRMS-sourced database roles (the officer roster uses these spellings).
-  "SP",
-] as const;
+export const CRIME_GPT_ROLES = ["DEVELOPER_ADMIN"] as const;
 
 type CrimeGptUser = {
   id?: string | null;
@@ -28,10 +20,8 @@ type CrimeGptUser = {
   rankDisplay?: string | null;
 };
 
+/** Strictly restricted to the Developer Administrator account only. */
 export function canUseCrimeGpt(user?: CrimeGptUser | null): boolean {
   if (!user) return false;
-  if (user.id === "cms_developer_admin") return true;
-  const role = (value?: string | null) => (value || "").trim().toUpperCase();
-  const roles = [role(user.role), role(user.roleDisplay), role(user.rankDisplay)];
-  return roles.some(value => CRIME_GPT_ROLES.includes(value as (typeof CRIME_GPT_ROLES)[number]));
+  return user.id === "cms_developer_admin";
 }

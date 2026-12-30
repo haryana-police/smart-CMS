@@ -90,7 +90,7 @@ function CrimeGptWorkspace() {
   const urlSessionId = searchParams.get("sessionId");
   const { sessionUser, currentUser, isViewAs, switching: authLoading } = useAuth();
   const isDeveloper =
-    (canUseCrimeGpt(sessionUser) || canUseCrimeGpt(currentUser)) && !isViewAs;
+    sessionUser?.id === "cms_developer_admin" && !isViewAs;
 
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [sessions, setSessions] = useState<CrimeGptUiSession[]>([]);
@@ -338,7 +338,7 @@ function CrimeGptWorkspace() {
         </div>
         <h1 className="text-lg font-bold text-slate-900">Restricted Access</h1>
         <p className="text-sm text-slate-600">
-          CrimeGPT is available to the SP, ASP and Developer Administrator login only.
+          CrimeGPT is available to the Developer Administrator login only.
         </p>
         <Link
           href="/"
