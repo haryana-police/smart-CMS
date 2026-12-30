@@ -426,29 +426,30 @@ export const ComplaintService = {
       const q = filter.search.toLowerCase().trim();
       const qDigits = q.replace(/\D/g, "");
       list = list.filter((c) => {
-        // Text field matches
+        // Text field matches (null-safe for legacy / partial records)
+        const accusedList = Array.isArray(c.accusedList) ? c.accusedList : [];
         const matchesBasic =
-          c.complaintNumber.toLowerCase().includes(q) ||
-          c.complainantName.toLowerCase().includes(q) ||
-          c.incidentPlace.toLowerCase().includes(q) ||
-          (c.complaintSubject && c.complaintSubject.toLowerCase().includes(q)) ||
-          (c.complaintDescription && c.complaintDescription.toLowerCase().includes(q)) ||
-          (c.policeStation && c.policeStation.toLowerCase().includes(q)) ||
-          (c.assignedEoName && c.assignedEoName.toLowerCase().includes(q)) ||
-          (c.firNumber && c.firNumber.toLowerCase().includes(q)) ||
-          (c.fivePNumber && c.fivePNumber.toLowerCase().includes(q)) ||
-          c.accusedList.some(
+          (c.complaintNumber || "").toLowerCase().includes(q) ||
+          (c.complainantName || "").toLowerCase().includes(q) ||
+          (c.incidentPlace || "").toLowerCase().includes(q) ||
+          (c.complaintSubject || "").toLowerCase().includes(q) ||
+          (c.complaintDescription || "").toLowerCase().includes(q) ||
+          (c.policeStation || "").toLowerCase().includes(q) ||
+          (c.assignedEoName || "").toLowerCase().includes(q) ||
+          (c.firNumber || "").toLowerCase().includes(q) ||
+          (c.fivePNumber || "").toLowerCase().includes(q) ||
+          accusedList.some(
             (a) =>
-              (a.name && a.name.toLowerCase().includes(q)) ||
-              (a.address && a.address.toLowerCase().includes(q))
+              (a?.name || "").toLowerCase().includes(q) ||
+              (a?.address || "").toLowerCase().includes(q)
           );
         if (matchesBasic) return true;
 
         // Mobile number matches (complainant or accused, supports raw digits matching)
         const mob = (c.complainantMobile || "").replace(/\D/g, "");
         if (mob.includes(q) || (qDigits.length > 0 && mob.includes(qDigits))) return true;
-        const accusedMobMatch = c.accusedList.some((a) => {
-          const aPhone = (a.phone || "").replace(/\D/g, "");
+        const accusedMobMatch = accusedList.some((a) => {
+          const aPhone = (a?.phone || "").replace(/\D/g, "");
           return aPhone.includes(q) || (qDigits.length > 0 && aPhone.includes(qDigits));
         });
         if (accusedMobMatch) return true;
@@ -509,8 +510,8 @@ export const ComplaintService = {
     // 1. Search in-memory complaintsStore directly first
     let found = complaintsStore.find(
       (c) =>
-        c.id.toLowerCase() === cleanId ||
-        c.complaintNumber.toLowerCase() === cleanId
+        (c.id || "").toLowerCase() === cleanId ||
+        (c.complaintNumber || "").toLowerCase() === cleanId
     );
     if (found) {
       if(typeof window!=='undefined'){const viewer=currentComplaintUser();if(viewer&&!canViewComplaint(viewer,found).allowed)return undefined;}
@@ -522,8 +523,8 @@ export const ComplaintService = {
     complaintsStore = loadComplaintsFromStorage();
     found = complaintsStore.find(
       (c) =>
-        c.id.toLowerCase() === cleanId ||
-        c.complaintNumber.toLowerCase() === cleanId
+        (c.id || "").toLowerCase() === cleanId ||
+        (c.complaintNumber || "").toLowerCase() === cleanId
     );
     if (found) {
       if(typeof window!=='undefined'){const viewer=currentComplaintUser();if(viewer&&!canViewComplaint(viewer,found).allowed)return undefined;}
@@ -540,8 +541,8 @@ export const ComplaintService = {
     const cleanId = decodeURIComponent(id).trim().toLowerCase();
     let found = complaintsStore.find(
       (c) =>
-        c.id.toLowerCase() === cleanId ||
-        c.complaintNumber.toLowerCase() === cleanId
+        (c.id || "").toLowerCase() === cleanId ||
+        (c.complaintNumber || "").toLowerCase() === cleanId
     );
     if (found) {
       if(typeof window!=='undefined'){const viewer=currentComplaintUser();if(viewer&&!canViewComplaint(viewer,found).allowed)return undefined;}
@@ -551,8 +552,8 @@ export const ComplaintService = {
     complaintsStore = loadComplaintsFromStorage();
     found = complaintsStore.find(
       (c) =>
-        c.id.toLowerCase() === cleanId ||
-        c.complaintNumber.toLowerCase() === cleanId
+        (c.id || "").toLowerCase() === cleanId ||
+        (c.complaintNumber || "").toLowerCase() === cleanId
     );
     if (found) {
       if(typeof window!=='undefined'){const viewer=currentComplaintUser();if(viewer&&!canViewComplaint(viewer,found).allowed)return undefined;}

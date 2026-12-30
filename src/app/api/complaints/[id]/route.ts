@@ -7,8 +7,9 @@ export const runtime = "nodejs";
 
 /**
  * GET /api/complaints/[id]
- * Returns a single complaint with full original document/attachment bytes (`dataUrl`).
- * Used for on-demand preview/download after fast `?light=1` list hydration.
+ * Returns a single complaint with full document bytes (`dataUrl`). Extracted
+ * attachment metadata carries a same-origin URL instead of inline bytes; the
+ * bytes are served by /api/complaints/[id]/attachments/[attachmentId].
  */
 export async function GET(
   req: Request,

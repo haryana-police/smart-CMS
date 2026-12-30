@@ -231,14 +231,14 @@ export function SitWorkspace() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
               <thead>
-                <tr className="divide-x divide-white/10 bg-[#0b192c] text-[10px] font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">{isHi ? "SIT नंबर" : "SIT No."}</th>
-                  <th className="px-3 py-2.5">{isHi ? "शीर्षक व जिला" : "Title & District"}</th>
-                  <th className="px-3 py-2.5">{isHi ? "स्थिति" : "Status"}</th>
-                  <th className="px-3 py-2.5">{isHi ? "SIT हेड" : "SIT Head"}</th>
-                  <th className="px-3 py-2.5">{isHi ? "क्लब FIR" : "Clubbed FIRs"}</th>
-                  <th className="px-3 py-2.5">{isHi ? "गठन विवरण" : "Constituted"}</th>
-                  <th className="px-3 py-2.5 text-right">{isHi ? "कार्रवाई" : "Action"}</th>
+                <tr className="divide-x divide-white/10 bg-[#0b192c] text-center text-[10px] font-bold uppercase tracking-wider text-white">
+                  <th className="px-3 py-2.5 text-center">{isHi ? "SIT नंबर" : "SIT No."}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "शीर्षक व जिला" : "Title & District"}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "स्थिति" : "Status"}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "SIT हेड" : "SIT Head"}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "क्लब FIR" : "Clubbed FIRs"}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "गठन विवरण" : "Constituted"}</th>
+                  <th className="px-3 py-2.5 text-center">{isHi ? "कार्रवाई" : "Action"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -303,24 +303,34 @@ export function SitWorkspace() {
                       </td>
 
                       <td className="px-3 py-2.5 align-middle">
-                        <div className="flex max-w-[210px] flex-wrap items-center gap-1">
+                        <div className="flex max-w-[340px] flex-col gap-1">
                           {sit.firs.slice(0, 2).map((fir) => (
-                            <span
+                            <div
                               key={fir.id}
-                              className={cn(
-                                "inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold",
-                                fir.important
-                                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                                  : "border-slate-200 bg-slate-50 text-slate-700",
-                              )}
+                              className="flex min-w-0 items-center gap-1.5"
+                              title={fir.policeStation || ""}
                             >
-                              <FileText className="h-2.5 w-2.5 text-slate-400" />
-                              {fir.firNumber || fir.id}
-                            </span>
+                              <span
+                                className={cn(
+                                  "inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold",
+                                  fir.important
+                                    ? "border-amber-300 bg-amber-50 text-amber-800"
+                                    : "border-slate-200 bg-slate-50 text-slate-700",
+                                )}
+                              >
+                                <FileText className="h-2.5 w-2.5 text-slate-400" />
+                                {fir.firNumber || fir.id}
+                              </span>
+                              {fir.policeStation && (
+                                <span className="truncate text-[10.5px] font-medium text-slate-600">
+                                  {fir.policeStation}
+                                </span>
+                              )}
+                            </div>
                           ))}
                           {sit.firs.length > 2 && (
-                            <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-700">
-                              +{sit.firs.length - 2}
+                            <span className="w-fit rounded bg-slate-200/70 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-700">
+                              +{sit.firs.length - 2} {isHi ? "अन्य" : "more"}
                             </span>
                           )}
                         </div>

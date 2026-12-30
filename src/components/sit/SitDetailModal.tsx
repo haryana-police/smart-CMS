@@ -9,7 +9,7 @@ import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { formatSitDisplayNumber } from "@/lib/sitRoles";
 import { SitLinkedFirsPicker } from "./SitLinkedFirsPicker";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
-import type { SitReportInfo, SitSummary, SitTimelineEntryInfo } from "@/types/sit";
+import type { SitReportInfo, SitSummary } from "@/types/sit";
 import {
   ArrowUpRight,
   CircleAlert,
@@ -19,12 +19,10 @@ import {
   Loader2,
   Lock,
   LockOpen,
-  MessageSquarePlus,
   Pencil,
   Send,
   Trash2,
   UserRound,
-  UsersRound,
   X,
 } from "lucide-react";
 
@@ -78,11 +76,6 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Timeline note form
-  const [noteTitle, setNoteTitle] = useState("");
-  const [noteDetails, setNoteDetails] = useState("");
-  const [noteSaving, setNoteSaving] = useState(false);
-
   // Report submission form (strictly SIT Head only)
   const [reportSubject, setReportSubject] = useState("");
   const [reportSummary, setReportSummary] = useState("");
@@ -91,7 +84,7 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
   const [reportTargetFirIds, setReportTargetFirIds] = useState<string[]>([]);
   const [reportSaving, setReportSaving] = useState(false);
 
-  useEscapeKey(!busy && !confirmDelete && !noteSaving && !reportSaving, onClose);
+  useEscapeKey(!busy && !confirmDelete && !reportSaving, onClose);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -185,36 +178,6 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
     }
   };
 
-  const addTimelineNote = async () => {
-    if (!noteTitle.trim()) {
-      setActionError(isHi ? "अपडेट का शीर्षक दर्ज करें।" : "Enter a title for the timeline update.");
-      return;
-    }
-    setNoteSaving(true);
-    setActionError("");
-    try {
-      const response = await fetch(`/api/sit/${encodeURIComponent(sitId)}/timeline`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: noteTitle.trim(), details: noteDetails.trim() || null }),
-      });
-      const body = (await response.json().catch(() => ({}))) as { entry?: SitTimelineEntryInfo; error?: string };
-      if (!response.ok || !body.entry) throw new Error(body.error || "Could not save update.");
-      setSit((current) =>
-        current
-          ? { ...current, timeline: [body.entry as SitTimelineEntryInfo, ...(current.timeline || [])] }
-          : current,
-      );
-      setNoteTitle("");
-      setNoteDetails("");
-      onChanged();
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not save update.");
-    } finally {
-      setNoteSaving(false);
-    }
-  };
-
   const submitReport = async () => {
     if (!reportSubject.trim() || !reportSummary.trim()) {
       setActionError(isHi ? "रिपोर्ट विषय और सारांश अनिवार्य हैं।" : "Report subject and summary are required.");
@@ -269,38 +232,14 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
       >
         {/* Option 1: Single Slim Dark Navy Header with Integrated Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#0b192c] px-4 py-2.5 text-white">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-400/15 text-amber-300">
-              <UsersRound className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2
-                  id="sit-detail-title"
-                  className="font-mono text-sm font-bold tracking-tight"
-                  style={{ color: "#ffffff" }}
-                >
-                  {sit ? formatSitDisplayNumber(sit.sitNumber) : "SIT"}
-                </h2>
-                {sit && (
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide",
-                      active
-                        ? "border-emerald-300/40 bg-emerald-400/20 text-emerald-200"
-                        : "border-slate-400/40 bg-slate-400/20 text-slate-200",
-                    )}
-                  >
-                    {active ? (isHi ? "सक्रिय" : "Active") : (isHi ? "बंद" : "Closed")}
-                  </span>
-                )}
-              </div>
-              <p className="truncate text-[10.5px] text-slate-300">
-                {sit
-                  ? `${isHi ? "गठन:" : "Created by"} ${sit.createdByName}${sit.createdByRole ? ` (${sit.createdByRole})` : ""} · ${formatDate(sit.createdAt)}`
-                  : isHi ? "विशेष जांच दल (SIT)" : "Special Investigation Team"}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h2
+              id="sit-detail-title"
+              className="font-mono text-sm font-bold tracking-tight"
+              style={{ color: "#ffffff" }}
+            >
+              {sit ? formatSitDisplayNumber(sit.sitNumber) : "SIT"}
+            </h2>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
@@ -310,7 +249,6 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
                   [
                     { key: "overview", label: isHi ? "ओवरव्यू" : "Overview", count: null },
                     { key: "timeline", label: isHi ? "टाइमलाइन" : "Timeline", count: timeline.length },
-                    { key: "reports", label: isHi ? "रिपोर्ट" : "Reports", count: reports.length },
                   ] as const
                 ).map((item) => {
                   const selected = tab === item.key;
@@ -556,36 +494,6 @@ export function SitDetailModal({ sitId, onClose, onChanged, onEdit }: SitDetailM
             </div>
           ) : sit && tab === "timeline" ? (
             <div className="space-y-3 p-4">
-              {sit.canAddNote && (
-                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                    <MessageSquarePlus className="h-3.5 w-3.5 text-[#203c88]" />
-                    {isHi ? "जांच अपडेट जोड़ें" : "Add Investigation Update"}
-                  </div>
-                  <input
-                    type="text"
-                    value={noteTitle}
-                    onChange={(e) => setNoteTitle(e.target.value)}
-                    maxLength={200}
-                    placeholder={isHi ? "उदा. आरोपी के बैंक खाते की जांच की गई" : "e.g. Verified suspect bank trail"}
-                    className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-[#203c88]"
-                  />
-                  <textarea
-                    value={noteDetails}
-                    onChange={(e) => setNoteDetails(e.target.value)}
-                    maxLength={4000}
-                    rows={2}
-                    placeholder={isHi ? "विस्तृत विवरण (वैकल्पिक)..." : "Details (optional)..."}
-                    className="w-full resize-y rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#203c88]"
-                  />
-                  <div className="flex justify-end">
-                    <Button type="button" size="sm" onClick={() => void addTimelineNote()} isLoading={noteSaving}>
-                      {isHi ? "टाइमलाइन में जोड़ें" : "Add to Timeline"}
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {timeline.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center text-xs text-slate-400">
                   <History className="h-6 w-6 text-slate-300" />

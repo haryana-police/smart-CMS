@@ -177,15 +177,44 @@ export function detectMentionedFirIds(
 export function buildSitChangeDiff(
   previousFirs: Array<{ firId: string; firNumber: string | null }>,
   nextFirs: Array<{ firId: string; firNumber: string | null }>,
-  previousMembers: Array<{ userId: string | null; name: string; pno: string | null; isHead?: boolean | null }>,
-  nextMembers: Array<{ userId: string | null; name: string; pno: string | null; isHead?: boolean | null }>,
+  previousMembers: Array<{
+    userId: string | null;
+    name: string;
+    rank?: string | null;
+    pno: string | null;
+    policeStation?: string | null;
+    isHead?: boolean | null;
+  }>,
+  nextMembers: Array<{
+    userId: string | null;
+    name: string;
+    rank?: string | null;
+    pno: string | null;
+    policeStation?: string | null;
+    isHead?: boolean | null;
+  }>,
 ): {
   addedFirs: string[];
   removedFirs: string[];
-  addedMembers: Array<{ userId: string | null; name: string; isHead: boolean }>;
-  removedMembers: Array<{ userId: string | null; name: string }>;
+  addedMembers: Array<{
+    userId: string | null;
+    name: string;
+    rank: string | null;
+    policeStation: string | null;
+    isHead: boolean;
+  }>;
+  removedMembers: Array<{
+    userId: string | null;
+    name: string;
+    rank: string | null;
+    policeStation: string | null;
+  }>;
   previousHeadName: string | null;
+  previousHeadRank: string | null;
+  previousHeadStation: string | null;
   nextHeadName: string | null;
+  nextHeadRank: string | null;
+  nextHeadStation: string | null;
   nextHeadUserId: string | null;
   headChanged: boolean;
 } {
@@ -203,10 +232,21 @@ export function buildSitChangeDiff(
 
   const addedMembers = nextMembers
     .filter((m) => !prevMemberKeys.has(memberKey(m)))
-    .map((m) => ({ userId: m.userId, name: m.name, isHead: Boolean(m.isHead) }));
+    .map((m) => ({
+      userId: m.userId,
+      name: m.name,
+      rank: m.rank || null,
+      policeStation: m.policeStation || null,
+      isHead: Boolean(m.isHead),
+    }));
   const removedMembers = previousMembers
     .filter((m) => !nextMemberKeys.has(memberKey(m)))
-    .map((m) => ({ userId: m.userId, name: m.name }));
+    .map((m) => ({
+      userId: m.userId,
+      name: m.name,
+      rank: m.rank || null,
+      policeStation: m.policeStation || null,
+    }));
 
   const prevHead = previousMembers.find((m) => m.isHead);
   const nextHead = nextMembers.find((m) => m.isHead);
@@ -219,7 +259,11 @@ export function buildSitChangeDiff(
     addedMembers,
     removedMembers,
     previousHeadName: prevHead?.name || null,
+    previousHeadRank: prevHead?.rank || null,
+    previousHeadStation: prevHead?.policeStation || null,
     nextHeadName: nextHead?.name || null,
+    nextHeadRank: nextHead?.rank || null,
+    nextHeadStation: nextHead?.policeStation || null,
     nextHeadUserId: nextHead?.userId || null,
     headChanged: prevHeadKey !== nextHeadKey,
   };

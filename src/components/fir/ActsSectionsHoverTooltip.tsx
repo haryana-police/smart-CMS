@@ -121,12 +121,6 @@ export function ActsSectionsHoverTooltip({
             }}
             className="pointer-events-none overflow-hidden rounded-xl border border-slate-200 bg-white text-left text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-2 bg-slate-800 px-3 py-2 text-white">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-100">
-                {firNumber ? `${firNumber} — Acts & Sections` : "Acts & Sections"}
-              </span>
-            </div>
-
             <div className="max-h-60 overflow-y-auto">
               <table className="w-full border-collapse text-xs">
                 <tbody className="divide-y divide-slate-100">

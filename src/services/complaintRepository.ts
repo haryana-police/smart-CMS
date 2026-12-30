@@ -3,6 +3,11 @@ import { caseStoreFreshVersion, caseStoreVersion, readCaseRecords, readCaseRecor
 import type { Prisma } from "@prisma/client";
 import { readMasterLocationReferences } from "@/services/masterLocationReferences";
 import {findLinkedFirForComplaint} from "@/services/firRepository";
+import {
+  storeComplaintAttachments,
+  stripComplaintAttachmentDataUrls,
+  withComplaintAttachmentUrls,
+} from "@/services/complaintAttachmentStore";
 import { isDeepStrictEqual } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,7 +33,7 @@ const row=z.object({id:z.string().min(1).max(200)}).passthrough();
 const complaintInput=item.extend({attachments:z.array(row.extend({name:z.string(),dataUrl:z.string().optional()})).optional(),documents:z.array(row.extend({fileName:z.string()})).optional(),reports:z.array(row.extend({title:z.string()})).optional(),enquiryNotes:z.array(row).optional(),timeline:z.array(row).optional(),auditTrail:z.array(row).optional(),accusedList:z.array(z.object({id:z.string().optional(),name:z.string()}).passthrough()).optional()});
 const request=z.object({operation:z.string().min(1),changes:z.array(z.object({complaint:complaintInput,expectedVersion:z.number().int().nonnegative()})).min(1).max(100)});
 export async function readComplaints(db?: Prisma.TransactionClient):Promise<ComplaintItem[]>{
- try{const parsed=await readCaseRecords<ComplaintItem>('complaints',file,db);if(!Array.isArray(parsed))throw new Error('Invalid complaint store');const locations = await readMasterLocationReferences(db); return parsed.map(c=>stabilizeComplaint(locations.caseRecord(c, 'name')));}
+ try{const parsed=await readCaseRecords<ComplaintItem>('complaints',file,db);if(!Array.isArray(parsed))throw new Error('Invalid complaint store');const locations = await readMasterLocationReferences(db); return parsed.map(c=>withComplaintAttachmentUrls(stabilizeComplaint(locations.caseRecord(c, 'name'))));}
  catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return [];throw e;}
 }
 
@@ -111,6 +116,7 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
    : undefined;
  const registeredFir = Boolean(linkedForRegister && linkedForRegister.firNumber === next.firNumber);
  next={...next,custodyUnit:old?.custodyUnit,recordTransfers:old?.recordTransfers};
+ if(!Array.isArray(next.attachments)&&Array.isArray(old?.attachments))next={...next,attachments:old.attachments};
  authorize(user,next,old,registeredFir);
  if((old?.persistenceVersion||0)!==change.expectedVersion)throw new ComplaintConflict('Complaint changed on another device. Reload and retry.');
  const assignmentChanged = next.assignedEoId !== old?.assignedEoId ||
@@ -222,10 +228,18 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  if(hasCreates){const idx=list.findIndex(c=>c.id===next.id);if(idx<0)list.unshift(next);else list[idx]=next;}
  savedBatch.push(next);
  }
+ let publicBatch=savedBatch;
  if(savedBatch.length){
-  await writeCaseRecordSubset('complaints', file, savedBatch.map(record => locations.caseRecord(record, 'id')), db);
+  const storageBatch=savedBatch.map(record => stripComplaintAttachmentDataUrls(locations.caseRecord(record, 'id')));
+  await writeCaseRecordSubset('complaints', file, storageBatch, db);
+  // The parent complaint row must exist before the out-of-line attachment
+  // rows can satisfy their foreign key, so store the binaries after the upsert.
+  for(const record of savedBatch){
+   await storeComplaintAttachments(db!, locations.caseRecord(record, 'id'));
+  }
+  publicBatch=savedBatch.map(record => withComplaintAttachmentUrls(record, true));
  }
- return savedBatch;
+ return publicBatch;
  });
  patchComplaintReadCache(saved);
  return saved;
@@ -238,8 +252,11 @@ export async function updateComplaintTransfer(id: string, update: (record: Compl
     const locations = await readMasterLocationReferences(db);
     const current = stabilizeComplaint(locations.caseRecord(existing[0], 'name'));
     const next = { ...update(current), persistenceVersion: (current.persistenceVersion || 0) + 1 };
-    await writeCaseRecordSubset('complaints', file, [locations.caseRecord(next, 'id')], db);
-    return next;
+    if (!Array.isArray(next.attachments) && Array.isArray(current.attachments)) next.attachments = current.attachments;
+    const stored = stripComplaintAttachmentDataUrls(locations.caseRecord(next, 'id'));
+    await writeCaseRecordSubset('complaints', file, [stored], db);
+    await storeComplaintAttachments(db!, locations.caseRecord(next, 'id'));
+    return withComplaintAttachmentUrls(next, true);
   });
   if (saved) patchComplaintReadCache([saved]);
   return saved;
@@ -334,7 +351,11 @@ export async function releaseEoAssignments(
     }
     if (released.length) {
       const locations = await readMasterLocationReferences(db);
-      await writeCaseRecords('complaints', file, records.map(record => locations.caseRecord(record, 'id')), db);
+      const storageRecords:ComplaintItem[]=[];
+      for(const record of records){
+        storageRecords.push(await storeComplaintAttachments(db!, locations.caseRecord(record, 'id')));
+      }
+      await writeCaseRecords('complaints', file, storageRecords, db);
     }
     return { released: released.length, references: released };
   });

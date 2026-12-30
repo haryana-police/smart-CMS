@@ -38,14 +38,17 @@ relative path. Complaints and FIRs each have one row per record in
 `ComplaintRecord` and `FirRecord`, respectively. For existing PostgreSQL
 databases, pause application writes while applying migrations and deploying
 the new app code. The migration copies existing records to the new tables
-and retains the original JSON documents as a snapshot. Attachment binaries
-and browser-local data are outside the SQL export.
+and retains the original JSON documents as a snapshot. Browser-local data
+remains outside the SQL export.
 
 Complaint and FIR reporting columns are generated from each record's
-payload. FIR case-diary entries, saved scrutiny records, and weekly diaries
-have their own tables. Their save history records the authenticated officer
-and the action. Legacy weekly diary keys stay readable when the original
-owner next opens the same date range and station.
+payload. Complaint attachment data URLs are stored in `ComplaintAttachment`
+while the complaint payload keeps only small attachment metadata; the
+attachment API reads the bytes on demand. FIR case-diary entries, saved
+scrutiny records, and weekly diaries have their own tables. Their save history
+records the authenticated officer and the action. Legacy weekly diary keys
+stay readable when the original owner next opens the same date range and
+station.
 
 TA/DA and Kalandra offer to import eligible legacy records when opened from
 the original browser profile. The officer reviews the list before importing.

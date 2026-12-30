@@ -96,13 +96,13 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               }}
               aria-label="Toggle menu"
               aria-expanded={drawerOpen}
-              className="min-w-[40px] min-h-[40px] sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
+              className="w-8 h-8 min-w-8 min-h-8 sm:w-auto sm:h-auto sm:min-w-9 sm:min-h-9 rounded-md hover:bg-slate-100 text-slate-600 dark:text-slate-100 active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-[#273b63]"
             >
-              {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {drawerOpen ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <Menu className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-300 tracking-wider uppercase truncate">
+            <div className="min-w-0 flex-1 flex flex-row sm:flex-col items-center sm:items-start gap-1.5 sm:gap-0">
+              <div className="flex items-center gap-1.5 shrink-0 sm:shrink sm:flex-wrap">
+                <span className="text-[11px] sm:text-[10px] font-bold sm:font-semibold text-slate-700 sm:text-slate-500 dark:text-slate-200 sm:dark:text-slate-300 tracking-wider uppercase truncate">
                   {isRoznamcha ? t("Roznamcha GD") : isFir ? t("FIR Module") : isComplaints ? t("Complaints") : isRegistrations ? t("Registrations") : isReports ? t("Reports") : isProsecution ? t("Prosecution") : "HP CMS"}
                 </span>
                 <span
@@ -112,11 +112,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 </span>
               </div>
               {isSuperior ? (
-                <div className="mt-0.5 min-w-0 max-w-full overflow-hidden">
+                <div className="mt-0 sm:mt-0.5 min-w-0 max-w-full overflow-hidden [&_button]:!min-h-[30px] [&_button]:!h-[30px] [&_button]:!px-1.5 [&_button]:!py-0 [&_button]:!text-[11px] sm:[&_button]:!min-h-[36px] sm:[&_button]:!h-auto sm:[&_button]:!px-2 sm:[&_button]:!py-1 sm:[&_button]:!text-xs">
                   <SupervisoryStationFilter />
                 </div>
               ) : (
-                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <h2 className="text-[11px] sm:text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {t(currentUser.stationName)}
                 </h2>
               )}
@@ -126,7 +126,9 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
           {/* Action Controls */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Officer Notifications Bell */}
-            <TopBarNotifications isMobile={true} />
+            <div className="[&_button]:!min-w-8 [&_button]:!min-h-8 [&_button]:!w-8 [&_button]:!h-8 sm:[&_button]:!min-w-9 sm:[&_button]:!min-h-9 sm:[&_button]:!w-auto sm:[&_button]:!h-auto">
+              <TopBarNotifications isMobile={true} />
+            </div>
 
             {/* Tablet-only inline utilities; kept inside drawer on <640px phones to prevent overlap */}
             <div className="hidden sm:flex items-center gap-1.5">
@@ -158,10 +160,10 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               }}
               aria-label="User Profile & Logout"
               aria-expanded={userMenuOpen}
-              className="relative w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#0b192c] text-white border-2 border-white/30 flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-xs cursor-pointer"
+              className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0b192c] text-white border-2 border-white/30 flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-xs cursor-pointer"
             >
-              <User className="w-4 h-4" />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0d1930]" />
+              <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="absolute bottom-0 right-0 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 border-2 border-white dark:border-[#0d1930]" />
             </button>
           </div>
         </div>
@@ -290,7 +292,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 <>
                   <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary")}>
                     <BookOpen className={drawerIconClass(pathname === "/general-diary")} />
-                    <span className="truncate">{t("Smart General Diary")}</span>
+                    <span className="truncate">{t("Roznamcha GD")}</span>
                   </Link>
                   <Link href="/general-diary/new" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary/new")}>
                     <PlusCircle className={drawerIconClass(pathname === "/general-diary/new")} />
@@ -400,11 +402,11 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 <>
                   <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/general-diary"))}>
                     <BookOpen className={drawerIconClass(pathname.startsWith("/general-diary"))} />
-                    <span className="truncate">{t("Smart General Diary")}</span>
+                    <span className="truncate">{t("Roznamcha GD")}</span>
                   </Link>
                   <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/complaints"))}>
                     <Inbox className={drawerIconClass(pathname.startsWith("/complaints"))} />
-                    <span className="truncate">{t("Complaints Register")}</span>
+                    <span className="truncate">{t("Complaint Management")}</span>
                   </Link>
                   <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/fir"))}>
                     <FileText className={drawerIconClass(pathname.startsWith("/fir"))} />
@@ -424,7 +426,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                   </Link>
                   <Link href="/cyber-requests" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/cyber-requests"))}>
                     <Network className={drawerIconClass(pathname.startsWith("/cyber-requests"))} />
-                    <span className="truncate">{t("Cyber Cell Requests")}</span>
+                    <span className="truncate">{t("IT/Cyber Cell Requests")}</span>
                   </Link>
                   <Link href="/prosecution" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/prosecution"))}>
                     <Landmark className={drawerIconClass(pathname.startsWith("/prosecution"))} />

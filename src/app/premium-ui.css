@@ -48,6 +48,45 @@
 .cms-court-theme .cms-complaints > .cms-filter-panel {border:1px solid #e6eaf1;border-radius:12px!important;box-shadow:none}
 .cms-court-theme .cms-filter-panel > div {padding:16px}
 .cms-court-theme .cms-filter-panel :is(input,select,button) {min-height:38px;border-radius:7px!important;font-size:13px}
+@media (max-width: 639px) {
+  .cms-court-theme .cms-filter-panel > div {padding:10px}
+  .cms-court-theme .cms-filter-panel :is(input,select,button) {min-height:32px;font-size:12px}
+  .cms-court-theme .cms-date-range-container input[type="text"] {
+    min-height:32px!important;
+    height:32px!important;
+    border:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    outline:none!important;
+    font-size:12px!important;
+  }
+  .cms-court-theme .cms-shell .cms-date-range-container input[type="text"],
+  .cms-court-theme .cms-shell .cms-date-range-container input[type="text"]:focus,
+  .cms-court-theme .cms-shell .cms-date-range-container input[type="text"]:focus-visible {
+    --tw-ring-shadow:0 0 #0000!important;
+    --tw-ring-offset-shadow:0 0 #0000!important;
+    box-shadow:none!important;
+    outline:none!important;
+    outline-width:0!important;
+    border:0!important;
+    border-color:transparent!important;
+  }
+  .cms-court-theme .cms-filter-panel select {
+    -webkit-appearance:none!important;
+    appearance:none!important;
+    background-image:none!important;
+  }
+  .cms-court-theme .cms-filter-panel select::picker-icon {
+    display:none!important;
+  }
+  .cms-court-theme .cms-date-range-container button[data-date-picker-toggle="true"] {
+    min-height:28px!important;
+    min-width:24px!important;
+    height:28px!important;
+    width:24px!important;
+    right:0!important;
+  }
+}
 .cms-court-theme .cms-date-range-container input[type="date"],
 .cms-date-range-container input[type="date"] {
   border: 0 !important;
@@ -110,6 +149,7 @@
 }
 
 @media(max-width:1023px){.cms-court-theme .cms-main {padding:16px}}
+@media(max-width:639px){.cms-court-theme .cms-main {padding:8px 6px 12px!important}}
 @media(prefers-reduced-motion:reduce){.cms-shell *,.cms-shell *::before,.cms-shell *::after {animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* =========================================================================

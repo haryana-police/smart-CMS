@@ -1970,3 +1970,27 @@ CREATE TABLE IF NOT EXISTS "SitCounter" (
     "lastNumber" INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT "SitCounter_pkey" PRIMARY KEY ("periodKey")
 );
+
+--
+-- Complaint attachment data lives outside ComplaintRecord.payload.
+--
+
+CREATE TABLE public."ComplaintAttachment" (
+    "complaintId" text NOT NULL,
+    id text NOT NULL,
+    "position" integer NOT NULL,
+    "dataUrl" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public."ComplaintAttachment"
+    ADD CONSTRAINT "ComplaintAttachment_pkey" PRIMARY KEY ("complaintId", id);
+
+CREATE INDEX "ComplaintAttachment_complaintId_position_idx"
+    ON public."ComplaintAttachment" USING btree ("complaintId", "position");
+
+ALTER TABLE ONLY public."ComplaintAttachment"
+    ADD CONSTRAINT "ComplaintAttachment_complaintId_fkey"
+    FOREIGN KEY ("complaintId") REFERENCES public."ComplaintRecord"(id)
+    ON UPDATE CASCADE ON DELETE CASCADE;

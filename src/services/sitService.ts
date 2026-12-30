@@ -13,7 +13,7 @@ import {
 } from "@/lib/sitRoles";
 import { isFirVisibleToUser, stationMatches } from "@/lib/firIntegrity";
 import { normalizeOfficerRole } from "@/lib/officerRoles";
-import { sortOfficersByRankAndName } from "@/lib/complaintFormatters";
+import { formatPoliceRank, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { readFirRecordsCached } from "@/services/firRepository";
 import { getMainFIRStatus, type FIRItem, type UserSession } from "@/types";
 import type { Prisma } from "@prisma/client";
@@ -165,6 +165,17 @@ interface RawNotificationRow {
 
 function makeId(prefix: string): string {
   return `${prefix}_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
+}
+
+function formatMemberTimelineLine(member: {
+  name: string;
+  rank?: string | null;
+  policeStation?: string | null;
+}): string {
+  const rank = member.rank ? formatPoliceRank(member.rank) : "";
+  const fullName = `${rank ? `${rank} ` : ""}${member.name}`.trim();
+  const station = String(member.policeStation || "").trim();
+  return `• ${fullName}${station ? ` · ${station}` : ""}`;
 }
 
 function cleanText(value: string | null | undefined, maxLength: number): string | null {
@@ -864,7 +875,7 @@ export async function createSit(user: UserSession, input: SitCreateInput): Promi
 
   // Timeline entry on creation
   const firLabels = firRows.map((r) => r.firNumber || r.firId).join(", ");
-  const memberLabels = memberRows.map((m) => (m.isHead ? `${m.name} (Head)` : m.name)).join(", ");
+  const memberLines = memberRows.map((m) => formatMemberTimelineLine(m)).join("\n");
   await insertTimelineEntry({
     sitId: created.id,
     eventType: "CREATED",
@@ -872,8 +883,8 @@ export async function createSit(user: UserSession, input: SitCreateInput): Promi
     details: [
       title ? `Title: ${title}` : null,
       `FIRs: ${firLabels}`,
-      `Members: ${memberLabels}`,
-      headRow ? `SIT Head: ${headRow.name}` : null,
+      `Members:\n${memberLines}`,
+      headRow ? `SIT Head: ${formatMemberTimelineLine(headRow).replace(/^•\s*/, "")}` : null,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -1098,7 +1109,7 @@ export async function updateSit(
         sitId: id,
         eventType: "MEMBER_ADDED",
         title: `Added ${diff.addedMembers.length} member${diff.addedMembers.length === 1 ? "" : "s"}`,
-        details: diff.addedMembers.map((m) => (m.isHead ? `${m.name} (Head)` : m.name)).join(", "),
+        details: diff.addedMembers.map((m) => formatMemberTimelineLine(m)).join("\n"),
         actorId: user.id,
         actorName: user.name,
         actorRole,
@@ -1124,18 +1135,32 @@ export async function updateSit(
         sitId: id,
         eventType: "MEMBER_REMOVED",
         title: `Removed ${diff.removedMembers.length} member${diff.removedMembers.length === 1 ? "" : "s"}`,
-        details: diff.removedMembers.map((m) => m.name).join(", "),
+        details: diff.removedMembers.map((m) => formatMemberTimelineLine(m)).join("\n"),
         actorId: user.id,
         actorName: user.name,
         actorRole,
       });
     }
     if (diff.headChanged) {
+      const nextHeadLabel = diff.nextHeadName
+        ? formatMemberTimelineLine({
+            name: diff.nextHeadName,
+            rank: diff.nextHeadRank,
+            policeStation: diff.nextHeadStation,
+          }).replace(/^•\s*/, "")
+        : null;
+      const prevHeadLabel = diff.previousHeadName
+        ? formatMemberTimelineLine({
+            name: diff.previousHeadName,
+            rank: diff.previousHeadRank,
+            policeStation: diff.previousHeadStation,
+          }).replace(/^•\s*/, "")
+        : null;
       await insertTimelineEntry({
         sitId: id,
         eventType: "HEAD_ASSIGNED",
-        title: diff.nextHeadName ? `SIT Head set to ${diff.nextHeadName}` : "SIT Head removed",
-        details: diff.previousHeadName ? `Previous Head: ${diff.previousHeadName}` : null,
+        title: nextHeadLabel ? `SIT Head set to ${nextHeadLabel}` : "SIT Head removed",
+        details: prevHeadLabel ? `Previous Head: ${prevHeadLabel}` : null,
         actorId: user.id,
         actorName: user.name,
         actorRole,

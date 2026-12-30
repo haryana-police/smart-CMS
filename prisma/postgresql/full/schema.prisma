@@ -65,6 +65,7 @@ model ComplaintRecord {
   id       String @id
   position BigInt
   payload  Json
+  attachments ComplaintAttachment[]
   district           String? @default(dbgenerated())
   policeStation      String? @default(dbgenerated())
   registrationNumber String? @default(dbgenerated())
@@ -75,6 +76,22 @@ model ComplaintRecord {
   @@index([district, policeStation, registrationDate])
   @@index([status])
   @@unique([district, policeStation, registrationYear, registrationNumber], map: "ComplaintRecord_registration_identity_key")
+}
+
+// Attachment binaries live outside ComplaintRecord.payload so normal register
+// reads never hydrate the multi-megabyte data URLs. The JSON payload keeps only
+// the small attachment metadata list.
+model ComplaintAttachment {
+  complaintId String
+  id          String
+  position    Int
+  dataUrl     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  complaint   ComplaintRecord @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@id([complaintId, id])
+  @@index([complaintId, position])
 }
 
 model FirRecord {

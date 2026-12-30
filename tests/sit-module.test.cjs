@@ -107,19 +107,23 @@ test("buildSitChangeDiff computes exact FIR, member, and Head changes", () => {
       { firId: "f3", firNumber: "FIR/003/2026" },
     ],
     [
-      { userId: "u1", name: "Senu Rani", pno: "P1", isHead: true },
-      { userId: "u2", name: "Narendra", pno: "P2", isHead: false },
+      { userId: "u1", name: "Senu Rani", rank: "ASSISTANT_SUB_INSPECTOR", pno: "P1", policeStation: "PS Chandni Bagh Panipat", isHead: true },
+      { userId: "u2", name: "Narendra", rank: "HEAD_CONSTABLE", pno: "P2", policeStation: "PS Sector 29 Panipat", isHead: false },
     ],
     [
-      { userId: "u2", name: "Narendra", pno: "P2", isHead: true },
-      { userId: "u3", name: "Vikas", pno: "P3", isHead: false },
+      { userId: "u2", name: "Narendra", rank: "HEAD_CONSTABLE", pno: "P2", policeStation: "PS Sector 29 Panipat", isHead: true },
+      { userId: "u3", name: "Vikas", rank: "SUB_INSPECTOR", pno: "P3", policeStation: "PS Cyber Crime Panipat", isHead: false },
     ],
   );
 
   assert.deepEqual(diff.addedFirs, ["FIR/003/2026"]);
   assert.deepEqual(diff.removedFirs, ["FIR/001/2026"]);
-  assert.deepEqual(diff.addedMembers, [{ userId: "u3", name: "Vikas", isHead: false }]);
-  assert.deepEqual(diff.removedMembers, [{ userId: "u1", name: "Senu Rani" }]);
+  assert.deepEqual(diff.addedMembers, [
+    { userId: "u3", name: "Vikas", rank: "SUB_INSPECTOR", policeStation: "PS Cyber Crime Panipat", isHead: false },
+  ]);
+  assert.deepEqual(diff.removedMembers, [
+    { userId: "u1", name: "Senu Rani", rank: "ASSISTANT_SUB_INSPECTOR", policeStation: "PS Chandni Bagh Panipat" },
+  ]);
   assert.equal(diff.headChanged, true);
   assert.equal(diff.previousHeadName, "Senu Rani");
   assert.equal(diff.nextHeadName, "Narendra");

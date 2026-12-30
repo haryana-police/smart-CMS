@@ -172,6 +172,16 @@ function ComplaintListContent() {
     }
   }, []);
   const [registerPage,setRegisterPage]=useState({key:"",page:1});
+  const [pageSize, setPageSize] = useState<number>(() => {
+    if (typeof window === "undefined") return 200;
+    try {
+      const saved = Number(localStorage.getItem("cms_complaint_page_size"));
+      if (saved === 25 || saved === 50 || saved === 100 || saved === 200 || saved === 300 || saved === 500) {
+        return saved;
+      }
+    } catch {}
+    return 200;
+  });
   const [searchQuery, setSearchQuery] = useState(initialSearchParam);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearchParam);
   const [dateFrom, setDateFrom] = useState("");
@@ -1149,10 +1159,10 @@ function ComplaintListContent() {
     });
   }, [complaints, columnSearch, sortField, sortOrder, dateFrom, dateTo, currentUser?.role, currentUser?.id, currentUser?.name, eoFilter, selectedSources, supervisoryStations]);
 
-  const pageKey=JSON.stringify([searchQuery,selectedStatuses,priorityFilter,categoryFilter,dateFrom,dateTo,columnSearch,sortField,sortOrder,selectedSources]);
-  const pageCount=Math.max(1,Math.ceil(sortedComplaints.length/20));
+  const pageKey=JSON.stringify([searchQuery,selectedStatuses,priorityFilter,categoryFilter,dateFrom,dateTo,columnSearch,sortField,sortOrder,selectedSources,pageSize]);
+  const pageCount=Math.max(1,Math.ceil(sortedComplaints.length/pageSize));
   const page=registerPage.key===pageKey?Math.min(registerPage.page,pageCount):1;
-  const pageComplaints=sortedComplaints.slice((page-1)*20,page*20);
+  const pageComplaints=sortedComplaints.slice((page-1)*pageSize,page*pageSize);
   const isColumnShown = (col: string) =>
     col === "policeStation" ? isSuperior && Boolean(visibleColumns[col]) : Boolean(visibleColumns[col]);
   const visibleColumnCount = columnOrder.filter((col) => isColumnShown(col)).length
@@ -1622,12 +1632,105 @@ function ComplaintListContent() {
   };
 
   return (
-    <div className="cms-complaints space-y-3 animate-in fade-in-50">
+    <div className="cms-complaints space-y-2 sm:space-y-3 animate-in fade-in-50">
       {/* Top Header — actions available on mobile as well */}
       <div className="cms-page-heading flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
           {/* Search Bar (inline on left of top toolbar; shrinks gracefully when sidebar is open) */}
-          <div className="cms-search relative w-full sm:flex-1 sm:min-w-[120px] sm:max-w-[300px]">
+          {/* Mobile Compact 2-Row Header (< 640px): Search + Refresh, then Clean Chip Strip */}
+          <div className="flex sm:hidden flex-col gap-1.5 w-full">
+            <div className="flex items-center gap-1.5 w-full">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search complaint, phone..."
+                  className="w-full h-9 pl-8 pr-8 text-[12.5px] bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#0b192c]/20 focus:border-[#0b192c] focus:outline-none placeholder:text-slate-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  fetchComplaints();
+                  fetchSavedDrafts();
+                }}
+                aria-label="Refresh Complaints Register"
+                title="Refresh Complaints Register"
+                className="w-9 h-9 shrink-0 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 active:bg-slate-100"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 w-full">
+              <button
+                type="button"
+                aria-expanded={advancedFilters}
+                onClick={() => setAdvancedFilters(!advancedFilters)}
+                className={`flex-1 min-w-0 h-8.5 px-2 rounded-lg border text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
+                  advancedFilters
+                    ? "bg-[#172f70] border-[#172f70] text-white"
+                    : "bg-white border-slate-200 text-slate-700"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("फ़िल्टर", "Filters")}</span>
+                <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${advancedFilters ? "rotate-180" : ""}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  fetchSavedDrafts();
+                  setIsSavedDraftsModalOpen(true);
+                }}
+                className="flex-1 min-w-0 h-8.5 px-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              >
+                <span>Drafts</span>
+                <span className="min-w-[16px] h-[16px] px-1 inline-flex items-center justify-center rounded-full bg-blue-600 text-white text-[9.5px] font-bold shrink-0">
+                  {savedDrafts.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalPreselectedComplaintId(undefined);
+                  setIsTransferModalOpen(true);
+                }}
+                className="flex-1 min-w-0 h-8.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>Transfer</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalPreselectedComplaintId(undefined);
+                  setIsLinkDelinkModalOpen(true);
+                }}
+                className="flex-1 min-w-0 h-8.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              >
+                <Link2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Link</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden sm:block cms-search relative w-full sm:flex-1 sm:min-w-[120px] sm:max-w-[300px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -1648,12 +1751,12 @@ function ComplaintListContent() {
               </button>
             )}
           </div>
-          {/* Advance Filters Toggle Button */}
+          {/* Advance Filters Toggle Button (Desktop) */}
           <button
             type="button"
             aria-expanded={advancedFilters}
             onClick={() => setAdvancedFilters(!advancedFilters)}
-            className={`flex h-8 px-2 sm:px-2.5 text-xs font-semibold rounded-lg border items-center gap-1 transition-all shadow-2xs cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`hidden sm:flex h-8 px-2 sm:px-2.5 text-xs font-semibold rounded-lg border items-center gap-1 transition-all shadow-2xs cursor-pointer whitespace-nowrap shrink-0 ${
               advancedFilters
                 ? "bg-slate-100 border-slate-400 text-slate-800 shadow-inner"
                 : "bg-white border-slate-300 hover:bg-slate-50 text-slate-700"
@@ -1668,7 +1771,7 @@ function ComplaintListContent() {
             />
           </button>
 
-          {/* Quick Refresh Button (441px+) */}
+          {/* Quick Refresh Button (Desktop) */}
           <button
             type="button"
             onClick={() => {
@@ -1676,21 +1779,21 @@ function ComplaintListContent() {
               fetchSavedDrafts();
             }}
             aria-label="Refresh Complaints Register"
-            className="hidden min-[441px]:flex h-8 px-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden sm:flex h-8 px-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="Refresh Complaints Register"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
             <span>Refresh</span>
           </button>
 
-          {/* Saved Drafts Button (next to Refresh) */}
+          {/* Saved Drafts Button (Desktop) */}
           <button
             type="button"
             onClick={() => {
               fetchSavedDrafts();
               setIsSavedDraftsModalOpen(true);
             }}
-            className="hidden min-[441px]:flex h-8 px-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden sm:flex h-8 px-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="View your saved complaint drafts"
           >
             <FileText className="w-3.5 h-3.5 text-blue-600" />
@@ -1701,18 +1804,8 @@ function ComplaintListContent() {
           </button>
         </div>
 
-        {/* Top Right Actions: Single High-Contrast Primary Button + Plain Secondary Buttons */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
-          {/* Quick Refresh Icon Button (<= 440px, inline with Transfer & Link/Delink) */}
-          <button
-            type="button"
-            onClick={fetchComplaints}
-            aria-label="Refresh Complaints Register"
-            className="hidden max-[440px]:flex h-8 w-8 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg items-center justify-center shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0"
-            title="Refresh Complaints Register"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-          </button>
+        {/* Top Right Actions (Desktop) */}
+        <div className="hidden sm:flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
           {/* Primary High-Contrast Action Button (hidden on mobile; bottom nav has Register Complaint) */}
           {canRegisterComplaint && <Link href="/complaints/register" className="hidden sm:inline-flex">
             <Button
@@ -1822,15 +1915,15 @@ function ComplaintListContent() {
       {/* Advanced Filter Controls (shown when toggled open) */}
       {advancedFilters && (
       <Card
-        className="cms-filter-panel !overflow-visible relative z-30 animate-in fade-in-50 duration-200 sm:!bg-white sm:!border sm:!border-slate-200 sm:!shadow-xs"
+        className="cms-filter-panel !overflow-visible relative z-30 animate-in fade-in-50 duration-200 !bg-white !border !border-slate-200 !rounded-xl !shadow-xs"
       >
-        <CardContent className="!p-0 space-y-1.5 sm:space-y-2 !overflow-visible sm:!p-2.5">
-          {/* Main Controls: Single Row Space-Optimized Flex Bar */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <CardContent className="!p-2 sm:!p-2.5 space-y-1.5 sm:space-y-2 !overflow-visible">
+          {/* Main Controls: Compact 3-Row Grid on Mobile, Single Row Flex Bar on Desktop */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-3">
             {true && (
               <>
               {/* 2. Status Dropdown Button with Checkboxes + Mobile List/Table Switch */}
-                <div className="flex items-center gap-2 w-full sm:contents">
+                <div className="flex items-center gap-1.5 w-full order-1 sm:contents">
                 <div className="relative z-40 shrink-0 flex-1 sm:flex-none sm:w-auto sm:min-w-[150px]" ref={statusDropdownRef}>
                   <button
                     type="button"
@@ -1850,7 +1943,7 @@ function ComplaintListContent() {
                         setStatusDropdownOpen(false);
                       }
                     }}
-                    className={`w-full min-h-[44px] sm:min-h-0 sm:h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
+                    className={`w-full h-9 sm:h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-between gap-2 transition-all shadow-2xs cursor-pointer ${
                       statusDropdownOpen
                         ? "border-blue-600 ring-2 ring-blue-100 bg-white text-blue-900"
                         : (!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL"
@@ -2110,13 +2203,36 @@ function ComplaintListContent() {
                   )}
                 </div>
 
+                {/* Mobile-only compact Clear button (inline on Row 1, zero extra vertical height) */}
+                {((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || selectedSources.length > 0 || eoFilter !== "ALL" || Object.values(columnSearch).some(Boolean)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedStatuses([...ALL_STATUS_KEYS]);
+                      setPriorityFilter("ALL");
+                      setDateFrom("");
+                      setDateTo("");
+                      setSearchQuery("");
+                      setEoFilter("ALL");
+                      setSelectedSources([]);
+                      setColumnSearch({});
+                    }}
+                    title="Clear all filters"
+                    aria-label="Clear all filters"
+                    className="sm:hidden inline-flex items-center justify-center gap-1 h-9 px-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[11px] font-semibold shrink-0 whitespace-nowrap cursor-pointer"
+                  >
+                    <X className="w-3 h-3 shrink-0" />
+                    <span>Clear</span>
+                  </button>
+                )}
+
                 {/* Mobile-only List / Table View Switch Button */}
                 <button
                   type="button"
                   onClick={() => setMobileViewMode((prev) => (prev === "list" ? "table" : "list"))}
                   aria-label={mobileViewMode === "list" ? "Switch to Table View" : "Switch to List View"}
                   title={mobileViewMode === "list" ? "Switch to Table View" : "Switch to List View"}
-                  className="md:hidden inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-200 text-[#203c88] rounded-lg h-[44px] w-[44px] shadow-2xs shrink-0 transition-colors cursor-pointer"
+                  className="md:hidden inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-200 text-[#203c88] rounded-lg h-9 w-9 shadow-2xs shrink-0 transition-colors cursor-pointer"
                 >
                   {mobileViewMode === "list" ? (
                     <Table2 className="w-4 h-4" />
@@ -2126,39 +2242,38 @@ function ComplaintListContent() {
                 </button>
                 </div>
 
-                {/* 4. Compact Date Range Filter (inline From | To on mobile and desktop) */}
-                <div className="cms-date-range-container flex items-center gap-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 sm:px-2 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0b192c] transition-all">
-                  <div className="flex flex-row items-center gap-1 flex-1 sm:flex-none min-w-0">
-                    <span className="text-[10px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-600 sm:text-slate-500 flex items-center gap-1 shrink-0">
+                {/* 4. Compact Date Range Filter (single combined inline row on mobile, unchanged on desktop) */}
+                <div className="cms-date-range-container order-3 sm:order-none grid grid-cols-2 divide-x divide-slate-200 sm:divide-x-0 sm:flex items-center gap-0 sm:gap-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-lg h-9 sm:h-auto px-0 sm:px-2 py-0 sm:py-1 w-full sm:w-auto shrink-0 focus-within:bg-white focus-within:border-[#203c88] sm:focus-within:border-slate-200 sm:focus-within:ring-2 sm:focus-within:ring-[#0b192c] transition-all">
+                  <div className="flex flex-row items-center gap-1 min-w-0 px-1.5 sm:px-0">
+                    <span className="text-[9.5px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-500 flex items-center gap-1 shrink-0">
                       <Calendar className="hidden sm:inline-block w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>From:</span>
+                      <span>From</span>
                     </span>
-                    <div className="w-full sm:w-[130px] min-w-0">
+                    <div className="flex-1 sm:flex-none sm:w-[130px] min-w-0">
                       <DatePickerDDMMYYYY
                         size="sm"
                         max={getTodayIsoIST()}
                         value={dateFrom}
                         onValueChange={setDateFrom}
-                        placeholder="DD/MM/YYYY"
+                        placeholder="DD/MM/YY"
                         title="Date from (DD/MM/YYYY)"
-                        className="!min-h-[34px] sm:!min-h-0 !h-[34px] sm:!h-8 !pl-1.5 sm:!pl-2 !pr-7 !text-[10.5px] sm:!text-[11.5px]"
+                        className="!min-h-0 !h-8 !border-0 !shadow-none !bg-transparent sm:!border sm:!border-slate-200 sm:!bg-white !pl-0.5 !pr-6 sm:!pl-2 sm:!pr-7 !text-[12px] sm:!text-[11.5px] !font-medium sm:!font-semibold focus:!ring-0 focus:!outline-none focus-visible:!outline-none sm:focus:!ring-2"
                       />
                     </div>
                   </div>
-                  <span className="text-slate-300 text-xs shrink-0 sm:hidden">|</span>
                   <span className="hidden sm:inline text-slate-300 text-xs shrink-0">-</span>
-                  <div className="flex flex-row items-center gap-1 flex-1 sm:flex-none min-w-0">
-                    <span className="text-[10px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-600 sm:text-slate-500 shrink-0">To:</span>
-                    <div className="w-full sm:w-[130px] min-w-0">
+                  <div className="flex flex-row items-center gap-1 min-w-0 px-1.5 sm:px-0">
+                    <span className="text-[9.5px] sm:text-[11px] font-bold sm:font-semibold uppercase sm:normal-case text-slate-500 shrink-0">To</span>
+                    <div className="flex-1 sm:flex-none sm:w-[130px] min-w-0">
                       <DatePickerDDMMYYYY
                         size="sm"
                         min={dateFrom || undefined}
                         max={getTodayIsoIST()}
                         value={dateTo}
                         onValueChange={setDateTo}
-                        placeholder="DD/MM/YYYY"
+                        placeholder="DD/MM/YY"
                         title="Date to (DD/MM/YYYY)"
-                        className="!min-h-[34px] sm:!min-h-0 !h-[34px] sm:!h-8 !pl-1.5 sm:!pl-2 !pr-7 !text-[10.5px] sm:!text-[11.5px]"
+                        className="!min-h-0 !h-8 !border-0 !shadow-none !bg-transparent sm:!border sm:!border-slate-200 sm:!bg-white !pl-0.5 !pr-6 sm:!pl-2 sm:!pr-7 !text-[12px] sm:!text-[11.5px] !font-medium sm:!font-semibold focus:!ring-0 focus:!outline-none focus-visible:!outline-none sm:focus:!ring-2"
                       />
                     </div>
                   </div>
@@ -2169,7 +2284,7 @@ function ComplaintListContent() {
                         setDateFrom("");
                         setDateTo("");
                       }}
-                      className="inline-flex p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer shrink-0"
+                      className="hidden sm:inline-flex p-0.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer shrink-0"
                       title="Clear dates"
                       aria-label="Clear dates"
                     >
@@ -2178,18 +2293,21 @@ function ComplaintListContent() {
                   )}
                 </div>
 
-                {/* 5. Enquiry Officer filter + Clear All */}
-                <div className={`${((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || eoFilter !== "ALL" || Object.values(columnSearch).some(Boolean)) ? "flex" : "hidden sm:flex"} items-center justify-end sm:justify-between gap-2 w-full sm:w-auto shrink-0`}>
-                  <div className="relative shrink-0">
+                {/* 5 & 5b. Mobile 50/50 row for Officers + Sources (unchanged flex siblings on desktop via sm:contents) */}
+                <div className="order-2 sm:contents grid grid-cols-2 gap-1.5 w-full">
+                {/* 5. Enquiry Officer filter */}
+                <div className="flex items-center justify-between gap-2 w-full sm:w-auto shrink-0 min-w-0">
+                  <div className="relative w-full sm:w-auto shrink-0 min-w-0">
                     <div className="relative flex items-center">
-                      <UserCheck className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+                      <UserCheck className="hidden sm:block w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
                       <select
                         value={eoFilter}
                         onChange={(e) => setEoFilter(e.target.value)}
                         title="Filter by Enquiry Officer"
-                        className="min-h-[40px] sm:min-h-0 h-9 pl-8 pr-7 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-[#0b192c]/20 focus:border-[#0b192c] focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate max-w-[230px]"
+                        style={{ appearance: "none", WebkitAppearance: "none", backgroundImage: "none" }}
+                        className="w-full sm:w-auto h-8 sm:h-9 pl-2.5 sm:pl-8 pr-6 sm:pr-7 py-1 text-[11.5px] sm:text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 focus:ring-2 focus:ring-[#0b192c]/20 focus:border-[#0b192c] focus:outline-hidden transition-colors shadow-2xs cursor-pointer appearance-none truncate sm:max-w-[230px]"
                       >
-                        <option value="ALL">All Enquiry Officers</option>
+                        <option value="ALL">All Officers</option>
                         <option value="MINE">My complaints</option>
                         {eoFilterOptions.map((eo) => (
                           <option key={eo} value={eo}>
@@ -2200,38 +2318,22 @@ function ComplaintListContent() {
                       <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
                     </div>
                   </div>
-                  {((!isAllSelected && selectedStatuses.length > 0) || priorityFilter !== "ALL" || dateFrom || dateTo || searchQuery || Object.values(columnSearch).some(Boolean)) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedStatuses([...ALL_STATUS_KEYS]);
-                        setPriorityFilter("ALL");
-                        setDateFrom("");
-                        setDateTo("");
-                        setSearchQuery("");
-                        setColumnSearch({});
-                      }}
-                      className="sm:hidden text-xs text-blue-700 hover:text-blue-900 underline font-semibold px-1 py-0.5 cursor-pointer shrink-0 leading-none"
-                    >
-                      Clear All
-                    </button>
-                  )}
                 </div>
 
                 {/* 5b. Searchable Multi-Select Source of Complaint Filter */}
-                <div className="relative shrink-0" ref={sourceDropdownRef}>
+                <div className="relative w-full sm:w-auto shrink-0 min-w-0" ref={sourceDropdownRef}>
                   <button
                     type="button"
                     onClick={() => setSourceDropdownOpen((prev) => !prev)}
                     title="Filter by Source of Complaint"
-                    className={`min-h-[40px] sm:min-h-0 h-8.5 px-2.5 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap ${
+                    className={`w-full sm:w-auto h-8 sm:h-8.5 px-2.5 text-[11.5px] sm:text-xs font-semibold rounded-lg border flex items-center justify-between sm:justify-start gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap ${
                       selectedSources.length > 0
                         ? "bg-blue-50 border-blue-400 text-blue-900"
                         : "bg-white border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50"
                     }`}
                   >
-                    <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span className="truncate max-w-[160px]">
+                    <Filter className="hidden sm:inline-block w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate sm:max-w-[160px]">
                       {selectedSources.length === 0
                         ? "All Sources"
                         : selectedSources.length === 1
@@ -2239,14 +2341,14 @@ function ComplaintListContent() {
                           : `${selectedSources.length} Sources`}
                     </span>
                     <ChevronDown
-                      className={`w-3 h-3 text-slate-400 transition-transform ${
+                      className={`w-3 h-3 text-slate-400 shrink-0 transition-transform ${
                         sourceDropdownOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
                   {sourceDropdownOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 w-72 z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2.5 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
+                    <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-1.5 w-[min(18rem,calc(100vw-2rem))] sm:w-72 z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2.5 animate-in fade-in-50 zoom-in-95 ring-1 ring-slate-900/10">
                       <div className="relative mb-2">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
@@ -2325,6 +2427,7 @@ function ComplaintListContent() {
                       </div>
                     </div>
                   )}
+                </div>
                 </div>
 
                 {/* 6. Column Visibility Dropdown (Desktop only — hidden on < md mobile view) */}
@@ -2671,7 +2774,7 @@ function ComplaintListContent() {
                     >
                       {columnOrder.map((col) => {
                         if (!isColumnShown(col)) return null;
-                        return renderComplaintCell(col, c, (page-1)*20+idx);
+                        return renderComplaintCell(col, c, (page - 1) * pageSize + idx);
                       })}
 
                       {visibleColumns.action && (
@@ -3135,21 +3238,57 @@ function ComplaintListContent() {
           </div>
 
           {sortedComplaints.length > 0 && (
-            <div className="cms-pagination max-sm:!px-2.5 max-sm:!py-2 max-sm:!gap-2 max-sm:!text-[11px] max-sm:!flex-nowrap">
-              <span className="truncate">
-                <span className="sm:hidden">{(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} {t("of")} {sortedComplaints.length}</span>
-                <span className="hidden sm:inline">{t("Showing")} {(page - 1) * 20 + 1}–{Math.min(page * 20, sortedComplaints.length)} {t("of")} {sortedComplaints.length} {t("complaints")}</span>
-              </span>
-              <div className="flex gap-1.5 sm:gap-2 items-center shrink-0">
-                <button className="max-sm:!min-h-[44px] max-sm:!min-w-[44px] max-sm:!px-3 max-sm:!py-2 max-sm:!text-[11px] inline-flex items-center justify-center" disabled={page === 1} onClick={() => setRegisterPage({ key: pageKey, page: page - 1 })}>
-                  <span className="sm:hidden">{t("Prev")}</span>
-                  <span className="hidden sm:inline">{t("Previous")}</span>
-                </button>
-                <span className="whitespace-nowrap">
-                  <span className="sm:hidden">{page}/{pageCount}</span>
-                  <span className="hidden sm:inline">{t("Page")} {page} {t("of")} {pageCount}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>{t("Rows per page:")}</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    const nextSize = Number(e.target.value);
+                    setPageSize(nextSize);
+                    setRegisterPage({ key: pageKey, page: 1 });
+                    try {
+                      localStorage.setItem("cms_complaint_page_size", String(nextSize));
+                    } catch {}
+                  }}
+                  aria-label="Rows per page"
+                  className="min-h-[36px] rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#003366]"
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                  <option value={200}>200</option>
+                  <option value={300}>300</option>
+                  <option value={500}>500</option>
+                </select>
+                <span className="ml-1 sm:ml-2 whitespace-nowrap">
+                  {t("Showing")} {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, sortedComplaints.length)} {t("of")} {sortedComplaints.length}
                 </span>
-                <button className="max-sm:!min-h-[44px] max-sm:!min-w-[44px] max-sm:!px-3 max-sm:!py-2 max-sm:!text-[11px] inline-flex items-center justify-center" disabled={page === pageCount} onClick={() => setRegisterPage({ key: pageKey, page: page + 1 })}>{t("Next")}</button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setRegisterPage({ key: pageKey, page: Math.max(1, page - 1) })}
+                  className="min-h-[36px] px-3 text-xs"
+                >
+                  {t("Previous")}
+                </Button>
+                <span className="font-medium text-slate-700 whitespace-nowrap">
+                  {t("Page")} {page} {t("of")} {pageCount}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= pageCount}
+                  onClick={() => setRegisterPage({ key: pageKey, page: Math.min(pageCount, page + 1) })}
+                  className="min-h-[36px] px-3 text-xs"
+                >
+                  {t("Next")}
+                </Button>
               </div>
             </div>
           )}
