@@ -1,6 +1,6 @@
 "use client";
 
-import { canRegisterComplaintRole } from "@/lib/officerRoles";
+import { canRegisterComplaintRole, canCreateGdEntryRole } from "@/lib/officerRoles";
 import React from "react";
 import Link from "next/link";
 import { canRegisterFir } from "@/lib/firIntegrity";
@@ -166,7 +166,7 @@ export function MobileBottomNav() {
   const roznamchaItems: MobileNavItem[] = [
     { name: "GD Diary", href: "/general-diary", icon: BookOpen, badgeCount: gdCounts.register ?? undefined, badgeTone: "blue" },
     { name: "Drafts", href: "/general-diary?tab=SUGGESTIONS_DRAFTS", icon: Sparkles, badgeCount: gdCounts.drafts ?? undefined, badgeTone: "purple" },
-    ...(isSho ? [{ name: "New GD", href: "/general-diary/new", icon: PlusCircle, isPrimaryAction: true }] : []),
+    ...(canCreateGdEntryRole(currentUser) ? [{ name: "New GD", href: "/general-diary/new", icon: PlusCircle, isPrimaryAction: true }] : []),
     {
       name: "Export PDF",
       hiName: "PDF",
