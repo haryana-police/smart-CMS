@@ -189,6 +189,44 @@ async function extractTextFromDocumentItem(
 /**
  * Extracts named individuals from freeform text
  */
+const IGNORED_PERSON_TOKENS = new Set([
+  "police",
+  "inspector",
+  "station",
+  "sub-inspector",
+  "department",
+  "haryana",
+  "district",
+  "respected",
+  "sir",
+  "par",
+  "per",
+  "party",
+  "parties",
+  "opposite",
+  "person",
+  "unknown",
+  "na",
+  "n/a",
+  "none",
+  "nil",
+  "record",
+  "details",
+  "complaint",
+  "accused",
+  "witness",
+  "complainant",
+  "statement",
+  "statements",
+]);
+
+function isValidExtractedPersonName(name: string): boolean {
+  const cleaned = name.replace(/[:,\-]/g, "").trim().toLowerCase();
+  if (cleaned.length <= 2) return false;
+  if (IGNORED_PERSON_TOKENS.has(cleaned)) return false;
+  return true;
+}
+
 function extractPersonsFromText(
   text: string,
   sourceName: string
@@ -201,9 +239,9 @@ function extractPersonsFromText(
   // Regex patterns for Indian legal documents (Hindi & English)
   // e.g. "Babli Devi w/o Gurdyal Singh", "Chanderpal s/o Ramkishan", "गवाह रमेश कुमार पुत्र श्री श्याम लाल"
   const patterns = [
-    /(?:witness|गवाह|statement of|बयान)\s*[:\-]?\s*([A-Za-z\u0900-\u097F\s]{3,30}?)(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
-    /(?:accused|opposite party|आरोपी|प्रतिवादी|suspect)\s*[:\-]?\s*([A-Za-z\u0900-\u097F\s]{3,30}?)(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
-    /(?:complainant|informant|परिवादी|शिकायतकर्ता)\s*[:\-]?\s*([A-Za-z\u0900-\u097F\s]{3,30}?)(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
+    /(?:witness|गवाह|statement of|बयान)\s*[:\-]?\s*([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+){0,3})(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
+    /(?:accused|opposite party|आरोपी|प्रतिवादी|suspect)\s*[:\-]?\s*([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+){0,3})(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
+    /(?:complainant|informant|परिवादी|शिकायतकर्ता)\s*[:\-]?\s*([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+){0,3})(?:\s*(?:s\/o|w\/o|d\/o|c\/o|सुपुत्र|पुत्र|पत्नी|निवासी|r\/o)\s*([A-Za-z\u0900-\u097F\s]{3,30}))?/i,
   ];
 
   for (const line of lines) {
@@ -211,11 +249,8 @@ function extractPersonsFromText(
       const match = line.match(pat);
       if (match && match[1]) {
         const rawName = match[1].replace(/[:,\-]/g, "").trim();
-        // Ignore generic labels
-        if (
-          rawName.length > 2 &&
-          !["police", "inspector", "station", "sub-inspector", "department", "haryana", "district", "respected", "sir"].includes(rawName.toLowerCase())
-        ) {
+        // Ignore generic labels and partial stopwords
+        if (isValidExtractedPersonName(rawName)) {
           let role: IdentifiedPerson["role"] = "Other / Related";
           if (line.toLowerCase().includes("witness") || line.includes("गवाह")) role = "Witness";
           else if (line.toLowerCase().includes("accused") || line.includes("आरोपी") || line.includes("प्रतिवादी")) role = "Respondent / Accused";
@@ -510,6 +545,7 @@ export async function analyzeComplaintWithDocuments(complaint: ComplaintItem): P
   const seenNames = new Map<string, IdentifiedPerson>();
 
   for (const person of identifiedPersons) {
+    if (!isValidExtractedPersonName(person.name)) continue;
     const key = normalizeName(person.name);
     if (!key) continue;
 

@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import {
   Search,
   Filter,
@@ -949,10 +950,12 @@ function ComplaintListContent() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const fetchComplaints = async () => {
+  const fetchComplaints = async ({ silent = false }: { silent?: boolean } = {}) => {
     const reqId = ++fetchRequestIdRef.current;
-    setLoading(true);
-    setFetchError(null);
+    if (!silent) {
+      setLoading(true);
+      setFetchError(null);
+    }
     try {
     const [data, counts] = await Promise.all([
       ComplaintService.getComplaints({
@@ -973,11 +976,13 @@ function ComplaintListContent() {
     setStatusCounts(counts);
     } catch(error) {
       if (reqId !== fetchRequestIdRef.current) return;
-      const msg = error instanceof Error ? error.message : "Complaints could not be loaded.";
-      setFetchError(msg);
-      setAssignToast(msg);
+      if (!silent) {
+        const msg = error instanceof Error ? error.message : "Complaints could not be loaded.";
+        setFetchError(msg);
+        setAssignToast(msg);
+      }
     } finally {
-      if (reqId === fetchRequestIdRef.current) setLoading(false);
+      if (!silent && reqId === fetchRequestIdRef.current) setLoading(false);
     }
   };
 
@@ -2748,7 +2753,7 @@ function ComplaintListContent() {
                 <p className="text-xs text-red-800 mt-1">{fetchError}</p>
               </div>
             </div>
-            <Button size="sm" variant="outline" onClick={fetchComplaints} className="border-red-300 bg-white text-red-900 hover:bg-red-100 shrink-0 cursor-pointer">
+            <Button size="sm" variant="outline" onClick={() => void fetchComplaints()} className="border-red-300 bg-white text-red-900 hover:bg-red-100 shrink-0 cursor-pointer">
               <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry
             </Button>
           </CardContent>

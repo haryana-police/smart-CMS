@@ -7019,11 +7019,33 @@ export default function ComplaintProfilePage() {
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-2xs transition-colors"
-                  title="Download formatted document"
+                  title="Download as PDF"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
+                  <span>PDF</span>
                 </button>
+
+                {(reportPreviewItem.contentHtml || reportPreviewItem.content || reportPreviewItem.conclusionSummary) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const html =
+                        reportPreviewItem.contentHtml ||
+                        `<div style="padding:24px;white-space:pre-wrap;"><h2>${escapeHtml(reportPreviewItem.title || "Enquiry Report")}</h2><p>${escapeHtml(reportPreviewItem.content || reportPreviewItem.conclusionSummary || "")}</p></div>`;
+                      const docName =
+                        (reportPreviewItem.fileName || `${(reportPreviewItem.dispatchNo || reportPreviewItem.title || "ENQUIRY_REPORT").replace(/[\/\\?%*:|"<>]/g, "_")}`)
+                          .replace(/\.(html?|pdf|docx?)$/i, "") + ".doc";
+                      void import("@/utils/printElement").then(({ downloadHtmlAsDoc }) =>
+                        downloadHtmlAsDoc(html, docName, reportPreviewItem.title || "Enquiry Report")
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-2xs transition-colors"
+                    title="Download as Word (.doc)"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>.DOC</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

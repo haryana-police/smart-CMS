@@ -2,7 +2,8 @@
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Download, Eye, FileText, Paperclip, Printer, RefreshCw, Send, ShieldCheck, Upload, X } from "lucide-react";
+import { ChevronDown, Download, Eye, FileText, Paperclip, Printer, Send, ShieldCheck, Upload, X } from "lucide-react";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { useAuth } from "@/context/AuthContext";
 import { isFirVisibleToUser } from "@/lib/firIntegrity";
 import { buildCyberProformaHtml, CYBER_PROFORMA_OPTIONS } from "@/lib/cyberProforma";
@@ -243,19 +244,36 @@ export default function CyberRequestsPanel({
 
   const canReply = canHandleCyberRequests(currentUser);
 
-  const load = async () => {
+  const load = async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!currentUser) return;
-    setLoading(true);
-    setError("");
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     try {
       const list = await cyberRequestService.list();
       setRequests(list);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Requests could not be loaded.");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Requests could not be loaded.");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
+
+  useAutoRefresh(() => load({ silent: true }), {
+    enabled:
+      Boolean(currentUser) &&
+      view !== "forms" &&
+      !showForm &&
+      !selected &&
+      !replyTarget &&
+      !rejectTarget &&
+      !previewFile,
+  });
 
   useEffect(() => {
     if (!currentUser) return;

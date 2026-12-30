@@ -311,11 +311,64 @@ export function ComplaintAnalysisHeader({
                   className="w-full min-h-[44px] md:min-h-0 text-xs font-bold rounded-lg px-3 py-2 border bg-purple-50/40 border-purple-400 text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
                 >
                   <option value="">-- Select Person (Required) --</option>
-                  {analysisReport.identifiedPersons.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {p.role}
-                    </option>
-                  ))}
+                  {(() => {
+                    const complainants = analysisReport.identifiedPersons.filter(
+                      (p) => p.role === "Complainant" || p.role === "Informant"
+                    );
+                    const accused = analysisReport.identifiedPersons.filter(
+                      (p) => p.role === "Respondent / Accused"
+                    );
+                    const witnesses = analysisReport.identifiedPersons.filter(
+                      (p) => p.role === "Witness"
+                    );
+                    const others = analysisReport.identifiedPersons.filter(
+                      (p) =>
+                        p.role !== "Complainant" &&
+                        p.role !== "Informant" &&
+                        p.role !== "Respondent / Accused" &&
+                        p.role !== "Witness"
+                    );
+                    return (
+                      <>
+                        {complainants.length > 0 && (
+                          <optgroup label="Complainants (शिकायतकर्ता)">
+                            {complainants.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {accused.length > 0 && (
+                          <optgroup label="Accused / Opposite Party (आरोपी / प्रतिवादी)">
+                            {accused.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {witnesses.length > 0 && (
+                          <optgroup label="Witnesses (गवाह)">
+                            {witnesses.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {others.length > 0 && (
+                          <optgroup label="Other / Related (अन्य)">
+                            {others.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </>
+                    );
+                  })()}
                 </select>
               ) : (
                 <div className="text-xs text-amber-800 py-2 px-3 bg-amber-50 border border-amber-200 rounded-lg">

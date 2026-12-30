@@ -744,6 +744,217 @@ export function downloadA4DocumentAsHtml(
   void downloadHtmlAsPdf(fullHtml, filename.replace(/\.html$/i, "") + ".pdf");
 }
 
+async function inlineImagesForWord(container: HTMLElement): Promise<void> {
+  const imgs = Array.from(container.querySelectorAll<HTMLImageElement>("img[src]"));
+  await Promise.all(
+    imgs.map(async (img) => {
+      const rawSrc = img.getAttribute("src") || "";
+      if (!rawSrc || rawSrc.startsWith("data:")) return;
+      try {
+        const absUrl = new URL(rawSrc, window.location.origin).href;
+        const res = await fetch(absUrl);
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        if (dataUrl) img.setAttribute("src", dataUrl);
+      } catch {
+        // Keep original src if fetch fails
+      }
+    })
+  );
+}
+
+function convertPreWrapTextNodesForWord(root: HTMLElement): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodesToProcess: Text[] = [];
+  let current = walker.nextNode();
+  while (current) {
+    const textNode = current as Text;
+    const parent = textNode.parentElement;
+    if (parent && textNode.nodeValue && /\r?\n/.test(textNode.nodeValue)) {
+      const ws = window.getComputedStyle(parent).whiteSpace;
+      if (ws === "pre-wrap" || ws === "pre-line" || ws === "pre") {
+        nodesToProcess.push(textNode);
+      }
+    }
+    current = walker.nextNode();
+  }
+
+  for (const textNode of nodesToProcess) {
+    const parts = (textNode.nodeValue || "").split(/\r?\n/);
+    const frag = document.createDocumentFragment();
+    parts.forEach((part, idx) => {
+      if (idx > 0) frag.appendChild(document.createElement("br"));
+      if (part) frag.appendChild(document.createTextNode(part));
+    });
+    textNode.parentNode?.replaceChild(frag, textNode);
+  }
+}
+
+function convertFlexRowsToTablesForWord(root: HTMLElement): void {
+  // Process innermost flex rows first so nested flex containers work cleanly
+  const allEls = Array.from(root.querySelectorAll<HTMLElement>("*")).reverse();
+  for (const el of allEls) {
+    const cs = window.getComputedStyle(el);
+    if (cs.display !== "flex" && cs.display !== "inline-flex") continue;
+    if (cs.flexDirection === "column" || cs.flexDirection === "column-reverse") continue;
+
+    const children = Array.from(el.children) as HTMLElement[];
+    if (children.length < 2) continue;
+
+    const table = document.createElement("table");
+    table.setAttribute("data-word-layout", "true");
+    table.setAttribute("cellspacing", "0");
+    table.setAttribute("cellpadding", "0");
+    table.style.width = "100%";
+    table.style.borderCollapse = "collapse";
+    table.style.border = "none";
+    table.style.marginTop = cs.marginTop;
+    table.style.marginBottom = cs.marginBottom;
+
+    const tr = document.createElement("tr");
+    const isSpaceBetween = cs.justifyContent === "space-between";
+    children.forEach((child, idx) => {
+      const td = document.createElement("td");
+      td.setAttribute("data-word-layout-cell", "true");
+      td.style.border = "none";
+      td.style.padding = "0";
+      td.style.verticalAlign = "middle";
+      if (isSpaceBetween && idx === children.length - 1) {
+        td.style.textAlign = "right";
+      } else if (isSpaceBetween && idx === 0) {
+        td.style.textAlign = "left";
+      } else if (cs.justifyContent === "center") {
+        td.style.textAlign = "center";
+      }
+      // Copy font styling from parent/child
+      const childCs = window.getComputedStyle(child);
+      td.style.fontWeight = childCs.fontWeight;
+      td.style.fontSize = childCs.fontSize;
+      td.style.color = childCs.color;
+      td.appendChild(child.cloneNode(true));
+      tr.appendChild(td);
+    });
+
+    table.appendChild(tr);
+    el.parentNode?.replaceChild(table, el);
+  }
+}
+
+function normalizeTablesForWord(root: HTMLElement): void {
+  const tables = Array.from(root.querySelectorAll<HTMLTableElement>("table"));
+  for (const table of tables) {
+    if (table.getAttribute("data-word-layout") === "true") continue;
+    table.removeAttribute("border");
+    table.setAttribute("cellspacing", "0");
+    table.style.borderCollapse = "collapse";
+    table.style.border = "none";
+    const cells = Array.from(table.querySelectorAll<HTMLTableCellElement>("th, td"));
+    for (const cell of cells) {
+      if (cell.getAttribute("data-word-layout-cell") === "true") continue;
+      cell.style.border = "1px solid #0f172a";
+      if (!cell.style.padding) {
+        cell.style.padding = "8px 10px";
+      }
+    }
+  }
+}
+
+export async function downloadHtmlAsDoc(
+  htmlContent: string,
+  filename: string,
+  documentTitle = "Official Report"
+): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  const allStyles = (htmlContent.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join("\n");
+  const bodyMatch = htmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const rawBody = bodyMatch ? bodyMatch[1] : htmlContent;
+
+  const tempDiv = document.createElement("div");
+  tempDiv.style.position = "fixed";
+  tempDiv.style.left = "-99999px";
+  tempDiv.style.top = "0";
+  tempDiv.style.width = "960px";
+  tempDiv.innerHTML = `${allStyles}${rawBody}`;
+  document.body.appendChild(tempDiv);
+
+  let resolvedBody = rawBody;
+  try {
+    await inlineImagesForWord(tempDiv);
+    convertPreWrapTextNodesForWord(tempDiv);
+    convertFlexRowsToTablesForWord(tempDiv);
+    normalizeTablesForWord(tempDiv);
+    // Strip the injected <style> tags inside tempDiv before serializing body
+    tempDiv.querySelectorAll("style").forEach((s) => s.remove());
+    resolvedBody = tempDiv.innerHTML;
+  } finally {
+    document.body.removeChild(tempDiv);
+  }
+
+  const wordHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${documentTitle}</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  ${allStyles}
+  <style>
+    @page WordSection1 {
+      size: 210mm 297mm;
+      margin: 12mm 14mm 12mm 14mm;
+      mso-header-margin: 8mm;
+      mso-footer-margin: 8mm;
+    }
+    div.WordSection1 { page: WordSection1; }
+    body {
+      background: #ffffff;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    table {
+      border-collapse: collapse !important;
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    table[data-word-layout="true"],
+    table[data-word-layout="true"] td {
+      border: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="WordSection1">${resolvedBody}</div>
+</body>
+</html>`;
+
+  const blob = new Blob(["\ufeff", wordHtml], { type: "application/msword;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename.toLowerCase().endsWith(".doc") ? filename : `${filename}.doc`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /**
  * Converts a raw standalone HTML string directly into an A4 PDF using html2canvas-pro and jsPDF.
  */
