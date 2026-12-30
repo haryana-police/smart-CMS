@@ -19,19 +19,52 @@ const normalizeNumber = (value: unknown) =>
 
 type Module = "FIR" | "COMPLAINT";
 
-async function backupRow(table: string, id: string, row: unknown) {
+async function backupRow(
+  table: string,
+  id: string,
+  row: unknown,
+  actor?: { id?: string; name?: string; role?: string }
+) {
   const dir = path.join(BACKUP_ROOT, "Renumber");
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(
     path.join(dir, `${table}-${id.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`),
-    JSON.stringify({ at: Date.now(), table, id, row }),
+    JSON.stringify({ at: Date.now(), table, id, row, actor }),
     "utf8"
   );
   await fs.appendFile(
     path.join(BACKUP_ROOT, "audit.log"),
-    JSON.stringify({ at: new Date().toISOString(), action: "renumber-record", table, id }) + "\n",
+    JSON.stringify({
+      at: new Date().toISOString(),
+      action: "renumber-record",
+      table,
+      id,
+      byUserId: actor?.id || null,
+      byName: actor?.name || null,
+      byRole: actor?.role || null,
+    }) + "\n",
     "utf8"
   );
+}
+
+type SessionActor = Awaited<ReturnType<typeof sessionUser>>;
+
+function canActorRenumberFir(
+  user: SessionActor,
+  firStation?: string | null,
+  firDistrict?: string | null
+): boolean {
+  if (!user) return false;
+  if (isDeveloperAdmin(user)) return true;
+  if (user.role === "SHO" || user.id === "usr_sho_1") {
+    return stationMatches(
+      user.stationName ?? undefined,
+      user.district ?? undefined,
+      firStation ?? undefined,
+      firDistrict ?? undefined
+    );
+  }
+  return false;
 }
 
 /**
@@ -132,8 +165,8 @@ async function previewChange(module: Module, id: string, proposed: string) {
 
 export async function GET(req: Request) {
   const user = await sessionUser(req);
-  if (!isDeveloperAdmin(user)) {
-    return NextResponse.json({ error: "Developer Admin only." }, { status: 403 });
+  if (!user) {
+    return NextResponse.json({ error: "Login required." }, { status: 401 });
   }
   const params = new URL(req.url).searchParams;
   const module = String(params.get("module") || "").toUpperCase() as Module;
@@ -142,6 +175,25 @@ export async function GET(req: Request) {
   if (!["FIR", "COMPLAINT"].includes(module) || !id || !proposed) {
     return NextResponse.json({ error: "module, id and proposed are required." }, { status: 400 });
   }
+  const isDev = isDeveloperAdmin(user);
+  const isSho = user.role === "SHO" || user.id === "usr_sho_1";
+  if (!isDev && !(module === "FIR" && isSho)) {
+    return NextResponse.json(
+      { error: "Only Developer Admin or the Police Station SHO can re-number this record." },
+      { status: 403 }
+    );
+  }
+  if (!isDev && module === "FIR") {
+    const firs = await readFirRecords();
+    const record = firs.find(fir => fir.id === id);
+    if (!record) return NextResponse.json({ error: "FIR not found." }, { status: 404 });
+    if (!canActorRenumberFir(user, record.policeStation, record.district)) {
+      return NextResponse.json(
+        { error: "SHO can only re-number FIRs belonging to their own police station." },
+        { status: 403 }
+      );
+    }
+  }
   const result = await previewChange(module, id, proposed);
   if (result.status !== 200) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json(result.preview);
@@ -149,8 +201,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const user = await sessionUser(req);
-  if (!isDeveloperAdmin(user)) {
-    return NextResponse.json({ error: "Developer Admin only." }, { status: 403 });
+  if (!user) {
+    return NextResponse.json({ error: "Login required." }, { status: 401 });
   }
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const module = String(body?.module || "").toUpperCase() as Module;
@@ -159,6 +211,25 @@ export async function POST(req: Request) {
   const expectedOld = typeof body?.expectedOld === "string" ? body.expectedOld : "";
   if (!["FIR", "COMPLAINT"].includes(module) || !id || !proposed) {
     return NextResponse.json({ error: "module, id and proposed are required." }, { status: 400 });
+  }
+  const isDev = isDeveloperAdmin(user);
+  const isSho = user.role === "SHO" || user.id === "usr_sho_1";
+  if (!isDev && !(module === "FIR" && isSho)) {
+    return NextResponse.json(
+      { error: "Only Developer Admin or the Police Station SHO can re-number this record." },
+      { status: 403 }
+    );
+  }
+  if (!isDev && module === "FIR") {
+    const firs = await readFirRecords();
+    const record = firs.find(fir => fir.id === id);
+    if (!record) return NextResponse.json({ error: "FIR not found." }, { status: 404 });
+    if (!canActorRenumberFir(user, record.policeStation, record.district)) {
+      return NextResponse.json(
+        { error: "SHO can only re-number FIRs belonging to their own police station." },
+        { status: 403 }
+      );
+    }
   }
   if (body?.confirm !== true) {
     return NextResponse.json(
@@ -198,7 +269,11 @@ export async function POST(req: Request) {
       );
     }
 
-    await backupRow(table, id, rows[0].payload);
+    await backupRow(table, id, rows[0].payload, {
+      id: user.id,
+      name: user.name,
+      role: user.role,
+    });
     const next = { ...rows[0].payload, [column]: preview.after };
     await prisma.$executeRawUnsafe(
       `UPDATE "${table}" SET payload = $1::jsonb WHERE id = $2`,

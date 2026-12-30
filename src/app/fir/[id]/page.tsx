@@ -71,7 +71,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { openAiInvestigation } from "@/lib/openAiInvestigation";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
-import { isFirVisibleToUser, getAuthoritativeTrackingState } from "@/lib/firIntegrity";
+import { isFirVisibleToUser, getAuthoritativeTrackingState, stationMatches } from "@/lib/firIntegrity";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { ComplaintService } from "@/services/complaintService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -454,6 +454,12 @@ export default function FIRProfilePage() {
     currentUser.role === "SUPER_ADMIN";
   const isSho = (currentUser.role === "SHO" || currentUser.id === "usr_sho_1") && !isMhc;
   const isShoOrAbove = (isSho || isSuperior) && !isMhc;
+  const canRenumberFir = Boolean(
+    fir &&
+      (isDevAdmin ||
+        (isSho &&
+          stationMatches(currentUser.stationName, currentUser.district, fir.policeStation, fir.district)))
+  );
 
   const handleDetailReopenSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1909,11 +1915,12 @@ export default function FIRProfilePage() {
           onSave={handleSaveDocumentEdit}
         />
       )}
-      {isDevAdmin && renumberOpen && fir && (
+      {canRenumberFir && renumberOpen && fir && (
         <RenumberRecordModal
           module="FIR"
           id={fir.id}
           currentNumber={fir.firNumber}
+          actorLabel={isDevAdmin ? "Developer Admin" : "SHO"}
           onClose={() => setRenumberOpen(false)}
           onRenumbered={(next) =>
             setFir((prev) => (prev ? ({ ...prev, firNumber: next } as FIRItem) : prev))
@@ -1961,6 +1968,22 @@ export default function FIRProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          {canRenumberFir && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setRenumberOpen(true)}
+              className="h-9 border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+              title={
+                isDevAdmin
+                  ? "Developer Admin: preview and change the FIR number"
+                  : "SHO: preview and change the FIR number (duplicate check enabled)"
+              }
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Re-number</span>
+            </Button>
+          )}
           {(isDevAdmin || isFirCreator) && (
             <>
               <Button
@@ -1973,18 +1996,6 @@ export default function FIRProfilePage() {
                 <Edit3 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Edit FIR</span>
               </Button>
-              {isDevAdmin && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setRenumberOpen(true)}
-                className="h-9 border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
-                title="Developer Admin: preview and change the FIR number"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Re-number</span>
-              </Button>
-              )}
               {isDevAdmin && (
               <Button
                 size="sm"

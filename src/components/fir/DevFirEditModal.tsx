@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
-import type { FIRItem } from "@/types";
+import { Plus, Scale, Trash2, X } from "lucide-react";
+import type { FIRActSectionEntry, FIRItem } from "@/types";
+import { ActsSectionsDialog } from "@/components/fir/dialogs/ActsSectionsDialog";
 
 export type DevFirSection =
   | "record"
@@ -25,6 +26,103 @@ const LABELS: Record<DevFirSection, string> = {
   contents: "Contents of FIR",
 };
 
+function parseLegacyActsToEntries(
+  actsAndSections?: unknown,
+  actsAndSectionsList?: unknown
+): FIRActSectionEntry[] {
+  if (Array.isArray(actsAndSectionsList) && actsAndSectionsList.length > 0) {
+    const entries: FIRActSectionEntry[] = [];
+    actsAndSectionsList.forEach((raw, idx) => {
+      if (raw && typeof raw === "object") {
+        const obj = raw as Record<string, unknown>;
+        const act = String(obj.act || obj.actName || "").trim();
+        const sections = Array.isArray(obj.sections)
+          ? obj.sections.map((s) => String(s).trim()).filter(Boolean).join(", ")
+          : String(obj.sections || "").trim();
+        if (act || sections) {
+          entries.push({
+            id: String(obj.id || `act-legacy-${idx}`),
+            srNo: entries.length + 1,
+            act,
+            sections,
+          });
+        }
+      } else if (typeof raw === "string" && raw.trim()) {
+        const text = raw.trim();
+        const colonIdx = text.indexOf(":");
+        const dashIdx = text.indexOf(" - ");
+        if (colonIdx !== -1) {
+          entries.push({
+            id: `act-str-${idx}`,
+            srNo: entries.length + 1,
+            act: text.slice(0, colonIdx).trim(),
+            sections: text.slice(colonIdx + 1).trim(),
+          });
+        } else if (dashIdx !== -1) {
+          entries.push({
+            id: `act-str-${idx}`,
+            srNo: entries.length + 1,
+            act: text.slice(0, dashIdx).trim(),
+            sections: text.slice(dashIdx + 3).trim(),
+          });
+        } else {
+          entries.push({
+            id: `act-str-${idx}`,
+            srNo: entries.length + 1,
+            act: text,
+            sections: "",
+          });
+        }
+      }
+    });
+    if (entries.length > 0) return entries;
+  }
+
+  const raw = String(actsAndSections || "").trim();
+  if (!raw) return [];
+  return raw
+    .split(/\s*;\s*/)
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+    .map((segment, idx) => {
+      const colonIdx = segment.indexOf(":");
+      const dashIdx = segment.indexOf(" - ");
+      if (colonIdx !== -1) {
+        return {
+          id: `act-raw-${idx}`,
+          srNo: idx + 1,
+          act: segment.slice(0, colonIdx).trim(),
+          sections: segment.slice(colonIdx + 1).trim(),
+        };
+      }
+      if (dashIdx !== -1) {
+        return {
+          id: `act-raw-${idx}`,
+          srNo: idx + 1,
+          act: segment.slice(0, dashIdx).trim(),
+          sections: segment.slice(dashIdx + 3).trim(),
+        };
+      }
+      return {
+        id: `act-raw-${idx}`,
+        srNo: idx + 1,
+        act: segment,
+        sections: "",
+      };
+    });
+}
+
+function formatActsSummary(list: FIRActSectionEntry[]): string {
+  return list
+    .filter((entry) => entry.act.trim() || entry.sections.trim())
+    .map((entry) => {
+      const act = entry.act.trim();
+      const sections = entry.sections.trim();
+      return act && sections ? `${act}: ${sections}` : act || sections;
+    })
+    .join("; ");
+}
+
 export function DevFirEditModal({
   fir,
   open,
@@ -46,6 +144,8 @@ export function DevFirEditModal({
   );
 
   const [form, setForm] = useState<Record<string, string>>({});
+  const [actsList, setActsList] = useState<FIRActSectionEntry[]>([]);
+  const [actsDialogOpen, setActsDialogOpen] = useState(false);
   const [accused, setAccused] = useState<Accused[]>(initialAccused);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +154,8 @@ export function DevFirEditModal({
     if (!open) return;
     setError("");
     setAccused(initialAccused);
+    setActsList(parseLegacyActsToEntries(src.actsAndSections, src.actsAndSectionsList));
+    setActsDialogOpen(false);
     setForm({
       firNumber: String(src.firNumber || ""),
       firDate: String(src.firDate || ""),
@@ -84,17 +186,22 @@ export function DevFirEditModal({
     setSaving(true);
     setError("");
     try {
-      const sections = form.actsAndSections
-        .split(/[,;]/)
-        .map((value) => value.trim())
-        .filter(Boolean);
+      const normalizedActsList: FIRActSectionEntry[] = actsList
+        .filter((entry) => entry.act.trim() || entry.sections.trim())
+        .map((entry, idx) => ({
+          id: entry.id || `act-${Date.now()}-${idx}`,
+          srNo: idx + 1,
+          act: entry.act.trim(),
+          sections: entry.sections.trim(),
+        }));
+      const formattedActs = formatActsSummary(normalizedActsList);
       const patch: Record<string, unknown> = {
         complainantName: form.complainantName,
         complainantFatherName: form.complainantFatherName,
         complainantPhone: form.complainantPhone,
         complainantAddress: form.complainantAddress,
-        actsAndSections: form.actsAndSections,
-        actsAndSectionsList: sections,
+        actsAndSections: formattedActs,
+        actsAndSectionsList: normalizedActsList,
         occurrenceDateFrom: form.occurrenceDateFrom,
         occurrenceDateTo: form.occurrenceDateTo,
         incidentDateFrom: form.occurrenceDateFrom,
@@ -197,14 +304,66 @@ export function DevFirEditModal({
           )}
 
           {show(["acts"]) && (
-            <label className="block font-semibold text-slate-700">
-              Acts & Sections (comma separated)
-              <input
-                value={form.actsAndSections || ""}
-                onChange={(event) => set("actsAndSections", event.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-xs text-slate-900"
-              />
-            </label>
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Scale className="h-3.5 w-3.5 text-red-700" />
+                  <span>Acts &amp; Sections ({actsList.length})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActsDialogOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#0b192c] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#13294b] cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Add / Edit Acts &amp; Sections</span>
+                </button>
+              </div>
+
+              {actsList.length === 0 ? (
+                <div className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-3 text-center text-[11px] text-slate-500">
+                  No Acts &amp; Sections selected. Click &ldquo;Add / Edit Acts &amp; Sections&rdquo; to select using the FIR Register format.
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="border-b border-slate-200 bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                      <tr>
+                        <th className="w-10 px-2 py-1.5 text-center">#</th>
+                        <th className="px-2.5 py-1.5">Act</th>
+                        <th className="px-2.5 py-1.5">Sections</th>
+                        <th className="w-10 px-2 py-1.5 text-center">Del</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {actsList.map((entry, idx) => (
+                        <tr key={entry.id || idx} className="hover:bg-slate-50">
+                          <td className="px-2 py-1.5 text-center font-mono text-slate-500">{idx + 1}</td>
+                          <td className="px-2.5 py-1.5 font-semibold text-slate-800">{entry.act || "—"}</td>
+                          <td className="px-2.5 py-1.5 font-mono text-blue-800">{entry.sections || "—"}</td>
+                          <td className="px-2 py-1.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActsList((prev) =>
+                                  prev
+                                    .filter((_, i) => i !== idx)
+                                    .map((item, i) => ({ ...item, srNo: i + 1 }))
+                                )
+                              }
+                              className="rounded p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              title="Remove this act/section entry"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           )}
 
           {show(["occurrence"]) && (
@@ -315,6 +474,21 @@ export function DevFirEditModal({
           </button>
         </div>
       </div>
+
+      <ActsSectionsDialog
+        isOpen={actsDialogOpen}
+        onClose={() => setActsDialogOpen(false)}
+        currentList={actsList}
+        onSave={(updated) => {
+          setActsList(
+            updated.map((entry, idx) => ({
+              ...entry,
+              srNo: idx + 1,
+            }))
+          );
+          set("actsAndSections", formatActsSummary(updated));
+        }}
+      />
     </div>
   );
 }

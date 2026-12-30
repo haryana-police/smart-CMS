@@ -16,12 +16,14 @@ export function RenumberRecordModal({
   module,
   id,
   currentNumber,
+  actorLabel = "Developer Admin",
   onClose,
   onRenumbered,
 }: {
   module: "FIR" | "COMPLAINT";
   id: string;
   currentNumber: string;
+  actorLabel?: string;
   onClose: () => void;
   onRenumbered?: (next: string) => void;
 }) {
@@ -88,7 +90,7 @@ export function RenumberRecordModal({
     >
       <div className="bg-white rounded-xl p-5 space-y-3 w-full max-w-lg shadow-xl">
         <h2 className="text-sm font-bold text-slate-900">
-          Re-number {module === "FIR" ? "FIR" : "complaint"} — Developer Admin
+          Re-number {module === "FIR" ? "FIR" : "complaint"} — {actorLabel}
         </h2>
         <p className="text-xs text-slate-500">
           Current number: <span className="font-mono font-semibold">{currentNumber}</span>

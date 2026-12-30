@@ -528,6 +528,9 @@ function FIRRegisterPageContent() {
     firPersistence.refresh().catch(() => {}).finally(() => fetchFirs());
   };
 
+  const lastAutoSyncRef = useRef(0);
+  const autoSyncInFlightRef = useRef(false);
+
   useEffect(() => {
     const unsubscribe = firService.subscribe(() => {
       fetchFirs();
@@ -537,7 +540,32 @@ function FIRRegisterPageContent() {
     // at sign-in, so FIRs synced/imported after sign-in stay invisible (the
     // register kept showing an older count until a re-login).
     firPersistence.refresh().catch(() => {});
-    return unsubscribe;
+
+    const runAutoSync = (force = false) => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (autoSyncInFlightRef.current) return;
+      if (!force && now - lastAutoSyncRef.current < 8_000) return;
+      lastAutoSyncRef.current = now;
+      autoSyncInFlightRef.current = true;
+      firPersistence
+        .refresh()
+        .catch(() => {})
+        .finally(() => {
+          autoSyncInFlightRef.current = false;
+          fetchFirs();
+        });
+    };
+    const handleVisibilityOrFocus = () => runAutoSync(false);
+    const intervalId = window.setInterval(() => runAutoSync(true), 30_000);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      unsubscribe();
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
   }, []);
 
   // Close column search input on click outside
@@ -1505,6 +1533,105 @@ function FIRRegisterPageContent() {
             }`}
           />
         </Button>
+
+        {/* Columns Selector (Desktop only — placed right next to Advance Filters) */}
+        <div className="relative hidden md:block shrink-0" ref={columnDropdownRef}>
+          <button
+            type="button"
+            onClick={() => setColumnDropdownOpen(!columnDropdownOpen)}
+            className={`flex items-center gap-1.5 h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3 text-xs font-semibold text-slate-700 bg-white border rounded-lg sm:rounded-xl hover:bg-slate-50 transition-colors shadow-2xs whitespace-nowrap cursor-pointer ${
+              columnDropdownOpen ? "border-slate-400 bg-slate-100" : "border-slate-300"
+            }`}
+            title="Configure Table Columns"
+          >
+            <Columns3 className="w-3.5 h-3.5 text-slate-500" />
+            <span>Columns</span>
+            <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${columnDropdownOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {columnDropdownOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-2 text-xs animate-in fade-in-50">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 px-1">
+                <span className="font-bold text-slate-800">Toggle Columns</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={resetColumns}
+                    className="text-[11px] text-red-600 hover:underline font-medium cursor-pointer"
+                  >
+                    Reset All
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-1 py-1">
+                {Object.entries({
+                  firNumber: "FIR Number",
+                  dateTime: "Date & Time",
+                  complainant: "Complainant",
+                  actsPlace: "Acts & Occurrence",
+                  status: "Status",
+                  assignedIo: "Investigating Officer",
+                  daysPending: "Days in Progress",
+                  action: "Actions",
+                }).map(([key, label]) => {
+                  const isChecked = visibleColumns[key as keyof typeof visibleColumns];
+                  return (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 cursor-pointer text-slate-700 select-none"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleColumn(key as keyof typeof visibleColumns)}
+                        className="w-3.5 h-3.5 rounded text-red-600 focus:ring-red-500 border-slate-300"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
+
+                {customCols.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100">
+                    <span className="text-[10px] font-bold text-indigo-700 uppercase px-1">
+                      Custom Columns (Table Manager)
+                    </span>
+                    <div className="space-y-1 mt-1">
+                      {customCols.map((c) => {
+                        const isChecked = visibleColumns[c.key] ?? c.isActive;
+                        return (
+                          <label
+                            key={c.key}
+                            className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-indigo-50/50 cursor-pointer text-slate-700 select-none text-[11px]"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleColumn(c.key)}
+                              className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300"
+                            />
+                            <span className="truncate">{c.label}</span>
+                            <span className="text-[9px] font-semibold bg-indigo-100 text-indigo-700 px-1 rounded ml-auto">
+                              Custom
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="pt-2 border-t border-slate-100 space-y-1 px-1">
+                <Link
+                  href="/settings?tab=table-manager"
+                  className="flex items-center justify-between text-[11px] font-bold text-indigo-600 hover:text-indigo-800 pt-1"
+                >
+                  <span>{t("+ कॉलम जोड़ें या प्रबंधित करें", "+ Add/Manage Columns")}</span>
+                  <span>&rarr;</span>
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
         </div>
       </div>
 
@@ -1530,17 +1657,6 @@ function FIRRegisterPageContent() {
               <span>{t("दिनांक", "Dates")}</span>
               {(dateFrom || dateTo) && <span className="w-1.5 h-1.5 rounded-full bg-red-600" />}
             </button>
-
-            {/* Mobile Refresh */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refreshFirs}
-              className="h-9 w-9 p-0 border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0 animate-in fade-in-50 duration-200"
-              title="Refresh FIR Register"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            </Button>
           </div>
 
           {true && (
@@ -1629,113 +1745,6 @@ function FIRRegisterPageContent() {
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
               </div>
             </div>
-
-            {/* Columns Selector (Desktop only — hidden on < md mobile view) */}
-            <div className="relative hidden md:block" ref={columnDropdownRef}>
-              <button
-                onClick={() => setColumnDropdownOpen(!columnDropdownOpen)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-2xs"
-                title="Configure Table Columns"
-              >
-                <Columns3 className="w-3.5 h-3.5 text-slate-500" />
-                <span>Columns</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
-
-              {columnDropdownOpen && (
-                <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 text-xs animate-in fade-in-50">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 px-1">
-                    <span className="font-bold text-slate-800">Toggle Columns</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={resetColumns}
-                        className="text-[11px] text-red-600 hover:underline font-medium cursor-pointer"
-                      >
-                        Reset All
-                      </button>
-                    </div>
-                  </div>
-                  <div className="space-y-1 py-1">
-                    {Object.entries({
-                      firNumber: "FIR Number",
-                      dateTime: "Date & Time",
-                      complainant: "Complainant",
-                      actsPlace: "Acts & Occurrence",
-                      status: "Status",
-                      assignedIo: "Investigating Officer",
-                      daysPending: "Days in Progress",
-                      action: "Actions",
-                    }).map(([key, label]) => {
-                      const isChecked = visibleColumns[key as keyof typeof visibleColumns];
-                      return (
-                        <label
-                          key={key}
-                          className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 cursor-pointer text-slate-700 select-none"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleColumn(key as keyof typeof visibleColumns)}
-                            className="w-3.5 h-3.5 rounded text-red-600 focus:ring-red-500 border-slate-300"
-                          />
-                          <span>{label}</span>
-                        </label>
-                      );
-                    })}
-
-                    {customCols.length > 0 && (
-                      <div className="pt-2 border-t border-slate-100">
-                        <span className="text-[10px] font-bold text-indigo-700 uppercase px-1">
-                          Custom Columns (Table Manager)
-                        </span>
-                        <div className="space-y-1 mt-1">
-                          {customCols.map((c) => {
-                            const isChecked = visibleColumns[c.key] ?? c.isActive;
-                            return (
-                              <label
-                                key={c.key}
-                                className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-indigo-50/50 cursor-pointer text-slate-700 select-none text-[11px]"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => toggleColumn(c.key)}
-                                  className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300"
-                                />
-                                <span className="truncate">{c.label}</span>
-                                <span className="text-[9px] font-semibold bg-indigo-100 text-indigo-700 px-1 rounded ml-auto">
-                                  Custom
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="pt-2 border-t border-slate-100 space-y-1 px-1">
-                    <Link
-                      href="/settings?tab=table-manager"
-                      className="flex items-center justify-between text-[11px] font-bold text-indigo-600 hover:text-indigo-800 pt-1"
-                    >
-                      <span>{t("+ कॉलम जोड़ें या प्रबंधित करें", "+ Add/Manage Columns")}</span>
-                      <span>&rarr;</span>
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Desktop Refresh Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refreshFirs}
-              className="hidden lg:inline-flex border-slate-200 text-slate-700 shadow-2xs"
-              title="Refresh FIR Register"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            </Button>
           </div>
 
           {/* Desktop Inline Date Range Search: From - To */}
