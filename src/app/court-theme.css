@@ -12,13 +12,13 @@
   /* Readable interface text across registers, badges, dialogs and actions.
      Document editors and printable sheets retain their own typography. */
   .cms-court-theme :where(main, [role="dialog"], .cms-report-actions)
-    :where(.text-xs, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
-    font-size: 12px;
+    :where([class*="text-xs"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[11.5px]"], [class*="text-[12px]"], [class*="text-[12.5px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
+    font-size: 13px;
     line-height: 1.5;
   }
   .cms-court-theme :where(main, [role="dialog"], .cms-report-actions)
-    :where(.text-sm, [class~="text-[13px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, a.cms-module-card h3) {
-    font-size: 13px;
+    :where([class*="text-sm"], [class*="text-[13px]"]):not(.a4-sheet *, .printable-content *, [contenteditable="true"], [contenteditable="true"] *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, a.cms-module-card h3) {
+    font-size: 14px;
     line-height: 1.5;
   }
   .cms-report-actions button {

@@ -50,6 +50,7 @@ import {
   BadgeAlert,
   Scale,
   X,
+  Search,
   UploadCloud,
   Eye,
   RefreshCw,
@@ -293,7 +294,7 @@ const TEMPLATE_DROPDOWN_OPTIONS = [
 const REPORT_DROPDOWN_OPTIONS = [
   {
     key: "GAMINI" as RecommendationReportType,
-    label: "1. Gamini",
+    label: "1. Zamini",
     desc: "Land & Boundary Demarcation Dispute",
     icon: Landmark,
     badgeBg: "bg-amber-50 text-amber-800 border-amber-300",
@@ -511,7 +512,10 @@ export default function ComplaintProfilePage() {
 
   const [documentModalOpen, setDocumentModalOpen] = useState(false);
   const [docName, setDocName] = useState("");
-  const [docCategory, setDocCategory] = useState("Official Letter / Notice");
+  const [docCategory, setDocCategory] = useState("Medico-Legal (MLR)");
+  const [docCategoryTouched, setDocCategoryTouched] = useState(false);
+  const [docSearchQuery, setDocSearchQuery] = useState("");
+  const [reportSearchQuery, setReportSearchQuery] = useState("");
   const [docDesc, setDocDesc] = useState("");
   const [docFileName, setDocFileName] = useState("");
   const [docFileSize, setDocFileSize] = useState("");
@@ -1257,17 +1261,19 @@ export default function ComplaintProfilePage() {
       setDocName(file.name.replace(/\.[^/.]+$/, ""));
     }
 
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    if (file.type.includes("pdf")) {
-      setDocCategory("Official PDF Document");
-    } else if (file.type.includes("image") || ["jpg", "jpeg", "png", "webp"].includes(ext || "")) {
-      setDocCategory("Scan / Certified Copy");
-    } else if (file.type.includes("sheet") || file.type.includes("excel") || ["xls", "xlsx", "csv"].includes(ext || "")) {
-      setDocCategory("Bank / Transaction Ledger");
-    } else if (file.type.includes("word") || ["doc", "docx", "odt", "txt"].includes(ext || "")) {
-      setDocCategory("Written Statement / Affidavit");
-    } else {
-      setDocCategory("Other Official Record");
+    if (!docCategoryTouched) {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      if (file.type.includes("pdf")) {
+        setDocCategory("Official PDF Document");
+      } else if (file.type.includes("image") || ["jpg", "jpeg", "png", "webp"].includes(ext || "")) {
+        setDocCategory("Scan / Certified Copy");
+      } else if (file.type.includes("sheet") || file.type.includes("excel") || ["xls", "xlsx", "csv"].includes(ext || "")) {
+        setDocCategory("Bank / UPI Statement");
+      } else if (file.type.includes("word") || ["doc", "docx", "odt", "txt"].includes(ext || "")) {
+        setDocCategory("Written Statement / Affidavit");
+      } else {
+        setDocCategory("Other Official Record");
+      }
     }
 
     const reader = new FileReader();
@@ -1287,7 +1293,11 @@ export default function ComplaintProfilePage() {
       return;
     }
 
-    const finalName = docFileName || (docName ? (docName.includes(".") ? docName : `${docName}.pdf`) : "Official_Document.pdf");
+    const trimmedTitle = docName.trim();
+    const rawExt = docFileName && docFileName.includes(".") ? docFileName.slice(docFileName.lastIndexOf(".")) : "";
+    const finalName = trimmedTitle
+      ? (/\.[a-z0-9]{2,5}$/i.test(trimmedTitle) ? trimmedTitle : `${trimmedTitle}${rawExt || ".pdf"}`)
+      : (docFileName || "Official_Document.pdf");
 
     try {
       const addedDoc = await ComplaintService.addDocument(
@@ -1324,6 +1334,8 @@ export default function ComplaintProfilePage() {
       setDocFileName("");
       setDocFileSize("");
       setDocFileDataUrl(undefined);
+      setDocCategory("Medico-Legal (MLR)");
+      setDocCategoryTouched(false);
       setDocumentModalOpen(false);
       await loadComplaint();
       setActiveTab("documents");
@@ -1400,6 +1412,14 @@ export default function ComplaintProfilePage() {
   const [sendingReportToSho, setSendingReportToSho] = useState(false);
 
   // Trigger EO Send to SHO Modal
+  const canEoSendReportToSho =
+    isAssignedEo &&
+    !isReportReviewPending &&
+    complaint?.workflowState !== "SHO_APPROVED" &&
+    complaint?.shoDecision !== "APPROVE" &&
+    !complaint?.isFirRegistered &&
+    !isComplaintClosedStatus(complaint?.status);
+
   const handleOpenEoSendToShoModal = (report?: ComplaintReportItem) => {
     if (!isAssignedEo) {
       alert("Access Denied: Only the assigned Enquiry Officer can send the enquiry report to SHO.");
@@ -1451,7 +1471,7 @@ export default function ComplaintProfilePage() {
       );
       setComplaint(updated);
       setEoSendToShoModalOpen(false);
-      alert(`शिकायत ${complaint.complaintNumber} की जांच रिपोर्ट (${displayCat} सिफारिश सहित) SHO ID को भेज दी गई है। यह शिकायत अब SHO रिव्यू डेस्क पर उपलब्ध है।`);
+      alert(`Enquiry report for complaint ${complaint.complaintNumber} (with ${displayCat} recommendation) has been sent to the SHO. This complaint is now available on the SHO Review Desk.`);
       await loadComplaint();
     } catch (err) {
       console.error("Error sending report to SHO:", err);
@@ -2439,8 +2459,53 @@ export default function ComplaintProfilePage() {
       }
     });
 
+    list.sort((a, b) => {
+      const ta = a.uploadedAt ? new Date(a.uploadedAt).getTime() : 0;
+      const tb = b.uploadedAt ? new Date(b.uploadedAt).getTime() : 0;
+      return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+    });
+
     return list;
   }, [complaint, evidenceRefreshTrigger]);
+
+  const filteredDocuments = useMemo(() => {
+    const q = docSearchQuery.trim().toLowerCase();
+    if (!q) return combinedDocuments;
+    return combinedDocuments.filter((doc) =>
+      [doc.fileName, doc.fileCategory, doc.uploadedBy, doc.description]
+        .some((v) => String(v || "").toLowerCase().includes(q))
+    );
+  }, [combinedDocuments, docSearchQuery]);
+
+  const visibleReports = useMemo(() => {
+    const list = complaint?.reports || [];
+    if (!isSho || isMhc) return list;
+    return list.filter((report) => {
+      const isShoAuthored =
+        /\bSHO\b/i.test(report.createdByRole || "") ||
+        /\bSHO\b/i.test(report.officerRank || "");
+      const isSent =
+        Boolean(report.sentToSho || (report as any).isSentToSho || report.sentToSo) ||
+        Boolean(complaint?.isSentToSho && complaint?.eoRecommendedReportId && complaint.eoRecommendedReportId === report.id);
+      return isSent || isShoAuthored;
+    });
+  }, [complaint?.reports, complaint?.isSentToSho, complaint?.eoRecommendedReportId, isSho, isMhc]);
+
+  const filteredReports = useMemo(() => {
+    const q = reportSearchQuery.trim().toLowerCase();
+    if (!q) return visibleReports;
+    return visibleReports.filter((report) =>
+      [
+        report.title,
+        report.reportTypeLabel,
+        report.reportType,
+        report.recommendationType,
+        report.createdBy,
+        report.officerName,
+        report.officerRank,
+      ].some((v) => String(v || "").toLowerCase().includes(q))
+    );
+  }, [visibleReports, reportSearchQuery]);
 
   // Handle instant preview for any document
   const handlePreviewDocument = async (doc: ComplaintDocumentItem) => {
@@ -2921,53 +2986,29 @@ export default function ComplaintProfilePage() {
           FIR is already registered for this complaint. This report is saved in Reports; the complaint's pre-FIR approval/closure workflow does not apply. Continue further action in the linked FIR using View FIR in Register.
         </div>
       )}
-      {isReportReviewPending && !isSho && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-4 text-sm" role="status">
-          Report sent to SHO — awaiting review. The authorized SHO can view the report and approve or return it for correction. Approval leads to FIR registration, NCR or closure; rejection returns it to the assigned EO for correction and resubmission.
-        </div>
-      )}
       {/* 4. SHO REPORT REVIEW BANNER (VIEW REPORT -> APPROVE & REJECT) */}
       {isSho && !isMhc && isReportReviewPending && (
-        <div className={`rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs animate-in fade-in-50 border-2 ${
+        <div className={`rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-xs animate-in fade-in-50 border-2 ${
           !isReportViewed ? "bg-amber-50/90 border-amber-400" : "bg-blue-50 border-blue-400"
         }`}>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-2xs ${
-                !isReportViewed ? "bg-amber-600 text-white animate-pulse" : "bg-blue-700 text-white"
-              }`}>
-                {!isReportViewed
-                  ? t("समीक्षा लंबित", "Review Pending")
-                  : t("SHO अनुमोदन आवश्यक", "SHO Approval Required")}
-              </span>
-              <h3 className={`font-bold text-sm ${!isReportViewed ? "text-amber-950" : "text-blue-950"}`}>
-                {t(
-                  `SHO निर्णय के लिए जांच आख्या तैयार (${complaint.assignedEoName || complaint.eoRecommendedBy || "जांच अधिकारी"})`,
-                  `Enquiry Report Ready for SHO Decision (${complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"})`
-                )}
-              </h3>
-            </div>
-            <p className={`text-xs leading-relaxed ${!isReportViewed ? "text-amber-900" : "text-blue-900"}`}>
-              {t("EO अनुशंसा:", "EO Recommendation:")}{" "}
-              <strong className="font-bold uppercase bg-white px-2 py-0.5 rounded border border-current">
-                {complaint.eoRecommendedCategory
-                  ? (complaint.eoRecommendedCategory === "FIR_RECOMMEND"
-                    ? t("FIR अनुशंसित", "FIR Recommend")
-                    : complaint.eoRecommendedCategory === "CLOSURE"
-                      ? t("समाप्ति / क्लोज़र", "Closure")
-                      : "NCR")
-                  : (complaint.eoOutcome || t("लंबित", "Pending"))}
-              </strong>.{" "}
-              {!isReportViewed
-                ? t(
-                    "कृपया पहले जांच आख्या देखें। रिपोर्ट देखने के बाद ही स्वीकृत या अस्वीकृत करने का विकल्प उपलब्ध होगा।",
-                    "Please view the Enquiry Report first. Approve or Reject options will be available after viewing the report."
-                  )
-                : t(
-                    "जांच आख्या का अवलोकन पूर्ण हुआ। अब आप रिपोर्ट को स्वीकृत (अंतिम श्रेणी चयन) या अस्वीकृत कर सकते हैं।",
-                    "Enquiry Report review is complete. You can now Approve (select final category) or Reject the report."
-                  )}
-            </p>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-2xs shrink-0 ${
+              !isReportViewed ? "bg-amber-600 text-white animate-pulse" : "bg-blue-700 text-white"
+            }`}>
+              {!isReportViewed ? "Review Pending" : "Approval Required"}
+            </span>
+            <h3 className={`font-bold text-sm truncate ${!isReportViewed ? "text-amber-950" : "text-blue-950"}`}>
+              Enquiry Report ({complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"})
+            </h3>
+            <span className="text-xs font-bold uppercase bg-white px-2 py-0.5 rounded border border-current text-slate-800 shrink-0">
+              {complaint.eoRecommendedCategory
+                ? (complaint.eoRecommendedCategory === "FIR_RECOMMEND"
+                  ? "FIR Recommend"
+                  : complaint.eoRecommendedCategory === "CLOSURE"
+                    ? "Closure"
+                    : "NCR")
+                : (complaint.eoOutcome || "Pending")}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -3070,23 +3111,14 @@ export default function ComplaintProfilePage() {
         finalFirRecommended ||
         complaint.status === "FIR Recommend"
       ) && (
-        <div className="bg-red-50 border-2 border-red-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs animate-in fade-in-50">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                {isFinalApproved ? "FIR Sanctioned" : "FIR Registration Ready"}
-              </span>
-              <h3 className="font-bold text-sm text-red-950">
-                {isFinalApproved
-                  ? "Supervisory Approval Granted: Regular FIR Registration Pending"
-                  : "SHO Approved (FIR Recommend): Ready for Registration — Sent to SO in Parallel"}
-              </h3>
-            </div>
-            <p className="text-xs text-red-800 leading-relaxed">
-              {isFinalApproved
-                ? <>Enquiry findings and FIR recommendation have been approved by the Supervisory Officer (SO). Click below to formally register FIR. Status: <strong>FIR Recommend</strong>.</>
-                : <>Report has been forwarded to <strong>{complaint.soName || "the Supervisory Officer (SO)"}</strong> for review/approval in parallel. You can formally register the FIR now without waiting. Status: <strong>FIR Recommend</strong>.</>}
-            </p>
+        <div className="bg-red-50 border-2 border-red-400 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-xs animate-in fade-in-50">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black uppercase tracking-wider bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
+              {isFinalApproved ? "FIR Sanctioned" : "FIR Ready"}
+            </span>
+            <h3 className="font-bold text-sm text-red-950">
+              Regular FIR Registration Pending
+            </h3>
           </div>
 
           <div className="flex items-center gap-2">
@@ -3142,7 +3174,7 @@ export default function ComplaintProfilePage() {
           {[
             { key: "overview", label: t("अवलोकन", "Overview"), icon: Eye, count: null },
             { key: "documents", label: t("दस्तावेज़", "Documents"), icon: UploadCloud, count: combinedDocuments.length },
-            { key: "reports", label: t("रिपोर्ट्स", "Reports"), icon: FileCheck2, count: complaint.reports?.length || 0 },
+            { key: "reports", label: t("रिपोर्ट्स", "Reports"), icon: FileCheck2, count: visibleReports.length },
             { key: "history", label: t("इतिहास", "History"), icon: HistoryIcon, count: combinedHistory.length },
             { key: "links", label: t("लिंक", "Links"), icon: Link2, count: complaint.isCrossComplaint || complaint.linkedComplaintNumber ? 1 : 0 },
             {
@@ -3174,7 +3206,7 @@ export default function ComplaintProfilePage() {
               <button
                 key={tab.key}
                 onClick={() => handleTabSelect(tab.key as ActiveTab)}
-                className={`flex items-center gap-1.5 min-h-[44px] py-2.5 px-3 border-b-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center gap-1.5 min-h-[44px] py-2.5 px-3 border-b-2 text-[14px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
                     ? "border-blue-600 text-blue-600"
                     : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
@@ -3666,31 +3698,54 @@ export default function ComplaintProfilePage() {
 
         {/* TAB 2: DOCUMENTS (Official repository for all evidence, intake documents, autofill forms, and case files) */}
         {activeTab === "documents" && (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="hidden font-bold text-slate-900 text-sm sm:text-base items-center gap-2">
-                  <UploadCloud className="w-5 h-5 text-blue-600" />
-                  <span>Official Documents &amp; Evidence Repository</span>
-                </h3>
-
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {canUploadDocument && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setDocumentModalOpen(true)}
-                    className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold self-start sm:self-auto cursor-pointer"
-                  >
-                    <UploadCloud className="w-3.5 h-3.5" />
-                    <span>{t("दस्तावेज़ अपलोड करें", "Upload Document")}</span>
-                  </Button>
+          <div className="space-y-3">
+            {(combinedDocuments.length > 0 || canUploadDocument) && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                {combinedDocuments.length > 0 ? (
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={docSearchQuery}
+                      onChange={(e) => setDocSearchQuery(e.target.value)}
+                      placeholder="Search documents by title, category, officer or remarks..."
+                      className="w-full h-9 pl-8.5 pr-8 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b192c]"
+                    />
+                    {docSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setDocSearchQuery("")}
+                        aria-label="Clear document search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div />
                 )}
+                <div className="flex items-center justify-end gap-3 shrink-0">
+                  {combinedDocuments.length > 0 && (
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Showing {filteredDocuments.length} of {combinedDocuments.length} documents
+                    </span>
+                  )}
+                  {canUploadDocument && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setDocumentModalOpen(true)}
+                      className="min-h-[44px] sm:min-h-9 h-auto py-2 gap-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <UploadCloud className="w-3.5 h-3.5" />
+                      <span>{t("दस्तावेज़ अपलोड करें", "Upload Document")}</span>
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-
-            {combinedDocuments && combinedDocuments.length > 0 ? (
+            )}
+            {filteredDocuments && filteredDocuments.length > 0 ? (
               <Card className="border-slate-200 shadow-xs overflow-hidden">
                 {/* Mobile Card View (< md) - hidden so table format shows on all viewports */}
                 <div className="hidden divide-y divide-slate-100">
@@ -3841,12 +3896,12 @@ export default function ComplaintProfilePage() {
                         <th className="py-3 px-4">Category</th>
                         <th className="py-3 px-4">Uploaded By</th>
                         <th className="py-3 px-4">Date &amp; Time</th>
-                        <th className="py-3 px-4 text-right">Size</th>
+                        <th className="py-3 px-4">Remarks</th>
                         <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {combinedDocuments.map((doc) => {
+                      {filteredDocuments.map((doc) => {
                         const cat = detectCategory(doc.fileName, doc.fileCategory);
                         const cleanDocId = doc.id?.replace(/^(?:att_|doc_|doc_att_)/, "");
                         const evidenceRec =
@@ -3855,7 +3910,12 @@ export default function ComplaintProfilePage() {
                           (doc.fileName ? universalEvidenceService.getByFileName(doc.fileName, complaint.id) : null);
 
                         return (
-                          <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors">
+                          <tr
+                            key={doc.id}
+                            onClick={() => handlePreviewDocument(doc)}
+                            title="Click row to preview document"
+                            className="hover:bg-blue-50/40 transition-colors cursor-pointer"
+                          >
                             <td className="py-3 px-4 font-semibold text-slate-900">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div
@@ -3888,7 +3948,10 @@ export default function ComplaintProfilePage() {
                                     ) : evidenceRec?.processingStatus === "FAILED" ? (
                                       <button
                                         type="button"
-                                        onClick={() => handleRetryEvidence(evidenceRec.id)}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleRetryEvidence(evidenceRec.id);
+                                        }}
                                         title={evidenceRec.errorMessage ? `${evidenceRec.errorMessage} — Click to retry processing` : "Processing failed — Click to restart processing"}
                                         className="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-300 hover:border-red-400 px-1.5 py-0.5 rounded cursor-pointer transition-colors shadow-2xs group"
                                       >
@@ -3897,20 +3960,6 @@ export default function ComplaintProfilePage() {
                                         <span className="text-[9px] underline font-semibold text-red-700 ml-0.5">(Retry)</span>
                                       </button>
                                     ) : null}
-
-                                    {(evidenceRec?.rawDocument?.sha256Hash || doc.dataUrl || doc.fileUrl) && (
-                                      <span
-                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded shadow-2xs"
-                                        title={
-                                          evidenceRec?.rawDocument?.sha256Hash
-                                            ? `Authoritative Original Document • SHA-256: ${evidenceRec.rawDocument.sha256Hash}`
-                                            : "Authoritative Original Document"
-                                        }
-                                      >
-                                        <ShieldCheck className="w-2.5 h-2.5 text-blue-600" />
-                                        Original
-                                      </span>
-                                    )}
 
                                     {evidenceRec?.verificationStatus === "HUMAN_VERIFIED" && (
                                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-300 px-1.5 py-0.5 rounded shadow-2xs" title="Human-verified case data">
@@ -3931,8 +3980,12 @@ export default function ComplaintProfilePage() {
                             <td className="py-3 px-4 text-slate-500 font-mono">
                               {formatDateTime(doc.uploadedAt)}
                             </td>
-                            <td className="py-3 px-4 text-right font-mono text-slate-500">{doc.fileSize}</td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="py-3 px-4 text-slate-600 max-w-[240px]">
+                              <span className="line-clamp-2" title={doc.description || ""}>
+                                {doc.description?.trim() ? doc.description : "—"}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                               <div className="flex items-center justify-end gap-1.5">
                                 {evidenceRec?.processingStatus === "FAILED" && (
                                   <button
@@ -3955,15 +4008,6 @@ export default function ComplaintProfilePage() {
                                     )}
                                   </button>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => handlePreviewDocument(doc)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
-                                  title="Instant Preview without downloading"
-                                >
-                                  <Eye className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>Preview</span>
-                                </button>
                                 <a
                                   href={
                                     evidenceRec
@@ -4008,6 +4052,14 @@ export default function ComplaintProfilePage() {
                     </tbody>
                   </table>
                 </div>
+              </Card>
+            ) : combinedDocuments.length > 0 ? (
+              <Card className="border-slate-200">
+                <CardContent className="p-8 text-center text-slate-500 space-y-2">
+                  <Search className="w-7 h-7 mx-auto text-slate-300" />
+                  <p className="font-semibold text-sm text-slate-700">No matching documents found</p>
+                  <p className="text-xs">Try a different keyword or clear the search filter.</p>
+                </CardContent>
               </Card>
             ) : (
               <Card className="border-dashed border-2 border-slate-200">
@@ -4159,7 +4211,29 @@ export default function ComplaintProfilePage() {
                 </h3>
               </div>
 
-              <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+                {/* Search Bar before Table/Cards toggle */}
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={reportSearchQuery}
+                    onChange={(e) => setReportSearchQuery(e.target.value)}
+                    placeholder="Search reports by title, category, officer..."
+                    className="w-full h-9 pl-8.5 pr-8 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b192c]"
+                  />
+                  {reportSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setReportSearchQuery("")}
+                      aria-label="Clear report search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
                 {/* View Mode Toggle: a single icon button on phones, Table / Cards pills from sm up */}
                 <button
                   type="button"
@@ -4244,8 +4318,7 @@ export default function ComplaintProfilePage() {
                       <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in-50 zoom-in-95">
                         <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                           <div>
-                            <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 flex items-center gap-1">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                            <p className="text-[11px] font-black uppercase tracking-wider text-amber-800">
                               <span>Select Recommendation Report (6 Types)</span>
                             </p>
                             <p className="text-[10px] text-slate-500">
@@ -4254,46 +4327,25 @@ export default function ComplaintProfilePage() {
                           </div>
                         </div>
                         <div className="py-1.5 space-y-1">
-                          {REPORT_DROPDOWN_OPTIONS.map((cat) => {
-                            const IconComponent = cat.icon;
-                            return (
-                              <button
-                                key={cat.key}
-                                type="button"
-                                onClick={() => {
-                                  handleNavigateToReportDraft(cat.key);
-                                }}
-                                className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-amber-50/80 transition-colors flex items-center gap-2.5 group cursor-pointer border border-transparent hover:border-amber-200"
-                              >
-                                <div className="p-2 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-amber-100 group-hover:text-amber-800 shrink-0">
-                                  <IconComponent className="w-4 h-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between">
-                                    <p className="font-bold text-slate-800 group-hover:text-amber-950 truncate">
-                                      {cat.label}
-                                    </p>
-                                    <span className="text-[10px] font-mono text-slate-400 group-hover:text-amber-700 font-semibold">
-                                      Auto Draft
-                                    </span>
-                                  </div>
-                                  <p className="text-[10px] text-slate-500 group-hover:text-amber-800 truncate">
-                                    {cat.desc}
-                                  </p>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="pt-2 border-t border-slate-100 px-2 flex items-center justify-between">
-                          <Link
-                            href={`/enquiry-workspace/drafts?complaintId=${complaint.id}`}
-                            className="text-[11px] text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1 font-medium"
-                            onClick={() => setGenerateReportDropdownOpen(false)}
-                          >
-                            <span>Open Full Enquiry Workspace</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Link>
+                          {REPORT_DROPDOWN_OPTIONS.map((cat) => (
+                            <button
+                              key={cat.key}
+                              type="button"
+                              onClick={() => {
+                                handleNavigateToReportDraft(cat.key);
+                              }}
+                              className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-amber-50/80 transition-colors flex items-center group cursor-pointer border border-transparent hover:border-amber-200"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="font-bold text-slate-800 group-hover:text-amber-950 truncate">
+                                  {cat.label}
+                                </p>
+                                <p className="text-[10px] text-slate-500 group-hover:text-amber-800 truncate">
+                                  {cat.desc}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -4303,25 +4355,24 @@ export default function ComplaintProfilePage() {
             </div>
 
             {/* Reports List */}
-            {complaint.reports && complaint.reports.length > 0 ? (
+            {filteredReports.length > 0 ? (
               reportsViewMode === "table" ? (
                 /* TABULAR FORM VIEW */
                 <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                   <div className="overflow-x-auto">
-                    <table className="cms-complaint-reports-table w-full text-left text-xs border-collapse">
+                    <table className="cms-complaint-reports-table w-full min-w-[820px] table-fixed text-left text-xs border-collapse">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 font-bold">
                           <th className="py-3 px-3.5 w-12 text-center">#</th>
-                          <th className="py-3 px-3.5">Report / Order Title</th>
-                          <th className="py-3 px-3.5 w-36">Category</th>
-                          <th className="py-3 px-3.5 w-40">Status</th>
-                          <th className="py-3 px-3.5 w-44">Officer &amp; Dispatch</th>
-                          <th className="py-3 px-3.5 w-32">Date</th>
-                          <th className="py-3 px-3.5 w-36 text-right">Actions</th>
+                          <th className="py-3 px-3.5 w-[35%]">Report / Order Title</th>
+                          <th className="py-3 px-3.5 w-[15%]">Category</th>
+                          <th className="py-3 px-3.5 w-[20%]">Officer &amp; Dispatch</th>
+                          <th className="py-3 px-3.5 w-[12%]">Date</th>
+                          <th className="py-3 px-3.5 w-[18%] text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {complaint.reports.map((report, idx) => {
+                        {filteredReports.map((report, idx) => {
                           const isDraftStatus = report.status === "Draft";
                           const isShoAuthored = /\bSHO\b/i.test(report.createdByRole || "") || /\bSHO\b/i.test(report.officerRank || "");
 
@@ -4332,8 +4383,8 @@ export default function ComplaintProfilePage() {
                               </td>
 
                               {/* Title & Findings */}
-                              <td className="py-3 px-3.5 align-top space-y-1">
-                                <div className="font-bold text-slate-900 text-xs sm:text-sm">
+                              <td className="py-3 px-3.5 align-top space-y-1 whitespace-normal break-words">
+                                <div className="font-bold text-slate-900 text-xs sm:text-sm whitespace-normal break-words leading-snug">
                                   {report.title}
                                 </div>
                               </td>
@@ -4343,7 +4394,7 @@ export default function ComplaintProfilePage() {
                                 <div className="flex flex-wrap items-center gap-1">
                                   {report.recommendationType === "GAMINI" || report.recommendationType === "JAMINI_LAND_DISPUTE" ? (
                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1">
-                                      🌾 Gamini
+                                      🌾 Zamini
                                     </span>
                                   ) : report.recommendationType === "DIWANI" || report.recommendationType === "DIWANI_CIVIL_MONEY" ? (
                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-300 flex items-center gap-1">
@@ -4374,30 +4425,6 @@ export default function ComplaintProfilePage() {
                                 {report.isUploaded && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200 inline-block">
                                     Uploaded File
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* Status */}
-                              <td className="py-3 px-3.5 align-top">
-                                {report.sentToSo ? (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1 w-fit">
-                                    <Send className="w-3 h-3 text-emerald-600" />
-                                    <span>Sent to SO{report.soName ? ` · ${report.soName}` : ""}</span>
-                                  </span>
-                                ) : report.sentToSho ? (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 font-mono flex items-center gap-1 w-fit">
-                                    <Send className="w-3 h-3 text-blue-600" />
-                                    <span>Sent to SHO</span>
-                                  </span>
-                                ) : isDraftStatus ? (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono inline-block">
-                                    Status: Draft
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1 w-fit">
-                                    <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                    <span>Saved in Complaint</span>
                                   </span>
                                 )}
                               </td>
@@ -4447,7 +4474,7 @@ export default function ComplaintProfilePage() {
                                     </Button>
                                   </div>
                                   )}
-{!isShoAuthored && isAssignedEo && !report.sentToSho && (
+{!isShoAuthored && canEoSendReportToSho && !report.sentToSho && (
                                     <Button
                                       type="button"
                                       variant="primary"
@@ -4572,7 +4599,7 @@ export default function ComplaintProfilePage() {
               ) : (
                 /* CARDS VIEW */
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {complaint.reports.map((report) => {
+                  {filteredReports.map((report) => {
                     const isSavedInComplaint = report.status === "Saved in Complaint" || report.status === "Saved" || !report.status;
                     const isDraftStatus = report.status === "Draft";
                           const isShoAuthored = /\bSHO\b/i.test(report.createdByRole || "") || /\bSHO\b/i.test(report.officerRank || "");
@@ -4586,7 +4613,7 @@ export default function ComplaintProfilePage() {
                                 {/* Recommendation Type Badges (Gamini, Diwani, NCR, FIR, Nivaran, Razinama) */}
                                 {report.recommendationType === "GAMINI" || report.recommendationType === "JAMINI_LAND_DISPUTE" ? (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-semibold flex items-center gap-1">
-                                    🌾 Gamini (Land Dispute)
+                                    🌾 Zamini (Land Dispute)
                                   </span>
                                 ) : report.recommendationType === "DIWANI" || report.recommendationType === "DIWANI_CIVIL_MONEY" ? (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-300 font-semibold flex items-center gap-1">
@@ -4629,12 +4656,7 @@ export default function ComplaintProfilePage() {
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono">
                                     Status: Draft
                                   </span>
-                                ) : (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono flex items-center gap-1">
-                                    <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                    <span>Saved in Complaint</span>
-                                  </span>
-                                )}
+                                ) : null}
 
                                 {report.isUploaded && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200">
@@ -4658,12 +4680,20 @@ export default function ComplaintProfilePage() {
                             </span>
                           </div>
 
-                          {report.conclusionSummary && (
-                            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-sans line-clamp-2">
-                              <span className="font-bold text-slate-900">Findings: </span>
-                              {report.conclusionSummary}
-                            </div>
-                          )}
+                          {report.conclusionSummary && (() => {
+                            const raw = String(report.conclusionSummary || "").replace(/\s+/g, " ").trim();
+                            const beforeBody = raw.split(/\bRespected Sir\b|\bSir,\b|\bमहोदय\b/i)[0]?.trim() || raw;
+                            const firstSentence = beforeBody.split(/(?<=[.!?।])\s+/)[0]?.trim() || beforeBody;
+                            const subjectSummary = firstSentence.length > 110 ? `${firstSentence.slice(0, 107).trimEnd()}...` : firstSentence;
+                            return (
+                              <div className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-sans">
+                                <p className="truncate" title={raw}>
+                                  <span className="font-bold text-slate-900">Findings: </span>
+                                  <span>{subjectSummary}</span>
+                                </p>
+                              </div>
+                            );
+                          })()}
 
                           <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                             <span>
@@ -4703,7 +4733,7 @@ export default function ComplaintProfilePage() {
                                     </Button>
                                   </div>
                                   )}
-{!isShoAuthored && isAssignedEo && !report.sentToSho && (
+{!isShoAuthored && canEoSendReportToSho && !report.sentToSho && (
                               <Button
                                 type="button"
                                 variant="primary"
@@ -5590,9 +5620,6 @@ export default function ComplaintProfilePage() {
                   <UploadCloud className="w-4 h-4 text-blue-600" />
                   <span>Upload Official Document (Any Format)</span>
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Attach documents in any format — saved with automatic date & time stamp.
-                </p>
               </div>
               <button onClick={() => setDocumentModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-5 h-5" />
@@ -5661,7 +5688,10 @@ export default function ComplaintProfilePage() {
                 <label className="block font-semibold text-slate-700 mb-1">Document Classification</label>
                 <select
                   value={docCategory}
-                  onChange={(e) => setDocCategory(e.target.value)}
+                  onChange={(e) => {
+                    setDocCategory(e.target.value);
+                    setDocCategoryTouched(true);
+                  }}
                   className="w-full rounded-lg border border-slate-300 p-2 text-slate-900 bg-white"
                 >
                   <option value="Medico-Legal (MLR)">Medico-Legal (MLR)</option>
@@ -5692,17 +5722,6 @@ export default function ComplaintProfilePage() {
                   placeholder="Brief note about the document contents or evidentiary relevance..."
                   className="w-full rounded-lg border border-slate-300 p-2 text-slate-900 bg-white"
                 />
-              </div>
-
-              {/* Timestamp & Chain of Custody notice */}
-              <div className="p-2.5 bg-blue-50/70 border border-blue-200 rounded-lg flex items-center justify-between text-[11px] text-blue-900">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Will be saved with exact date & time stamp</span>
-                </span>
-                <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-800">
-                  {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}
-                </span>
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
@@ -6880,7 +6899,7 @@ export default function ComplaintProfilePage() {
                 <label className="font-semibold text-slate-700 block mb-1.5">
                   Mandatory Enquiry Outcome <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setUploadReportOutcome("Complete")}
@@ -6901,24 +6920,6 @@ export default function ComplaintProfilePage() {
 
                   <button
                     type="button"
-                    onClick={() => setUploadReportOutcome("Pending")}
-                    className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
-                      uploadReportOutcome === "Pending"
-                        ? "border-amber-500 bg-amber-50/80 ring-2 ring-amber-500/20"
-                        : "border-slate-200 hover:border-slate-300 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-amber-950">2. Pending</span>
-                      {uploadReportOutcome === "Pending" && <CheckCircle2 className="w-4 h-4 text-amber-600" />}
-                    </div>
-                    <p className="text-[10px] text-slate-600 leading-tight">
-                      Interim report. Status remains Pending. Complaint stays in EO active queue.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => setUploadReportOutcome("FIR Recommend")}
                     className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
                       uploadReportOutcome === "FIR Recommend"
@@ -6927,7 +6928,7 @@ export default function ComplaintProfilePage() {
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-red-950">3. FIR Recommend</span>
+                      <span className="font-bold text-xs text-red-950">2. FIR Recommend</span>
                       {uploadReportOutcome === "FIR Recommend" && <CheckCircle2 className="w-4 h-4 text-red-600" />}
                     </div>
                     <p className="text-[10px] text-slate-600 leading-tight">

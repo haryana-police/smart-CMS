@@ -83,21 +83,21 @@ export function EoSendingToShoModal({
     badgeClass: string;
   }[] = [
     {
-      value: "NCR",
-      label: "1. NCR",
-      subtext: "Non-Cognizable Offence (असंज्ञेय अपराध) — NCR दर्ज करने की सिफारिश",
-      badgeClass: "bg-blue-50 text-blue-800 border-blue-200",
+      value: "FIR_RECOMMEND",
+      label: "1. FIR Recommend",
+      subtext: "Cognizable Offence",
+      badgeClass: "bg-red-50 text-red-800 border-red-200",
     },
     {
-      value: "FIR_RECOMMEND",
-      label: "2. FIR Recommend",
-      subtext: "Cognizable Offence (संज्ञेय अपराध) — नियमित FIR दर्ज करने की सिफारिश",
-      badgeClass: "bg-red-50 text-red-800 border-red-200",
+      value: "NCR",
+      label: "2. NCR",
+      subtext: "Non-Cognizable Offence",
+      badgeClass: "bg-blue-50 text-blue-800 border-blue-200",
     },
     {
       value: "CLOSURE",
       label: "3. Closure",
-      subtext: "Matter Settled / Civil Nature / Unsubstantiated — मामला बंद / निस्तारण की सिफारिश",
+      subtext: "Matter Settled / Civil Nature / Unsubstantiated",
       badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
     },
   ];
@@ -115,9 +115,6 @@ export function EoSendingToShoModal({
             <Send className="w-5 h-5 text-amber-400" />
             <div>
               <h3 className="font-bold text-sm">Send Complaint Report to SHO</h3>
-              <p className="text-[11px] text-slate-300">
-                Select your recommended category before dispatching
-              </p>
             </div>
           </div>
           <button
@@ -161,7 +158,7 @@ export function EoSendingToShoModal({
           {/* Mandatory Category Selection */}
           <div className="space-y-2">
             <label className="block font-bold text-slate-800 text-xs flex items-center justify-between">
-              <span>Select Recommended Category (अनिवार्य):</span>
+              <span>Select Recommended Category:</span>
               <span className="text-[11px] font-normal text-rose-600 font-semibold">
                 * Required to Send
               </span>
@@ -206,14 +203,6 @@ export function EoSendingToShoModal({
                 );
               })}
             </div>
-          </div>
-
-          {/* Explanation note */}
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px] leading-relaxed flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <span>
-              <strong>Note:</strong> Your selected category will be submitted as the EO Recommendation to the Station House Officer (SHO). It will <strong>NOT</strong> become the final category until the SHO reviews and approves it.
-            </span>
           </div>
 
           {/* Remarks */}

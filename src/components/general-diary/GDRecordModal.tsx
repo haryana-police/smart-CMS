@@ -285,11 +285,11 @@ export function GDRecordModal({
           <div
             id="printable-gd-record"
             ref={printRef}
-            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white border border-slate-400 p-8 sm:p-10 max-[399px]:p-3 max-[399px]:space-y-3 max-[399px]:min-h-0 text-slate-950 space-y-5 font-serif shadow-sm relative my-3 min-h-[750px] h-auto"
-            style={{ lineHeight: "1.6" }}
+            className="cms-paper-sheet w-full max-w-[800px] mx-auto bg-white p-5 sm:p-7 max-[399px]:p-3 text-slate-950 space-y-3 font-serif shadow-sm relative my-2 h-auto"
+            style={{ lineHeight: "1.5" }}
           >
             {/* Haryana Police Official Header */}
-            <div className="text-center pb-2 border-b-2 border-slate-900">
+            <div className="text-center pb-1.5 border-b-2 border-slate-900">
               <h1 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-950">
                 {isHindi ? "रोजनामचा रजिस्टर नंबर II" : "General Diary Register No. II"}
               </h1>
@@ -298,127 +298,89 @@ export function GDRecordModal({
               </p>
             </div>
 
-            {/* GD Number & Timestamp Bar - 2x2 on Mobile, 3 Columns on Desktop */}
-            <div className="border border-slate-400 p-3 bg-white grid grid-cols-2 sm:grid-cols-3 max-[399px]:grid-cols-1 max-[399px]:gap-2 text-xs sm:text-sm font-sans">
-              {/* Column 1: GD Number */}
-              <div className="flex flex-col items-start justify-start">
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="font-bold text-slate-900 shrink-0">
-                    {isHindi ? "रपट नंबर:" : "GD Number:"}
-                  </span>
-                  <span className="font-mono font-bold text-slate-950 border border-slate-400 px-2 sm:px-2.5 py-0.5 bg-slate-50 text-xs sm:text-sm">
-                    {displayGdNumber}
-                  </span>
-                </div>
-              </div>
-
-              {/* Column 2: Date */}
-              <div className="flex flex-col items-start sm:items-center justify-start">
-                <div className="flex flex-wrap items-center justify-start sm:justify-center gap-1.5 sm:gap-2">
-                  <span className="font-bold text-slate-800 shrink-0">
-                    {isHindi ? "दिनांक:" : "Date:"}
-                  </span>
-                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2 sm:px-2.5 py-0.5 text-xs sm:text-sm">
-                    {activityDateDisplay}
-                  </span>
-                  {(() => {
-                    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(activityDateDisplay || "");
-                    if (!m) return null;
-                    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-                    if (Number.isNaN(d.getTime())) return null;
-                    const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
-                    return (
-                      <span className="hidden sm:inline text-xs sm:text-sm font-semibold text-blue-900">
-                        ({dayName})
-                      </span>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Column 3: Time */}
-              <div className="flex flex-col items-start sm:items-end justify-start">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-800">
-                    {isHindi ? "समय:" : "Time:"}
-                  </span>
-                  <span className="font-mono text-slate-950 font-semibold bg-slate-50 border border-slate-300 px-2 sm:px-2.5 py-0.5 text-xs sm:text-sm">
-                    {activityTimeDisplay}
-                  </span>
-                </div>
-                <div className="text-slate-500 text-[10px] mt-0.5">
-                  <span>{isHindi ? "सर्वर: " : "Server: "}</span>
-                  <span className="font-mono">
-                    {formatDateTime(record.officialCreationTimestamp)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Mobile-only 4th cell (Row 2 Right, below Date & right of Time): Day */}
-              {(() => {
-                const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(activityDateDisplay || "");
-                if (!m) return null;
+            {/* GD Number, Date, Day & Time - Simple Clean Format (No Colored Boxes, No Duplicate Day, No Server Time) */}
+            {(() => {
+              const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(activityDateDisplay || "");
+              let dayName = "";
+              if (m) {
                 const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-                if (Number.isNaN(d.getTime())) return null;
-                const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
-                return (
-                  <div className="flex sm:hidden flex-col items-start justify-start">
+                if (!Number.isNaN(d.getTime())) {
+                  dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+                }
+              }
+              return (
+                <div className="border-b border-slate-300 pb-2.5 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-xs sm:text-sm font-sans">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 shrink-0">
+                      {isHindi ? "रपट नंबर:" : "GD Number:"}
+                    </span>
+                    <span className="font-mono font-bold text-slate-950">
+                      {displayGdNumber}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 shrink-0">
+                      {isHindi ? "समय:" : "Time:"}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-950">
+                      {activityTimeDisplay}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 shrink-0">
+                      {isHindi ? "दिनांक:" : "Date:"}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-950">
+                      {activityDateDisplay}
+                    </span>
+                  </div>
+                  {dayName && (
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-slate-700 shrink-0">
                         {isHindi ? "दिन:" : "Day:"}
                       </span>
-                      <span className="font-semibold text-blue-900 bg-slate-50 border border-slate-300 px-2 py-0.5 text-xs">
+                      <span className="font-semibold text-slate-950">
                         {dayName}
                       </span>
                     </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Officer Details - Single Row Bar */}
-            <div className="border border-slate-400 p-3 bg-white text-xs sm:text-sm font-sans">
-              <div className="flex flex-row items-center gap-6 max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-2">
-                <div className="flex items-center gap-1.5 shrink-0 min-w-[150px] max-[399px]:min-w-0">
-                  <User className="w-3.5 h-3.5 text-slate-700" />
-                  <span className="font-bold text-slate-800 uppercase tracking-wide text-xs">
-                    {isHindi ? "इंद्राज अधिकारी:" : "Entry For Officer:"}
-                  </span>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-900">
-                  <div>
-                    <span className="font-semibold text-slate-700">{isHindi ? "पद: " : "Rank: "}</span>
-                    <span className="text-slate-950 font-medium">{record.entryForOfficer.rank}</span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-slate-700">{isHindi ? "नाम: " : "Name: "}</span>
-                    <span className="font-bold text-slate-950">{record.entryForOfficer.name}</span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-slate-700">{isHindi ? "बेल्ट/UPC: " : "Belt/UPC: "}</span>
-                    <span className="font-mono text-slate-950 font-semibold">
-                      {record.entryForOfficer.beltNumber || record.entryForOfficer.pno}
-                    </span>
-                  </div>
+              );
+            })()}
+
+            {/* Officer Details - Clean Inline Row */}
+            <div className="border-b border-slate-300 pb-2.5 text-xs sm:text-sm font-sans">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-900">
+                <div>
+                  <span className="font-bold text-slate-700">{isHindi ? "पद: " : "Rank: "}</span>
+                  <span className="text-slate-950 font-medium">{record.entryForOfficer.rank}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-slate-700">{isHindi ? "नाम: " : "Name: "}</span>
+                  <span className="font-bold text-slate-950">{record.entryForOfficer.name}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-slate-700">{isHindi ? "बेल्ट/UPC: " : "Belt/UPC: "}</span>
+                  <span className="font-mono text-slate-950 font-semibold">
+                    {record.entryForOfficer.beltNumber || record.entryForOfficer.pno}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Classification & Subject */}
-            <div className="border border-slate-400 p-3 bg-white space-y-2 text-xs sm:text-sm font-sans">
-              <div className="flex flex-row items-center gap-2 max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-0.5">
-                <span className="font-bold text-slate-800 min-w-[150px] shrink-0 max-[399px]:min-w-0">
+            {/* Classification & Subject - Compact Gap */}
+            <div className="border-b border-slate-300 pb-2.5 space-y-1.5 text-xs sm:text-sm font-sans">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="font-bold text-slate-700 shrink-0">
                   {isHindi ? "इंद्राज का प्रकार:" : "Entry Type:"}
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-slate-950">
-                    {isHindi ? record.typeDisplayHi : record.typeDisplay}
-                  </span>
-                </div>
+                <span className="font-bold text-slate-950">
+                  {isHindi ? record.typeDisplayHi : record.typeDisplay}
+                </span>
               </div>
 
-              <div className="flex flex-row items-start gap-2 max-[399px]:flex-col max-[399px]:gap-0.5 pt-2 border-t border-slate-300">
-                <span className="font-bold text-slate-800 min-w-[150px] shrink-0 max-[399px]:min-w-0 uppercase tracking-wide">
+              <div className="flex items-baseline gap-2">
+                <span className="font-bold text-slate-700 shrink-0 uppercase tracking-wide">
                   {isHindi ? "विषय:" : "Subject:"}
                 </span>
                 <span className="font-bold text-slate-950 flex-1 min-w-0 leading-snug break-words [overflow-wrap:anywhere]">
@@ -468,7 +430,13 @@ export function GDRecordModal({
             )}
 
             {/* Related Records Cross-Reference Strip */}
-            {record.relatedRecords && Object.values(record.relatedRecords).some(Boolean) && (
+            {Boolean(
+              record.relatedRecords?.complaintNumber ||
+                record.relatedRecords?.firNumber ||
+                record.relatedRecords?.vehicleNumber ||
+                record.relatedRecords?.personName ||
+                record.relatedRecords?.destinationLocation
+            ) && (
               <div className="border border-slate-400 p-3 bg-white space-y-1.5 text-xs font-sans">
                 <h5 className="font-bold text-slate-800 uppercase text-[11px] flex items-center gap-1.5 border-b border-slate-300 pb-1">
                   <Layers className="w-3.5 h-3.5 text-slate-700" />
@@ -522,11 +490,11 @@ export function GDRecordModal({
             )}
 
             {/* Official Narrative / विवरण */}
-            <div className="space-y-1.5 font-sans">
-              <h4 className="font-bold text-slate-900 text-xs sm:text-sm uppercase tracking-wide border-b border-slate-400 pb-1">
+            <div className="space-y-1 font-sans">
+              <h4 className="font-bold text-slate-900 text-xs sm:text-sm uppercase tracking-wide border-b border-slate-300 pb-1">
                 {isHindi ? "विवरण:" : "Brief:"}
               </h4>
-              <div className="border border-slate-400 p-4 bg-white text-xs sm:text-sm text-slate-950 leading-relaxed font-sans whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+              <div className="py-2 text-xs sm:text-sm text-slate-950 leading-relaxed font-sans whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {cleanGdNarrative(record.narrative)}
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useLanguage } from "@/context/LanguageContext";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { formatPoliceRank } from "@/lib/complaintFormatters";
@@ -698,33 +699,35 @@ export function SitFormModal({ mode, initialSit, onClose, onSaved }: SitFormModa
               )}
 
               <div className="flex h-8 items-center gap-1">
-                <input
-                  type="date"
-                  value={firDateFrom}
-                  max={firDateTo || undefined}
-                  onChange={(e) => {
-                    setFirDateFrom(e.target.value);
-                    setFirPage(1);
-                    setFirLoading(true);
-                  }}
-                  aria-label="From date"
-                  title={isHi ? "शुरुआती तारीख" : "From date"}
-                  className="h-8 w-[132px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-[#203c88]"
-                />
+                <div className="w-[136px]">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={firDateFrom}
+                    max={firDateTo || undefined}
+                    onValueChange={(val) => {
+                      setFirDateFrom(val);
+                      setFirPage(1);
+                      setFirLoading(true);
+                    }}
+                    placeholder="DD/MM/YYYY"
+                    title={isHi ? "शुरुआती तारीख" : "From date"}
+                  />
+                </div>
                 <span className="text-[10px] text-slate-400">–</span>
-                <input
-                  type="date"
-                  value={firDateTo}
-                  min={firDateFrom || undefined}
-                  onChange={(e) => {
-                    setFirDateTo(e.target.value);
-                    setFirPage(1);
-                    setFirLoading(true);
-                  }}
-                  aria-label="To date"
-                  title={isHi ? "अंतिम तारीख" : "To date"}
-                  className="h-8 w-[132px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-[#203c88]"
-                />
+                <div className="w-[136px]">
+                  <DatePickerDDMMYYYY
+                    size="sm"
+                    value={firDateTo}
+                    min={firDateFrom || undefined}
+                    onValueChange={(val) => {
+                      setFirDateTo(val);
+                      setFirPage(1);
+                      setFirLoading(true);
+                    }}
+                    placeholder="DD/MM/YYYY"
+                    title={isHi ? "अंतिम तारीख" : "To date"}
+                  />
+                </div>
                 {(firDateFrom || firDateTo) && (
                   <button
                     type="button"

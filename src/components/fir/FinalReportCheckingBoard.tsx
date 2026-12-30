@@ -33,7 +33,7 @@ export function FinalReportCheckingBoard({ station, district, userId }: { statio
     finally { setBusy(''); }
   };
   return <section className="bg-white border rounded-xl p-4 space-y-4">
-    <div className="flex justify-between"><div><h2 className="font-bold text-lg">Final Reports — CHI & Case Progress</h2><p className="text-xs text-slate-500">Backend records · {district || station} · CHI submission moves Completed investigations to Completed Cases and continued investigations to Partial.</p></div><button className="text-sm underline" onClick={() => setRefresh(n => n + 1)}>Refresh</button></div>
+    <div className="flex justify-between"><div><h2 className="font-bold text-lg">Final Reports — CHI & Case Progress</h2><p className="text-xs text-slate-500">Backend records · {district || station} · CHI submission moves Completed investigations to Completed Cases and continued investigations to Partial.</p></div></div>
     <div className="flex flex-wrap gap-2">{Object.entries(stages).map(([key, label]) => <button key={key} onClick={() => setStage(key as keyof typeof stages)} className={`px-3 py-2 border rounded-lg text-xs font-semibold ${stage === key ? 'bg-blue-900 text-white' : 'bg-slate-50'}`}>{label} ({items.filter(row => row.report.finalReportWorkflow?.state === key).length})</button>)}</div>
     {error && <p role="alert" className="p-3 bg-red-50 text-red-800 rounded">{error}</p>}
     {loading ? <p className="text-sm">Loading backend reports…</p> : <div className="space-y-3">{items.filter(row => row.report.finalReportWorkflow?.state === stage).map(({firNumber, report}) => <div key={report.id} className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">

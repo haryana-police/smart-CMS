@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Keyboard, X } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { canCreateGdEntryRole } from "@/lib/officerRoles";
 
 const SHORTCUTS = [
   { keys: "Alt + 1", desc: "Home / Dashboard" },
@@ -24,6 +26,7 @@ const SHORTCUTS = [
 export function GlobalKeyboardShortcuts() {
   const router = useRouter();
   const pathname = usePathname();
+  const { currentUser } = useAuth();
   const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
@@ -124,15 +127,16 @@ export function GlobalKeyboardShortcuts() {
       // N -> New Entry in current module
       if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault();
-        if (pathname.startsWith("/general-diary")) router.push("/general-diary/new");
-        else if (pathname.startsWith("/complaints")) router.push("/complaints/register");
+        if (pathname.startsWith("/general-diary")) {
+          if (canCreateGdEntryRole(currentUser)) router.push("/general-diary/new");
+        } else if (pathname.startsWith("/complaints")) router.push("/complaints/register");
         else if (pathname.startsWith("/fir")) router.push("/fir/register");
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [router, pathname, helpOpen]);
+  }, [router, pathname, helpOpen, currentUser]);
 
   if (!helpOpen) return null;
 

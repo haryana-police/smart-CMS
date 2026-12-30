@@ -7,7 +7,7 @@
 .cms-court-theme .cms-complaint-reports-table td:nth-child(4) > span {white-space:nowrap}
 .cms-court-theme .cms-complaint-reports-table td svg {flex-shrink:0}
 .cms-court-theme .cms-complaint-reports-table :is(th,td):last-child {width:160px}
-.cms-court-theme .cms-complaint-reports-table .cms-report-row-actions > button {display:inline-flex;align-items:center;justify-content:center;width:132px;min-width:132px;height:32px;min-height:32px;padding:0 10px!important;font-size:11px;white-space:nowrap;box-sizing:border-box}
+.cms-court-theme .cms-complaint-reports-table .cms-report-row-actions > button {display:inline-flex;align-items:center;justify-content:center;width:132px;min-width:132px;height:32px;min-height:32px;padding:0 10px!important;font-size:12.5px;white-space:nowrap;box-sizing:border-box}
 .cms-court-theme .cms-dossier-modal form {font-size:13px}
 .cms-court-theme .cms-dossier-modal .cms-dossier-field-grid > div {display:flex;flex-direction:column;min-width:0}
 .cms-court-theme .cms-dossier-modal .cms-dossier-field-grid > div > label,
@@ -105,7 +105,7 @@
 .cms-court-theme .cms-fir-table table {border:none!important}
 .cms-court-theme .cms-fir-toolbar :is(input,select,button) {border-radius:7px!important}
 .cms-court-theme .cms-fir-toolbar :is(input,select) {min-height:38px;font-size:13px}
-.cms-court-theme .cms-register-table table {border:none;font-size:13px;min-width:850px}
+.cms-court-theme .cms-register-table table {border:none;font-size:13.5px;min-width:850px}
 .cms-court-theme .cms-register-table :is(thead,thead tr,thead th) {background:#f8fafc!important;color:#5b6b82!important;border-color:#e6eaf1!important;font-weight:600!important}
 .cms-court-theme .cms-register-table thead :is(button,span,svg) {color:#5b6b82!important}
 .cms-court-theme .cms-register-table :is(td,th) {padding:16px 14px!important;border-left:none;border-right:none}
@@ -124,7 +124,7 @@
 
 /* Global Form Typography Enhancement (Complaint, FIR, GD, Registrations, Modals) */
 .cms-court-theme :where(main, [role="dialog"], form) label:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *, thead *) {
-  font-size: 13.5px !important;
+  font-size: 14px !important;
   line-height: 1.4 !important;
   background: transparent !important;
   border: none !important;
@@ -132,20 +132,36 @@
   padding: 0 !important;
 }
 .cms-court-theme :where(main, [role="dialog"], form) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea):not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) {
-  font-size: 15px !important;
+  font-size: 15.5px !important;
   line-height: 1.45 !important;
 }
 .cms-court-theme :where(main, [role="dialog"], form) select option {
   font-size: 14.5px !important;
 }
 .cms-court-theme :where(main, [role="dialog"], form) :where(input, textarea)::placeholder {
-  font-size: 13.5px !important;
+  font-size: 14px !important;
 }
 .cms-court-theme :where(main, [role="dialog"], form) :where(label:has(input[type="checkbox"]), label:has(input[type="radio"])) {
   font-size: 14px !important;
 }
 .cms-court-theme :where(main, [role="dialog"], form) :where(.text-\[10px\], .text-\[11px\], p[class*="text-red-"]):not(.a4-sheet *, [id^="printable-"] *, table *) {
-  font-size: 12.5px !important;
+  font-size: 13px !important;
+}
+
+/* Readable Table Typography & Clean Column Wrapping (excludes printable A4/FIR sheets) */
+.cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) th {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) td {
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) td :is(button, a, span[class*="rounded"]) {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 @media(max-width:1023px){.cms-court-theme .cms-main {padding:16px}}

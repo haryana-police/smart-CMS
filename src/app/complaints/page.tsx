@@ -1835,22 +1835,7 @@ function ComplaintListContent() {
             />
           </button>
 
-          {/* Quick Refresh Button (Desktop) */}
-          <button
-            type="button"
-            onClick={() => {
-              fetchComplaints();
-              fetchSavedDrafts();
-            }}
-            aria-label="Refresh Complaints Register"
-            className="hidden sm:flex h-8 px-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold items-center gap-1 shadow-2xs hover:text-slate-900 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-            title="Refresh Complaints Register"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-            <span>Refresh</span>
-          </button>
-
-          {/* Saved Drafts Button (Desktop) */}
+          {/* Saved Drafts Button */}
           <button
             type="button"
             onClick={() => {

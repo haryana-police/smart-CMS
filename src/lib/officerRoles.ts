@@ -35,3 +35,8 @@ export function canRegisterComplaintRole(user?: { role?: string; rank?: string; 
   if (!user) return false;
   return user.role === 'SHO' || user.role === 'DSP_SUBDIV' || isSpOrUnallottedDsp(user);
 }
+
+export function canCreateGdEntryRole(user?: { role?: string } | null): boolean {
+  if (!user?.role) return false;
+  return normalizeOfficerRole(user.role) === 'SHO';
+}

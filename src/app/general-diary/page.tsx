@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
+import { canCreateGdEntryRole } from "@/lib/officerRoles";
 import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import {
@@ -113,6 +114,7 @@ function GeneralDiaryContent() {
   const { t } = useLanguage();
   const router = useRouter();
   const { currentUser } = useAuth();
+  const canCreateGdEntry = canCreateGdEntryRole(currentUser);
   const { supervisoryStation, supervisoryStations } = useSupervisoryStation();
   const searchParams = useSearchParams();
   const printRegisterFromNav = searchParams.get("printRegister") === "1";
@@ -887,8 +889,10 @@ function GeneralDiaryContent() {
 
   function openRecordPreview(record: GeneralDiaryRecord) {
     if (record.status === "SUGGESTED" || record.status === "DRAFT") {
-      router.push(`/general-diary/new?editDraft=${record.id}`);
-      return;
+      if (canCreateGdEntry) {
+        router.push(`/general-diary/new?editDraft=${record.id}`);
+        return;
+      }
     }
     setSelectedRecord(record);
     setInspectAutoPrint(false);
@@ -1091,20 +1095,22 @@ function GeneralDiaryContent() {
         </div>
 
         {/* Register tools and desktop create action */}
-        <div className="hidden lg:flex flex-wrap items-center gap-2.5">
-          <Link href="/general-diary/new" className="inline-flex">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              className="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer shadow-sm"
-              title="Create a new General Diary entry"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>New Entry</span>
-            </Button>
-          </Link>
-        </div>
+        {canCreateGdEntry && (
+          <div className="hidden lg:flex flex-wrap items-center gap-2.5">
+            <Link href="/general-diary/new" className="inline-flex">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer shadow-sm"
+                title="Create a new General Diary entry"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>New Entry</span>
+              </Button>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Success flash for row actions (Add to GD etc.) */}
@@ -1564,15 +1570,17 @@ function GeneralDiaryContent() {
                       {activeTab === "SUGGESTIONS_DRAFTS" && (
                         <td className="py-2 px-2.5 align-middle text-right w-[112px] min-w-[112px]">
                           <div className="flex items-center justify-end gap-1">
-                            <Link href={`/general-diary/new?editDraft=${rec.id}`}>
-                              <button
-                                type="button"
-                                className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 transition-colors shadow-2xs cursor-pointer flex items-center justify-center"
-                                title="Edit suggestion / draft"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </Link>
+                            {canCreateGdEntry && (
+                              <Link href={`/general-diary/new?editDraft=${rec.id}`}>
+                                <button
+                                  type="button"
+                                  className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 transition-colors shadow-2xs cursor-pointer flex items-center justify-center"
+                                  title="Edit suggestion / draft"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              </Link>
+                            )}
                             <button
                               type="button"
                               disabled={deletingRecordId === rec.id}

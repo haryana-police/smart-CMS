@@ -1131,9 +1131,6 @@ export default function CyberRequestsPanel({
     <div className="space-y-3">
       {view !== "forms" && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
           <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
             <Send className="h-3.5 w-3.5" /> New Request
           </button>
@@ -1151,9 +1148,6 @@ export default function CyberRequestsPanel({
               <button onClick={() => setLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                <RefreshCw className="h-3.5 w-3.5" /> Refresh
-              </button>
               <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
                 <Send className="h-3.5 w-3.5" /> New Request
               </button>

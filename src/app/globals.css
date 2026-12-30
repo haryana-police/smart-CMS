@@ -583,12 +583,12 @@ a.cms-module-card p {
    server-side/iframe prints do not reflow.
 --------------------------------------------------------------------------- */
 html {
-  font-size: 17px;
+  font-size: 18px;
 }
 
-.text-\[9px\] { font-size: 10px; }
-.text-\[10px\] { font-size: 11px; }
-.text-\[11px\] { font-size: 12px; }
+.text-\[9px\] { font-size: 11.5px; }
+.text-\[10px\] { font-size: 12.5px; }
+.text-\[11px\] { font-size: 13px; }
 
 #cms-printable-fir .text-\[9px\] { font-size: 9px; }
 #cms-printable-fir .text-\[10px\] { font-size: 10px; }
@@ -680,13 +680,20 @@ html.dark .cms-complaint-form :where(input:not([type="checkbox"]):not([type="rad
 
 /* Keep AutoSuggestField's real input/textarea transparent so inline shadow ghost text shows behind it */
 .cms-complaint-form .cms-autosuggest-wrap {
-  background-color: #f1f5f9 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
   border-radius: 0.5rem;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cms-complaint-form .cms-autosuggest-wrap:hover:not(:focus-within) {
+  border-color: #94a3b8 !important;
 }
 
 .cms-complaint-form .cms-autosuggest-wrap:focus-within {
   background-color: #ffffff !important;
+  border-color: #203c88 !important;
+  box-shadow: 0 0 0 2px rgba(32, 60, 136, 0.14) !important;
 }
 
 .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea),
@@ -694,6 +701,8 @@ html.dark .cms-complaint-form :where(input:not([type="checkbox"]):not([type="rad
 .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus,
 .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus-visible {
   background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
   font-size: 15px !important;
   line-height: 1.45 !important;
 }
@@ -705,10 +714,13 @@ html.dark .cms-complaint-form :where(input:not([type="checkbox"]):not([type="rad
 
 html.dark .cms-complaint-form .cms-autosuggest-wrap {
   background-color: #162440 !important;
+  border-color: #334155 !important;
 }
 
 html.dark .cms-complaint-form .cms-autosuggest-wrap:focus-within {
   background-color: #0f1d38 !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
 }
 
 html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea),
@@ -716,4 +728,6 @@ html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):hover,
 html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus,
 html.dark .cms-complaint-form .cms-autosuggest-wrap :is(input, textarea):focus-visible {
   background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }

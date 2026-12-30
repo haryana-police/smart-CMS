@@ -765,16 +765,6 @@ function TelecomEvidencePageInner() {
               <span>{autoAnalyzing ? "Analyzing..." : "Auto Analysis"}</span>
             </Button>
 
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={loadTelecomData}
-              disabled={refreshing}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-bold gap-1 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              Refresh
-            </Button>
           </div>
         </div>
 

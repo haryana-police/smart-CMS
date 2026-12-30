@@ -294,10 +294,12 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <BookOpen className={drawerIconClass(pathname === "/general-diary")} />
                     <span className="truncate">{t("Roznamcha GD")}</span>
                   </Link>
-                  <Link href="/general-diary/new" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary/new")}>
-                    <PlusCircle className={drawerIconClass(pathname === "/general-diary/new")} />
-                    <span className="truncate">{t("New GD Entry")}</span>
-                  </Link>
+                  {isSho && (
+                    <Link href="/general-diary/new" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary/new")}>
+                      <PlusCircle className={drawerIconClass(pathname === "/general-diary/new")} />
+                      <span className="truncate">{t("New GD Entry")}</span>
+                    </Link>
+                  )}
                   <Link href="/general-diary?tab=SUGGESTIONS_DRAFTS" onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
                     <FileText className={drawerIconClass(false)} />
                     <span className="truncate">{t("Auto-Suggestions & Drafts")}</span>

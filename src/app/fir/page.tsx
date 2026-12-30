@@ -540,7 +540,6 @@ function FIRRegisterPageContent() {
     // at sign-in, so FIRs synced/imported after sign-in stay invisible (the
     // register kept showing an older count until a re-login).
     firPersistence.refresh().catch(() => {});
-
     const runAutoSync = (force = false) => {
       if (document.visibilityState !== "visible") return;
       const now = Date.now();

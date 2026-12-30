@@ -18,6 +18,7 @@ import {
   FileCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { canCreateGdEntryRole } from "@/lib/officerRoles";
 
 type PerspectiveRole = "SHO" | "IO" | "MUNSHI" | "SP";
 
@@ -455,15 +456,17 @@ export function RoleAdaptiveWorkspace({
                 <p className="text-xs text-slate-700 leading-snug">
                   गश्त रवानगी, डाक आगमन, संतरी बदली व कैदी दाखिला की त्वरित प्रविष्टियाँ दर्ज करें।
                 </p>
-                <div className="pt-1">
-                  <Link
-                    href="/general-diary/new"
-                    className="text-xs font-bold text-blue-900 hover:text-blue-950 underline flex items-center gap-1"
-                  >
-                    <span>+ Log Instant GD Entry</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                {canCreateGdEntryRole(currentUser) && (
+                  <div className="pt-1">
+                    <Link
+                      href="/general-diary/new"
+                      className="text-xs font-bold text-blue-900 hover:text-blue-950 underline flex items-center gap-1"
+                    >
+                      <span>+ Log Instant GD Entry</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {/* Card 2: डेस्क पर आई नई शिकायतें */}

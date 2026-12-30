@@ -286,17 +286,6 @@ export default function StorageOptimizationTab() {
               )}
               <span>{isBatchRunning ? "Optimizing Entire Storage..." : "Run System-Wide Lossless Optimization"}</span>
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading || isBatchRunning}
-              onClick={fetchStatsAndRecords}
-              className="text-xs font-semibold text-slate-200 border-slate-700 hover:bg-slate-800 gap-1.5 rounded-xl cursor-pointer"
-              title="Refresh Storage Metrics"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </Button>
           </div>
         </div>
       </div>

@@ -95,7 +95,7 @@ export default function AuditsPage(){
         <label className="text-xs">From<DatePickerDDMMYYYY className={control+' block'} allowFutureDates placeholder="DD/MM/YYYY" value={filter.from||''} onChange={e=>change({from:e.target.value})}/></label>
         <label className="text-xs">To<DatePickerDDMMYYYY className={control+' block'} allowFutureDates placeholder="DD/MM/YYYY" value={filter.to||''} onChange={e=>change({to:e.target.value})}/></label>
         <input aria-label="Search audit records" className={control} placeholder="Search reference, officer, status…" value={filter.search||''} onChange={e=>change({search:e.target.value})}/>
-        <button className={control} onClick={()=>setAdvanced(!advanced)}>Advanced filters / columns</button><button className={control} onClick={()=>setFilter(initial)}>Clear all</button><button className={control} onClick={()=>setRevision(v=>v+1)}>Refresh</button>
+        <button className={control} onClick={()=>setAdvanced(!advanced)}>Advanced filters / columns</button><button className={control} onClick={()=>setFilter(initial)}>Clear all</button>
       </div>
       {advanced&&<div className="space-y-3 border-t pt-3">
         <div className="flex flex-wrap gap-2">{['district','station','officer','category','status'].map(k=><label key={k} className="text-xs">{k}<select className={control+' block max-w-64'} value={String(filter[k as keyof AuditFilter]||'')} onChange={e=>change({[k]:e.target.value})}><option value="">All authorized</option>{data?.options[k]?.map(v=><option key={v}>{v}</option>)}</select></label>)}

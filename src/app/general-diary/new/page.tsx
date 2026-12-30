@@ -23,6 +23,7 @@ import {
   Scale,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { canCreateGdEntryRole } from "@/lib/officerRoles";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -1204,6 +1205,24 @@ function NewGDEntryContent() {
   );
 
   const todayISO = useMemo(() => formatGDDateKey(new Date()), []);
+
+  if (!canCreateGdEntryRole(currentUser)) {
+    return (
+      <div className="max-w-xl mx-auto mt-10 p-6 bg-white border border-amber-300 rounded-xl shadow-sm text-center space-y-3">
+        <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto" />
+        <h2 className="text-base font-bold text-slate-900">SHO Authority Required</h2>
+        <p className="text-xs sm:text-sm text-slate-600">
+          Only the Station House Officer (SHO) has the authority to create a new General Diary (Roznamcha) entry.
+        </p>
+        <Link href="/general-diary" className="inline-flex">
+          <Button type="button" variant="primary" size="sm" className="gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to General Diary</span>
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">

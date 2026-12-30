@@ -298,13 +298,6 @@ export default function GrievancesPage() {
       <div className="max-w-6xl mx-auto space-y-3">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
-            onClick={loadGrievances}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
-          <button
             onClick={() => setShowForm((v) => !v)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
           >

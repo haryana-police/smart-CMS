@@ -1012,8 +1012,8 @@ function EnquiryDraftsContent() {
             "Enquiry Report",
       dispatchNo: title,
       generatedDate: getTodayIsoIST(),
-      officerName: officerName || currentUser.name || "Enquiry Officer",
-      officerRank: officerRank || currentUser.rankDisplay || "Assistant Superintendent of Police",
+      officerName: (officerName && !officerName.startsWith(`(${currentUser.name})`) ? officerName.replace(/^\((.+)\)$/, "$1") : currentUser.name) || currentUser.name || "Enquiry Officer",
+      officerRank: currentUser.rankDisplay || officerRank || "Sub-Inspector",
       officerPno: currentUser.pno || "UPC-23841",
       conclusionSummary: findingSummary,
       content: docText,
@@ -1246,8 +1246,8 @@ function EnquiryDraftsContent() {
               }))
             : [{ id: "row_1", label: "Details", cells: [""] }],
           closingLine: pData.closingLine || "Report is submitted for perusal and orders.",
-          officerName: pData.officerName || (currentUser.name ? `(${currentUser.name})` : "Enquiry Officer"),
-          officerRank: pData.officerRank || currentUser.rankDisplay || "Assistant Superintendent of Police",
+          officerName: pData.officerName || currentUser.name || "Enquiry Officer",
+          officerRank: pData.officerRank || currentUser.rankDisplay || "Sub-Inspector",
           officerLocation: pData.officerLocation || "",
         };
 
@@ -1700,18 +1700,6 @@ function EnquiryDraftsContent() {
                 </div>
               )}
             </div>
-
-            {/* Dictation Toggle (Icon Mode) */}
-            {/* Reset Button (Icon Mode) */}
-            <button
-              type="button"
-              onClick={() => handleSelectFormat(activeFormat)}
-              className="h-8 w-8 p-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md flex items-center justify-center border border-slate-200 cursor-pointer"
-              title="Reset this format to standard template"
-              aria-label="Reset"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-            </button>
 
             {/* Combined Border & Sections Dropdown */}
             <details className="relative">

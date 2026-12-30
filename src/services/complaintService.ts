@@ -2808,6 +2808,19 @@ export const ComplaintService = {
     if (index === -1) throw new Error("Complaint not found");
 
     const complaint = complaintsStore[index];
+    if (
+      complaint.isSentToSho &&
+      ["SENT_TO_SHO", "FIR_RECOMMENDED", "PENDING_SHO_REVIEW"].includes(complaint.workflowState || "")
+    ) {
+      throw new Error("An enquiry report is already pending SHO review. You can only send a new report if the SHO rejects and returns it.");
+    }
+    if (
+      complaint.workflowState === "SHO_APPROVED" ||
+      complaint.shoDecision === "APPROVE" ||
+      complaint.isFirRegistered
+    ) {
+      throw new Error("This complaint has already been approved/finalized by the SHO.");
+    }
     const nowIso = new Date().toISOString();
 
     const recommendedCategory = options?.recommendedCategory || (complaint.eoOutcome === "FIR Recommend" ? "FIR_RECOMMEND" : "NCR");

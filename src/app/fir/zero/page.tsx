@@ -299,16 +299,6 @@ export default function ZeroFirRegisterPage() {
         <div className="flex items-center gap-2 shrink-0">
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void loadZeroFirs()}
-            className="h-9 text-xs gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          <Button
-            type="button"
             size="sm"
             disabled={transferableRows.length === 0}
             onClick={() => openTransferModal()}

@@ -2,6 +2,7 @@
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 
 import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/lib/officerRoles";
+import { computeAgePanelUpdate, AgePanelField } from "@/lib/agePanel";
 import { recordedCalendarDate } from "@/lib/dataIntegrity";
 import { complaintRelationFromSource, relativePrefix } from "@/lib/complaintRelation";
 import React, { useState, useRef, useEffect, useMemo } from "react";
@@ -1444,23 +1445,34 @@ export default function RegisterComplaintPage() {
             .filter(Boolean)
             .join(", ");
         }
-        // If Date of Birth is entered, populate Year of Birth & approximate Age.
-        if (field === "dateOfBirth" && value) {
-          const d = new Date(String(value));
-          if (!Number.isNaN(d.getTime())) {
-            item.yearOfBirth = String(d.getFullYear());
-            const now = new Date();
-            let years = now.getFullYear() - d.getFullYear();
-            let months = now.getMonth() - d.getMonth();
-            if (months < 0) {
-              years -= 1;
-              months += 12;
-            }
-            if (years >= 0 && years <= 120) {
-              item.age = String(years);
-              item.ageMonths = String(Math.max(0, months));
-            }
-          }
+        // Auto-sync all related Age Panel columns when any Age Panel field is edited.
+        if (
+          field === "dateOfBirth" ||
+          field === "yearOfBirth" ||
+          field === "age" ||
+          field === "ageMonths" ||
+          field === "ageRangeFrom" ||
+          field === "ageRangeTo"
+        ) {
+          const panelField: AgePanelField = field === "age" ? "ageYears" : field;
+          const synced = computeAgePanelUpdate(
+            {
+              dateOfBirth: item.dateOfBirth,
+              yearOfBirth: item.yearOfBirth,
+              ageYears: item.age,
+              ageMonths: item.ageMonths,
+              ageRangeFrom: item.ageRangeFrom,
+              ageRangeTo: item.ageRangeTo,
+            },
+            panelField,
+            String(value ?? "")
+          );
+          item.dateOfBirth = synced.dateOfBirth;
+          item.yearOfBirth = synced.yearOfBirth;
+          item.age = synced.ageYears;
+          item.ageMonths = synced.ageMonths;
+          item.ageRangeFrom = synced.ageRangeFrom;
+          item.ageRangeTo = synced.ageRangeTo;
         }
         // If permanent is checked, sync address fields
         if (item.isPermanentSameAsPresent) {
@@ -1539,7 +1551,35 @@ export default function RegisterComplaintPage() {
   const handleAccusedChange = (index: number, field: keyof AccusedFormItem, value: any) => {
     setAccusedList((prev) => {
       const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: value };
+      const item = { ...updated[index], [field]: value };
+      if (
+        field === "dateOfBirth" ||
+        field === "yearOfBirth" ||
+        field === "ageYears" ||
+        field === "ageMonths" ||
+        field === "ageRangeFrom" ||
+        field === "ageRangeTo"
+      ) {
+        const synced = computeAgePanelUpdate(
+          {
+            dateOfBirth: item.dateOfBirth,
+            yearOfBirth: item.yearOfBirth,
+            ageYears: item.ageYears,
+            ageMonths: item.ageMonths,
+            ageRangeFrom: item.ageRangeFrom,
+            ageRangeTo: item.ageRangeTo,
+          },
+          field,
+          String(value ?? "")
+        );
+        item.dateOfBirth = synced.dateOfBirth;
+        item.yearOfBirth = synced.yearOfBirth;
+        item.ageYears = synced.ageYears;
+        item.ageMonths = synced.ageMonths;
+        item.ageRangeFrom = synced.ageRangeFrom;
+        item.ageRangeTo = synced.ageRangeTo;
+      }
+      updated[index] = item;
       return updated;
     });
 
@@ -4343,7 +4383,7 @@ export default function RegisterComplaintPage() {
                             Date of Birth
                           </label>
                           <DatePickerDDMMYYYY
-                            allowFutureDates placeholder="DD/MM/YYYY" value={comp.dateOfBirth || ""}
+                            placeholder="DD/MM/YYYY" value={comp.dateOfBirth || ""}
                             onChange={(e) => handleComplainantChange(idx, "dateOfBirth", e.target.value)}
                             className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0b192c]"
                           />
@@ -5392,7 +5432,7 @@ export default function RegisterComplaintPage() {
                                     Date of Birth
                                   </label>
                                   <DatePickerDDMMYYYY
-                                    allowFutureDates placeholder="DD/MM/YYYY" value={acc.dateOfBirth || ""}
+                                    placeholder="DD/MM/YYYY" value={acc.dateOfBirth || ""}
                                     onChange={(e) =>
                                       handleAccusedChange(idx, "dateOfBirth", e.target.value)
                                     }

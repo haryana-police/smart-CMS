@@ -61,9 +61,9 @@ export function ShoApproveCategoryModal({
     const raw = complaint.eoRecommendedCategory || (complaint.eoOutcome === "FIR Recommend" ? "FIR_RECOMMEND" : complaint.eoOutcome);
     if (!raw) return "Not specified";
     const u = raw.toUpperCase();
-    if (u === "NCR") return "NCR (असंज्ञेय अपराध)";
-    if (u === "FIR_RECOMMEND" || u.includes("FIR")) return "FIR Recommend (संज्ञेय अपराध)";
-    if (u === "CLOSURE" || u === "CLOSE") return "Closure (निस्तारण / बंद)";
+    if (u === "NCR") return "NCR";
+    if (u === "FIR_RECOMMEND" || u.includes("FIR")) return "FIR Recommend";
+    if (u === "CLOSURE" || u === "CLOSE") return "Closure";
     return raw;
   })();
 
@@ -76,26 +76,26 @@ export function ShoApproveCategoryModal({
     icon: any;
   }[] = [
     {
-      value: "NCR",
-      label: "1. NCR",
-      description: "Non-Cognizable Report — असंज्ञेय अपराध होने पर (रोजनामचा Auto-Suggestions & Drafts में ड्राफ्ट भेजा जाएगा)।",
-      statusEffect: "Final Status: Complete (रोजनामचा Auto Suggestions & Drafts में असंज्ञेय अपराध रपट u/s 174 BNSS का ड्राफ्ट मुंशी हेतु जाएगा)",
-      badgeClass: "border-blue-300 bg-blue-50/70 text-blue-900",
-      icon: FileCheck,
-    },
-    {
       value: "FIR_RECOMMEND",
-      label: "2. FIR Recommend",
-      description: "Cognizable Offence Sanction — संज्ञेय अपराध होने पर FIR दर्ज करने की स्वीकृति (रोजनामचा Auto-Suggestions & Drafts में ड्राफ्ट भेजा जाएगा)।",
-      statusEffect: "Final Status: FIR Recommend (Auto Suggestions & Drafts में संज्ञेय अपराध रपट जाएगी व 'Register FIR' बटन उपलब्ध रहेगा)",
+      label: "1. FIR Recommend",
+      description: "Cognizable Offence Sanction",
+      statusEffect: "Final Status: FIR Recommend",
       badgeClass: "border-red-300 bg-red-50/70 text-red-900",
       icon: Scale,
     },
     {
+      value: "NCR",
+      label: "2. NCR",
+      description: "Non-Cognizable Report",
+      statusEffect: "Final Status: Complete",
+      badgeClass: "border-blue-300 bg-blue-50/70 text-blue-900",
+      icon: FileCheck,
+    },
+    {
       value: "CLOSURE",
       label: "3. Closure",
-      description: "Closure / Compromise / Civil Dispute — राजीनामा / दीवानी विवाद / असत्यापित।",
-      statusEffect: "Final Status: Complete (मामला निस्तारित होकर बंद होगा व रोजनामचा GD ऑटो-सुझाव ड्राफ्ट में जाएगा)",
+      description: "Closure / Compromise / Civil Dispute",
+      statusEffect: "Final Status: Complete",
       badgeClass: "border-emerald-300 bg-emerald-50/70 text-emerald-900",
       icon: ShieldCheck,
     },
@@ -114,9 +114,6 @@ export function ShoApproveCategoryModal({
             <CheckCircle className="w-5 h-5 text-emerald-200" />
             <div>
               <h3 className="font-bold text-sm">SHO Review &amp; Recommendation</h3>
-              <p className="text-[11px] text-emerald-100">
-                Recommendation is forwarded to the Supervisory Officer (SO) for the final decision
-              </p>
             </div>
           </div>
           <button
@@ -151,11 +148,6 @@ export function ShoApproveCategoryModal({
                   {eoRecommendationDisplay}
                 </span>
               </p>
-              {complaint.eoRecommendedRemarks && (
-                <p className="text-[11px] text-slate-600 italic pt-0.5">
-                  &ldquo;{complaint.eoRecommendedRemarks}&rdquo;
-                </p>
-              )}
             </div>
           </div>
 
@@ -163,11 +155,8 @@ export function ShoApproveCategoryModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block font-bold text-slate-800 text-xs">
-                Select SHO Final Authoritative Category (अनिवार्य):
+                Select SHO Final Authoritative Category <span className="text-rose-600">*</span>:
               </label>
-              <span className="text-[11px] text-rose-600 font-semibold">
-                * Required to Approve
-              </span>
             </div>
 
             <div className="space-y-2">
@@ -197,11 +186,6 @@ export function ShoApproveCategoryModal({
                           <Icon className="w-3.5 h-3.5 text-slate-700" />
                           <span>{opt.label}</span>
                         </div>
-                        {isSelected && (
-                          <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-full">
-                            Authoritative Decision
-                          </span>
-                        )}
                       </div>
                       <p className="text-[11px] text-slate-600 leading-normal">
                         {opt.description}
@@ -217,16 +201,6 @@ export function ShoApproveCategoryModal({
               })}
             </div>
           </div>
-
-          {/* Special note for FIR Recommend */}
-          {selectedCategory === "FIR_RECOMMEND" && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-900 text-[11px] leading-relaxed flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <span>
-                <strong>Notice:</strong> Selecting <strong>FIR Recommend</strong> will set the Complaint Status to <strong>&ldquo;FIR Recommend&rdquo;</strong> (not Complete). The complaint remains active in the FIR registration workflow and the <strong>&ldquo;Register FIR&rdquo;</strong> action will be available.
-              </span>
-            </div>
-          )}
 
           {/* Remarks */}
           <div className="space-y-1">

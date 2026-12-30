@@ -413,15 +413,6 @@ export default function DatabaseBackupsPage() {
               {backups.length} {backups.length === 1 ? "archive" : "archives"}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={fetchBackups}
-            disabled={loadingList}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
         </div>
 
         <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100">
