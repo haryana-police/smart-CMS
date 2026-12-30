@@ -96,7 +96,7 @@ export function AdminModuleTabs() {
   const isDeveloperAdmin = isStrictDeveloperAdmin;
 
   if (!isDeveloperAdmin) return null;
-  if (pathname.startsWith("/admin/crimegpt")) return null;
+  if (pathname.startsWith("/admin/crimegpt") || pathname.startsWith("/admin/templates")) return null;
 
   const visibleTabs = isStrictDeveloperAdmin
     ? [...ADMIN_TABS, STRICT_DEVELOPER_LOGIN_AUDIT_TAB, STRICT_DEVELOPER_AI_FEATURES_TAB]

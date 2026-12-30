@@ -80,7 +80,6 @@
     --color-slate-200: #cbd3e3;
     --color-blue-600: #1847e8;
     --color-indigo-600: #203c88;
-    border-radius: 0px !important;
   }
 
   .cms-main > :first-child { max-width: none; }
@@ -103,7 +102,7 @@
     color: #203c88 !important;
   }
   /* Dropdown panels keep readable dark text on their white surface */
-  .cms-topbar :where(.absolute) { color: #26334a; border-radius: 0 !important; border: 1px solid #b7c1d4; }
+  .cms-topbar :where(.absolute) { color: #26334a; border-radius: 12px !important; border: 1px solid #b7c1d4; }
   .cms-topbar :where(.absolute) .cms-persona-chip-selected {
     background-color: #203c88 !important;
     color: #ffffff !important;
@@ -140,19 +139,19 @@
     border-bottom-color: #203c88;
   }
   .cms-shell header.lg\:hidden :where(h2, span, svg, button) { color: inherit; }
-  .cms-shell header.lg\:hidden :where(.absolute) { color: #26334a; border-radius: 0 !important; }
+  .cms-shell header.lg\:hidden :where(.absolute) { color: #26334a; border-radius: 12px !important; }
   .cms-court-theme :where(.cms-topbar, .cms-shell header.lg\:hidden) button:not(.absolute *) {
     background-color: #3153a6;
     color: white;
     border-color: #6d85bd;
-    border-radius: 0 !important;
+    border-radius: 8px !important;
   }
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]),
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]) button {
     background-color: #dc2626;
     border-color: #dc2626;
     color: #ffffff;
-    border-radius: 0 !important;
+    border-radius: 8px !important;
   }
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]):hover,
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]) button:hover {
@@ -172,7 +171,7 @@
     color: white;
   }
   .cms-shell > aside > div:first-child :where(h1, span, button, svg) { color: white; }
-  .cms-shell > aside :where(a) { border-radius: 0 !important; }
+  .cms-shell > aside :where(a) { border-radius: 8px !important; }
   .cms-shell > aside :where(a.bg-slate-100) {
     background: #203c88;
     color: #ffffff;
@@ -228,8 +227,8 @@
 
   /* Hallmark Input & Form Controls */
   .cms-court-theme :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea) {
-    border: 1px solid #536584;
-    border-radius: 0px !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px !important;
     background-color: white;
     color: #26334a;
     min-height: 40px;
@@ -293,12 +292,13 @@
     background: #203c88;
     color: #ffffff;
     border-color: #203c88;
-    border-radius: 0 !important;
+    border-radius: 8px !important;
   }
 
   /* Dialogs & Modal Structural Finish */
   .cms-court-theme :where([role="dialog"] > div) {
-    border-radius: 0 !important;
+    border-radius: 12px !important;
+    overflow: hidden;
     border: 1px solid #203c88;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
   }
@@ -309,7 +309,6 @@
   .cms-court-theme :where([role="dialog"] header) {
     background: #203c88;
     color: white;
-    border-radius: 0 !important;
     min-height: 56px;
   }
   .cms-court-theme :where([role="dialog"] header h2) { color: white; }
@@ -317,13 +316,12 @@
     background: #f7f9fc;
     border-top: 1px solid #cbd3e3;
     padding: 14px 18px;
-    border-radius: 0 !important;
   }
 
   /* Bail Modal Specific Institutional Refinement */
   .cms-bail-dialog > div { max-width: 1680px; max-height: 96dvh; }
-  .cms-bail-dialog nav button { min-height: 44px; border-radius: 0 !important; }
-  .cms-bail-dialog footer button { min-height: 44px; border-radius: 0 !important; }
+  .cms-bail-dialog nav button { min-height: 44px; border-radius: 8px !important; }
+  .cms-bail-dialog footer button { min-height: 44px; border-radius: 8px !important; }
   .cms-bail-dialog .cms-bail-field { border: 0; gap: 6px; }
   .cms-bail-dialog .cms-bail-field > :first-child {
     background: #eef1ff;

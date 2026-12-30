@@ -43,8 +43,10 @@ import {
 } from "@/services/dropdownManagerService";
 import TableManagerTab from "@/components/settings/TableManagerTab";
 import StorageOptimizationTab from "@/components/settings/StorageOptimizationTab";
+import TemplatesHubTab from "@/components/settings/TemplatesHubTab";
+import { isDeveloperAdmin } from "@/lib/developerAdmin";
 
-type SettingsTab = "dropdowns" | "station" | "system" | "table-manager" | "storage-optimization";
+type SettingsTab = "dropdowns" | "station" | "system" | "table-manager" | "storage-optimization" | "templates";
 
 const COLOR_OPTIONS = [
   { label: "Blue", value: "bg-blue-100 text-blue-800 border-blue-200" },
@@ -66,6 +68,14 @@ function SettingsPageContent() {
   const { currentUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const urlTab = searchParams.get("tab") as SettingsTab | null;
+  useEffect(() => {
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab, activeTab]);
+  const effectiveTab: SettingsTab =
+    activeTab === "templates" && !isDeveloperAdmin(currentUser) ? "station" : activeTab;
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>("complaint_categories");
   const [selectedModuleFilter, setSelectedModuleFilter] = useState<string>("All");
   const [categorySearchQuery, setCategorySearchQuery] = useState("");
@@ -406,6 +416,30 @@ function SettingsPageContent() {
           <Database className="w-4 h-4 shrink-0" />
           <span>System &amp; Backup</span>
         </button>
+
+        {isDeveloperAdmin(currentUser) && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("templates")}
+            className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              activeTab === "templates"
+                ? "bg-amber-600 text-white shadow-xs"
+                : "text-slate-700 bg-amber-50/70 border border-amber-200 hover:bg-amber-100"
+            }`}
+          >
+            <FileText className="w-4 h-4 shrink-0 text-amber-600" />
+            <span className="font-extrabold">Templates</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
+                activeTab === "templates"
+                  ? "bg-white/20 text-white"
+                  : "bg-amber-200 text-amber-900 font-bold"
+              }`}
+            >
+              Dev Admin
+            </span>
+          </button>
+        )}
       </div>
 
       {/* ======================================================== */}
@@ -902,7 +936,9 @@ function SettingsPageContent() {
       {/* ======================================================== */}
       {/* TAB 5: STORAGE OPTIMIZATION (Lossless Compression) */}
       {/* ======================================================== */}
-      {activeTab === "storage-optimization" && <StorageOptimizationTab />}
+      {effectiveTab === "storage-optimization" && <StorageOptimizationTab />}
+
+      {effectiveTab === "templates" && isDeveloperAdmin(currentUser) && <TemplatesHubTab />}
 
       {/* ======================================================== */}
       {/* MODAL: ADD NEW DROPDOWN OPTION */}

@@ -1165,11 +1165,6 @@ export default function CyberRequestsPanel({
               <button onClick={() => setLinkType("FIR")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "FIR" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>FIR</button>
               <button onClick={() => setLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
-                <Send className="h-3.5 w-3.5" /> New Request
-              </button>
-            </div>
           </div>
           <div className="grid items-end gap-3 sm:grid-cols-2">
             <div className="block">

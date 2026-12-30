@@ -820,3 +820,38 @@ model SitCounter {
   periodKey  String @id
   lastNumber Int    @default(0)
 }
+
+// Global enable/disable state for Templates Hub (Dev Admin only).
+model TemplateSelection {
+  id          String   @id @default("global")
+  disabledIds Json     @default("[]")
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("template_selection")
+}
+
+// User-created & duplicated custom templates across all CMS modules.
+model CustomTemplate {
+  id        String   @id
+  name      String
+  short     String   @default("")
+  category  String
+  kind      String
+  doc       Json
+  createdBy String
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@map("custom_templates")
+}
+
+// Saved document overrides for built-in system or custom templates.
+model TemplateOverride {
+  templateId String   @id
+  doc        Json
+  updatedBy  String?
+  updatedAt  DateTime @updatedAt
+
+  @@map("template_overrides")
+}

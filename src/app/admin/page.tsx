@@ -21,6 +21,7 @@ import {
   Sparkles,
   Bot,
   Layers as LayersIcon,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { DEVELOPER_ADMIN_ID } from "@/lib/developerAdmin";
@@ -93,7 +94,19 @@ export default function AdministrativeManagementPage() {
       links: [
         { label: "Storage Optimization", href: "/settings?tab=storage-optimization", icon: HardDrive },
         { label: "Dropdown Manager", href: "/settings?tab=dropdowns", icon: ListFilter },
+        { label: "Templates Hub", href: "/admin/templates", icon: FileText },
         { label: "Settings", href: "/settings", icon: Settings },
+      ],
+    },
+    {
+      title: "Templates Hub",
+      description: "Centralized global document & print template manager across all CMS modules.",
+      href: "/admin/templates",
+      icon: FileText,
+      cardClass: "bg-violet-50/80 border-violet-200 hover:border-violet-400",
+      iconClass: "bg-violet-700 text-white",
+      links: [
+        { label: "Open Templates Hub", href: "/admin/templates", icon: FileText },
       ],
     },
     ...(isStrictDeveloperAdmin

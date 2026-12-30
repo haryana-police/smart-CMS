@@ -2941,32 +2941,6 @@ export default function FIRProfilePage() {
           />
           <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
             <div className="flex items-center gap-2">
-              <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
-                <button
-                  type="button"
-                  onClick={() => setCaseDiaryViewMode("list")}
-                  title="List View"
-                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                    caseDiaryViewMode === "list"
-                      ? "bg-blue-600 text-white"
-                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCaseDiaryViewMode("table")}
-                  title="Table View"
-                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                    caseDiaryViewMode === "table"
-                      ? "bg-blue-600 text-white"
-                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-                  }`}
-                >
-                  <Table2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
               <Button
                 size="sm"
                 onClick={() => router.push(`/fir-workspace/zimni?firId=${fir.id}`)}

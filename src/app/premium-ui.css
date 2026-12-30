@@ -149,12 +149,12 @@
 }
 
 /* Readable Table Typography & Clean Column Wrapping (excludes printable A4/FIR sheets) */
-.cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) th {
-  font-size: 12px;
+.cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) :is(th, th :not(svg)) {
+  font-size: 13.5px;
   line-height: 1.35;
 }
 .cms-court-theme :where(main, [role="dialog"]) table:not(.a4-sheet *, [id^="printable-"] *, #cms-printable-fir *, #zimni-printable-canvas *) td {
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.45;
   overflow-wrap: anywhere;
   word-break: break-word;
