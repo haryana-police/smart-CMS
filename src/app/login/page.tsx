@@ -90,7 +90,10 @@ const getRoleSeniority = (roleDisplay: string): number => {
   const visibleOfficers = districtOfficers
     .filter(officer =>
       (!station || officer.stationName === station) &&
-      (!searchTerm || officer.name.toLowerCase().includes(searchTerm) || officer.roleDisplay.toLowerCase().includes(searchTerm))
+      (!searchTerm ||
+        officer.name.toLowerCase().includes(searchTerm) ||
+        officer.roleDisplay.toLowerCase().includes(searchTerm) ||
+        (officer.stationName || "").toLowerCase().includes(searchTerm))
     )
     .sort((a, b) => getRoleSeniority(a.roleDisplay) - getRoleSeniority(b.roleDisplay) || a.name.localeCompare(b.name));
 
@@ -802,7 +805,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
                     aria-label="Search officer accounts"
                     value={officerSearch}
                     onChange={event => setOfficerSearch(event.target.value)}
-                    placeholder="Search officer or role..."
+                    placeholder="Search officer, role or station..."
                     className="w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:border-[#203c88] focus:ring-2 focus:ring-[#203c88]/10 focus:outline-none"
                   />
                 </div>

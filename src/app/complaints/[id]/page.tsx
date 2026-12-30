@@ -2926,22 +2926,19 @@ export default function ComplaintProfilePage() {
 
       {/* 2. SHO REJECTION / CORRECTION REQUIRED BANNER */}
       {(complaint.workflowState === "CORRECTION_REQUIRED" || complaint.shoDecision === "REJECT" || complaint.status === "CORRECTION_REQUIRED") && (
-        <div className="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs animate-in fade-in-50">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                Correction Required • Report Rejected
-              </span>
-              <h3 className="font-bold text-sm text-amber-950">
-                SHO has rejected the enquiry report and returned this case for correction
-              </h3>
-            </div>
-            <div className="p-2.5 bg-white/90 border border-amber-300 rounded-lg text-xs text-amber-950 font-medium">
-              <strong>Mandatory Rejection Reason:</strong> &ldquo;{complaint.rejectionReason || "Report rejected by SHO. Correction and resubmission required."}&rdquo;
-            </div>
-            <p className="text-[11px] text-amber-800">
-              Rejected by {complaint.rejectionBy || "Station House Officer (SHO)"} on {formatDate(complaint.rejectionAt || complaint.updatedAt)}. Case status is <strong>Correction Required</strong>.
-            </p>
+        <div className="bg-amber-50 border border-amber-300/90 border-l-4 border-l-amber-500 rounded-lg px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 shadow-2xs animate-in fade-in-50">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-amber-600 text-white px-2 py-0.5 rounded-full shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+              Report Rejected
+            </span>
+            <span className="text-amber-950 font-medium break-words">
+              Reason: <strong className="font-bold">&ldquo;{complaint.rejectionReason || "Report rejected by SHO. Correction and resubmission required."}&rdquo;</strong>
+            </span>
+            <span className="hidden md:inline text-amber-400">•</span>
+            <span className="text-[11px] text-amber-900/80 whitespace-nowrap">
+              By <strong>{complaint.rejectionBy || "SHO"}</strong> · {formatDate(complaint.rejectionAt || complaint.updatedAt)}
+            </span>
           </div>
 
           {canModifyCase && (
@@ -2954,10 +2951,10 @@ export default function ComplaintProfilePage() {
                 setUploadReportOutcome("Complete");
                 setUploadReportModalOpen(true);
               }}
-              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm cursor-pointer"
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3 py-1.5 h-auto gap-1.5 shrink-0 shadow-xs cursor-pointer whitespace-nowrap"
             >
-              <Edit3 className="w-4 h-4" />
-              <span>Correct &amp; Resubmit Report</span>
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Correct &amp; Resubmit</span>
             </Button>
           )}
         </div>
@@ -3417,15 +3414,83 @@ export default function ComplaintProfilePage() {
                   {complaint.assignedEoName ? (
                     <div className="space-y-3 text-xs">
                       <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <strong className="text-slate-900">{complaint.assignedEoName}</strong>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                            Active EO
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <strong className="text-slate-900">{complaint.assignedEoName}</strong>
+                            <p className="text-slate-600 text-[11px] mt-0.5">
+                              {formatRankLabel(complaint.assignedEoRank)} • UPC: {complaint.assignedEoPno}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                              {isAssignedEo ? "Assigned to You" : "Active EO"}
+                            </span>
+                            {canAssign && (
+                              <div className="relative" data-assign-eo-dropdown>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setAssignEoDropdownOpen((prev) => !prev)}
+                                  className="h-8 px-2.5 text-xs font-semibold gap-1 text-[#18337a] bg-white hover:bg-blue-50 border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap shadow-2xs"
+                                  title={t("दूसरे जांच अधिकारी को सौंपें", "Reassign to another Enquiry Officer")}
+                                >
+                                  <UserCheck className="w-3.5 h-3.5 text-[#203c88] shrink-0" />
+                                  <span>{t("ईओ बदलें ▾", "Reassign EO ▾")}</span>
+                                </Button>
+                                {assignEoDropdownOpen && (
+                                  <>
+                                    <div
+                                      className="fixed inset-0 bg-black/40 z-[65] sm:hidden"
+                                      onClick={() => setAssignEoDropdownOpen(false)}
+                                      aria-hidden="true"
+                                    />
+                                    <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-[70] max-w-sm mx-auto sm:max-w-none sm:mx-0 sm:translate-y-0 sm:inset-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-1.5 sm:z-[60] sm:w-72 bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
+                                      <div className="px-3 py-2 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between bg-slate-50/70 rounded-t-xl">
+                                        <span>{t("ईओ / आईओ चुनें", "Select EO / IO")}</span>
+                                        <span className="text-slate-400 font-mono text-[9px]">{t("रैंक व नाम", "Rank & Name")}</span>
+                                      </div>
+                                      <div className="max-h-56 sm:max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
+                                        {eoRoster.length === 0 && (
+                                          <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                                            {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
+                                          </p>
+                                        )}
+                                        {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                                          const label = formatOfficerLabel(eo.rank, eo.name);
+                                          const isSelected = complaint.assignedEoId === eo.id || complaint.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
+                                          return (
+                                            <button
+                                              key={eo.id}
+                                              type="button"
+                                              disabled={isQuickAssigning}
+                                              onClick={() => handleQuickAssignEO(eo)}
+                                              className={`w-full min-h-[44px] text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                                isSelected
+                                                  ? "bg-blue-50 text-blue-900 font-bold"
+                                                  : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                                              }`}
+                                            >
+                                              <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-1.5">
+                                                  <span className="truncate font-semibold text-slate-900">{label}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 text-[10px] text-slate-500 font-normal">
+                                                  <span>UPC: {eo.pno}</span>
+                                                </div>
+                                              </div>
+                                              {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <p className="text-slate-600 text-[11px]">
-                          {formatRankLabel(complaint.assignedEoRank)} • UPC: {complaint.assignedEoPno}
-                        </p>
                         <p className="text-blue-900 font-semibold text-[11px]">
                           Roster Duty: {complaint.assignedRosterDuty || "Field Enquiry"}
                         </p>
@@ -3519,103 +3584,36 @@ export default function ComplaintProfilePage() {
                         </div>
                       )}
 
-                      <div className="pt-2 border-t border-slate-100 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
-                          <span>Target: <strong className="text-slate-800">{complaint.targetResolutionDate ? formatDate(complaint.targetResolutionDate) : "14 Days"}</strong></span>
-                          {isAssignedEo ? (
-                            <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px]">
-                              Assigned to You
-                            </span>
-                          ) : (
-                            <span className="hidden text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                              Allocated
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Supervisory Actions: Ask Progress Report & Reassign EO */}
-                        {(canAskProgress || canAssign) && (
-                          <div className={`grid gap-2 pt-1 ${canAskProgress && canAssign ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-                            {canAskProgress && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="primary"
-                                onClick={() => setProgressModalOpen(true)}
-                                className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-2xs cursor-pointer justify-center"
-                                title={t("जांच अधिकारी से अंतरिम प्रगति रिपोर्ट मांगें", "Ask Enquiry Officer for Interim Progress Report")}
-                              >
-                                <Send className="w-3.5 h-3.5 shrink-0" />
-                                <span>{t("प्रगति रिपोर्ट मांगें", "Ask Progress Report")}</span>
-                              </Button>
-                            )}
-                            {canAssign && (
-                            <div className="relative w-full" data-assign-eo-dropdown>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setAssignEoDropdownOpen((prev) => !prev)}
-                                className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1 text-slate-700 hover:bg-slate-50 border-slate-200 cursor-pointer justify-center"
-                                title={t("दूसरे जांच अधिकारी को सौंपें", "Reassign to another Enquiry Officer")}
-                              >
-                                <UserCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                                <span>{t("ईओ बदलें ▾", "Reassign EO ▾")}</span>
-                              </Button>
-                              {assignEoDropdownOpen && (
-                                <>
-                                  <div
-                                    className="fixed inset-0 bg-black/40 z-[65] sm:hidden"
-                                    onClick={() => setAssignEoDropdownOpen(false)}
-                                    aria-hidden="true"
-                                  />
-                                  <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-[70] max-w-sm mx-auto sm:max-w-none sm:mx-0 sm:translate-y-0 sm:inset-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-1.5 sm:z-[60] sm:w-72 bg-white border border-slate-200 rounded-xl shadow-2xl py-1 text-left animate-in fade-in-50">
-                                  <div className="px-3 py-2 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between bg-slate-50/70 rounded-t-xl">
-                                    <span>{t("ईओ / आईओ चुनें", "Select EO / IO")}</span>
-                                    <span className="text-slate-400 font-mono text-[9px]">{t("रैंक व नाम", "Rank & Name")}</span>
-                                  </div>
-                                  <div className="max-h-56 sm:max-h-64 overflow-y-auto py-1 divide-y divide-slate-100">
-                                    {eoRoster.length === 0 && (
-                            <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                              {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
-                            </p>
-                          )}
-                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
-                                      const label = formatOfficerLabel(eo.rank, eo.name);
-                                      const isSelected = complaint.assignedEoId === eo.id || complaint.assignedEoName?.toLowerCase().includes(eo.name.toLowerCase());
-                                      return (
-                                        <button
-                                          key={eo.id}
-                                          type="button"
-                                          disabled={isQuickAssigning}
-                                          onClick={() => handleQuickAssignEO(eo)}
-                                          className={`w-full min-h-[44px] text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
-                                            isSelected
-                                              ? "bg-blue-50 text-blue-900 font-bold"
-                                              : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                                          }`}
-                                        >
-                                          <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-1.5">
-                                              <span className="truncate font-semibold text-slate-900">{label}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-[10px] text-slate-500 font-normal">
-                                              <span>UPC: {eo.pno}</span>
-                                            </div>
-                                          </div>
-                                          {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                                </>
-                              )}
-                            </div>
+                      {/* Hidden (not deleted) — change `false` to `true` to restore Target: 14 Days & Ask Progress Report */}
+                      {false && (
+                        <div className="pt-2 border-t border-slate-100 space-y-2">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Target: <strong className="text-slate-800">{complaint?.targetResolutionDate ? formatDate(complaint?.targetResolutionDate) : "14 Days"}</strong></span>
+                            {isAssignedEo ? (
+                              <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px]">
+                                Assigned to You
+                              </span>
+                            ) : (
+                              <span className="hidden text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                                Allocated
+                              </span>
                             )}
                           </div>
-                        )}
-                      </div>
+                          {canAskProgress && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="primary"
+                              onClick={() => setProgressModalOpen(true)}
+                              className="w-full min-h-[44px] sm:min-h-9 h-auto py-2 text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-2xs cursor-pointer justify-center"
+                              title={t("जांच अधिकारी से अंतरिम प्रगति रिपोर्ट मांगें", "Ask Enquiry Officer for Interim Progress Report")}
+                            >
+                              <Send className="w-3.5 h-3.5 shrink-0" />
+                              <span>{t("प्रगति रिपोर्ट मांगें", "Ask Progress Report")}</span>
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-center space-y-2 text-xs">
@@ -4207,17 +4205,10 @@ export default function ComplaintProfilePage() {
         {/* TAB 4: REPORTS (Official Enquiry Reports & NCR Docket) */}
         {activeTab === "reports" && (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" />
-                  <span>Official Enquiry Reports &amp; NCRs Docket</span>
-                </h3>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-                {/* Search Bar before Table/Cards toggle */}
-                <div className="relative w-full sm:w-64">
+            <div className="bg-white px-3 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-[180px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -4238,46 +4229,16 @@ export default function ComplaintProfilePage() {
                   )}
                 </div>
 
-                {/* View Mode Toggle: a single icon button on phones, Table / Cards pills from sm up */}
-                <button
-                  type="button"
-                  onClick={() => setReportsViewMode((mode) => (mode === "table" ? "cards" : "table"))}
-                  aria-label={reportsViewMode === "table" ? "Switch to card view" : "Switch to table view"}
-                  title={reportsViewMode === "table" ? "Switch to card view" : "Switch to table view"}
-                  className="sm:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
-                >
-                  {reportsViewMode === "table" ? (
-                    <LayoutList className="w-4 h-4 text-slate-600" />
-                  ) : (
-                    <Table className="w-4 h-4 text-blue-600" />
-                  )}
-                </button>
-                <div className="hidden sm:inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-2xs">
+                {/* Table view tab (Cards removed as requested) */}
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-2xs shrink-0">
                   <button
                     type="button"
                     onClick={() => setReportsViewMode("table")}
-                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                      reportsViewMode === "table"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
+                    className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-xs whitespace-nowrap"
                     title="Tabular Table View"
                   >
                     <Table className="w-3.5 h-3.5 text-blue-600" />
                     <span>{t("तालिका", "Table")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReportsViewMode("cards")}
-                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                      reportsViewMode === "cards"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    title="Card Docket View"
-                  >
-                    <LayoutList className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{t("कार्ड्स", "Cards")}</span>
                   </button>
                 </div>
 
@@ -4362,17 +4323,17 @@ export default function ComplaintProfilePage() {
             {filteredReports.length > 0 ? (
               reportsViewMode === "table" ? (
                 /* TABULAR FORM VIEW */
-                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                  <div className="overflow-x-auto">
-                    <table className="cms-complaint-reports-table w-full min-w-[820px] table-fixed text-left text-xs border-collapse">
+                <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-xs">
+                  <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <table className="cms-complaint-reports-table w-full table-fixed text-center text-xs border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 font-bold">
-                          <th className="py-3 px-3.5 w-12 text-center">#</th>
-                          <th className="py-3 px-3.5 w-[35%]">Report / Order Title</th>
-                          <th className="py-3 px-3.5 w-[15%]">Category</th>
-                          <th className="py-3 px-3.5 w-[20%]">Officer &amp; Dispatch</th>
-                          <th className="py-3 px-3.5 w-[12%]">Date</th>
-                          <th className="py-3 px-3.5 w-[18%] text-right">Actions</th>
+                        <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-600 font-bold">
+                          <th className="py-3 px-2 w-[6%] text-center">#</th>
+                          <th className="py-3 px-3 w-[31%] text-center">Report / Order Title</th>
+                          <th className="py-3 px-2 w-[12%] text-center">Category</th>
+                          <th className="py-3 px-2 w-[16%] text-center">Officer</th>
+                          <th className="py-3 px-2 w-[12%] text-center">Date</th>
+                          <th className="py-3 px-3 w-[23%] text-center">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -4381,76 +4342,78 @@ export default function ComplaintProfilePage() {
                           const isShoAuthored = /\bSHO\b/i.test(report.createdByRole || "") || /\bSHO\b/i.test(report.officerRank || "");
 
                           return (
-                            <tr key={report.id} className="hover:bg-slate-50/80 transition-colors">
-                              <td className="py-3 px-3.5 text-center text-slate-400 font-mono align-top">
-                                {idx + 1}
+                            <tr key={report.id} className="hover:bg-slate-50/70 transition-colors">
+                              <td className="py-3.5 px-2 text-center align-middle">
+                                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
+                                  {idx + 1}
+                                </span>
                               </td>
 
                               {/* Title & Findings */}
-                              <td className="py-3 px-3.5 align-top space-y-1 whitespace-normal break-words">
+                              <td className="py-3.5 px-3 text-center align-middle whitespace-normal break-words">
                                 <div className="font-bold text-slate-900 text-xs sm:text-sm whitespace-normal break-words leading-snug">
                                   {report.title}
                                 </div>
                               </td>
 
                               {/* Category Badge */}
-                              <td className="py-3 px-3.5 align-top space-y-1">
-                                <div className="flex flex-wrap items-center gap-1">
+                              <td className="py-3.5 px-2 text-center align-middle space-y-1">
+                                <div className="flex flex-wrap items-center justify-center gap-1">
                                   {report.recommendationType === "GAMINI" || report.recommendationType === "JAMINI_LAND_DISPUTE" ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       🌾 Zamini
                                     </span>
                                   ) : report.recommendationType === "DIWANI" || report.recommendationType === "DIWANI_CIVIL_MONEY" ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       💼 Diwani
                                     </span>
                                   ) : report.recommendationType === "NCR" ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       📄 NCR 174
                                     </span>
                                   ) : report.recommendationType === "FIR" || report.recommendationType === "FIR_RECOMMENDED" || report.isFirRecommended ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-800 border border-red-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-red-50 text-red-800 border border-red-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       🚨 FIR
                                     </span>
                                   ) : report.recommendationType === "NIVARAN" || report.recommendationType === "NIVARAK_PREVENTIVE" ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       🛡️ Nivaran
                                     </span>
                                   ) : report.recommendationType === "RAZINAMA" || report.recommendationType === "RAJINAMA_COMPROMISE" ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       🤝 Razinama
                                     </span>
                                   ) : (
-                                    <span className="font-bold text-[10px] uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-mono">
+                                    <span className="font-semibold text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 font-mono">
                                       {report.reportTypeLabel || report.reportType}
                                     </span>
                                   )}
                                 </div>
                                 {report.isUploaded && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200 inline-block">
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 inline-block">
                                     Uploaded File
                                   </span>
                                 )}
                               </td>
 
                               {/* Officer & Dispatch */}
-                              <td className="py-3 px-3.5 align-top text-xs space-y-0.5">
-                                <div className="font-medium text-slate-800">
+                              <td className="py-3.5 px-2 text-center align-middle text-xs space-y-0.5">
+                                <div className="font-semibold text-slate-800">
                                   {report.createdBy || report.officerName || "EO"}
                                 </div>
-                                <div className="text-[10px] text-slate-500">
+                                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                                   {report.officerRank || "Investigating Officer"}
                                 </div>
                               </td>
 
                               {/* Date */}
-                              <td className="py-3 px-3.5 align-top text-[11px] text-slate-500 font-mono whitespace-nowrap">
+                              <td className="py-3.5 px-2 text-center align-middle text-[11px] text-slate-600 font-mono whitespace-nowrap">
                                 {formatDate(report.generatedDate || report.createdAt || new Date().toISOString())}
                               </td>
 
                               {/* Actions */}
-                              <td className="py-3 px-3.5 align-top text-right">
-                                <div className="cms-report-row-actions flex flex-row items-center justify-end gap-1.5">
+                              <td className="py-3.5 px-3 text-center align-middle">
+                                <div className="cms-report-row-actions inline-flex flex-row items-center justify-center gap-1.5 whitespace-nowrap">
 {isShoAuthored && isSho && !isMhc && !report.sentToSo && (
                                   <div className="flex items-center gap-1.5">
                                     <Button

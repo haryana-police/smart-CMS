@@ -826,7 +826,7 @@ function EnquiryDraftsContent() {
     const districtName = (found.district || currentUser.district || "PANIPAT").toUpperCase();
     setHeaderLeft("POLICE DEPARTMENT");
     setHeaderRight(`DISTRICT ${districtName}`);
-    setTitle(`ENQUIRY REPORT ON COMPLAINT NO. ${found.complaintNumber} DATED ${formatDate(new Date())}`);
+    setTitle(`Enquiry Report - ${found.complaintNumber}`);
 
     // If reportId is provided, check if existing report exists
     const existingReport = targetReportId ? found.reports?.find((r) => r.id === targetReportId) : null;
@@ -887,13 +887,26 @@ function EnquiryDraftsContent() {
       analysis.proformaFindingsText.standard_4row
     );
 
+    // Disable local TypeScript template prose when no AI analysis output is attached:
+    // cells stay completely blank unless real AI/LLM content is present on the complaint.
+    const aiProforma = (found as any).aiReportContent as
+      | {
+          complainant?: string;
+          gist?: string;
+          accused?: string;
+          findings?: string;
+          three_column?: { allegation: string; findings: string; actionTaken: string }[];
+          citizen_detail?: { detail?: string; allegation?: string; satisfaction?: string; finalReport?: string };
+        }
+      | undefined;
+
     if (fmtKey === "standard_4row") {
       setColumns([]);
       setRows([
-        { id: "row_complainant", label: "Complainant / Informant", cells: [complainantInfo] },
-        { id: "row_gist", label: "Gist / Substance of Complaint", cells: [gistInfo] },
-        { id: "row_accused", label: "Opposite Party / Accused Details", cells: [accusedInfo] },
-        { id: "row_findings", label: "Enquiry Findings & Action Taken", cells: [row4Content] },
+        { id: "row_complainant", label: "Complainant / Informant", cells: [aiProforma?.complainant || ""] },
+        { id: "row_gist", label: "Gist / Substance of Complaint", cells: [aiProforma?.gist || ""] },
+        { id: "row_accused", label: "Opposite Party / Accused Details", cells: [aiProforma?.accused || ""] },
+        { id: "row_findings", label: "Enquiry Findings & Action Taken", cells: [aiProforma?.findings || ""] },
       ]);
       setClosingLine("Report is submitted for perusal and orders.");
     } else if (fmtKey === "three_column") {
@@ -902,26 +915,30 @@ function EnquiryDraftsContent() {
         "Enquiry Findings (Substantiated / Unsubstantiated with Reasons)",
         "Action Taken by Local Police / S.H.O.",
       ]);
-      setRows(analysis.proformaFindingsText.three_column.map((tc, idx) => ({
-        id: `row_col_${idx + 1}`,
-        label: `Point ${idx + 1}`,
-        cells: [tc.allegation, tc.findings, tc.actionTaken],
-      })));
+      setRows(
+        aiProforma?.three_column && aiProforma.three_column.length > 0
+          ? aiProforma.three_column.map((tc, idx) => ({
+              id: `row_col_${idx + 1}`,
+              label: `Point ${idx + 1}`,
+              cells: [tc.allegation || "", tc.findings || "", tc.actionTaken || ""],
+            }))
+          : [{ id: "row_col_1", label: "Point 1", cells: ["", "", ""] }]
+      );
     } else if (fmtKey === "citizen_detail") {
       setColumns([]);
       setRows([
-        { id: "row_citizen_detail", label: "CITIZEN DETAIL-", cells: [`NAME- ${found.complainantName}\nMOBILE NO.- ${found.complainantMobile || "N/A"}\nADDRESS- ${found.complainantAddress || "Panipat"}`] },
-        { id: "row_allegation", label: "ALLEGATIONS LEVELED IN COMPLAINT-", cells: [found.subject || found.complaintDescription || ""] },
-        { id: "row_report_date", label: "DATE OF REPORT-", cells: [formatDate(new Date())] },
-        { id: "row_satisfaction", label: "CITIZEN SATISFACTION- YES/NO -", cells: [analysis.proformaFindingsText.citizen_detail.satisfaction] },
-        { id: "row_final_report", label: "FINAL REPORT ON THE ENQUIRY CONDUCTED BY THE INVESTIGATING OFFICER -", cells: [analysis.proformaFindingsText.citizen_detail.finalReport] },
+        { id: "row_citizen_detail", label: "CITIZEN DETAIL-", cells: [aiProforma?.citizen_detail?.detail || ""] },
+        { id: "row_allegation", label: "ALLEGATIONS LEVELED IN COMPLAINT-", cells: [aiProforma?.citizen_detail?.allegation || ""] },
+        { id: "row_report_date", label: "DATE OF REPORT-", cells: [""] },
+        { id: "row_satisfaction", label: "CITIZEN SATISFACTION- YES/NO -", cells: [aiProforma?.citizen_detail?.satisfaction || ""] },
+        { id: "row_final_report", label: "FINAL REPORT ON THE ENQUIRY CONDUCTED BY THE INVESTIGATING OFFICER -", cells: [aiProforma?.citizen_detail?.finalReport || ""] },
       ]);
     } else if (fmtKey === "ncr_174") {
       setColumns([]);
       setRows([
-        { id: "row_ncr_date", label: "Date & GD Entry Reference", cells: [`Roznamcha GD Reference Dated ${formatDate(new Date())}`] },
-        { id: "row_ncr_parties", label: "Complainant & Opposite Party Details", cells: [`Complainant: ${complainantInfo}\nOpposite Party: ${accusedInfo}`] },
-        { id: "row_ncr_findings", label: "General Diary Entry & Enquiry Report Details", cells: [row4Content] },
+        { id: "row_ncr_date", label: "Date & GD Entry Reference", cells: [""] },
+        { id: "row_ncr_parties", label: "Complainant & Opposite Party Details", cells: [aiProforma?.complainant || aiProforma?.accused ? [aiProforma?.complainant, aiProforma?.accused].filter(Boolean).join("\n") : ""] },
+        { id: "row_ncr_findings", label: "General Diary Entry & Enquiry Report Details", cells: [aiProforma?.findings || ""] },
       ]);
     }
 
@@ -930,7 +947,9 @@ function EnquiryDraftsContent() {
       setOfficerName(`(${currentUser.name || found.shoApprovedBy || "Station House Officer"})`);
       setOfficerRank(currentUser.rankDisplay || "Inspector (Station House Officer)");
       setOfficerLocation(found.policeStation || `Police Station ${districtName}`);
-      setTitle(`SHO SUPERVISORY ORDER ON COMPLAINT NO. ${found.complaintNumber} DATED ${formatDate(new Date())}`);
+      if (!existingReport) {
+        setTitle(`Enquiry Report - ${found.complaintNumber}`);
+      }
     } else if (found.assignedEoName || currentUser.name) {
       setOfficerName(`(${found.assignedEoName || currentUser.name})`);
       setOfficerRank(found.assignedEoRank || currentUser.rankDisplay || "Assistant Superintendent of Police");
@@ -973,7 +992,7 @@ function EnquiryDraftsContent() {
     const data = getProformaData();
     const reportHtml = generateHaryanaPoliceProformaHtml(data);
     const docText = documentRef.current?.innerText || "";
-    const reportTitle = `${title} - ${targetComp.complaintNumber}`;
+    const reportTitle = title.trim() || `Enquiry Report - ${targetComp.complaintNumber}`;
 
     const isFir =
       eoCategory === "FIR_RECOMMEND" ||
@@ -1146,7 +1165,11 @@ function EnquiryDraftsContent() {
       setAnalysisResult(null);
       return;
     }
-    applyComplaintWithAnalysis(comp, activeFormat);
+    const preserveReportId =
+      comp.id === complaintIdParam ? (editingReportId || reportIdParam) : null;
+    const preserveNewVer =
+      comp.id === complaintIdParam ? (isNewVersionMode || newVersionParam) : false;
+    applyComplaintWithAnalysis(comp, activeFormat, undefined, preserveReportId, preserveNewVer);
   };
 
   // Load complaint if complaintIdParam exists, and initialize all complaints
@@ -1334,7 +1357,13 @@ function EnquiryDraftsContent() {
   const handleSelectFormat = (formatKey: string) => {
     setActiveFormat(formatKey);
     if (complaint) {
-      applyComplaintWithAnalysis(complaint, formatKey, (selectedClassification as EnquiryClassificationType) || undefined);
+      applyComplaintWithAnalysis(
+        complaint,
+        formatKey,
+        (selectedClassification as EnquiryClassificationType) || undefined,
+        editingReportId,
+        isNewVersionMode
+      );
       return;
     }
     const tmpl = customDrafts[formatKey] || TEMPLATE_PRESETS[formatKey as EnquiryProformaType];
