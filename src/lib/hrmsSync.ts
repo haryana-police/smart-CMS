@@ -497,6 +497,29 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
       districtByKey.set(normKey(d.name), d);
       districtByKey.set(normKey(d.code), d);
     }
+    // District is UNIQUE(rangeId, code) and LocationPoliceStation is
+    // UNIQUE(districtId, code) in PostgreSQL. The HRMS unit list carries many
+    // battalions/companies whose district label is the unit's own name and whose
+    // generated 4-letter code collides (e.g. two "Salami Guard ... Bn" rows both
+    // -> DST-SALA); inserting the payload through the location-master trigger
+    // aborted the whole state-wide sync with P2002. Track the codes already
+    // used per parent and suffix colliding new ones.
+    const usedDistrictCodes = new Set<string>(
+      districts.filter((d) => d?.rangeId && d?.code).map((d) => `${d.rangeId}|${String(d.code).toUpperCase()}`),
+    );
+    const usedStationCodes = new Set<string>(
+      policeStations.filter((p) => p?.districtId && p?.code).map((p) => `${p.districtId}|${String(p.code).toUpperCase()}`),
+    );
+    const uniqueCode = (base: string, parentId: string, used: Set<string>): string => {
+      let code = base;
+      let suffix = 2;
+      while (used.has(`${parentId}|${code.toUpperCase()}`)) {
+        code = `${base.slice(0, 16)}-${suffix}`;
+        suffix += 1;
+      }
+      used.add(`${parentId}|${code.toUpperCase()}`);
+      return code;
+    };
 
     // Seed/align the EXACT 5 Ranges + 5 Commissionerates + 19 Districts from HRMS hierarchy-data.json
     for (const def of [...HRMS_RANGES, ...HRMS_COMMISSIONERATES]) {
@@ -547,6 +570,7 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
           districtByKey.set(normKey(newDist.id), newDist);
           districtByKey.set(normKey(newDist.name), newDist);
           districtByKey.set(normKey(newDist.code), newDist);
+          usedDistrictCodes.add(`${newDist.rangeId}|${String(newDist.code).toUpperCase()}`);
           locationsAdded++;
         } else if (existingDist.rangeId !== rangeObj.id || existingDist.rangeName !== rangeObj.name) {
           existingDist.rangeId = rangeObj.id;
@@ -583,10 +607,11 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
 
       let dist = districtByKey.get(normKey(distName)) || districtByKey.get(normKey(u.id));
       if (!dist) {
+        const baseCode = `DST-${distName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 4)}`;
         dist = {
           id: `dst_${distName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
           name: distName,
-          code: `DST-${distName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 4)}`,
+          code: uniqueCode(baseCode, range.id, usedDistrictCodes),
           stateId: state.id,
           stateName: state.name,
           rangeId: range.id,
@@ -624,7 +649,7 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
           const item = {
             id: u.id,
             name: u.name,
-            code: u.code || u.id,
+            code: uniqueCode(String(u.code || u.id), dist.id, usedStationCodes),
             stateId: state.id,
             stateName: state.name,
             rangeId: range.id,
