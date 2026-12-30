@@ -605,8 +605,20 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
         || ranges[0];
       if (!range) continue;
 
+      const normType = normalizeUnitType(u.type);
       let dist = districtByKey.get(normKey(distName)) || districtByKey.get(normKey(u.id));
       if (!dist) {
+        // Unit rows for battalions / companies / wings carry their own name in
+        // the district column; creating a District row for each of them flooded
+        // locations-master with ~500 fake districts (and made every account
+        // lookup quadratic, freezing the login roster). Only district-level
+        // units may mint a new District.
+        const districtLevel =
+          normType === "district" ||
+          normType === "district_office" ||
+          normType === "dpo" ||
+          normType === "commissionerate";
+        if (!districtLevel) continue;
         const baseCode = `DST-${distName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 4)}`;
         dist = {
           id: `dst_${distName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
@@ -623,11 +635,12 @@ async function syncStoresFromPostgresUnitsAndUsers(options?: {
           updatedAt: now,
         };
         districts.push(dist);
+        districtByKey.set(normKey(dist.id), dist);
         districtByKey.set(normKey(dist.name), dist);
+        districtByKey.set(normKey(dist.code), dist);
         locationsAdded++;
       }
 
-      const normType = normalizeUnitType(u.type);
       const parentUnit = u.parentId ? unitById.get(u.parentId) : undefined;
       const subDivision = parentUnit && parentUnit.id !== dist.code && normalizeUnitType(parentUnit.type) !== "district" && normalizeUnitType(parentUnit.type) !== "district_office"
         ? parentUnit.name
