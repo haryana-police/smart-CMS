@@ -35,6 +35,9 @@ import { universalEvidenceService } from "@/services/universalEvidenceService";
 import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { autoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { formatDate } from "@/lib/utils";
@@ -797,6 +800,7 @@ function FIRTemplatesContent() {
   const embedded = searchParams.get("embed") === "1";
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState<string>(firIdParam || "");
   const [selectedRecipient, setSelectedRecipient] = useState("default");
   const [resetVersion, setResetVersion] = useState(0);
@@ -904,10 +908,13 @@ function FIRTemplatesContent() {
     }
   }, [templateParam]);
 
+  const myFileMatch = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
   const activeFir =
     (fetchedFir && (fetchedFir.id === selectedFirId || fetchedFir.firNumber === selectedFirId)
       ? fetchedFir
-      : null) || firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+      : null) ||
+    firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId) ||
+    (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : undefined);
 
   // When active FIR or template changes, sync formData
   useEffect(() => {
@@ -1551,21 +1558,24 @@ function FIRTemplatesContent() {
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
               {templateLang === "hi" ? "सक्रिय अभियोग (FIR) चुनें *" : "Select Active FIR Case *"}
             </label>
-            <select
-              aria-label="Select Active FIR Case"
+            <SearchableFirSelect
+              ariaLabel="Select Active FIR Case"
               value={selectedFirId}
-              onChange={(e) => { if (noticeEdited && !confirm("Discard unsaved notice edits and switch FIR?")) return; setSelectedRecipient("default"); setSelectedFirId(e.target.value); }}
-              className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
-            >
-              <option value="">
-                {templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}
-              </option>
-              {firs.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.firNumber} — {f.actsAndSections.slice(0, 45)} ({f.complainantName})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => {
+                if (noticeEdited && !confirm("Discard unsaved notice edits and switch FIR?")) return;
+                setSelectedRecipient("default");
+                setSelectedFirId(val);
+              }}
+              options={firs.map((f) => ({
+                value: f.id,
+                label: `${f.firNumber} — ${(f.actsAndSections || "").slice(0, 40)}`,
+                sublabel: f.complainantName || undefined,
+                searchText: `${f.firNumber} ${f.actsAndSections || ""} ${f.complainantName || ""}`,
+              }))}
+              myFileOptions={myFiles.map(myFileToSelectOption)}
+              placeholder={templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}
+              className="w-full"
+            />
           </div>
 
           <div>

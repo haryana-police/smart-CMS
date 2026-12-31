@@ -2,6 +2,9 @@
 
 import { useLanguage } from "@/context/LanguageContext";
 import { useUnsavedDocument } from "@/hooks/useUnsavedDocument";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import Link from "next/link";
@@ -500,8 +503,10 @@ function FIRTemplateBuilderContent() {
   // State
   const [activeTab, setActiveTab] = useState<"editor" | "my_templates">("editor");
   const [firsList, setFirsList] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState("");
-  const selectedFir = firsList.find(fir => fir.id === selectedFirId) || null;
+  const myFileMatch = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
+  const selectedFir = firsList.find(fir => fir.id === selectedFirId) || (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : null);
 
   // Template lists
   const [savedTemplates, setSavedTemplates] = useState<FIRInvestigationTemplate[]>([]);
@@ -628,9 +633,10 @@ function FIRTemplateBuilderContent() {
   // When selected FIR changes, prompt to re-resolve placeholders if wanted
   const handleFirChange = (firId: string) => {
     const f = firsList.find((item) => item.id === firId);
-    if (!f) return;
+    const mf = myFiles.find((item) => `my-file:${item.id}` === firId);
+    if (!f && !mf) return;
     if (hasUnsavedChanges && !confirm("Discard unsaved document changes and switch FIR?")) return;
-    setSelectedFirId(f?.id || "");
+    setSelectedFirId(f ? f.id : firId);
   };
 
   const handleApplyFirDataToEditor = () => {
@@ -1131,18 +1137,21 @@ function FIRTemplateBuilderContent() {
               <Scale className="w-3.5 h-3.5 text-red-600" />
               <span>संबद्ध FIR:</span>
             </span>
-            <select
+            <SearchableFirSelect
               value={selectedFir?.id || ""}
-              onChange={(e) => handleFirChange(e.target.value)}
-              className="text-xs font-semibold bg-white border border-slate-300 rounded px-2.5 py-1 text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 max-w-xs"
-            >
-              <option value="">-- सक्रिय अभियोग (FIR) चुनें --</option>
-              {firsList.map((fir) => (
-                <option key={fir.id} value={fir.id}>
-                  {fir.firNumber} — {fir.complainantName} ({fir.policeStation})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleFirChange(val)}
+              options={firsList.map((fir) => ({
+                value: fir.id,
+                label: fir.firNumber,
+                sublabel: `${fir.complainantName || ""} ${fir.policeStation ? `(${fir.policeStation})` : ""}`.trim() || undefined,
+                searchText: `${fir.firNumber} ${fir.complainantName || ""} ${fir.policeStation || ""}`,
+              }))}
+              myFileOptions={myFiles.map(myFileToSelectOption)}
+              placeholder="-- सक्रिय अभियोग (FIR) चुनें --"
+              ariaLabel="Select Linked FIR"
+              className="w-56 sm:w-64"
+              buttonClassName="py-1 px-2.5 text-xs"
+            />
             <Button
               type="button"
               size="sm"

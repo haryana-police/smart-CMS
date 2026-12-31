@@ -855,3 +855,24 @@ model TemplateOverride {
 
   @@map("template_overrides")
 }
+
+// Strictly private personal FIR files uploaded by an IO (or viewed by Dev Admin).
+// Kept separate from FirRecord so they NEVER appear in FIR Register, dashboards,
+// pendency counts, or any SHO / DSP / SP view.
+model PersonalFirFile {
+  id            String   @id @default(cuid())
+  ownerId       String
+  ownerName     String
+  district      String?
+  policeStation String?
+  firNumber     String
+  fileName      String
+  mimeType      String   @default("application/pdf")
+  fileSize      Int      @default(0)
+  notes         String   @default("")
+  dataUrl       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+}

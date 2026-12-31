@@ -41,6 +41,9 @@ import { Button } from "@/components/ui/button";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem, FIRCaseDiaryItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { buildZimniChronologicalEntries } from "@/lib/iifSync";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
@@ -235,6 +238,7 @@ function ZimniWorkspaceContent() {
   const urlFirId = searchParams.get("firId");
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState<string>("");
   const [templateLang, setTemplateLang] = useState<TemplateLanguage>(globalLang || "hi");
   const templateLanguageRef = useRef(templateLang);
@@ -275,7 +279,8 @@ function ZimniWorkspaceContent() {
     setSelectedFirId(urlFirId || "");
   }, [urlFirId]);
 
-  const activeFir = firs.find((fir) => fir.id === selectedFirId);
+  const myFileMatch = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
+  const activeFir = firs.find((fir) => fir.id === selectedFirId) || (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : undefined);
   const activeFirId = activeFir?.id;
   const draftKey = currentUser?.id && (!selectedFirId || activeFirId)
     ? `zimni_draft_v2_${JSON.stringify([currentUser.id, currentUser.district, currentUser.stationName, activeFirId || "general"])}`
@@ -769,21 +774,24 @@ function ZimniWorkspaceContent() {
           {/* Left: FIR Selector + Auto-Fill */}
           <div className="flex items-center gap-2.5 flex-wrap lg:flex-nowrap">
             {/* Active FIR Selector Pill */}
-            <label className="flex h-7 items-center gap-1.5">
+            <div className="flex h-7 items-center gap-1.5">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0">FIR:</span>
-              <select
+              <SearchableFirSelect
                 value={selectedFirId}
-                onChange={(e) => setSelectedFirId(e.target.value)}
-                className="h-7 min-h-0! w-44 sm:w-56 cursor-pointer truncate rounded-lg border! border-slate-300! bg-white! px-2.5! text-xs! font-bold text-slate-900 focus:border-blue-500! focus:outline-none focus:ring-0"
-              >
-                <option value="">{firs.length ? (templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --") : (templateLang === "hi" ? "कोई FIR उपलब्ध नहीं" : "No FIR available")}</option>
-                {firs.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.firNumber} — {f.complainantName || "Complaint"}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setSelectedFirId(val)}
+                options={firs.map((f) => ({
+                  value: f.id,
+                  label: f.firNumber,
+                  sublabel: f.complainantName || "Complaint",
+                  searchText: `${f.firNumber} ${f.complainantName || ""} ${f.actsAndSections || ""}`,
+                }))}
+                myFileOptions={myFiles.map(myFileToSelectOption)}
+                placeholder={firs.length || myFiles.length ? (templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --") : (templateLang === "hi" ? "कोई FIR उपलब्ध नहीं" : "No FIR available")}
+                ariaLabel="Select Active FIR Case"
+                className="w-48 sm:w-64"
+                buttonClassName="h-7 py-0 px-2.5 text-xs"
+              />
+            </div>
 
             {/* Auto-Fill Button */}
             <button

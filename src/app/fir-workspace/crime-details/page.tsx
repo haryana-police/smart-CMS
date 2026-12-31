@@ -9,6 +9,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { FIRItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { CrimeDetailModal } from "@/components/fir/CrimeDetailModal";
 import { canFillIifForms } from "@/lib/recordOwnership";
 
@@ -19,6 +22,7 @@ function CrimeDetailsPageContent() {
   const firIdParam = searchParams.get("firId");
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState<string>("");
   const [activeFir, setActiveFir] = useState<FIRItem | null>(null);
 
@@ -38,11 +42,16 @@ function CrimeDetailsPageContent() {
   useEffect(() => {
     if (selectedFirId) {
       const found = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
-      setActiveFir(found || null);
+      if (found) {
+        setActiveFir(found);
+        return;
+      }
+      const myItem = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
+      setActiveFir(myItem ? myFileToFirStub(myItem, currentUser) : null);
     } else {
       setActiveFir(null);
     }
-  }, [selectedFirId, firs]);
+  }, [selectedFirId, firs, myFiles, currentUser]);
 
   const handleFirUpdated = (updated: FIRItem) => {
     setActiveFir(updated);
@@ -60,20 +69,20 @@ function CrimeDetailsPageContent() {
           <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 shrink-0">
             Select Active FIR Case *
           </label>
-          <select
+          <SearchableFirSelect
             value={selectedFirId}
-            onChange={(e) => setSelectedFirId(e.target.value)}
-            className="w-full sm:w-auto sm:min-w-[340px] text-xs p-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
-          >
-            <option value="">
-              -- Select Active FIR Case --
-            </option>
-            {firs.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.firNumber} — {f.actsAndSections?.slice(0, 40)} ({f.complainantName})
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedFirId(val)}
+            options={firs.map((f) => ({
+              value: f.id,
+              label: `${f.firNumber} — ${f.actsAndSections?.slice(0, 40) || ""}`,
+              sublabel: f.complainantName || undefined,
+              searchText: `${f.firNumber} ${f.actsAndSections || ""} ${f.complainantName || ""}`,
+            }))}
+            myFileOptions={myFiles.map(myFileToSelectOption)}
+            placeholder="-- Select Active FIR Case --"
+            ariaLabel="Select Active FIR Case"
+            className="w-full sm:w-auto sm:min-w-[340px]"
+          />
         </div>
       </div>
 

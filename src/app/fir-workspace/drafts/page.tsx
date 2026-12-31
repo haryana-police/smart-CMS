@@ -6,6 +6,9 @@ import {useAuth} from '@/context/AuthContext';
 import {persistentFirService as firService} from '@/services/persistentFirService';
 import type {FIRItem} from '@/types';
 import {FIRWorkspaceNav} from '@/components/fir-workspace/FIRWorkspaceNav';
+import {SearchableFirSelect} from '@/components/fir-workspace/SearchableFirSelect';
+import {useMyFilesOptions} from '@/hooks/useMyFilesOptions';
+import {myFileToFirStub, myFileToSelectOption} from '@/lib/myFilesFirAdapter';
 import {IIFVChargesheetForm} from '@/components/fir/FinalReportModal';
 import {buildIifSyncContext} from '@/lib/iifSync';
 
@@ -14,12 +17,14 @@ const labels:Record<FinalFormType,string>={CHARGESHEET:'Chargesheet / Challan',C
 function FIRFinalFormContent(){
  const {currentUser}=useAuth(),search=useSearchParams();
  const [firs,setFirs]=useState<FIRItem[]>([]),[selected,setSelected]=useState(''),[formType,setFormType]=useState<FinalFormType>('CHARGESHEET'),[isPrepared,setIsPrepared]=useState(false),[message,setMessage]=useState('');
+ const myFiles=useMyFilesOptions(currentUser);
  useEffect(()=>{const load=()=>setFirs(firService.getAllFirs());load();return firService.subscribe(load);},[currentUser]);
  const linkedId=search.get('firId');
  const matches=linkedId ? firs.filter(f=>f.id===linkedId || f.firNumber===linkedId) : [];
  const linkedFirId=matches.length===1 ? matches[0].id : '';
  useEffect(()=>{const type=search.get('type');setSelected(linkedFirId);if(type && type in labels)setFormType(type as FinalFormType);},[search,linkedFirId]);
- const rawActive=firs.find(f=>f.id===selected);
+ const myFileMatch=myFiles.find(m=>`my-file:${m.id}`===selected);
+ const rawActive=firs.find(f=>f.id===selected) || (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : undefined);
  const sync=buildIifSyncContext(rawActive);
  const active=rawActive ? {
   ...rawActive,
@@ -35,13 +40,18 @@ function FIRFinalFormContent(){
    <div className="flex flex-col lg:flex-row lg:items-center gap-3">
     <h1 className="shrink-0 text-base font-bold">Final Report / Chargesheet (I.I.F.-V)</h1>
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
-     <label className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs font-semibold">
+     <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs font-semibold">
       <span>FIR</span>
-      <select className={`w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold ${selected ? "text-slate-900" : "text-slate-400"}`} value={selected} onChange={e=>{setSelected(e.target.value);setIsPrepared(false);setMessage('');}}>
-       <option value="" className="text-slate-400">Select FIR</option>
-       {firs.map(f=><option key={f.id} value={f.id} className="text-slate-900">{f.firNumber}</option>)}
-      </select>
-     </label>
+      <SearchableFirSelect
+       value={selected}
+       onChange={(val)=>{setSelected(val);setIsPrepared(false);setMessage('');}}
+       options={firs.map(f=>({value:f.id,label:f.firNumber,sublabel:f.complainantName || undefined,searchText:`${f.firNumber} ${f.complainantName || ''} ${f.actsAndSections || ''}`}))}
+       myFileOptions={myFiles.map(myFileToSelectOption)}
+       placeholder="Select FIR"
+       ariaLabel="Select FIR"
+       className="w-full min-w-0"
+      />
+     </div>
      <label className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs font-semibold">
       <span>Report category</span>
       <select className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900" value={formType} onChange={e=>{setFormType(e.target.value as FinalFormType);setIsPrepared(false);}}>

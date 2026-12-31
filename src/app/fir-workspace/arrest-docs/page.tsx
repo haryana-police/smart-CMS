@@ -37,6 +37,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { canFillIifForms } from "@/lib/recordOwnership";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
@@ -1409,6 +1412,7 @@ function ArrestDocsContent() {
   const firIdParam = searchParams.get("firId");
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState<string>(firIdParam || "");
   const [templateLang, setTemplateLang] = useState<TemplateLanguage>(globalLang || "hi");
   const [selectedTemplate, setSelectedTemplate] = useState<ArrestDocTemplateType>("arrest_memo");
@@ -1461,7 +1465,8 @@ function ArrestDocsContent() {
 
   }, []);
 
-  const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+  const myFileMatch = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
+  const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId) || (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : undefined);
 
   // Auto-sync saved IIF-II & IIF-IV data into Arrest/Notice Docs when FIR is selected
   useEffect(() => {
@@ -3163,26 +3168,25 @@ function ArrestDocsContent() {
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
               {templateLang === "hi" ? "सक्रिय अभियोग (FIR) चुनें *" : "Select Active FIR Case *"}
             </label>
-            <select
+            <SearchableFirSelect
               value={selectedFirId}
-              onChange={(e) => {
-                setSelectedFirId(e.target.value);
+              onChange={(val) => {
+                setSelectedFirId(val);
                 setSelectedAccusedId("");
                 setSelectedGdNumber("");
               }}
-              className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
-            >
-              <option value="">
-                {templateLang === "hi"
-                  ? "-- सक्रिय अभियोग (FIR) चुनें --"
-                  : "-- Select Active FIR Case --"}
-              </option>
-              {firs.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.firNumber}
-                </option>
-              ))}
-            </select>
+              options={firs.map((f) => ({
+                value: f.id,
+                label: f.firNumber,
+                sublabel: f.complainantName || undefined,
+                searchText: `${f.firNumber} ${f.complainantName || ""} ${f.actsAndSections || ""}`,
+              }))}
+              myFileOptions={myFiles.map(myFileToSelectOption)}
+              placeholder={templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}
+              ariaLabel="Select Active FIR Case"
+              className="w-full"
+              buttonClassName="p-2.5"
+            />
           </div>
 
           <div>

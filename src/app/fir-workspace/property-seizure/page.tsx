@@ -32,6 +32,9 @@ import { universalEvidenceService } from "@/services/universalEvidenceService";
 import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { FIRItem, FIRDocumentItem } from "@/types";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { myFileToFirStub, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { CmsPropertySeizureForm } from "@/components/fir-workspace/CmsPropertySeizureForm";
 import { buildIifSyncContext } from "@/lib/iifSync";
 import { formatDate } from "@/lib/utils";
@@ -325,6 +328,7 @@ function PropertySeizurePageContent() {
   const { language: templateLang } = useLanguage();
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedFirId, setSelectedFirId] = useState<string>(firIdParam || "");
   const [formData, setFormData] = useState<PropertySeizureFormData>(
     templateLang === "en" ? DEFAULT_SAMPLE_EN : DEFAULT_SAMPLE_HI
@@ -355,7 +359,8 @@ function PropertySeizurePageContent() {
     }
   }, [firIdParam]);
 
-  const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId);
+  const myFileMatch = myFiles.find((m) => `my-file:${m.id}` === selectedFirId);
+  const activeFir = firs.find((f) => f.id === selectedFirId || f.firNumber === selectedFirId) || (myFileMatch ? myFileToFirStub(myFileMatch, currentUser) : undefined);
 
   // Auto-sync saved IIF-II & IIF-III data into IIF-IV when an FIR is selected
   useEffect(() => {
@@ -812,18 +817,20 @@ return;
             <span className="text-xs font-bold text-slate-700">
               {templateLang === "hi" ? "सक्रिय FIR केस:" : "Active FIR Case:"}
             </span>
-            <select
+            <SearchableFirSelect
               value={selectedFirId}
-              onChange={(e) => handleSelectFir(e.target.value)}
-              className="text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 outline-none focus:border-teal-500 max-w-xs"
-            >
-              <option value="">{templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}</option>
-              {firs.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.firNumber}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleSelectFir(val)}
+              options={firs.map((f) => ({
+                value: f.id,
+                label: f.firNumber,
+                sublabel: f.complainantName || undefined,
+                searchText: `${f.firNumber} ${f.complainantName || ""} ${f.actsAndSections || ""}`,
+              }))}
+              myFileOptions={myFiles.map(myFileToSelectOption)}
+              placeholder={templateLang === "hi" ? "-- सक्रिय अभियोग (FIR) चुनें --" : "-- Select Active FIR Case --"}
+              ariaLabel="Active FIR Case"
+              className="w-56 sm:w-64"
+            />
           </div>
 
         </div>

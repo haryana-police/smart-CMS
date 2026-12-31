@@ -4,6 +4,9 @@ import { TimeInput24h } from "@/components/ui/time-input-24h";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { FIRWorkspaceNav } from "@/components/fir-workspace/FIRWorkspaceNav";
+import { SearchableFirSelect } from "@/components/fir-workspace/SearchableFirSelect";
+import { useMyFilesOptions } from "@/hooks/useMyFilesOptions";
+import { isMyFileSelectValue, myFileToSelectOption } from "@/lib/myFilesFirAdapter";
 import { printA4Element } from "@/utils/printElement";
 import {
   Gavel,
@@ -110,6 +113,7 @@ function KalandraWorkspaceContent() {
   // Source linking state for autofill
   const [sourceType, setSourceType] = useState<"DIRECT" | "FIR" | "COMPLAINT" | "GD">("DIRECT");
   const [availableSources, setAvailableSources] = useState<{ id: string; label: string }[]>([]);
+  const myFiles = useMyFilesOptions(currentUser);
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
 
   // Search & Filters
@@ -924,21 +928,24 @@ function KalandraWorkspaceContent() {
                   <label className="text-[11px] font-semibold text-slate-500 block mb-1">
                     {isHi ? "सम्बद्ध रिकॉर्ड चुनें" : "Select Linked Record"}
                   </label>
-                  <select
+                  <SearchableFirSelect
                     value={selectedSourceId}
-                    onChange={(e) => {
-                      setSelectedSourceId(e.target.value);
-                      handleApplyAutofill(sourceType, e.target.value);
+                    onChange={(val) => {
+                      setSelectedSourceId(val);
+                      if (!isMyFileSelectValue(val)) {
+                        handleApplyAutofill(sourceType, val);
+                      }
                     }}
-                    className="w-full h-8.5 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium cursor-pointer"
-                  >
-                    <option value="">{isHi ? "-- रिकॉर्ड चुनें --" : "-- Select Record --"}</option>
-                    {availableSources.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={availableSources.map((s) => ({
+                      value: s.id,
+                      label: s.label,
+                      searchText: s.label,
+                    }))}
+                    myFileOptions={sourceType === "FIR" ? myFiles.map(myFileToSelectOption) : []}
+                    placeholder={isHi ? "-- रिकॉर्ड चुनें --" : "-- Select Record --"}
+                    ariaLabel="Select Linked Record"
+                    className="w-full"
+                  />
                 </div>
               )}
 

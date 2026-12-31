@@ -3448,6 +3448,16 @@ export default function ComplaintProfilePage() {
                             </span>
                           </div>
 
+                          {/* IO / EO Remarks */}
+                          {complaint.eoRecommendedRemarks && (
+                            <div className="text-xs space-y-1">
+                              <span className="text-slate-600 font-medium block">IO / EO Remarks:</span>
+                              <div className="p-2 bg-white border border-slate-200 rounded-lg text-slate-800 leading-relaxed whitespace-pre-wrap break-words">
+                                {complaint.eoRecommendedRemarks}
+                              </div>
+                            </div>
+                          )}
+
                           {/* SHO Final Decision */}
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-slate-600 font-medium">SHO Final Decision:</span>
@@ -6752,7 +6762,7 @@ export default function ComplaintProfilePage() {
       {reportPreviewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
           <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setReportPreviewItem(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
+          <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full h-[90vh] max-h-[90vh] flex flex-col z-10 animate-in fade-in-0 zoom-in-95 overflow-hidden">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="min-w-0 pr-4">
                 <div className="flex items-center gap-2">
@@ -6846,20 +6856,20 @@ export default function ComplaintProfilePage() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/50 flex items-center justify-center min-h-[400px]">
+            <div className="flex-1 min-h-0 overflow-auto p-2.5 sm:p-4 bg-slate-100/50 flex items-center justify-center">
               {reportPreviewItem.contentHtml || (reportPreviewItem.dataUrl && reportPreviewItem.dataUrl.startsWith("data:text/html")) ? (
                 <iframe
                   ref={reportIframeRef}
                   srcDoc={reportPreviewItem.contentHtml || undefined}
                   src={!reportPreviewItem.contentHtml && reportPreviewItem.dataUrl ? reportPreviewItem.dataUrl : undefined}
                   title="Official Enquiry Report"
-                  className="w-full h-[72vh] rounded-xl border border-slate-300 bg-white shadow-xs"
+                  className="w-full h-full rounded-xl border border-slate-300 bg-white shadow-xs"
                 />
               ) : reportPreviewItem.dataUrl ? (
                 reportPreviewItem.dataUrl.startsWith("data:application/pdf") || reportPreviewItem.fileName?.toLowerCase().endsWith(".pdf") ? (
-                  <iframe src={reportPreviewItem.dataUrl} title="Report Document" className="w-full h-[72vh] rounded-xl border border-slate-200 bg-white" />
+                  <iframe src={reportPreviewItem.dataUrl} title="Report Document" className="w-full h-full rounded-xl border border-slate-200 bg-white" />
                 ) : reportPreviewItem.dataUrl.startsWith("data:image/") || /\.(png|jpe?g|webp)$/i.test(reportPreviewItem.fileName || "") ? (
-                  <img src={reportPreviewItem.dataUrl} alt="Report Scan" className="max-h-[72vh] mx-auto rounded-xl object-contain border border-slate-200" />
+                  <img src={reportPreviewItem.dataUrl} alt="Report Scan" className="max-h-full mx-auto rounded-xl object-contain border border-slate-200" />
                 ) : (
                   <div className="p-6 bg-white rounded-xl border border-slate-200 space-y-3">
                     <p className="font-bold text-slate-900 text-sm">Attached File: {reportPreviewItem.fileName}</p>

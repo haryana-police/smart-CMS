@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { cn, getTodayIsoIST } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { useSitNavVisibility } from "@/hooks/useSitNavVisibility";
 import { useLanguage } from "@/context/LanguageContext";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 
@@ -138,12 +139,13 @@ export function MobileBottomNav() {
   }, [isRoznamcha, pathname, currentUser?.stationName, currentUser?.district]);
 
   const canRegisterComplaint = canRegisterComplaintRole(currentUser);
+  const showSitNav = useSitNavVisibility(currentUser);
 
   // 1. Navigation items strictly for FIR Module
   const firItems: MobileNavItem[] = [
     { name: "FIR Register", hiName: "FIR रजिस्टर", href: "/fir", icon: Scale },
     { name: "UI", hiName: "UI", href: "/fir/ui", icon: FileCheck2 },
-    { name: "SIT", hiName: "SIT", href: "/fir/sit", icon: UsersRound },
+    ...(showSitNav ? [{ name: "SIT", hiName: "SIT", href: "/fir/sit", icon: UsersRound }] : []),
     ...(canRegisterFir(currentUser?.role)
       ? [{ name: "Register FIR", hiName: "नई FIR", href: "/fir/register", icon: PlusCircle, isPrimaryAction: true }]
       : []),

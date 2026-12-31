@@ -674,8 +674,9 @@ async function resolveSitMembers(
       const account = accountById.get(userId);
       if (!account) throw new SitServiceError("A selected officer could not be found.");
       if (account.status !== "ACTIVE") throw new SitServiceError("A selected officer is not active.");
-      if (normalizeOfficerRole(account.role) !== "ENQUIRY_OFFICER") {
-        throw new SitServiceError("Only Investigating Officers (IO) can be added from the roster.");
+      const normalizedRole = normalizeOfficerRole(account.role);
+      if (normalizedRole !== "ENQUIRY_OFFICER" && normalizedRole !== "SHO") {
+        throw new SitServiceError("Only Investigating Officers (IO) or Station House Officers (SHO) can be added from the roster.");
       }
       if (!stationIds.has(account.unit.id)) {
         throw new SitServiceError("A selected officer is outside your jurisdiction.", 403);
@@ -686,7 +687,7 @@ async function resolveSitMembers(
         name: account.fullName,
         rank: account.rank,
         pno: account.pno,
-        role: "ENQUIRY_OFFICER",
+        role: normalizedRole,
         policeStation: account.unit.name,
         policeStationId: account.unit.id,
         district: account.unit.district,
@@ -1406,19 +1407,28 @@ export async function getSitMemberOptions(
       },
     });
     officers = rows
-      .filter((row) => normalizeOfficerRole(row.role) === "ENQUIRY_OFFICER")
-      .map((row) => ({
-        id: row.id,
-        name: row.fullName,
-        rank: row.rank,
-        pno: row.pno,
-        beltNumber: row.beltNumber || row.pno,
-        role: "ENQUIRY_OFFICER",
-        roleDisplay: "Investigating Officer (IO)",
-        stationId: row.unit.id,
-        stationName: row.unit.name,
-        district: row.unit.district,
-      }));
+      .filter((row) => {
+        const normalizedRole = normalizeOfficerRole(row.role);
+        return normalizedRole === "ENQUIRY_OFFICER" || normalizedRole === "SHO";
+      })
+      .map((row) => {
+        const normalizedRole = normalizeOfficerRole(row.role);
+        return {
+          id: row.id,
+          name: row.fullName,
+          rank: row.rank,
+          pno: row.pno,
+          beltNumber: row.beltNumber || row.pno,
+          role: normalizedRole,
+          roleDisplay:
+            normalizedRole === "SHO"
+              ? "Station House Officer (SHO)"
+              : "Investigating Officer (IO)",
+          stationId: row.unit.id,
+          stationName: row.unit.name,
+          district: row.unit.district,
+        };
+      });
     officers = sortOfficersByRankAndName(officers);
   }
   return { stations, officers };

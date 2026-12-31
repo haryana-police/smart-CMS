@@ -41,8 +41,11 @@ import {
   BrainCircuit,
   ExternalLink,
   UsersRound,
+  FolderOpen,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useSitNavVisibility } from "@/hooks/useSitNavVisibility";
+import { canUseMyFiles } from "@/lib/myFilesAuth";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { canUseCrimeGpt } from "@/lib/crimeGptAccess";
@@ -77,6 +80,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { currentUser, sessionUser, logout, isViewAs } = useAuth();
+  const showSitNav = useSitNavVisibility(currentUser);
   const { t } = useLanguage();
 
   const isDeveloperAdmin =
@@ -418,7 +422,8 @@ export function Sidebar() {
       ],
     },
     { name: "Zero FIR Register", href: "/fir/zero", icon: FileText },
-    { name: "SIT", href: "/fir/sit", icon: UsersRound },
+    ...(showSitNav ? [{ name: "SIT", href: "/fir/sit", icon: UsersRound }] : []),
+    ...(canUseMyFiles(currentUser) ? [{ name: "My Files", href: "/fir/my-files", icon: FolderOpen }] : []),
     { name: "Investigation Workspace", href: "/fir-workspace", icon: UserCheck },
   ];
 
