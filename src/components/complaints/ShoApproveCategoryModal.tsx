@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle, X, AlertCircle, Scale, ShieldCheck, FileCheck } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ComplaintItem } from "@/types";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -71,33 +71,29 @@ export function ShoApproveCategoryModal({
     value: SHOCategoryOption;
     label: string;
     description: string;
-    statusEffect: string;
-    badgeClass: string;
-    icon: any;
+    statusPill: string;
+    statusPillClass: string;
   }[] = [
     {
       value: "FIR_RECOMMEND",
       label: "1. FIR Recommend",
       description: "Cognizable Offence Sanction",
-      statusEffect: "Final Status: FIR Recommend",
-      badgeClass: "border-red-300 bg-red-50/70 text-red-900",
-      icon: Scale,
+      statusPill: "FIR Recommend",
+      statusPillClass: "bg-red-50 text-red-700 border-red-200",
     },
     {
       value: "NCR",
       label: "2. NCR",
       description: "Non-Cognizable Report",
-      statusEffect: "Final Status: Complete",
-      badgeClass: "border-blue-300 bg-blue-50/70 text-blue-900",
-      icon: FileCheck,
+      statusPill: "Complete",
+      statusPillClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
     },
     {
       value: "CLOSURE",
       label: "3. Closure",
       description: "Closure / Compromise / Civil Dispute",
-      statusEffect: "Final Status: Complete",
-      badgeClass: "border-emerald-300 bg-emerald-50/70 text-emerald-900",
-      icon: ShieldCheck,
+      statusPill: "Complete",
+      statusPillClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
     },
   ];
 
@@ -109,13 +105,8 @@ export function ShoApproveCategoryModal({
     >
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-emerald-200" />
-            <div>
-              <h3 className="font-bold text-sm">SHO Review &amp; Recommendation</h3>
-            </div>
-          </div>
+        <div className="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between shrink-0">
+          <h3 className="font-bold text-sm">SHO Review &amp; Approval</h3>
           <button
             type="button"
             onClick={onClose}
@@ -127,75 +118,64 @@ export function ShoApproveCategoryModal({
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs overflow-y-auto">
-          {/* EO Recommendation Card (Crucial for SHO review) */}
-          <div className="p-3.5 bg-blue-50/80 border-2 border-blue-200 rounded-xl space-y-1.5 shadow-2xs">
-            <div className="flex items-center justify-between flex-wrap gap-1">
-              <span className="font-mono font-bold text-slate-800">
-                Complaint #{complaint.complaintNumber}
-              </span>
-              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-blue-700 text-white tracking-wider">
-                EO Recommendation
-              </span>
+        <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs overflow-y-auto">
+          {/* Compact EO Recommendation Card */}
+          <div className="px-3 py-2.5 bg-blue-50/70 border border-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="font-mono font-bold text-slate-900">
+                #{complaint.complaintNumber}
+              </div>
+              <div className="text-[11px] text-slate-600">
+                EO: <strong>{complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"}</strong>
+              </div>
             </div>
-            <div className="text-slate-800 space-y-0.5 pt-0.5">
-              <p>
-                <strong>Enquiry Officer:</strong> {complaint.assignedEoName || complaint.eoRecommendedBy || "Enquiry Officer"}
-              </p>
-              <p className="text-sm">
-                <strong>EO Recommendation:</strong>{" "}
-                <span className="font-extrabold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-300">
-                  {eoRecommendationDisplay}
-                </span>
-              </p>
+            <div className="text-right">
+              <div className="text-[10px] font-semibold text-slate-500 uppercase">EO Recommendation</div>
+              <span className="font-extrabold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-300 inline-block mt-0.5">
+                {eoRecommendationDisplay}
+              </span>
             </div>
           </div>
 
           {/* Mandatory SHO Final Category Selection */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="block font-bold text-slate-800 text-xs">
-                Select SHO Final Authoritative Category <span className="text-rose-600">*</span>:
-              </label>
-            </div>
+            <label className="block font-bold text-slate-800 text-xs">
+              Final Category <span className="text-rose-600">*</span>
+            </label>
 
             <div className="space-y-2">
               {CATEGORY_OPTIONS.map((opt) => {
                 const isSelected = selectedCategory === opt.value;
-                const Icon = opt.icon;
                 return (
                   <label
                     key={opt.value}
-                    className={`flex items-start gap-3 p-3 rounded-xl border-2 transition-all cursor-pointer select-none ${
+                    className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
                       isSelected
                         ? "border-emerald-600 bg-emerald-50/70 shadow-2xs"
                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="shoFinalCategory"
-                      value={opt.value}
-                      checked={isSelected}
-                      onChange={() => setSelectedCategory(opt.value)}
-                      className="mt-0.5 w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500"
-                    />
-                    <div className="flex-1 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">
-                          <Icon className="w-3.5 h-3.5 text-slate-700" />
-                          <span>{opt.label}</span>
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <input
+                        type="radio"
+                        name="shoFinalCategory"
+                        value={opt.value}
+                        checked={isSelected}
+                        onChange={() => setSelectedCategory(opt.value)}
+                        className="mt-0.5 w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 text-xs">
+                          {opt.label}
                         </div>
+                        <p className="text-[11px] text-slate-600 leading-normal">
+                          {opt.description}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-600 leading-normal">
-                        {opt.description}
-                      </p>
-                      <p className={`text-[10px] font-semibold pt-0.5 ${
-                        opt.value === "FIR_RECOMMEND" ? "text-red-700 font-bold" : "text-emerald-700"
-                      }`}>
-                        {opt.statusEffect}
-                      </p>
                     </div>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${opt.statusPillClass}`}>
+                      {opt.statusPill}
+                    </span>
                   </label>
                 );
               })}
@@ -205,7 +185,7 @@ export function ShoApproveCategoryModal({
           {/* Remarks */}
           <div className="space-y-1">
             <label className="block font-semibold text-slate-700">
-              SHO Supervisory Remarks / Directions (Optional)
+              SHO Remarks (Optional)
             </label>
             <textarea
               rows={2}
@@ -233,14 +213,13 @@ export function ShoApproveCategoryModal({
               variant="primary"
               size="sm"
               disabled={!selectedCategory || isLoading}
-              className={`text-xs font-bold gap-1.5 shadow-xs cursor-pointer ${
+              className={`text-xs font-bold shadow-xs cursor-pointer ${
                 selectedCategory
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                   : "bg-slate-300 text-slate-500 cursor-not-allowed"
               }`}
             >
-              <CheckCircle className="w-3.5 h-3.5" />
-              <span>{isLoading ? "Approving..." : "Approve & Set Final Category"}</span>
+              {isLoading ? "Approving..." : "Approve & Set Final Category"}
             </Button>
           </div>
         </form>

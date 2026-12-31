@@ -319,7 +319,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
       <div>
         <div className="h-1 w-full bg-gradient-to-r from-[#102a63] via-[#203c88] to-[#c59b27]" />
         <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 py-3">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-6xl mx-auto flex items-center justify-center">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src="/cms-haryana-logo.png"
@@ -327,18 +327,9 @@ const getRoleSeniority = (roleDisplay: string): number => {
                 className="h-10 sm:h-11 w-auto object-contain shrink-0"
               />
               <div className="hidden sm:block border-l border-slate-200 pl-3">
-                <div className="text-sm font-bold text-slate-900 tracking-tight leading-tight">Haryana Police · CMS</div>
+                <div className="text-sm sm:text-base font-bold text-slate-900 tracking-tight leading-tight">Haryana Police · CMS</div>
                 <div className="text-xs text-slate-500">Case Management &amp; General Diary System</div>
               </div>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/70">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                ICJS Synced
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/70">
-                RESTRICTED
-              </span>
             </div>
           </div>
         </header>
