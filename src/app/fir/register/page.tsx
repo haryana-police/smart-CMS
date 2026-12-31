@@ -796,6 +796,12 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [officerRank, setOfficerRank] = useState(() => currentUser?.rankDisplay || currentUser?.roleDisplay || "");
   const [officerNumber, setOfficerNumber] = useState(() => currentUser?.pno || "");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const complainantSigInputRef = useRef<HTMLInputElement | null>(null);
+  const officerSigInputRef = useRef<HTMLInputElement | null>(null);
+  const [complainantSigDataUrl, setComplainantSigDataUrl] = useState<string>("");
+  const [complainantSigError, setComplainantSigError] = useState<string>("");
+  const [officerSigDataUrl, setOfficerSigDataUrl] = useState<string>("");
+  const [officerSigError, setOfficerSigError] = useState<string>("");
 
   useEffect(() => {
     if (currentUser) {
@@ -2188,11 +2194,53 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   const handleClearSignature = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
     setSignatureCanvasDrawn(false);
+    setOfficerSigDataUrl("");
+    setOfficerSigError("");
+    if (officerSigInputRef.current) officerSigInputRef.current.value = "";
+  };
+
+  const MAX_SIGNATURE_BYTES = 200 * 1024; // 200 KB limit
+  const handleSignatureImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: "complainant" | "officer"
+  ) => {
+    const file = e.target.files?.[0];
+    const setErr = target === "complainant" ? setComplainantSigError : setOfficerSigError;
+    const setUrl = target === "complainant" ? setComplainantSigDataUrl : setOfficerSigDataUrl;
+    setErr("");
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+      setErr("Only PNG, JPG, JPEG, or WEBP image files are allowed.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_SIGNATURE_BYTES) {
+      setErr(`File too large (${Math.round(file.size / 1024)} KB). Maximum allowed size is 200 KB.`);
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (dataUrl) {
+        setUrl(dataUrl);
+        if (target === "officer") {
+          setSignatureCanvasDrawn(false);
+          const canvas = canvasRef.current;
+          if (canvas) {
+            const ctx = canvas.getContext("2d");
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+      }
+    };
+    reader.onerror = () => setErr("Failed to read image file. Please try again.");
+    reader.readAsDataURL(file);
   };
 
   // Tab 1 Inline Act & Section Helpers
@@ -2556,6 +2604,13 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         freeCopyGiven,
       },
       signatureData: {
+        complainantSignatureType: complainantSigDataUrl ? "UPLOAD" : "EXEMPT",
+        complainantSignatureDataUrl: complainantSigDataUrl || undefined,
+        officerSignatureDataUrl:
+          officerSigDataUrl ||
+          (signatureCanvasDrawn && canvasRef.current
+            ? canvasRef.current.toDataURL("image/png")
+            : undefined),
         officerInChargeName: officerName,
         officerInChargeRank: officerRank,
         officerInChargeNumber: officerNumber,
@@ -6318,39 +6373,108 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               </CardHeader>
               <CardContent className="p-4 space-y-4 text-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Complainant Signature Note */}
+                  {/* Complainant Signature & Upload */}
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                    <span className="font-bold text-slate-800 block text-xs uppercase">
-                      Informant / Complainant Verification
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800 block text-xs uppercase">
+                        Informant / Complainant Verification
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={complainantSigInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={(e) => handleSignatureImageUpload(e, "complainant")}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => complainantSigInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 text-[11px] font-semibold text-blue-800 hover:bg-blue-100 cursor-pointer"
+                        >
+                          <Upload className="w-3 h-3" />
+                          <span>{complainantSigDataUrl ? "Replace" : "Upload (max 200 KB)"}</span>
+                        </button>
+                        {complainantSigDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setComplainantSigDataUrl("");
+                              setComplainantSigError("");
+                              if (complainantSigInputRef.current) complainantSigInputRef.current.value = "";
+                            }}
+                            className="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
                     <p className="text-[11px] text-slate-500">
-                      Physical signature / thumb impression captured and verified on original Tehreer sheet.
+                      Upload thumb impression / signature image (PNG/JPG/WEBP, max 200 KB) — saved to database.
                     </p>
-                    <div className="h-36 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center bg-white p-2">
-                      <CheckCircle2 className="w-7 h-7 text-emerald-600 mb-1" />
-                      <span className="text-xs font-semibold text-slate-700">
-                        {complainantFirstName} {complainantLastName || ""}
-                      </span>
-                      <span className="text-[10px] text-slate-400 mt-0.5">
-                        Verified via Grievance Portal / Written Complaint Endorsement
-                      </span>
+                    {complainantSigError && (
+                      <p role="alert" className="text-[11px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded px-2 py-1">
+                        {complainantSigError}
+                      </p>
+                    )}
+                    <div className="h-36 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center bg-white p-2 overflow-hidden">
+                      {complainantSigDataUrl ? (
+                        <img
+                          src={complainantSigDataUrl}
+                          alt="Complainant signature or thumb impression"
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-7 h-7 text-emerald-600 mb-1" />
+                          <span className="text-xs font-semibold text-slate-700">
+                            {complainantFirstName} {complainantLastName || ""}
+                          </span>
+                          <span className="text-[10px] text-slate-400 mt-0.5">
+                            Verified via Grievance Portal / Written Complaint Endorsement
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  {/* Officer Signature Canvas & Details */}
+                  {/* Officer Signature Canvas, Upload & Details */}
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-slate-800 block text-xs uppercase">
                         Station House Officer (SHO) Digital Signature Pad
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleClearSignature}
-                        className="text-[11px] text-red-600 hover:underline font-semibold"
-                      >
-                        Clear Canvas
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={officerSigInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={(e) => handleSignatureImageUpload(e, "officer")}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => officerSigInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 text-[11px] font-semibold text-blue-800 hover:bg-blue-100 cursor-pointer"
+                        >
+                          <Upload className="w-3 h-3" />
+                          <span>{officerSigDataUrl ? "Replace" : "Upload (max 200 KB)"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearSignature}
+                          className="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
                     </div>
+                    {officerSigError && (
+                      <p role="alert" className="text-[11px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded px-2 py-1">
+                        {officerSigError}
+                      </p>
+                    )}
 
                     {/* Hardware Offline Indicator */}
                     <div className="flex items-center justify-between p-2 rounded bg-amber-50 border border-amber-200 text-[11px]">
@@ -6373,24 +6497,36 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       </div>
                     )}
 
-                    {/* Canvas Signature Pad */}
+                    {/* Canvas Signature Pad or Uploaded Image Preview */}
                     <div className="border border-slate-300 rounded-lg bg-white overflow-hidden shadow-2xs">
-                      <canvas
-                        ref={canvasRef}
-                        width={460}
-                        height={120}
-                        onMouseDown={startDrawing}
-                        onMouseMove={draw}
-                        onMouseUp={stopDrawing}
-                        onMouseLeave={stopDrawing}
-                        onTouchStart={startDrawing}
-                        onTouchMove={draw}
-                        onTouchEnd={stopDrawing}
-                        className="w-full h-28 cursor-crosshair block bg-white"
-                      />
+                      {officerSigDataUrl ? (
+                        <div className="h-28 flex items-center justify-center p-2 bg-white">
+                          <img
+                            src={officerSigDataUrl}
+                            alt="SHO signature or thumb impression"
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <canvas
+                          ref={canvasRef}
+                          width={460}
+                          height={120}
+                          onMouseDown={startDrawing}
+                          onMouseMove={draw}
+                          onMouseUp={stopDrawing}
+                          onMouseLeave={stopDrawing}
+                          onTouchStart={startDrawing}
+                          onTouchMove={draw}
+                          onTouchEnd={stopDrawing}
+                          className="w-full h-28 cursor-crosshair block bg-white"
+                        />
+                      )}
                     </div>
                     <p className="text-[10px] text-slate-400 text-center">
-                      Draw signature above using mouse, touchpad, or touchscreen stylus
+                      {officerSigDataUrl
+                        ? "Uploaded signature/thumb image (saved to database on FIR submit)"
+                        : "Draw signature above or upload PNG/JPG/WEBP (max 200 KB)"}
                     </p>
 
                     <div className="space-y-2 pt-2 border-t border-slate-200">
