@@ -251,13 +251,13 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
   const pageMeta = getTopBarPageMeta(pathname);
 
   return (
-    <div className="cms-shell min-h-screen max-w-full overflow-x-clip bg-white flex flex-col lg:flex-row antialiased text-slate-800">
+    <div className="cms-shell min-h-screen max-w-full bg-white flex flex-col lg:flex-row antialiased text-slate-800">
       {complaintSaveError&&<div role="alert" className="fixed top-3 left-3 right-3 z-[150] bg-amber-50 text-amber-950 border border-amber-400 rounded-lg p-3 text-sm shadow-lg">{complaintSaveError}<button className="ml-4 underline" onClick={()=>setComplaintSaveError('')}>Dismiss</button></div>}
       {/* Desktop Collapsible Hover Sidebar */}
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-20 lg:pb-8">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-20 lg:pb-8 lg:pl-[var(--cms-sidebar-width,71px)] transition-[padding-left] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <FirPersistenceStatus />
         {/* Developer view-as / impersonation indicators */}
         <DevSessionBanner />

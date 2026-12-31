@@ -468,7 +468,7 @@ export function Sidebar() {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className={cn(
-        "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 h-screen sticky top-0 overflow-x-hidden whitespace-nowrap transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
+        "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen overflow-x-hidden whitespace-nowrap transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
         isExpanded ? "w-64 shadow-lg" : "w-[71px]"
       )}
     >

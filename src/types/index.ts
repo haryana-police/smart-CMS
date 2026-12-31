@@ -727,7 +727,10 @@ export interface ComplaintReportItem {
     | 'DIWANI_CIVIL_MONEY'
     | 'RAJINAMA_COMPROMISE'
     | 'NIVARAK_PREVENTIVE'
-    | 'NO_COGNIZABLE_OFFENCE';
+    | 'NO_COGNIZABLE_OFFENCE'
+    | 'LACK_OF_EVIDENCE'
+    | 'OUT_OF_JURISDICTION'
+    | 'WITHDRAW';
   isFirRecommended?: boolean;
   selectedOutcome?: EOOutcome;
   sentToSho?: boolean;

@@ -296,6 +296,9 @@ function mapRecommendationParam(param?: string | null): EnquiryClassificationTyp
   if (p === "FIR" || p === "FIR_RECOMMENDED") return "FIR_RECOMMENDED";
   if (p === "NIVARAN" || p === "NIVARAK_PREVENTIVE") return "NIVARAK_PREVENTIVE";
   if (p === "RAZINAMA" || p === "RAJINAMA_COMPROMISE") return "RAJINAMA_COMPROMISE";
+  if (p === "LACK_OF_EVIDENCE") return "LACK_OF_EVIDENCE";
+  if (p === "OUT_OF_JURISDICTION") return "OUT_OF_JURISDICTION";
+  if (p === "WITHDRAW" || p === "WITHDRAWN") return "WITHDRAW";
   return undefined;
 }
 
@@ -307,6 +310,9 @@ const RECOMMENDATION_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "FIR_RECOMMENDED", label: "4. FIR Recommend (Cognizable Offence)" },
   { value: "NIVARAN", label: "5. Nivaran (Preventive Action u/s 126/170 BNSS)" },
   { value: "RAZINAMA", label: "6. Razinama (Mutual Compromise & Accord)" },
+  { value: "LACK_OF_EVIDENCE", label: "7. Lack of Evidence (Insufficient / Unsubstantiated Evidence)" },
+  { value: "OUT_OF_JURISDICTION", label: "8. Out of Jurisdiction (Outside Territorial / Legal Jurisdiction)" },
+  { value: "WITHDRAW", label: "9. Withdraw (Voluntary Withdrawal by Complainant)" },
 ];
 
 function RecommendationDropdown({
@@ -421,6 +427,9 @@ function generateRow4Findings(
   const isNcr = classification === "NCR";
   const isNivaran = classification === "NIVARAN" || classification === "NIVARAK_PREVENTIVE";
   const isRazinama = classification === "RAZINAMA" || classification === "RAJINAMA_COMPROMISE";
+  const isLackOfEvidence = classification === "LACK_OF_EVIDENCE";
+  const isOutOfJurisdiction = classification === "OUT_OF_JURISDICTION";
+  const isWithdraw = classification === "WITHDRAW";
 
   // Build section listings from Acts & Sections knowledge base
   const actsBreakdown = (legalReport.suggestedSections && legalReport.suggestedSections.length > 0)
@@ -562,6 +571,60 @@ III. STATUTORY PREVENTIVE PROVISIONS (ACTS & SECTIONS):
 
 IV. FINAL RECOMMENDATION & ACTION TAKEN:
 Preventive Kalandra under Section 126/170 BNSS, 2023 is submitted before the Learned Executive Magistrate for binding down both parties with sureties to maintain good behavior and public peace. Complaint file may be consigned to record room.`;
+  }
+
+  if (isLackOfEvidence) {
+    return `FINAL ENQUIRY REPORT (DISPOSAL DUE TO LACK OF EVIDENCE)
+
+Respected Sir,
+Preliminary enquiry into Complaint No. ${compNo} lodged by ${complainantName} was conducted at ${incidentPlaceStr}. Statements of the complainant, opposite party ${oppositeParty}, and available local witnesses were recorded, and relevant records were examined.
+
+I. COMPLAINT SUMMARY:
+• Complaint Reference: No. ${compNo}, Police Station: ${psName}, District: ${districtName}
+• Allegations: ${found.subject || found.complaintDescription || "As recorded in complaint application."}
+
+II. SCRUTINY OF EVIDENCE & WITNESS STATEMENTS:
+${docsList.length > 0 ? `Documents & records examined:\n${docsList.join("\n")}` : "No corroborative documentary, electronic, or independent ocular evidence was produced on record."}
+Despite reasonable opportunities granted to the complainant, no reliable or independent evidence substantiating the allegations could be brought on record.
+
+III. FINAL RECOMMENDATION & ACTION TAKEN:
+In view of the absence of sufficient and corroborative evidence to substantiate any cognizable offence, no further police action is warranted. Recommended that the complaint be disposed of due to lack of evidence and consigned to the record room.`;
+  }
+
+  if (isOutOfJurisdiction) {
+    return `FINAL ENQUIRY REPORT (OUT OF JURISDICTION — TRANSFER / DISPOSAL)
+
+Respected Sir,
+Preliminary enquiry into Complaint No. ${compNo} lodged by ${complainantName} against ${oppositeParty} was conducted with reference to the place of occurrence (${incidentPlaceStr}) and subject matter.
+
+I. JURISDICTION VERIFICATION:
+• Complaint Reference: No. ${compNo}, Police Station: ${psName}, District: ${districtName}
+• Alleged Place of Occurrence: ${incidentPlaceStr}
+• Gist: ${found.subject || found.complaintDescription || "As recorded in complaint application."}
+
+II. STATUTORY POSITION (SECTIONS 197–199 BNSS, 2023):
+Upon spot verification and scrutiny of records, the place of occurrence and primary cause of action fall outside the territorial/legal jurisdiction of Police Station ${psName}.
+
+III. FINAL RECOMMENDATION & ACTION TAKEN:
+As the matter does not fall within the jurisdiction of Police Station ${psName}, it is recommended that the complaint be transferred to the concerned Police Station / competent authority having jurisdiction for necessary action and closed at this station's end.`;
+  }
+
+  if (isWithdraw) {
+    return `FINAL ENQUIRY REPORT (COMPLAINT WITHDRAWN BY COMPLAINANT)
+
+Respected Sir,
+Enquiry into Complaint No. ${compNo} lodged by ${complainantName} against ${oppositeParty} was taken up at Police Station ${psName}, District ${districtName}.
+
+I. COMPLAINT SUMMARY:
+• Complaint Reference: No. ${compNo}, Police Station: ${psName}, District: ${districtName}
+• Original Gist: ${found.subject || found.complaintDescription || "As recorded in complaint application."}
+
+II. VOLUNTARY WITHDRAWAL BY COMPLAINANT:
+${docsList.length > 0 ? `Records on docket:\n${docsList.join("\n")}` : "Written withdrawal application and statement of the complainant placed on docket."}
+During enquiry, the complainant ${complainantName} appeared and submitted a written application/statement confirming that she/he does not wish to pursue the complaint any further and voluntarily withdraws the same without any pressure, coercion, or undue influence.
+
+III. FINAL RECOMMENDATION & ACTION TAKEN:
+In view of the complainant's voluntary written withdrawal placed on record, no further police action is required. Recommended that the complaint be treated as withdrawn and consigned to the record room.`;
   }
 
   if (!isRazinama) {

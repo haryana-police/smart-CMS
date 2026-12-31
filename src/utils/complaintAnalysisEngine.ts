@@ -13,7 +13,10 @@ export type EnquiryClassificationType =
   | "NCR"
   | "FIR"
   | "NIVARAN"
-  | "RAZINAMA";
+  | "RAZINAMA"
+  | "LACK_OF_EVIDENCE"
+  | "OUT_OF_JURISDICTION"
+  | "WITHDRAW";
 
 export interface ComplaintAnalysisResult {
   classification: EnquiryClassificationType;

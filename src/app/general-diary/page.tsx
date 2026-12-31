@@ -39,6 +39,7 @@ import {
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { useAuth } from "@/context/AuthContext";
 import { canCreateGdEntryRole } from "@/lib/officerRoles";
+import { isRecordCreator } from "@/lib/recordOwnership";
 import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
 import { GeneralDiaryService, cleanGdNarrative } from "@/services/generalDiaryService";
 import {
@@ -1548,15 +1549,17 @@ function GeneralDiaryContent() {
                                 </button>
                               </Link>
                             )}
-                            <button
-                              type="button"
-                              disabled={deletingRecordId === rec.id}
-                              onClick={() => handleDeleteDraftRow(rec)}
-                              className="p-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 hover:text-red-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
-                              title="Delete suggestion / draft"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            {(canCreateGdEntry || isRecordCreator(currentUser, rec)) && (
+                              <button
+                                type="button"
+                                disabled={deletingRecordId === rec.id}
+                                onClick={() => handleDeleteDraftRow(rec)}
+                                className="p-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 hover:text-red-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                                title="Delete suggestion / draft"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       )}

@@ -12,7 +12,10 @@ export type RecommendationReportType =
   | "NCR"
   | "FIR"
   | "NIVARAN"
-  | "RAZINAMA";
+  | "RAZINAMA"
+  | "LACK_OF_EVIDENCE"
+  | "OUT_OF_JURISDICTION"
+  | "WITHDRAW";
 
 export interface ReportSection {
   id: string;
@@ -138,6 +141,48 @@ export const RECOMMENDATION_OPTIONS_CONFIG: RecommendationConfigItem[] = [
     },
     iconName: "Handshake",
     description: "दोनों पक्षों में शांतिपूर्ण आपसी सहमति व राजीनामा के आधार पर दाखिल दफ्तर",
+  },
+  {
+    key: "LACK_OF_EVIDENCE",
+    numberPrefix: "7",
+    label: "7. Lack of Evidence",
+    titleHindi: "साक्ष्य के अभाव में निस्तारण आख्या",
+    titleEnglish: "Lack of Evidence (Insufficient / Unsubstantiated Evidence)",
+    badgeColor: {
+      bg: "bg-slate-100",
+      text: "text-slate-800",
+      border: "border-slate-300",
+    },
+    iconName: "FileSearch",
+    description: "जांच में आरोपों की पुष्टि हेतु पर्याप्त व विश्वसनीय साक्ष्य उपलब्ध न होने पर दाखिल दफ्तर आख्या",
+  },
+  {
+    key: "OUT_OF_JURISDICTION",
+    numberPrefix: "8",
+    label: "8. Out of Jurisdiction",
+    titleHindi: "क्षेत्राधिकार से बाहर स्थानांतरण / निस्तारण आख्या",
+    titleEnglish: "Out of Jurisdiction (Outside Station Territorial / Legal Jurisdiction)",
+    badgeColor: {
+      bg: "bg-orange-50",
+      text: "text-orange-800",
+      border: "border-orange-300",
+    },
+    iconName: "MapPinOff",
+    description: "घटनास्थल या विषयवस्तु थाना क्षेत्राधिकार से बाहर होने के कारण सक्षम थाने/अधिकारी को प्रेषित आख्या",
+  },
+  {
+    key: "WITHDRAW",
+    numberPrefix: "9",
+    label: "9. Withdraw",
+    titleHindi: "प्रार्थी द्वारा शिकायत वापस लेने बाबत आख्या",
+    titleEnglish: "Withdraw (Voluntary Withdrawal by Complainant)",
+    badgeColor: {
+      bg: "bg-teal-50",
+      text: "text-teal-800",
+      border: "border-teal-300",
+    },
+    iconName: "FileX2",
+    description: "प्रार्थी द्वारा स्वेच्छा से लिखित प्रार्थना पत्र देकर शिकायत वापस लेने पर दाखिल दफ्तर आख्या",
   },
 ];
 
@@ -572,6 +617,120 @@ export const RecommendationReportService = {
             id: "sec_conclusion",
             heading: "7. Final Conclusion & Recommendation (अंतिम निष्कर्ष व संस्तुति):",
             content: `निष्कर्ष: दोनों पक्षों में स्वेच्छा से पूर्ण एवं वैध राजीनामा हो चुका है।\n\nसंस्तुति: प्रार्थी अब कोई पुलिस कार्यवाही नहीं चाहता है। चूंकि विवाद का शांतिपूर्ण व वैध समाधान हो चुका है, अतः जनहित व न्यायहित में उक्त शिकायत को राजीनामा के आधार पर समाप्त (दाखिल दफ्तर) करने की सिफारिश की जाती है।`,
+          },
+        ];
+        break;
+      }
+
+      case "LACK_OF_EVIDENCE": {
+        title = `ENQUIRY REPORT - LACK OF EVIDENCE - COMPLAINT NO. ${complaint.complaintNumber}`;
+        subject = `विषय: जांच में आरोपों की पुष्टि हेतु पर्याप्त साक्ष्य के अभाव में शिकायत निस्तारण आख्या।`;
+        sections = [
+          {
+            id: "sec_ref",
+            heading: "1. Complaint Reference (शिकायत संदर्भ संख्या व विवरण):",
+            content: `शिकायत संख्या: ${complaint.complaintNumber}\nदिनांक: ${compDate}\nथाना: ${station}, जिला ${district}`,
+          },
+          {
+            id: "sec_parties",
+            heading: "2. Parties Details (प्रार्थी व विपक्षी का विवरण):",
+            content: `प्रार्थी/आवेदक:\n${complainantInfo}\n\nविपक्षीगण:\n${accusedInfo}`,
+          },
+          {
+            id: "sec_facts",
+            heading: "3. Allegations & Enquiry Conducted (शिकायत के तथ्य व की गई जांच):",
+            content: `प्रार्थी द्वारा प्रस्तुत शिकायत:\n${factsText}\n\nघटनास्थल: ${incPlace} | दिनांक: ${incDate}`,
+          },
+          {
+            id: "sec_findings",
+            heading: "4. Enquiry Findings & Absence of Corroborative Evidence (जांच निष्कर्ष):",
+            content: `1. जांच अधिकारी द्वारा घटनास्थल का निरीक्षण किया गया तथा स्वतंत्र गवाहों के बयान अंकित किए गए।\n2. प्रार्थी को आरोपों के समर्थन में ठोस दस्तावेजी, इलेक्ट्रॉनिक अथवा प्रत्यक्षदर्शी साक्ष्य प्रस्तुत करने हेतु अवसर प्रदान किया गया।\n3. जांच में आरोपों की पुष्टि करने वाला कोई विश्वसनीय व स्वतंत्र साक्ष्य प्राप्त नहीं हुआ।`,
+          },
+          {
+            id: "sec_evidence",
+            heading: "5. Inspected Documents / Record (निरीक्षित दस्तावेज व अभिलेख):",
+            content: docsInfo,
+          },
+          {
+            id: "sec_conclusion",
+            heading: "6. Conclusion & Recommendation (अंतिम निष्कर्ष व संस्तुति):",
+            content: `निष्कर्ष: पर्याप्त व विश्वसनीय साक्ष्य के अभाव में आरोप प्रमाणित नहीं होते हैं।\n\nसंस्तुति: किसी संज्ञेय अपराध की पुष्टि न होने के कारण शिकायत को साक्ष्य के अभाव (Lack of Evidence) में दाखिल दफ्तर (Consigned to Records) करने की संस्तुति की जाती है।`,
+          },
+        ];
+        break;
+      }
+
+      case "OUT_OF_JURISDICTION": {
+        title = `ENQUIRY REPORT - OUT OF JURISDICTION - COMPLAINT NO. ${complaint.complaintNumber}`;
+        subject = `विषय: घटनास्थल / विषयवस्तु थाना क्षेत्राधिकार से बाहर होने बाबत जांच आख्या।`;
+        sections = [
+          {
+            id: "sec_ref",
+            heading: "1. Complaint Reference (शिकायत संदर्भ संख्या व विवरण):",
+            content: `शिकायत संख्या: ${complaint.complaintNumber}\nदिनांक: ${compDate}\nवर्तमान थाना: ${station}, जिला ${district}`,
+          },
+          {
+            id: "sec_parties",
+            heading: "2. Parties Details (प्रार्थी व विपक्षी का विवरण):",
+            content: `प्रार्थी/आवेदक:\n${complainantInfo}\n\nविपक्षीगण:\n${accusedInfo}`,
+          },
+          {
+            id: "sec_facts",
+            heading: "3. Place of Occurrence & Facts (घटनास्थल एवं तथ्य):",
+            content: `शिकायत विवरण:\n${factsText}\n\nउल्लिखित घटनास्थल: ${incPlace} | दिनांक: ${incDate}`,
+          },
+          {
+            id: "sec_jurisdiction",
+            heading: "4. Jurisdiction Verification (क्षेत्राधिकार सत्यापन):",
+            content: `1. प्राप्त शिकायत में उल्लिखित घटनास्थल व मुख्य वाद-हेतुक (Cause of Action) थाना ${station} के स्थानीय क्षेत्राधिकार की सीमाओं से बाहर स्थित पाया गया।\n2. भारतीय नागरिक सुरक्षा संहिता (BNSS), 2023 की धारा 197–199 के अनुसार जांच/अनुसंधान का क्षेत्राधिकार संबंधित स्थानीय थाने/सक्षम प्राधिकारी का बनता है।`,
+          },
+          {
+            id: "sec_evidence",
+            heading: "5. Enclosed Documents (संलग्न दस्तावेज):",
+            content: docsInfo,
+          },
+          {
+            id: "sec_conclusion",
+            heading: "6. Conclusion & Recommendation (अंतिम निष्कर्ष व संस्तुति):",
+            content: `निष्कर्ष: मामला थाना ${station} के क्षेत्राधिकार से बाहर है।\n\nसंस्तुति: शिकायत को क्षेत्राधिकार के आधार पर सक्षम पुलिस थाना / प्राधिकारी को आवश्यक कार्यवाही हेतु स्थानांतरित (Transfer) करने एवं इस थाने के अभिलेख से निस्तारित करने की संस्तुति की जाती है।`,
+          },
+        ];
+        break;
+      }
+
+      case "WITHDRAW": {
+        title = `ENQUIRY REPORT - COMPLAINT WITHDRAWN - COMPLAINT NO. ${complaint.complaintNumber}`;
+        subject = `विषय: प्रार्थी द्वारा स्वेच्छा से शिकायत वापस लेने (Withdraw) बाबत निस्तारण आख्या।`;
+        sections = [
+          {
+            id: "sec_ref",
+            heading: "1. Complaint Reference (शिकायत संदर्भ संख्या व विवरण):",
+            content: `शिकायत संख्या: ${complaint.complaintNumber}\nदिनांक: ${compDate}\nथाना: ${station}, जिला ${district}`,
+          },
+          {
+            id: "sec_parties",
+            heading: "2. Parties Details (प्रार्थी व विपक्षी का विवरण):",
+            content: `प्रार्थी/आवेदक:\n${complainantInfo}\n\nविपक्षीगण:\n${accusedInfo}`,
+          },
+          {
+            id: "sec_facts",
+            heading: "3. Original Complaint Gist (मूल शिकायत का सार):",
+            content: `प्रार्थी द्वारा प्रस्तुत शिकायत:\n${factsText}\n\nघटनास्थल: ${incPlace} | दिनांक: ${incDate}`,
+          },
+          {
+            id: "sec_withdrawal",
+            heading: "4. Complainant's Voluntary Withdrawal Statement (प्रार्थी का वापसी कथन):",
+            content: `1. जांच के दौरान प्रार्थी ने थाने में उपस्थित होकर लिखित प्रार्थना पत्र / बयान प्रस्तुत किया कि वह अपनी उक्त शिकायत पर आगे कोई पुलिस कार्यवाही नहीं चाहता है तथा स्वेच्छा से अपनी शिकायत वापस (Withdraw) ले रहा है।\n2. यह पुष्टि की गई है कि शिकायत वापसी का निर्णय बिना किसी दबाव, भय या प्रलोभन के लिया गया है।`,
+          },
+          {
+            id: "sec_evidence",
+            heading: "5. Withdrawal Application & Documents (संलग्न प्रार्थना पत्र व साक्ष्य):",
+            content: docsInfo,
+          },
+          {
+            id: "sec_conclusion",
+            heading: "6. Conclusion & Recommendation (अंतिम निष्कर्ष व संस्तुति):",
+            content: `निष्कर्ष: प्रार्थी द्वारा स्वेच्छा से शिकायत वापस ले ली गई है।\n\nसंस्तुति: प्रार्थी के लिखित वापसी प्रार्थना पत्र व बयान के आधार पर शिकायत को निस्तारित (Withdrawn / Consigned to Records) कर दाखिल दफ्तर करने की संस्तुति की जाती है।`,
           },
         ];
         break;

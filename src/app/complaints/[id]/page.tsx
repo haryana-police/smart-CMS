@@ -294,50 +294,12 @@ const TEMPLATE_DROPDOWN_OPTIONS = [
   },
 ];
 
-const REPORT_DROPDOWN_OPTIONS = [
-  {
-    key: "GAMINI" as RecommendationReportType,
-    label: "1. Zamini",
-    desc: "Land & Boundary Demarcation Dispute",
-    icon: Landmark,
-    badgeBg: "bg-amber-50 text-amber-800 border-amber-300",
-  },
-  {
-    key: "DIWANI" as RecommendationReportType,
-    label: "2. Diwani",
-    desc: "Civil & Monetary Dealing Dispute",
-    icon: Banknote,
-    badgeBg: "bg-blue-50 text-blue-800 border-blue-300",
-  },
-  {
-    key: "NCR" as RecommendationReportType,
-    label: "3. NCR",
-    desc: "Non-Cognizable Report u/s 174 BNSS",
-    icon: FileText,
-    badgeBg: "bg-purple-50 text-purple-800 border-purple-300",
-  },
-  {
-    key: "FIR" as RecommendationReportType,
-    label: "4. FIR",
-    desc: "Cognizable Offence - Regular FIR Recommendation",
-    icon: ShieldAlert,
-    badgeBg: "bg-red-50 text-red-800 border-red-300",
-  },
-  {
-    key: "NIVARAN" as RecommendationReportType,
-    label: "5. Nivaran",
-    desc: "Preventive Action u/s 126/170 BNSS & Disposal",
-    icon: Shield,
-    badgeBg: "bg-indigo-50 text-indigo-800 border-indigo-300",
-  },
-  {
-    key: "RAZINAMA" as RecommendationReportType,
-    label: "6. Razinama",
-    desc: "Mutual Compromise & Settlement Accord",
-    icon: Handshake,
-    badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-300",
-  },
-];
+const REPORT_DROPDOWN_OPTIONS = RECOMMENDATION_OPTIONS_CONFIG.map((item) => ({
+  key: item.key,
+  label: item.key === "GAMINI" ? "1. Zamini" : item.label,
+  desc: item.titleEnglish.replace(/^[^(]+\(([^)]+)\)$/, "$1"),
+  badgeBg: `${item.badgeColor.bg} ${item.badgeColor.text} ${item.badgeColor.border}`,
+}));
 
 // Voice Dictation / Audio Input Component for any entry column
 function VoiceInputButton(_props: {
@@ -4297,18 +4259,18 @@ export default function ComplaintProfilePage() {
                     </div>
 
                     {generateReportDropdownOpen && (
-                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in-50 zoom-in-95">
-                        <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
+                      <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in-50 zoom-in-95 flex flex-col max-h-[calc(100vh-8rem)]">
+                        <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between shrink-0">
                           <div>
                             <p className="text-[11px] font-black uppercase tracking-wider text-amber-800">
-                              <span>Select Recommendation Report (6 Types)</span>
+                              <span>Select Recommendation Report ({REPORT_DROPDOWN_OPTIONS.length} Types)</span>
                             </p>
                             <p className="text-[10px] text-slate-500">
                               Preloaded with Complaint #{complaint.complaintNumber}
                             </p>
                           </div>
                         </div>
-                        <div className="py-1.5 space-y-1">
+                        <div className="py-1.5 space-y-1 overflow-y-auto overscroll-contain max-h-72 sm:max-h-80 pr-1">
                           {REPORT_DROPDOWN_OPTIONS.map((cat) => (
                             <button
                               key={cat.key}
@@ -4399,6 +4361,18 @@ export default function ComplaintProfilePage() {
                                   ) : report.recommendationType === "RAZINAMA" || report.recommendationType === "RAJINAMA_COMPROMISE" ? (
                                     <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 inline-flex items-center gap-1 whitespace-nowrap">
                                       🤝 Razinama
+                                    </span>
+                                  ) : report.recommendationType === "LACK_OF_EVIDENCE" ? (
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 inline-flex items-center gap-1 whitespace-nowrap">
+                                      🔍 Lack of Evidence
+                                    </span>
+                                  ) : report.recommendationType === "OUT_OF_JURISDICTION" ? (
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200/90 inline-flex items-center gap-1 whitespace-nowrap">
+                                      📍 Out of Jurisdiction
+                                    </span>
+                                  ) : report.recommendationType === "WITHDRAW" ? (
+                                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200/90 inline-flex items-center gap-1 whitespace-nowrap">
+                                      ↩️ Withdraw
                                     </span>
                                   ) : (
                                     <span className="font-semibold text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 font-mono">
@@ -4619,6 +4593,18 @@ export default function ComplaintProfilePage() {
                                 ) : report.recommendationType === "RAZINAMA" || report.recommendationType === "RAJINAMA_COMPROMISE" ? (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold flex items-center gap-1">
                                     🤝 Razinama (Compromise)
+                                  </span>
+                                ) : report.recommendationType === "LACK_OF_EVIDENCE" ? (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-semibold flex items-center gap-1">
+                                    🔍 Lack of Evidence
+                                  </span>
+                                ) : report.recommendationType === "OUT_OF_JURISDICTION" ? (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-800 border border-orange-300 font-semibold flex items-center gap-1">
+                                    📍 Out of Jurisdiction
+                                  </span>
+                                ) : report.recommendationType === "WITHDRAW" ? (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-300 font-semibold flex items-center gap-1">
+                                    ↩️ Withdraw
                                   </span>
                                 ) : (
                                   <span className="font-bold text-xs uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-mono">
