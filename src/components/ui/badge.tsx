@@ -78,7 +78,7 @@ export function StatusBadge({
   }
 
   // 2b. FIR Recommend
-  if (s === "FIR Recommend" || s === "FIR_RECOMMEND" || s === "FIR_RECOMMENDED") {
+  if (s === "FIR Recommend" || s === "FIR Recommended" || s === "FIR_RECOMMEND" || s === "FIR_RECOMMENDED") {
     return (
       <span
         className={cn(
@@ -87,7 +87,7 @@ export function StatusBadge({
         )}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0" />
-        <span>FIR Recommend</span>
+        <span>FIR Recommended</span>
       </span>
     );
   }

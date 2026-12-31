@@ -1587,7 +1587,7 @@ function NewGDEntryContent() {
                       <label className="text-xs font-bold text-slate-800 shrink-0 whitespace-nowrap">
                         Case Type <span className="text-red-500">*</span>
                       </label>
-                      <div className="w-[182px] shrink-0">
+                      <div className="w-[215px] shrink-0">
                         <select
                           value={caseType}
                           onChange={(e) => setCaseType(e.target.value)}

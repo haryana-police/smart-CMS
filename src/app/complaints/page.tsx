@@ -71,6 +71,9 @@ import { ActionsDropdown } from "@/components/ui/actions-dropdown";
 import { ComplaintReceiptModal } from "@/components/complaints/ComplaintReceiptModal";
 import { EoSendingToShoModal, EOCategoryOption } from "@/components/complaints/EoSendingToShoModal";
 import { ShoApproveCategoryModal, SHOCategoryOption } from "@/components/complaints/ShoApproveCategoryModal";
+import { ActsSectionsPicker, formatActsSectionsSummary } from "@/components/complaints/ActsSectionsPicker";
+import { FirGdLockModal, type FirGdLockSubmitPayload } from "@/components/complaints/FirGdLockModal";
+import type { FIRActSectionEntry } from "@/types";
 import { TableManagerService, ManagedColumn } from "@/services/tableManagerService";
 import { TransferComplaintModal } from "@/components/complaints/TransferComplaintModal";
 import { LinkDelinkComplaintsModal } from "@/components/complaints/LinkDelinkComplaintsModal";
@@ -472,6 +475,7 @@ function ComplaintListContent() {
   const [firRegisterModalComplaint, setFirRegisterModalComplaint] = useState<ComplaintItem | null>(null);
   const [firNumberInput, setFirNumberInput] = useState("");
   const [firSectionsInput, setFirSectionsInput] = useState("");
+  const [firActsListInput, setFirActsListInput] = useState<FIRActSectionEntry[]>([]);
   const [firCaseTypeInput, setFirCaseTypeInput] = useState<string>("ADULT");
   const [firMajorActInput, setFirMajorActInput] = useState<string>("Bharatiya Nyaya Sanhita, 2023 (BNS)");
   const [firDateInput, setFirDateInput] = useState("");
@@ -800,39 +804,51 @@ function ComplaintListContent() {
   };
 
   const handleOpenFirRegisterModal = (c: ComplaintItem) => {
-    setFirCaseTypeInput(c.caseType || "ADULT");
-    setFirSectionsInput(c.firSections || "");
-    setFirMajorActInput("Bharatiya Nyaya Sanhita, 2023 (BNS)");
+    setFirCaseTypeInput("");
+    setFirSectionsInput("");
+    setFirActsListInput([]);
+    setFirMajorActInput("");
     setFirRegisterModalComplaint(c);
   };
 
-  const handleRegisterFirSubmit = async () => {
+  const handleRegisterFirSubmit = async (payload: FirGdLockSubmitPayload) => {
     if (!firRegisterModalComplaint) return;
-    const sections = firSectionsInput.trim();
-    if (!sections) {
-      alert("Please enter Acts & Sections Applicable.");
-      return;
-    }
     setIsRegisteringFir(true);
     try {
       const { gdRecord } = await ComplaintService.createFirCriminalCaseGdEntry(
         firRegisterModalComplaint.id,
         {
-          caseType: firCaseTypeInput,
-          actsAndSections: sections,
-          majorAct: firMajorActInput,
+          caseType: payload.caseType,
+          actsAndSections: payload.actsAndSections,
+          actsAndSectionsList: payload.actsAndSectionsList,
+          majorAct: payload.majorAct,
+          typeCode: payload.typeCode,
+          typeDisplay: payload.typeDisplay,
+          typeDisplayHi: payload.typeDisplayHi,
+          subject: payload.subject,
+          narrative: payload.narrative,
+          activityDate: payload.activityDate,
+          activityTime: payload.activityTime,
+          entryForOfficer: payload.entryForOfficer,
           officerName: currentUser.name,
           officerPno: currentUser.pno || "HR-04291882",
+          officerRank: currentUser.rank,
+          officerBelt: currentUser.beltNumber,
         }
       );
       const targetComplaintId = firRegisterModalComplaint.id;
       setFirRegisterModalComplaint(null);
       fetchComplaints();
-      const gdQuery = gdRecord?.gdNumber && gdRecord.gdNumber !== "GD-PENDING-SUGGESTION" ? `&gdNumber=${encodeURIComponent(gdRecord.gdNumber)}` : "";
-      router.push(`/fir/register?complaintId=${encodeURIComponent(targetComplaintId)}${gdQuery}`);
+      const gdQuery =
+        gdRecord?.gdNumber && gdRecord.gdNumber !== "GD-PENDING-SUGGESTION"
+          ? `&gdNumber=${encodeURIComponent(gdRecord.gdNumber)}`
+          : "";
+      router.push(
+        `/fir/register?complaintId=${encodeURIComponent(targetComplaintId)}${gdQuery}&openGdLookup=1`
+      );
     } catch (e) {
       console.error(e);
-      alert("Error logging GD / preparing FIR");
+      alert(e instanceof Error ? e.message : "Error saving and locking GD");
     } finally {
       setIsRegisteringFir(false);
     }
@@ -1433,7 +1449,7 @@ function ComplaintListContent() {
             <div className="flex items-center gap-1.5 flex-wrap">
               <Link
                 href={`/complaints/${c.id}`}
-                className="font-bold text-[#0b192c] hover:text-blue-600 hover:underline block"
+                className="text-[13px] font-bold text-[#0b192c] hover:text-blue-600 hover:underline block"
               >
                 {c.complaintNumber}
               </Link>
@@ -2819,15 +2835,14 @@ function ComplaintListContent() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex flex-col items-end gap-1.5 min-w-[130px]">
-
+<div className="flex items-center justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
 {isSho && !isMhc && !c.isFirRegistered && (c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER") && (
-                              <Link href={`/fir/register?complaintId=${c.id}`} className="w-full">
+                              <Link href={`/fir/register?complaintId=${c.id}`} className="shrink-0">
                                 <Button
                                   size="sm"
-                                  className="w-full text-xs font-bold gap-1 justify-center bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-2xs animate-pulse"
+                                  className="h-8 px-2.5 text-[11px] font-bold justify-center bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-2xs whitespace-nowrap"
                                 >
-                                  <Scale className="w-3.5 h-3.5" />
-                                  <span>Register FIR</span>
+                                  <span>FIR GD</span>
                                 </Button>
                               </Link>
                             )}
@@ -2836,17 +2851,15 @@ function ComplaintListContent() {
                               c.workflowState === "FIR_REGISTRATION_PENDING" ||
                               c.finalCategory === "FIR Recommend" ||
                               c.status === "FIR Recommend"
-                            ) && !c.isFirRegistered && !c.directSendToFir && (
+                            ) && !c.isFirRegistered && !c.directSendToFir && !c.gdEntryNumber && (
                               <Button
                                 size="sm"
                                 onClick={() => handleOpenFirRegisterModal(c)}
-                                className="w-full text-xs font-bold gap-1 justify-center bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-2xs animate-pulse"
+                                className="h-8 px-2.5 text-[11px] font-bold justify-center bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                               >
-                                <FileText className="w-3.5 h-3.5" />
-                                <span>Register FIR</span>
+                                <span>FIR GD</span>
                               </Button>
                             )}
-<div className="flex items-center justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
   {/* Inline Print Icon Dropdown (portaled to body so table overflow never clips it) */}
   <div className="relative shrink-0">
     <button
@@ -3111,17 +3124,7 @@ function ComplaintListContent() {
                               c.eoOutcome === "FIR Recommend" ||
                               Boolean(c.eoRecommendedCategory) ||
                               (c.reports && c.reports.some((r) => r.sentToSho || r.isSentToSho))
-                            ) && !c.isFirApprovedBySho && c.workflowState !== "CORRECTION_REQUIRED" && c.status !== "CORRECTION_REQUIRED" && c.shoDecision !== "REJECT" && c.shoDecision !== "APPROVE" && (
-                              !c.isReportViewedBySho ? (
-                                <Link
-                                  href={`/complaints/${c.id}?tab=reports`}
-                                  className="w-full inline-flex items-center justify-center gap-1.5 text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-md h-7 px-2 shadow-2xs transition-colors cursor-pointer"
-                                  title="View enquiry report before approving or rejecting"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View Report</span>
-                                </Link>
-                              ) : (
+                            ) && !c.isFirApprovedBySho && c.workflowState !== "CORRECTION_REQUIRED" && c.status !== "CORRECTION_REQUIRED" && c.shoDecision !== "REJECT" && c.shoDecision !== "APPROVE" && c.isReportViewedBySho && (
                                 <div className="flex items-center gap-1 w-full">
                                   <Button
                                     size="sm"
@@ -3143,7 +3146,6 @@ function ComplaintListContent() {
                                     <span>Reject</span>
                                   </Button>
                                 </div>
-                              )
                             )}
 {/* SHO: Regular FIR Registration when recommended & approved */}
 </div>
@@ -4039,108 +4041,15 @@ function ComplaintListContent() {
         </div>
       )}
 
-      {/* SHO Register FIR Modal: Roznamcha Criminal Case GD Entry */}
-      {firRegisterModalComplaint && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
-            <div className="p-4 bg-red-600 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Scale className="w-5 h-5" />
-                <div>
-                  <h3 className="font-bold text-sm">Roznamcha GD Auto-Suggestion &amp; Register FIR</h3>
-                  <p className="text-[11px] text-red-100">Criminal Case GD auto-suggestion will be sent to Auto-Suggestions &amp; Drafts</p>
-                </div>
-              </div>
-              <button onClick={() => setFirRegisterModalComplaint(null)} className="text-white hover:opacity-80">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4 text-xs">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <p><strong>Complaint No:</strong> <span className="font-mono text-red-950 font-bold">{firRegisterModalComplaint.complaintNumber}</span></p>
-                <p><strong>Complainant:</strong> {firRegisterModalComplaint.complainantName} ({firRegisterModalComplaint.complainantMobile || "N/A"})</p>
-                <p><strong>Police Station:</strong> {firRegisterModalComplaint.policeStation}</p>
-                <p>
-                  <strong>Enquiry/Investigating Officer:</strong>{" "}
-                  {firRegisterModalComplaint.assignedEoName ? `${firRegisterModalComplaint.assignedEoName} (${firRegisterModalComplaint.assignedEoRank || "EO"}, UPC: ${firRegisterModalComplaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
-                </p>
-              </div>
-
-              {/* 1. Case Type dropdown */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  1. Case Type <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={firCaseTypeInput}
-                  onChange={(e) => setFirCaseTypeInput(e.target.value)}
-                  className="w-full p-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 bg-white"
-                >
-                  <option value="">Select</option>
-                  <option value="ADULT">ADULT</option>
-                  <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
-                  <option value="ONLY JUVENILE">ONLY JUVENILE</option>
-                </select>
-                <span className="text-[10px] text-slate-500">Classification of accused/offenders in Roznamcha entry.</span>
-              </div>
-
-              {/* 2. Acts & Sections Applicable (mirroring FIR register form) */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-slate-700">
-                    2. Acts &amp; Sections Applicable <span className="text-red-500">*</span>
-                  </label>
-                  <span className="text-[10px] text-red-600 font-mono">BNS, 2023</span>
-                </div>
-                <input
-                  type="text"
-                  value={firSectionsInput}
-                  onChange={(e) => setFirSectionsInput(e.target.value)}
-                  className="w-full p-2 border border-slate-300 rounded-lg text-xs font-mono font-bold"
-                  placeholder="e.g. Section 303(2), 115(2), 3(5) BNS, 2023"
-                />
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  <span className="text-[10px] text-slate-500">Quick add:</span>
-                  {["Sec 303(2) BNS", "Sec 115(2) BNS", "Sec 351(2) BNS", "Sec 3(5) BNS", "Sec 305 BNS", "Sec 316 BNS"].map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => {
-                        setFirSectionsInput((prev) => {
-                          if (!prev.trim()) return sec;
-                          if (prev.includes(sec)) return prev;
-                          return `${prev}, ${sec}`;
-                        });
-                      }}
-                      className="px-2 py-0.5 bg-slate-100 hover:bg-red-50 hover:border-red-300 border border-slate-200 text-[10px] rounded font-mono text-slate-700 cursor-pointer"
-                    >
-                      + {sec}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-900 leading-relaxed text-[11px]">
-                A <strong>Criminal case</strong> GD auto-suggestion will be generated in Roznamcha <strong>Auto-Suggestions &amp; Drafts</strong> with Complaint No., EO/IO details, and these sections. Then the FIR Register Form will open with all details auto-filled.
-              </div>
-            </div>
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setFirRegisterModalComplaint(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleRegisterFirSubmit}
-                disabled={isRegisteringFir || !firCaseTypeInput}
-                className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs"
-              >
-                {isRegisteringFir ? "Creating Suggestion & Opening FIR Form..." : "Create GD Auto-Suggestion & Register FIR"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* SHO Register FIR Modal: Direct Save & Lock Roznamcha GD */}
+      <FirGdLockModal
+        isOpen={Boolean(firRegisterModalComplaint)}
+        complaint={firRegisterModalComplaint}
+        currentUser={currentUser}
+        isSubmitting={isRegisteringFir}
+        onClose={() => setFirRegisterModalComplaint(null)}
+        onSubmit={handleRegisterFirSubmit}
+      />
 
       {/* EO Send to SHO Modal with 3 Categories */}
       <EoSendingToShoModal

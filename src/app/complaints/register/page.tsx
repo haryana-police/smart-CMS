@@ -1125,6 +1125,62 @@ export default function RegisterComplaintPage() {
     if (saved.complaintPurpose !== undefined) setComplaintPurpose(saved.complaintPurpose);
   };
 
+  // Load saved draft when opened via /complaints/register?draftId=<id>
+  useEffect(() => {
+    const draftId = searchParams.get("draftId")?.trim();
+    if (!draftId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/complaints/drafts?id=${encodeURIComponent(draftId)}`, { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (cancelled || !res.ok || !json?.success || !json?.draft?.data) return;
+        const d = json.draft.data as Record<string, any>;
+        setActiveDraftId(json.draft.id);
+        if (Array.isArray(d.complainants) && d.complainants.length) setComplainants(d.complainants);
+        if (typeof d.isAccusedKnown === "boolean") setIsAccusedKnown(d.isAccusedKnown);
+        if (Array.isArray(d.accusedList) && d.accusedList.length) setAccusedList(d.accusedList);
+        if (typeof d.incidentPlace === "string") setIncidentPlace(d.incidentPlace);
+        if (typeof d.incidentLandmark === "string") setIncidentLandmark(d.incidentLandmark);
+        if (typeof d.isDateTimeKnown === "boolean") setIsDateTimeKnown(d.isDateTimeKnown);
+        if (typeof d.incidentDate === "string") setIncidentDate(d.incidentDate);
+        if (typeof d.incidentTime === "string") setIncidentTime(d.incidentTime);
+        if (typeof d.incidentDateTo === "string") setIncidentDateTo(d.incidentDateTo);
+        if (typeof d.incidentTimeTo === "string") setIncidentTimeTo(d.incidentTimeTo);
+        if (typeof d.typeOfIncident === "string") setTypeOfIncident(d.typeOfIncident);
+        if (typeof d.incidentApproxPeriod === "string") setIncidentApproxPeriod(d.incidentApproxPeriod);
+        if (typeof d.incidentCategory === "string") setIncidentCategory(d.incidentCategory);
+        if (typeof d.incidentCategoryOther === "string") setIncidentCategoryOther(d.incidentCategoryOther);
+        if (typeof d.incidentDetails === "string") setIncidentDetails(d.incidentDetails);
+        if (typeof d.dateOfComplaint === "string") setDateOfComplaint(d.dateOfComplaint);
+        if (typeof d.intakeMode === "string") setIntakeMode(d.intakeMode);
+        if (typeof d.complaintSubject === "string") setComplaintSubject(d.complaintSubject);
+        if (typeof d.complaintDescription === "string") setComplaintDescription(d.complaintDescription);
+        if (typeof d.complaintRemarks === "string") setComplaintRemarks(d.complaintRemarks);
+        if (typeof d.isFirRegistered === "boolean") setIsFirRegistered(d.isFirRegistered);
+        if (typeof d.firNumber === "string") setFirNumber(d.firNumber);
+        if (typeof d.firDate === "string") setFirDate(d.firDate);
+        if (d.complaintAgeType === "FRESH" || d.complaintAgeType === "OLD") setComplaintAgeType(d.complaintAgeType);
+        if (typeof d.complaintClassification === "string") setComplaintClassification(d.complaintClassification);
+        if (typeof d.typeOfComplaint === "string") setTypeOfComplaint(d.typeOfComplaint);
+        if (typeof d.typeOfComplainant === "string") setTypeOfComplainant(d.typeOfComplainant);
+        if (typeof d.complaintPurpose === "string") setComplaintPurpose(d.complaintPurpose);
+        if (typeof d.isTransferComplaint === "boolean") setIsTransferComplaint(d.isTransferComplaint);
+        if (typeof d.transferOfficeType === "string") setTransferOfficeType(d.transferOfficeType);
+        if (typeof d.transferDistrict === "string") setTransferDistrict(d.transferDistrict);
+        if (typeof d.transferPoliceStation === "string") setTransferPoliceStation(d.transferPoliceStation);
+        if (typeof d.transferReason === "string") setTransferReason(d.transferReason);
+        if (typeof d.selectedEoId === "string") setSelectedEoId(d.selectedEoId);
+        if (typeof d.shouldAssignEoNow === "boolean") setShouldAssignEoNow(d.shouldAssignEoNow);
+      } catch {
+        // Ignore transient draft load failure
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
+
   // Restore last submitted dropdowns for this user on fresh form load (unless draft is loaded)
   useEffect(() => {
     if (typeof window === "undefined") return;

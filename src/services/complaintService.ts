@@ -35,6 +35,7 @@ import {
   InvestigationSummaryReport,
   ComplaintTransferRecord,
   LinkedComplaintEntry,
+  FIRActSectionEntry,
 } from "@/types";
 import {
   canCreateDocument,
@@ -4103,7 +4104,21 @@ ${reportBody}
     options?: {
       caseType?: "ADULT" | "JUVENILE & ADULT" | "ONLY JUVENILE" | string;
       actsAndSections?: string;
+      actsAndSectionsList?: FIRActSectionEntry[];
       majorAct?: string;
+      typeCode?: string;
+      typeDisplay?: string;
+      typeDisplayHi?: string;
+      subject?: string;
+      narrative?: string;
+      activityDate?: string;
+      activityTime?: string;
+      entryForOfficer?: {
+        name: string;
+        rank: string;
+        pno: string;
+        beltNumber?: string;
+      };
       officerName?: string;
       officerPno?: string;
       officerBelt?: string;
@@ -4116,11 +4131,19 @@ ${reportBody}
     const complaint = complaintsStore[index];
     const nowIso = new Date().toISOString();
     const caseType = options?.caseType || complaint.caseType || "ADULT";
-    const majorAct = options?.majorAct || "Bharatiya Nyaya Sanhita, 2023 (BNS)";
+    const actsAndSectionsList =
+      options?.actsAndSectionsList && options.actsAndSectionsList.length > 0
+        ? options.actsAndSectionsList
+        : undefined;
+    const majorAct =
+      options?.majorAct ||
+      actsAndSectionsList?.[0]?.act ||
+      "Bharatiya Nyaya Sanhita, 2023 (BNS)";
     const actsAndSections =
       options?.actsAndSections ||
-      complaint.firSections ||
-      "Section 303(2), 115(2), 3(5) BNS, 2023";
+      (actsAndSectionsList
+        ? actsAndSectionsList.map((a) => `${a.act}: ${a.sections}`).join("; ")
+        : complaint.firSections || "");
 
     const officerName = options?.officerName || "Inspector Rajesh Kumar (SHO)";
     const officerPno = options?.officerPno || "HR-04291882";
@@ -4128,15 +4151,17 @@ ${reportBody}
     const officerBelt = options?.officerBelt || "04291882";
 
     // EO / IO Details
-    const eoIoName = complaint.assignedEoName || officerName;
-    const eoIoRank = complaint.assignedEoRank || "Sub-Inspector";
-    const eoIoPno = complaint.assignedEoPno || officerPno;
-    const eoIoBelt = complaint.assignedEoBeltNumber || officerBelt;
+    const eoIoName = options?.entryForOfficer?.name || complaint.assignedEoName || officerName;
+    const eoIoRank = options?.entryForOfficer?.rank || complaint.assignedEoRank || "Sub-Inspector";
+    const eoIoPno = options?.entryForOfficer?.pno || complaint.assignedEoPno || officerPno;
+    const eoIoBelt = options?.entryForOfficer?.beltNumber || complaint.assignedEoBeltNumber || officerBelt;
     const eoIoPhone = complaint.assignedEoPhone || "N/A";
 
-    const narrative = `[रोजनामचा आमद / आपराधिक मामला प्रविष्टि (RUKKA / CRIMINAL CASE ENTRY)]
+    const narrative =
+      options?.narrative?.trim() ||
+      `[रोजनामचा आमद / आपराधिक मामला प्रविष्टि (RUKKA / CRIMINAL CASE ENTRY)]
 शिकायत संख्या (Complaint No.): ${complaint.complaintNumber}
-वादी / शिकायतकर्ता (Complainant): ${complaint.complainantName} (पिता/पति: ${complaint.complainantFatherSpouse || "N/A"}, संपर्क: ${complaint.complainantMobile || "N/A"}, पता: ${complaint.complainantAddress || "N/A"}, जिला: ${complaint.complainantDistrict || "Gurugram"}).
+वादी / शिकायतकर्ता (Complainant): ${complaint.complainantName} (पिता/पति: ${complaint.complainantFatherSpouse || "N/A"}, संपर्क: ${complaint.complainantMobile || "N/A"}, पता: ${complaint.complainantAddress || "N/A"}, जिला: ${complaint.complainantDistrict || complaint.district || "N/A"}).
 घटना का विवरण व स्थान (Occurrence Details): दिनांक ${complaint.incidentDate || "N/A"}, समय ${complaint.incidentTime || "N/A"}, स्थान: ${complaint.incidentPlace || "थाना क्षेत्र"}.
 केस प्रकार (Case Type): ${caseType}
 लागू अधिनियम व धाराएं (Acts & Sections): ${actsAndSections} (प्रमुख अधिनियम: ${majorAct})
@@ -4150,33 +4175,55 @@ ${reportBody}
 "${complaint.incidentDetails || "संज्ञेय अपराध बाबत शिकायत प्राप्त हुई।"}"
 वैधानिक आदेश (Statutory Order): प्राथमिक जांच / संज्ञेय अपराध के आधार पर धारा 173(3) BNSS, 2023 के तहत प्रथम सूचना रिपोर्ट (FIR) दर्ज की जा रही है। रुकका तैयार कर रोजनामचा में प्रविष्टि दर्ज की गई। अब CMS FIR रजिस्टर में विधिवत FIR दर्ज करने हेतु प्रेषित।`;
 
-    const gdRecord = await GeneralDiaryService.generateSuggestionFromSystemEvent({
-      eventType: "COMPLAINT_FIR_RECOMMENDED",
+    const subject =
+      options?.subject?.trim() ||
+      `आपराधिक मामला: FIR दर्ज करने बाबत (शिकायत: ${complaint.complaintNumber})`;
+
+    // Directly save and lock the GD entry in Roznamcha (gets next sequential GD number).
+    const gdRecord = await GeneralDiaryService.addEntry({
+      typeCode: options?.typeCode || "CRIMINAL_CASE",
       category: "INVESTIGATION_PROCESS",
-      typeCode: "CRIMINAL_CASE",
-      typeDisplay: "Criminal case",
-      typeDisplayHi: "आपराधिक मामला (FIR पंजीकरण अनुशंसा)",
-      subject: `आपराधिक मामला: FIR दर्ज करने बाबत (शिकायत: ${complaint.complaintNumber})`,
+      typeDisplay: options?.typeDisplay || "Criminal case",
+      typeDisplayHi: options?.typeDisplayHi || "आपराधिक मामला (FIR पंजीकरण अनुशंसा)",
+      subject,
       narrative,
-      officer: {
+      activityDate: options?.activityDate,
+      activityTime: options?.activityTime,
+      activityDateTime:
+        options?.activityDate && options?.activityTime
+          ? `${options.activityDate} ${options.activityTime}`
+          : undefined,
+      entryForOfficer: {
         name: eoIoName,
         rank: eoIoRank,
         pno: eoIoPno,
         beltNumber: eoIoBelt,
       },
+      actualAuthor: {
+        name: officerName,
+        rank: officerRank,
+        pno: officerPno,
+        beltNumber: officerBelt,
+      },
       policeStation: complaint.policeStation,
       district: complaint.district || "Panipat",
+      source: "MANUAL_UI",
+      caseType,
+      actsAndSections,
+      actsAndSectionsList,
+      majorAct,
       relatedRecords: {
         complaintNumber: complaint.complaintNumber,
         caseType,
         actsAndSections,
+        actsAndSectionsList,
         majorAct,
       },
     });
 
     complaintsStore[index] = {
       ...complaint,
-      gdEntryNumber: gdRecord.gdNumber && gdRecord.gdNumber !== "GD-PENDING-SUGGESTION" ? gdRecord.gdNumber : complaint.gdEntryNumber,
+      gdEntryNumber: gdRecord.gdNumber,
       caseType,
       firSections: actsAndSections,
       updatedAt: nowIso,
@@ -4184,15 +4231,15 @@ ${reportBody}
 
     this.addAuditRecord(complaint.id, {
       action: "GD_CRIMINAL_CASE_LOGGED",
-      actionLabel: `Roznamcha GD Auto-Suggestion Generated`,
+      actionLabel: `Roznamcha GD Locked (${gdRecord.gdNumber})`,
       performedBy: officerName,
       userRole: "SHO",
       timestamp: nowIso,
-      details: `General Diary Criminal Case auto-suggestion generated for complaint ${complaint.complaintNumber}. Case Type: ${caseType}, Sections: ${actsAndSections}. Sent to Auto-Suggestions & Drafts tab for review. Forwarded to FIR Registration Form.`,
+      details: `General Diary Criminal Case entry ${gdRecord.gdNumber} saved and locked for complaint ${complaint.complaintNumber}. Case Type: ${caseType}, Sections: ${actsAndSections}. Forwarded to FIR Registration Form.`,
     });
 
     this.addTimelineEvent(complaint.id, {
-      title: `Roznamcha GD Auto-Suggested`,
+      title: `Roznamcha GD Locked (${gdRecord.gdNumber})`,
       description: `Criminal Case GD auto-suggestion sent to Roznamcha Auto-Suggestions & Drafts for regular FIR registration under ${actsAndSections}. Case Type: ${caseType}. Assigned IO: ${eoIoName}.`,
       category: "STATUS_CHANGE",
       officerName,

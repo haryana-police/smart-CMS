@@ -107,6 +107,9 @@ import { ComplaintLegalAssistant } from "@/components/complaints/ComplaintLegalA
 import { ComplaintSummaryTab } from "@/components/complaints/ComplaintSummaryTab";
 import { EoSendingToShoModal, EOCategoryOption } from "@/components/complaints/EoSendingToShoModal";
 import { ShoApproveCategoryModal, SHOCategoryOption } from "@/components/complaints/ShoApproveCategoryModal";
+import { ActsSectionsPicker, formatActsSectionsSummary } from "@/components/complaints/ActsSectionsPicker";
+import { FirGdLockModal, type FirGdLockSubmitPayload } from "@/components/complaints/FirGdLockModal";
+import type { FIRActSectionEntry } from "@/types";
 import { SendReportToSoModal, type SupervisoryStatusOption } from "@/components/complaints/SendReportToSoModal";
 import { SoApproveCategoryModal } from "@/components/complaints/SoApproveCategoryModal";
 import {
@@ -537,6 +540,7 @@ export default function ComplaintProfilePage() {
   const [firCaseType, setFirCaseType] = useState<string>("ADULT");
   const [firMajorAct, setFirMajorAct] = useState<string>("Bharatiya Nyaya Sanhita, 2023 (BNS)");
   const [firSections, setFirSections] = useState("");
+  const [firActsList, setFirActsList] = useState<FIRActSectionEntry[]>([]);
 
   const [aiReportModalOpen, setAiReportModalOpen] = useState(false);
   const [aiReportText, setAiReportText] = useState("");
@@ -1655,44 +1659,54 @@ export default function ComplaintProfilePage() {
     }
   };
 
-  // Register FIR Submit (Logs Criminal Case GD entry & routes to FIR Register form)
-  const handleFirSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!complaint) return;
+  const [isSavingFirGd, setIsSavingFirGd] = useState(false);
 
+  const handleFirGdLockSubmit = async (payload: FirGdLockSubmitPayload) => {
+    if (!complaint) return;
     if (isMhc) {
       alert("Access Denied: MHC cannot register FIR.");
       return;
     }
-
     if (!isSho && currentUser.role !== "SUPER_ADMIN") {
       alert("Access Denied: Only SHO or authorized officers can register FIR.");
       return;
     }
-
+    setIsSavingFirGd(true);
     try {
-      const sections = firSections.trim() || (complaint.firSections || "").trim();
-      if (!sections) {
-        alert("Please enter Acts & Sections Applicable.");
-        return;
-      }
       const { gdRecord } = await ComplaintService.createFirCriminalCaseGdEntry(
         complaint.id,
         {
-          caseType: firCaseType,
-          actsAndSections: sections,
-          majorAct: firMajorAct,
+          caseType: payload.caseType,
+          actsAndSections: payload.actsAndSections,
+          actsAndSectionsList: payload.actsAndSectionsList,
+          majorAct: payload.majorAct,
+          typeCode: payload.typeCode,
+          typeDisplay: payload.typeDisplay,
+          typeDisplayHi: payload.typeDisplayHi,
+          subject: payload.subject,
+          narrative: payload.narrative,
+          activityDate: payload.activityDate,
+          activityTime: payload.activityTime,
+          entryForOfficer: payload.entryForOfficer,
           officerName: currentUser.name,
           officerPno: currentUser.pno || "HR-04291882",
+          officerRank: currentUser.rank,
+          officerBelt: currentUser.beltNumber,
         }
       );
-
       setFirModalOpen(false);
-      const gdQuery = gdRecord?.gdNumber && gdRecord.gdNumber !== "GD-PENDING-SUGGESTION" ? `&gdNumber=${encodeURIComponent(gdRecord.gdNumber)}` : "";
-      router.push(`/fir/register?complaintId=${encodeURIComponent(complaint.id)}${gdQuery}`);
+      const gdQuery =
+        gdRecord?.gdNumber && gdRecord.gdNumber !== "GD-PENDING-SUGGESTION"
+          ? `&gdNumber=${encodeURIComponent(gdRecord.gdNumber)}`
+          : "";
+      router.push(
+        `/fir/register?complaintId=${encodeURIComponent(complaint.id)}${gdQuery}&openGdLookup=1`
+      );
     } catch (err: any) {
-      console.error("Error creating FIR GD suggestion:", err);
-      alert("Error: " + (err.message || "Failed to create Roznamcha GD suggestion"));
+      console.error("Error saving and locking FIR GD:", err);
+      alert("Error: " + (err.message || "Failed to save and lock Roznamcha GD"));
+    } finally {
+      setIsSavingFirGd(false);
     }
   };
 
@@ -2911,14 +2925,15 @@ export default function ComplaintProfilePage() {
               variant="primary"
               size="sm"
               onClick={() => {
-                setFirCaseType(complaint.caseType || "ADULT");
-                setFirSections(complaint.firSections || "");
+                setFirCaseType("");
+                setFirSections("");
+                setFirActsList([]);
                 setFirModalOpen(true);
               }}
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm cursor-pointer animate-pulse"
             >
               <FileText className="w-4 h-4" />
-              <span>Register FIR</span>
+              <span>FIR GD</span>
             </Button>
           )}
         </div>
@@ -3106,7 +3121,7 @@ export default function ComplaintProfilePage() {
       )}
 
       {/* 3. SHO ACTION BANNER: FIR REGISTRATION AVAILABLE (PARALLEL WITH SO REVIEW) */}
-      {isSho && !isMhc && !complaint.isFirRegistered && (
+      {isSho && !isMhc && !complaint.isFirRegistered && !complaint.gdEntryNumber && (
         shoApprovedFirRecommended ||
         complaint.workflowState === "FIR_REGISTRATION_PENDING" ||
         finalFirRecommended ||
@@ -3128,14 +3143,15 @@ export default function ComplaintProfilePage() {
               variant="primary"
               size="sm"
               onClick={() => {
-                setFirCaseType(complaint.caseType || "ADULT");
-                setFirSections(complaint.firSections || "");
+                setFirCaseType("");
+                setFirSections("");
+                setFirActsList([]);
                 setFirModalOpen(true);
               }}
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm cursor-pointer animate-pulse"
             >
               <Scale className="w-4 h-4" />
-              <span>Register FIR</span>
+              <span>FIR GD</span>
             </Button>
           </div>
         </div>
@@ -3563,21 +3579,22 @@ export default function ComplaintProfilePage() {
                           )}
 
                           {/* Register FIR button in card if FIR Recommend */}
-                          {complaint.finalCategory === "FIR Recommend" && !complaint.isFirRegistered && isSho && (
+                          {complaint.finalCategory === "FIR Recommend" && !complaint.isFirRegistered && !complaint.gdEntryNumber && isSho && (
                             <div className="pt-1.5">
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="primary"
                                 onClick={() => {
-                                  setFirCaseType(complaint.caseType || "ADULT");
-                                  setFirSections(complaint.firSections || "");
+                                  setFirCaseType("");
+                                  setFirSections("");
+                                  setFirActsList([]);
                                   setFirModalOpen(true);
                                 }}
                                 className="w-full text-xs font-bold gap-1 bg-red-600 hover:bg-red-700 text-white shadow-xs justify-center"
                               >
                                 <Scale className="w-3.5 h-3.5" />
-                                <span>Register FIR</span>
+                                <span>FIR GD</span>
                               </Button>
                             </div>
                           )}
@@ -5916,110 +5933,14 @@ export default function ComplaintProfilePage() {
       {/* ========================================================================= */}
       {/* MODAL 8: ROZNAMCHA GD ENTRY (CRIMINAL CASE) & REGISTER FIR                */}
       {/* ========================================================================= */}
-      {firModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setFirModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 z-10 animate-in fade-in-0 zoom-in-95 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <Scale className="w-4 h-4 text-red-600" />
-                <span>Roznamcha GD Auto-Suggestion &amp; Register FIR</span>
-              </h3>
-              <button onClick={() => setFirModalOpen(false)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleFirSubmit} className="space-y-3.5 text-xs">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <p><strong>Complaint No:</strong> <span className="font-mono text-red-950 font-bold">{complaint.complaintNumber}</span></p>
-                <p><strong>Complainant:</strong> {complaint.complainantName} ({complaint.complainantMobile || "N/A"})</p>
-                <p><strong>Police Station:</strong> {complaint.policeStation}</p>
-                <p>
-                  <strong>Enquiry/Investigating Officer:</strong>{" "}
-                  {complaint.assignedEoName ? `${complaint.assignedEoName} (${complaint.assignedEoRank || "EO"}, UPC: ${complaint.assignedEoPno || "HR-04291882"})` : `${currentUser.name} (SHO)`}
-                </p>
-              </div>
-
-              {/* 1. Case Type dropdown */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  1. Case Type <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={firCaseType}
-                  onChange={(e) => setFirCaseType(e.target.value)}
-                  className="w-full p-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 bg-white"
-                >
-                  <option value="">Select</option>
-                  <option value="ADULT">ADULT</option>
-                  <option value="JUVENILE & ADULT">JUVENILE & ADULT</option>
-                  <option value="ONLY JUVENILE">ONLY JUVENILE</option>
-                </select>
-                <span className="text-[10px] text-slate-500">Classification of offenders in Roznamcha GD entry.</span>
-              </div>
-
-              {/* 2. Acts & Sections Applicable */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-slate-700">
-                    2. Acts &amp; Sections Applicable <span className="text-red-500">*</span>
-                  </label>
-                  <VoiceInputButton
-                    onTranscript={(txt) => setFirSections((p) => (p ? p + " " + txt : txt))}
-                    fieldLabel="FIR penal sections"
-                  />
-                </div>
-                <input
-                  type="text"
-                  value={firSections}
-                  onChange={(e) => setFirSections(e.target.value)}
-                  placeholder="e.g. Section 303(2), 115(2), 3(5) BNS, 2023"
-                  className="w-full rounded-lg border border-slate-300 p-2 text-slate-900 font-mono font-bold"
-                />
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  <span className="text-[10px] text-slate-500">Quick add:</span>
-                  {["Sec 303(2) BNS", "Sec 115(2) BNS", "Sec 351(2) BNS", "Sec 3(5) BNS", "Sec 305 BNS", "Sec 316 BNS"].map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => {
-                        setFirSections((prev) => {
-                          if (!prev.trim()) return sec;
-                          if (prev.includes(sec)) return prev;
-                          return `${prev}, ${sec}`;
-                        });
-                      }}
-                      className="px-2 py-0.5 bg-slate-100 hover:bg-red-50 hover:border-red-300 border border-slate-200 text-[10px] rounded font-mono text-slate-700 cursor-pointer"
-                    >
-                      + {sec}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-900 leading-relaxed text-[11px]">
-                A <strong>Criminal case</strong> GD auto-suggestion will be generated in Roznamcha <strong>Auto-Suggestions &amp; Drafts</strong> with Complaint No., EO/IO details, and these sections. Then the FIR Register Form will open with all details auto-filled.
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
-                <Button variant="outline" size="sm" type="button" onClick={() => setFirModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  type="submit"
-                  disabled={!firCaseType}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs"
-                >
-                  Log Roznamcha GD &amp; Register FIR
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <FirGdLockModal
+        isOpen={firModalOpen}
+        complaint={complaint}
+        currentUser={currentUser}
+        isSubmitting={isSavingFirGd}
+        onClose={() => setFirModalOpen(false)}
+        onSubmit={handleFirGdLockSubmit}
+      />
 
       {/* ========================================================================= */}
       {/* MODAL 9: PREPARE REPORT (AI OPTIONAL)                                     */}

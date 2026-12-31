@@ -847,17 +847,16 @@ function GeneralDiaryContent() {
         setExportNotice("No General Diary entries found for the selected date range.");
         return;
       }
-      setExportPreviewRecords(res.records);
-      setExportPreviewMeta({
+      await downloadGdRegisterPdf({
+        records: res.records,
+        startDate: dateFrom || undefined,
+        endDate: dateTo || undefined,
+        fallbackStation: filter.policeStation || currentUser?.stationName || "PS City Panipat",
         title:
           activeTab === "SUGGESTIONS_DRAFTS"
             ? "GENERAL DIARY — SUGGESTIONS & DRAFTS"
             : "GENERAL DIARY REGISTER NO. II",
-        startDate: dateFrom || undefined,
-        endDate: dateTo || undefined,
-        fallbackStation: filter.policeStation || currentUser?.stationName || "PS City Panipat",
       });
-      setExportPreviewOpen(true);
     } catch (err) {
       console.error("Failed to export General Diary PDF:", err);
       setExportNotice("Failed to export PDF for the selected date range. Please try again.");
@@ -985,7 +984,7 @@ function GeneralDiaryContent() {
       case "activityDateTime":
         return (
           <td key="activityDateTime" className="py-2 px-3 align-middle font-mono whitespace-nowrap w-36 min-w-[135px]">
-            <div className="space-y-0.5 text-xs text-slate-800">
+            <div className="space-y-0.5 text-[13px] text-slate-800">
               <p className="font-bold">
                 {toDDMMYYYY(
                   rec.activityDateTime.includes(" ")
@@ -993,7 +992,7 @@ function GeneralDiaryContent() {
                     : rec.activityDateTime
                 )}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 {rec.activityDateTime.includes(" ")
                   ? rec.activityDateTime.split(" ").slice(1).join(" ")
                   : ""}
@@ -1378,38 +1377,6 @@ function GeneralDiaryContent() {
           </div>
         </div>
 
-        {/* Quick date presets */}
-        <div className="hidden xl:flex items-center gap-1.5 shrink-0">
-          {[
-            { label: "Today", days: 1 },
-            { label: "7 days", days: 7 },
-            { label: "30 days", days: 30 },
-          ].map(({ label, days }) => {
-            const start = days <= 1 ? todayISO : getDateDaysAgoIsoIST(days - 1);
-            const active = dateFrom === start && dateTo === todayISO;
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setDateFrom(start);
-                  setDateTo(todayISO);
-                  setPage(1);
-                }}
-                title={`Show ${label}`}
-                className={`h-9 px-2.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-blue-50 border-blue-300 text-blue-900 font-bold shadow-2xs"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-
         {/* Export PDF — hidden on mobile/tablet (in bottom nav); never clips on desktop when sidebar/filters expand */}
         <div className="hidden lg:flex items-center justify-end gap-2 shrink-0 ml-auto">
           <Button
@@ -1422,7 +1389,7 @@ function GeneralDiaryContent() {
             className="h-9 px-3.5 text-xs font-bold gap-1.5 shadow-sm shrink-0 cursor-pointer whitespace-nowrap"
           >
             {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-            <span>{exportingPdf ? "Preparing..." : "Export PDF"}</span>
+            <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
           </Button>
         </div>
       </div>

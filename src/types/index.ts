@@ -179,18 +179,7 @@ export function getMainComplaintStatus(
     return "Sent to SHO";
   }
 
-  // New two-stage approval: SHO has recommended/forwarded to SO, SO has not finalized yet.
-  if (
-    !complaint.isFirRegistered &&
-    (complaint.workflowState === "SHO_APPROVED" ||
-      complaint.workflowState === "SENT_TO_SO" ||
-      complaint.soActionRequired) &&
-    complaint.soDecision !== "APPROVE"
-  ) {
-    return "Sent to SO";
-  }
-
-  // 3. SHO-approved FIR recommendation awaiting registration
+  // 3. SHO-approved FIR recommendation awaiting registration (even when sent to SO in parallel)
   if (
     complaint.finalCategory === "FIR Recommend" ||
     complaint.finalCategory === "FIR_RECOMMEND" ||
@@ -200,6 +189,17 @@ export function getMainComplaintStatus(
     complaint.workflowState === "FIR_RECOMMENDED"
   ) {
     return "FIR Recommend";
+  }
+
+  // New two-stage approval: SHO has recommended/forwarded to SO, SO has not finalized yet.
+  if (
+    !complaint.isFirRegistered &&
+    (complaint.workflowState === "SHO_APPROVED" ||
+      complaint.workflowState === "SENT_TO_SO" ||
+      complaint.soActionRequired) &&
+    complaint.soDecision !== "APPROVE"
+  ) {
+    return "Sent to SO";
   }
 
   // 4. SHO Rejection / Correction Required

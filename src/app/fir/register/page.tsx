@@ -200,6 +200,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const searchParams = useSearchParams();
   const complaintIdParam = searchParams.get("complaintId");
   const gdNumberParam = searchParams.get("gdNumber");
+  const openGdLookupParam = searchParams.get("openGdLookup");
 
   const isMhc = isMhcOrMmRole(currentUser.role);
   const isSuperior = currentUser ? (currentUser.role === "DSP_SUBDIV" || currentUser.role === "SP_DISTRICT" || currentUser.role === "SUPER_ADMIN") : false;
@@ -1280,7 +1281,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         }
       }
 
-      if (gdNumberParam) {
+      if (openGdLookupParam === "1") {
+        if (gdNumberParam) setGdEntryNumber(gdNumberParam);
+        setShowGDLookupDialog(true);
+      } else if (gdNumberParam) {
         await handleSearchAndAutofillGD(gdNumberParam);
       }
 
@@ -1294,7 +1298,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     };
 
     initData();
-  }, [complaintIdParam, gdNumberParam, draftKey, applyComplaintToFir]);
+  }, [complaintIdParam, gdNumberParam, openGdLookupParam, draftKey, applyComplaintToFir]);
 
   const hasData = Boolean(
       gdEntryNumber ||
