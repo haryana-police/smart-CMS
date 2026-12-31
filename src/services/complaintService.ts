@@ -3166,12 +3166,11 @@ export const ComplaintService = {
 थाना: ${complaint.policeStation || "थाना क्षेत्र"}, जिला: ${complaint.district || "District"}
 शिकायत संदर्भ सं.: ${complaint.complaintNumber} | दिनांक: ${nowIso.split("T")[0]}
 ================================================================================
-विषय: जांच आख्या अवलोकन उपरांत SHO का पर्यवेक्षीय संस्तुति आदेश (${displayCategory})
+विषय: जांच आख्या अवलोकन उपरांत SHO का अंतिम स्वीकृति आदेश (${displayCategory})
 
 1. जांच अधिकारी (EO) संस्तुति: ${complaint.eoRecommendedCategory || displayCategory}
 2. SHO पर्यवेक्षीय टिप्पणी: ${remarks || "जांच आख्या, साक्ष्य एवं बयानों का अवलोकन किया गया।"}
-3. SHO संस्तुति: ${displayCategory}
-4. महत्वपूर्ण बिंदु: यह संस्तुति अंतिम निर्णय हेतु पर्यवेक्षीय अधिकारी (SO/DSP) को भेजी जाएगी।
+3. अंतिम निर्णय: ${displayCategory}${isFir ? "\n4. अगली कार्यवाही: धारा 173(3) BNSS के अंतर्गत रोजनामचा GD प्रविष्टि लॉक कर FIR दर्ज की जाएगी।" : ""}
 
 हस्ताक्षर / आदेशकर्ता:
 (${shoName})
@@ -3179,12 +3178,6 @@ export const ComplaintService = {
 UPC: ${shoPno}
 थाना: ${complaint.policeStation || "थाना क्षेत्र"}
 `;
-
-    const defaultSoCandidates = isFir
-      ? resolveSupervisoryOfficers(complaint.policeStation, complaint.district).filter((o) => o.role !== "OTHER" && o.name)
-      : [];
-    const defaultSo = defaultSoCandidates.find((o) => o.isPrimary) || defaultSoCandidates[0];
-    const autoSentToSo = Boolean(isFir && defaultSo);
 
     const shoReportItem: ComplaintReportItem = {
       id: shoReportId,
@@ -3198,7 +3191,7 @@ UPC: ${shoPno}
       officerName: shoName,
       officerRank: "Station House Officer (SHO)",
       officerPno: shoPno,
-      conclusionSummary: remarks || `SHO recommended final category: ${displayCategory}`,
+      conclusionSummary: remarks || `SHO approved final category: ${displayCategory}`,
       content: shoReportNarrative,
       fileFormat: "TXT",
       createdAt: nowIso,
@@ -3213,17 +3206,6 @@ UPC: ${shoPno}
       recommendationType: isFir ? "FIR" : isNcr ? "NCR" : "RAZINAMA",
       isFirRecommended: isFir,
       selectedOutcome: isFir ? "FIR Recommend" : "Complete",
-      ...(autoSentToSo && defaultSo
-        ? {
-            sentToSo: true,
-            sentToSoAt: nowIso,
-            sentToSoBy: shoName,
-            soName: defaultSo.name,
-            soRole: defaultSo.role,
-            soRecommendation: displayCategory,
-            soRemarks: remarks,
-          }
-        : {}),
     };
 
     const updatedReports = [shoReportItem, ...(complaint.reports || [])];
@@ -3231,11 +3213,11 @@ UPC: ${shoPno}
     complaintsStore[index] = {
       ...complaint,
       reports: updatedReports,
-      status: isFir ? "REPORT_SUBMITTED" : "COMPLETE",
-      workflowState: isFir ? (autoSentToSo ? "SENT_TO_SO" : "SHO_APPROVED") : "COMPLETE",
+      status: isFir ? "FIR_RECOMMEND" : "COMPLETE",
+      workflowState: isFir ? "FIR_REGISTRATION_PENDING" : "COMPLETE",
       shoFinalCategory: chosenCategory,
       finalCategory: displayCategory,
-      finalStatus: displayCategory,
+      finalStatus: isFir ? "FIR Recommend" : "COMPLETE",
       shoDecision: "APPROVE",
       shoDecisionAt: nowIso,
       shoDecisionBy: shoName,
@@ -3243,20 +3225,11 @@ UPC: ${shoPno}
       shoApprovedAt: nowIso,
       shoRemarks: remarks,
       shoActionRequired: false,
-      ...(autoSentToSo && defaultSo
-        ? {
-            isSentToSo: true,
-            sentToSoAt: nowIso,
-            sentToSoBy: shoName,
-            soName: defaultSo.name,
-            soRole: defaultSo.role,
-            soId: defaultSo.id,
-          }
-        : {}),
-      soActionRequired: isFir,
-      isFirApprovedBySho: false,
-      firApprovedAt: undefined,
-      firApprovedBy: undefined,
+      isSentToSo: false,
+      soActionRequired: false,
+      isFirApprovedBySho: isFir,
+      firApprovedAt: isFir ? nowIso : undefined,
+      firApprovedBy: isFir ? shoName : undefined,
       soDecision: undefined,
       soApprovedAt: undefined,
       soApprovedBy: undefined,
@@ -3265,23 +3238,25 @@ UPC: ${shoPno}
     };
 
     this.addAuditRecord(complaint.id, {
-      action: autoSentToSo ? "SENT_TO_SO" : "SHO_RECOMMENDED_TO_SO",
-      actionLabel: autoSentToSo && defaultSo
-        ? `SHO Recommendation: ${displayCategory} — auto-forwarded to ${defaultSo.name} (FIR Registration enabled in parallel)`
-        : `SHO Recommendation: ${displayCategory} — forwarded to SO`,
+      action: "SHO_APPROVED",
+      actionLabel: isFir
+        ? `SHO Approved (${displayCategory}) — FIR GD Registration Enabled`
+        : `SHO Approved (${displayCategory}) — Status Complete`,
       performedBy: shoName,
       userPno: shoPno,
       userRole: "SHO",
       timestamp: nowIso,
       outcome: displayCategory,
-      details: remarks || `SHO approved the enquiry report with recommendation ${displayCategory}${autoSentToSo && defaultSo ? `; auto-forwarded to SO ${defaultSo.name}.` : "; awaiting SO final decision."}`,
+      details: remarks || (isFir
+        ? `SHO approved the enquiry report with final category ${displayCategory}. Ready for FIR GD entry and registration.`
+        : `SHO approved the enquiry report with final category ${displayCategory}. Complaint marked Complete.`),
     });
 
     this.addTimelineEvent(complaint.id, {
-      title: `SHO Recommendation Recorded: ${displayCategory}`,
-      description: autoSentToSo && defaultSo
-        ? `Station House Officer ${shoName} approved ${displayCategory}. Report auto-forwarded to ${defaultSo.name} for parallel supervisory review; SHO may register the FIR immediately.`
-        : `Station House Officer ${shoName} recorded recommendation ${displayCategory}. The SHO supervisory report is ready to be sent to the Supervisory Officer.`,
+      title: `SHO Approved: ${displayCategory}`,
+      description: isFir
+        ? `Station House Officer ${shoName} approved ${displayCategory}. The FIR GD action is now available.`
+        : `Station House Officer ${shoName} approved ${displayCategory}. Complaint status is now Complete.`,
       category: "STATUS_CHANGE",
       officerName: shoName,
       timestamp: nowIso,
@@ -4288,9 +4263,18 @@ ${reportBody}
     }
 
     const nowIso = new Date().toISOString();
+    const remainingReports = (complaintsStore[index].reports || []).filter((r) => r.id !== reportId);
+    const shouldResetOutcome = remainingReports.length === 0 && !complaintsStore[index].isSentToSho && complaintsStore[index].shoDecision !== "APPROVE";
     complaintsStore[index] = {
       ...complaintsStore[index],
-      reports: (complaintsStore[index].reports || []).filter((r) => r.id !== reportId),
+      reports: remainingReports,
+      ...(shouldResetOutcome
+        ? {
+            eoOutcome: "Pending",
+            isRecommendedForFir: false,
+            recommendedAction: undefined,
+          }
+        : {}),
       updatedAt: nowIso,
     };
 

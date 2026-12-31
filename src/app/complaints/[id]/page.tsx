@@ -621,10 +621,7 @@ export default function ComplaintProfilePage() {
   const [eoSendToShoModalOpen, setEoSendToShoModalOpen] = useState(false);
   const [selectedReportForSho, setSelectedReportForSho] = useState<ComplaintReportItem | undefined>(undefined);
 
-  // SHO -> SO forwarding / SO final decision
-  const [sendToSoModalOpen, setSendToSoModalOpen] = useState(false);
-  const [selectedReportForSo, setSelectedReportForSo] = useState<ComplaintReportItem | undefined>(undefined);
-  const [sendingReportToSo, setSendingReportToSo] = useState(false);
+  // SO final decision (kept for legacy complaints already in SENT_TO_SO)
   const [soApproveModalOpen, setSoApproveModalOpen] = useState(false);
   const [isSoApproving, setIsSoApproving] = useState(false);
 
@@ -658,7 +655,6 @@ export default function ComplaintProfilePage() {
   useEscapeKey(Boolean(previewModalFile), () => setPreviewModalFile(null));
   useEscapeKey(shoReEnquiryModalOpen, () => setShoReEnquiryModalOpen(false));
   useEscapeKey(shoRejectModalOpen, () => setShoRejectModalOpen(false));
-  useEscapeKey(sendToSoModalOpen && !sendingReportToSo, () => setSendToSoModalOpen(false));
   useEscapeKey(soApproveModalOpen && !isSoApproving, () => setSoApproveModalOpen(false));
 
   const handleUploadReportFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -918,8 +914,6 @@ export default function ComplaintProfilePage() {
       complaint.status === "RECOMMENDED_FOR_FIR" ||
       complaint.workflowState === "SENT_TO_SHO" ||
       complaint.workflowState === "FIR_RECOMMENDED" ||
-      complaint.eoOutcome === "Complete" ||
-      complaint.eoOutcome === "FIR Recommend" ||
       Boolean(complaint.eoRecommendedCategory) ||
       (complaint.reports && complaint.reports.some((r) => r.sentToSho || r.isSentToSho))
     )
@@ -1483,66 +1477,17 @@ export default function ComplaintProfilePage() {
 
       if (data.finalCategory === "FIR_RECOMMEND") {
         alert(
-          updated.isSentToSo && updated.soName
-            ? `SHO recommendation recorded: ${displayCat}. Report auto-forwarded to ${updated.soName} for parallel SO review. You can register the FIR now.`
-            : `SHO recommendation recorded: ${displayCat}. You can register the FIR now and send the report to SO in the Reports tab.`,
+          `SHO approved: ${displayCat}. You can now click "FIR GD" to lock GD and register the FIR.`
         );
       } else {
         alert(`SHO decision recorded: ${displayCat}. Complaint status is now Complete.`);
       }
       setActiveTab("reports");
-      if (shoReport?.id) {
-        setSelectedReportForSo(shoReport);
-      }
     } catch (err) {
       console.error(err);
       alert("Failed to approve report.");
     } finally {
       setIsShoApproving(false);
-    }
-  };
-
-  const handleOpenShoSendToSoModal = (report: ComplaintReportItem) => {
-    if (!isSho || isMhc) {
-      alert("Access Denied: Only the SHO can forward the supervisory report to SO.");
-      return;
-    }
-    setSelectedReportForSo(report);
-    setSendToSoModalOpen(true);
-  };
-
-  const handleShoSendToSoSubmit = async (data: {
-    status: string;
-    remarks: string;
-    soName: string;
-    soRole: string;
-    soId: string;
-  }) => {
-    if (!complaint) return;
-    setSendingReportToSo(true);
-    try {
-      const updated = await ComplaintService.sendReportToSo(
-        complaint.id,
-        currentUser.name || "Station House Officer",
-        currentUser.pno || "HR-04291882",
-        {
-          status: data.status,
-          remarks: data.remarks,
-          soName: data.soName,
-          soRole: data.soRole,
-          soId: data.soId,
-          reportId: selectedReportForSo?.id,
-        }
-      );
-      setComplaint(updated);
-      setSendToSoModalOpen(false);
-      alert(`SHO report forwarded to ${data.soName}. Awaiting SO final decision (${data.status}).`);
-      await loadComplaint();
-    } catch (err) {
-      console.error(err);
-      alert(err instanceof Error ? err.message : "Failed to send report to SO.");
-    } finally {
-      setSendingReportToSo(false);
     }
   };
 
@@ -4409,19 +4354,6 @@ export default function ComplaintProfilePage() {
                                   <div className="flex items-center gap-1.5">
                                     <Button
                                       type="button"
-                                      variant="primary"
-                                      size="sm"
-                                      onClick={() => handleOpenShoSendToSoModal(report)}
-                                      disabled={sendingReportToSo}
-                                      className="text-[11px] h-7 px-2.5 gap-1 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs whitespace-nowrap"
-                                      title="Send To SO (Forward this SHO report to the Supervisory Officer for final decision)"
-                                      aria-label="Send To SO"
-                                    >
-                                      <Send className="w-3 h-3" />
-                                      <span>Send to SO</span>
-                                    </Button>
-                                    <Button
-                                      type="button"
                                       variant="outline"
                                       size="sm"
                                       onClick={() => setDisposeModalOpen(true)}
@@ -4679,19 +4611,6 @@ export default function ComplaintProfilePage() {
                           <div className="pt-1 flex flex-wrap items-center justify-end gap-1.5">
 {isShoAuthored && isSho && !isMhc && !report.sentToSo && (
                                   <div className="flex items-center gap-1.5">
-                                    <Button
-                                      type="button"
-                                      variant="primary"
-                                      size="sm"
-                                      onClick={() => handleOpenShoSendToSoModal(report)}
-                                      disabled={sendingReportToSo}
-                                      className="text-[11px] h-7 px-2.5 gap-1 flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-xs whitespace-nowrap"
-                                      title="Send To SO (Forward this SHO report to the Supervisory Officer for final decision)"
-                                      aria-label="Send To SO"
-                                    >
-                                      <Send className="w-3 h-3" />
-                                      <span>Send to SO</span>
-                                    </Button>
                                     <Button
                                       type="button"
                                       variant="outline"
@@ -7137,22 +7056,6 @@ export default function ComplaintProfilePage() {
         onClose={() => setShoApproveModalOpen(false)}
         onSubmit={handleShoApproveSubmit}
         isLoading={isShoApproving}
-      />
-
-      {/* SHO -> SO forwarding modal */}
-      <SendReportToSoModal
-        isOpen={sendToSoModalOpen}
-        recordNumber={complaint?.complaintNumber || "Complaint"}
-        reportTitle={selectedReportForSo?.title}
-        policeStation={complaint?.policeStation}
-        district={complaint?.district}
-        statusOptions={COMPLAINT_SO_STATUS_OPTIONS}
-        title="Send Complaint Report to Supervisory Officer (SO)"
-        subtext="Select the SHO recommendation and the supervisory officer for the final decision."
-        statusLabel="Select Status / Recommendation (mandatory)"
-        onClose={() => setSendToSoModalOpen(false)}
-        onSubmit={handleShoSendToSoSubmit}
-        isLoading={sendingReportToSo}
       />
 
       {/* SO final decision modal */}

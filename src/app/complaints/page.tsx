@@ -742,7 +742,7 @@ function ComplaintListContent() {
       setShoApproveRemarks("");
       fetchComplaints();
       if (payload?.finalCategory === "FIR_RECOMMEND") {
-        alert(`SHO recommendation recorded: FIR Recommend. Open the complaint and click “Send To SO” or “Dispose” on the generated SHO report.`);
+        alert(`SHO approved: FIR Recommend. You can now click "FIR GD" to lock GD and register the FIR.`);
       } else {
         const label = payload?.finalCategory === "CLOSURE" ? "Closure" : "NCR";
         alert(`SHO decision recorded: ${label}. Complaint status is now Complete.`);
@@ -3079,17 +3079,7 @@ function ComplaintListContent() {
                                 </Button>
                               </Link>
                             )}
-{/* EO: If Report prepared with Complete or FIR Recommend and not yet sent - strictly only assigned EO */}
-{isUserAssignedEo(currentUser, c) && (c.eoOutcome === "Complete" || c.eoOutcome === "FIR Recommend" || c.isRecommendedForFir) && !c.isSentToSho && c.status !== "COMPLETE" && c.workflowState !== "CORRECTION_REQUIRED" && (
-                              <Button
-                                size="sm"
-                                onClick={() => setEoSendToShoModalComplaint(c)}
-                                className="w-full text-xs font-bold gap-1 justify-center bg-blue-600 hover:bg-blue-700 text-white cursor-pointer shadow-2xs"
-                              >
-                                <Send className="w-3.5 h-3.5" />
-                                <span>Send to SHO</span>
-                              </Button>
-                            )}
+{/* EO: Send to SHO is handled inside the Complaint Profile → Reports tab (not on the register list) */}
 {/* EO: Display Rejection Reason & Correct Button if rejected by SHO */}
 {isEo && (c.workflowState === "CORRECTION_REQUIRED" || c.shoDecision === "REJECT" || c.status === "CORRECTION_REQUIRED") && (
                               <div className="w-full text-left bg-amber-50 border border-amber-300 rounded p-1.5 text-[11px] text-amber-900 space-y-1">
@@ -3368,16 +3358,7 @@ function ComplaintListContent() {
                       </div>
                     )}
 
-                    {/* Additional action buttons on mobile - strictly only assigned EO */}
-                    {isUserAssignedEo(currentUser, c) && (c.eoOutcome === "Complete" || c.eoOutcome === "FIR Recommend" || c.isRecommendedForFir) && !c.isSentToSho && c.status !== "COMPLETE" && c.workflowState !== "CORRECTION_REQUIRED" && (
-                      <Button
-                        size="sm"
-                        onClick={() => setEoSendToShoModalComplaint(c)}
-                        className="w-full text-xs font-bold gap-1 bg-blue-600 hover:bg-blue-700 text-white"
-                      >
-                        <Send className="w-3.5 h-3.5" /> Send to SHO
-                      </Button>
-                    )}
+                    {/* EO: Send to SHO is handled inside the Complaint Profile → Reports tab */}
 
                     {/* SHO: Approve / Reject buttons on Mobile */}
                     {isSho && !isMhc && !c.isFirRegistered && !c.directSendToFir && c.status !== "FIR_REGISTER" && (
