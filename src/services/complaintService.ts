@@ -221,6 +221,39 @@ function isActiveForEnquiryOfficer(complaint: ComplaintItem): boolean {
   return complaint.shoDecision !== "APPROVE" && !complaint.isFirApprovedBySho;
 }
 
+/**
+ * Checks whether the given user is the IO/EO who submitted the final report ("Send to SHO")
+ * on this complaint — so disposed / FIR-recommended records remain visible strictly to the
+ * submitting IO/EO (and not to previously reassigned officers who never sent the report).
+ */
+function hasUserSentReportToSho(
+  user: { id?: string; pno?: string; name?: string } | undefined,
+  complaint: ComplaintItem
+): boolean {
+  if (!user) return false;
+  const norm = (v?: string) => String(v || "").trim().toLowerCase();
+  const uName = norm(user.name);
+  const uPno = norm(user.pno);
+  const matches = (candidate?: string) => {
+    const c = norm(candidate);
+    if (!c) return false;
+    return (uName && (c === uName || c.includes(uName) || uName.includes(c))) || (uPno && c === uPno);
+  };
+
+  if (matches(complaint.sentToShoBy)) return true;
+
+  if (Array.isArray(complaint.reports)) {
+    for (const r of complaint.reports) {
+      if (r.sentToSho || r.isSentToSho) {
+        if (matches(r.sentToShoBy) || matches(r.officerPno) || matches(r.officerName)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 // Initialize stores
 complaintsStore = loadComplaintsFromStorage();
 officerNotificationsStore = loadNotificationsFromStorage();
@@ -298,10 +331,16 @@ export const ComplaintService = {
         filter?.viewerRole !== "SUPER_ADMIN");
 
     if (isEo && filter?.assignedEo) {
+      const eoIdentity = viewer || { id: filter.assignedEo, pno: filter.assignedEo, name: filter.assignedEo };
       list = list.filter((c) => {
-        if(!isUserAssignedEo(viewer||{id:filter.assignedEo,pno:filter.assignedEo,name:filter.assignedEo},c))return false;
-
-        return filter.activeQueueOnly === false || filter.showSentToSho || isActiveForEnquiryOfficer(c);
+        const isAssigned = isUserAssignedEo(eoIdentity, c);
+        const sentByThisEo = hasUserSentReportToSho(eoIdentity, c);
+        if (filter.activeQueueOnly === false) {
+          // Pending/active assigned complaints OR final report ("Send to SHO") submitted by this IO/EO
+          return (isAssigned && isActiveForEnquiryOfficer(c)) || sentByThisEo;
+        }
+        if (!isAssigned) return false;
+        return filter.showSentToSho || isActiveForEnquiryOfficer(c);
       });
     }
 
@@ -634,10 +673,11 @@ export const ComplaintService = {
     }
 
     if (assignedEoFilter) {
+      const eoIdentity = viewer || { id: assignedEoFilter, pno: assignedEoFilter, name: assignedEoFilter };
       baseList = baseList.filter((c) => {
-        if(!isUserAssignedEo(viewer||{id:assignedEoFilter,pno:assignedEoFilter,name:assignedEoFilter},c))return false;
-
-        return isActiveForEnquiryOfficer(c);
+        const isAssigned = isUserAssignedEo(eoIdentity, c);
+        const sentByThisEo = hasUserSentReportToSho(eoIdentity, c);
+        return (isAssigned && isActiveForEnquiryOfficer(c)) || sentByThisEo;
       });
     }
 
@@ -788,6 +828,9 @@ export const ComplaintService = {
       policeStation: station,
       district: district,
       registeredBy: officerName,
+      createdById: currentComplaintUser()?.id,
+      createdByName: officerName,
+      createdByRole: currentComplaintUser()?.role,
       fivePNumber: input.fivePNumber,
       officeReferenceNumber: input.officeReferenceNumber || input.fivePNumber,
       sourceOffice: input.sourceOffice,
@@ -1888,6 +1931,99 @@ export const ComplaintService = {
 
     saveComplaintsToStorage(complaintsStore);
     return { primary: complaintsStore[pIdx], target: updatedTarget };
+  },
+
+  async linkComplaintToFirFull(payload: {
+    complaintId: string;
+    fir: {
+      id: string;
+      firNumber: string;
+      cmsFirNumber?: string;
+      complainantName?: string;
+      firDate?: string;
+    };
+    linkType: "DUPLICATE" | "CROSS" | "CONNECTED";
+    reason: string;
+    officerName: string;
+  }): Promise<{ complaint: ComplaintItem }> {
+    const idx = complaintsStore.findIndex(
+      (c) => c.id === payload.complaintId || c.complaintNumber === payload.complaintId
+    );
+    if (idx === -1) throw new Error("Complaint not found");
+
+    const complaint = complaintsStore[idx];
+    const nowIso = new Date().toISOString();
+    const existingList = complaint.linkedFirsList || [];
+    const filtered = existingList.filter(
+      (l) => l.firId !== payload.fir.id && l.firNumber !== payload.fir.firNumber
+    );
+    const newEntry = {
+      id: `lnk-fir-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      firId: payload.fir.id,
+      firNumber: payload.fir.firNumber,
+      cmsFirNumber: payload.fir.cmsFirNumber,
+      complainantName: payload.fir.complainantName,
+      firDate: payload.fir.firDate,
+      linkType: payload.linkType,
+      reason: payload.reason,
+      linkedAt: nowIso,
+      linkedBy: payload.officerName,
+    };
+
+    complaintsStore[idx] = {
+      ...complaint,
+      linkedFirsList: [newEntry, ...filtered],
+      updatedAt: nowIso,
+    };
+
+    this.addTimelineEvent(complaint.id, {
+      title: `FIR से लिंक किया गया / Linked to FIR ${payload.fir.cmsFirNumber || payload.fir.firNumber}`,
+      description: `FIR ${payload.fir.cmsFirNumber || payload.fir.firNumber} को (${payload.linkType}) के रूप में लिंक किया गया। कारण: "${payload.reason}". द्वारा: ${payload.officerName}`,
+      category: "STATUS_CHANGE",
+      officerName: payload.officerName,
+      timestamp: nowIso,
+    });
+
+    saveComplaintsToStorage(complaintsStore);
+    return { complaint: complaintsStore[idx] };
+  },
+
+  async delinkComplaintFromFirFull(payload: {
+    complaintId: string;
+    firId?: string;
+    firNumber?: string;
+    reason: string;
+    officerName: string;
+  }): Promise<{ complaint: ComplaintItem }> {
+    const idx = complaintsStore.findIndex(
+      (c) => c.id === payload.complaintId || c.complaintNumber === payload.complaintId
+    );
+    if (idx === -1) throw new Error("Complaint not found");
+
+    const complaint = complaintsStore[idx];
+    const nowIso = new Date().toISOString();
+    const updatedList = (complaint.linkedFirsList || []).filter((l) => {
+      if (payload.firId && l.firId === payload.firId) return false;
+      if (payload.firNumber && l.firNumber === payload.firNumber) return false;
+      return true;
+    });
+
+    complaintsStore[idx] = {
+      ...complaint,
+      linkedFirsList: updatedList,
+      updatedAt: nowIso,
+    };
+
+    this.addTimelineEvent(complaint.id, {
+      title: `FIR से डी-लिंक किया गया / Delinked from FIR ${payload.firNumber || payload.firId || ""}`,
+      description: `FIR ${payload.firNumber || payload.firId || ""} से संबंध हटाया गया। कारण: "${payload.reason}". द्वारा: ${payload.officerName}`,
+      category: "STATUS_CHANGE",
+      officerName: payload.officerName,
+      timestamp: nowIso,
+    });
+
+    saveComplaintsToStorage(complaintsStore);
+    return { complaint: complaintsStore[idx] };
   },
 
   async issueNcrReference(
@@ -3069,6 +3205,7 @@ export const ComplaintService = {
       throw new Error("SHO supervisory report not found. Save or generate it before sending to SO.");
     }
 
+    const isFirRec = data.status.toUpperCase().includes("FIR");
     complaintsStore[index] = {
       ...complaint,
       reports: updatedReports,
@@ -3079,8 +3216,9 @@ export const ComplaintService = {
       shoDecisionBy: complaint.shoDecisionBy || officerName,
       shoApprovedBy: complaint.shoApprovedBy || officerName,
       shoApprovedAt: complaint.shoApprovedAt || nowIso,
-      shoFinalCategory: complaint.shoFinalCategory || data.status,
-      finalCategory: complaint.finalCategory || data.status,
+      shoFinalCategory: data.status,
+      finalCategory: data.status,
+      isFirApprovedBySho: isFirRec ? true : complaint.isFirApprovedBySho,
       shoActionRequired: false,
       isSentToSo: true,
       sentToSoAt: nowIso,
@@ -4359,7 +4497,7 @@ ${reportBody}
 
 // Serialize browser mutations, commit only changed records, and expose persistence failures.
 let mutationQueue:Promise<unknown>=Promise.resolve();
-const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary','updateComplaintDetails'] as const;
+const mutations=['createComplaint','assignEnquiryOfficer','addEnquiryNote','addEvidence','addDocument','transferComplaint','transferComplaintFull','linkComplaint','linkComplaintsFull','delinkComplaintsFull','linkComplaintToFirFull','delinkComplaintFromFirFull','issueNcrReference','linkFir','requestProgressReport','submitTransferJustification','deleteEnquiryNote','deleteEvidence','deleteDocument','addConfidentialDossier','deleteConfidentialDossier','addComplaintReport','submitEoReportWithOutcome','sendReportToSho','sendReportToSo','shoApprove','soApprove','shoReEnquiry','shoReject','registerFir','createFirCriminalCaseGdEntry','deleteComplaintReport','saveLegalAnalysis','saveInvestigationSummary','updateComplaintDetails'] as const;
 for(const key of mutations){
  const original=ComplaintService[key];
  if(typeof original!=='function')continue;

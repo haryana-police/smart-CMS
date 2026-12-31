@@ -358,6 +358,7 @@ export interface ComplaintItem extends TransferableRecord {
   /** Officer who entered this complaint (set from the session on creation). */
   createdById?: string;
   createdByName?: string;
+  createdByRole?: string;
   complaintNumber: string;
   source: ComplaintSource;
   category: ComplaintCategory;
@@ -444,6 +445,7 @@ export interface ComplaintItem extends TransferableRecord {
   linkedComplaintReason?: string;
   submissionToken?: string;
   linkedComplaintsList?: LinkedComplaintEntry[];
+  linkedFirsList?: LinkedFIREntry[];
   reopenCount?: number;
   reopenHistory?: Array<{
     id: string;
@@ -2013,6 +2015,7 @@ export interface FIRItem extends TransferableRecord {
   isDuplicate?: boolean;
   isCrossFir?: boolean;
   linkedFirsList?: LinkedFIREntry[];
+  linkedComplaintsList?: LinkedComplaintEntry[];
 
   // Authoritative Tracking Workflow State
   trackingState?: FIRTrackingState;

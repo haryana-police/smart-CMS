@@ -17,8 +17,9 @@ import {
   Layers,
   ChevronDown,
 } from "lucide-react";
-import { ComplaintItem, LinkedComplaintEntry } from "@/types";
+import { ComplaintItem, FIRItem } from "@/types";
 import { ComplaintService } from "@/services/complaintService";
+import { persistentFirService, firPersistence } from "@/services/persistentFirService";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
 
@@ -84,9 +85,14 @@ export function LinkDelinkComplaintsModal({
 
   // === LINK MODE STATE ===
   const [primaryComplaintId, setPrimaryComplaintId] = useState<string>(preSelectedComplaintId || "");
+  const [targetTab, setTargetTab] = useState<"COMPLAINTS" | "FIRS">("COMPLAINTS");
   const [targetComplaintIds, setTargetComplaintIds] = useState<string[]>([]);
+  const [targetFirIds, setTargetFirIds] = useState<string[]>([]);
+  const [availableFirs, setAvailableFirs] = useState<FIRItem[]>([]);
+  const [isLoadingFirs, setIsLoadingFirs] = useState(false);
   const [primarySearch, setPrimarySearch] = useState("");
   const [targetSearch, setTargetSearch] = useState("");
+  const [firSearch, setFirSearch] = useState("");
   const [isPrimaryDropdownOpen, setIsPrimaryDropdownOpen] = useState(false);
   const [isTargetDropdownOpen, setIsTargetDropdownOpen] = useState(false);
   const [linkType, setLinkType] = useState<"RELATED" | "CROSS" | "DUPLICATE" | "SAME_ACCUSED">("CROSS");
@@ -97,7 +103,13 @@ export function LinkDelinkComplaintsModal({
   const [delinkSourceComplaintId, setDelinkSourceComplaintId] = useState<string>(preSelectedComplaintId || "");
   const [delinkSourceSearch, setDelinkSourceSearch] = useState("");
   const [isDelinkSourceDropdownOpen, setIsDelinkSourceDropdownOpen] = useState(false);
-  const [targetComplaintNumberToDelink, setTargetComplaintNumberToDelink] = useState<string>("");
+  const [targetToDelink, setTargetToDelink] = useState<{
+    kind: "COMPLAINT" | "FIR";
+    key: string;
+    label: string;
+    firId?: string;
+    firNumber?: string;
+  } | null>(null);
   const [delinkReason, setDelinkReason] = useState(DELINK_REASON_PRESETS[0]);
   const [delinkDropdownOpen, setDelinkDropdownOpen] = useState(false);
   const [customDelinkReason, setCustomDelinkReason] = useState("");
@@ -136,9 +148,32 @@ export function LinkDelinkComplaintsModal({
     if (preSelectedComplaintId) {
       setPrimaryComplaintId(preSelectedComplaintId);
       setTargetComplaintIds([]);
+      setTargetFirIds([]);
       setDelinkSourceComplaintId(preSelectedComplaintId);
     }
   }, [preSelectedComplaintId]);
+
+  // Load FIRs from PostgreSQL when modal opens
+  useEffect(() => {
+    if (!isOpen || !currentUser) return;
+    let active = true;
+    const loadFirs = async () => {
+      setIsLoadingFirs(true);
+      try {
+        await firPersistence.hydrate(currentUser, true);
+        if (active) setAvailableFirs(persistentFirService.getAllFirs());
+      } catch (err) {
+        console.error("Failed to load FIRs for linking:", err);
+        if (active) setAvailableFirs(persistentFirService.getAllFirs());
+      } finally {
+        if (active) setIsLoadingFirs(false);
+      }
+    };
+    loadFirs();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, currentUser]);
 
   // Click outside to close dropdowns
   useEffect(() => {
@@ -219,12 +254,46 @@ export function LinkDelinkComplaintsModal({
     setTargetComplaintIds((selected) => selected.filter((value) => value !== target.id && value !== target.complaintNumber));
   };
 
+  // Filter FIRs for Target selector
+  const filteredTargetFirs = useMemo(() => {
+    const q = firSearch.trim().toLowerCase();
+    if (!q) return availableFirs;
+    return availableFirs.filter((f) => {
+      const dateStr = formatDate(f.firDate || f.createdAt).toLowerCase();
+      return (
+        f.firNumber?.toLowerCase().includes(q) ||
+        f.cmsFirNumber?.toLowerCase().includes(q) ||
+        f.complainantName?.toLowerCase().includes(q) ||
+        f.policeStation?.toLowerCase().includes(q) ||
+        dateStr.includes(q) ||
+        (f.firDate || "").includes(q)
+      );
+    });
+  }, [availableFirs, firSearch]);
+
+  const selectedTargetFirs = useMemo(() => {
+    return availableFirs.filter((f) => targetFirIds.includes(f.id));
+  }, [availableFirs, targetFirIds]);
+
+  const toggleTargetFir = (firId: string) => {
+    setTargetFirIds((selected) =>
+      selected.includes(firId)
+        ? selected.filter((id) => id !== firId)
+        : [...selected, firId]
+    );
+  };
+
+  const removeTargetFir = (firId: string) => {
+    setTargetFirIds((selected) => selected.filter((id) => id !== firId));
+  };
+
   // Complaints that have active links (for Delink Mode)
   const complaintsWithLinks = useMemo(() => {
     return complaints.filter(
       (c) =>
         (c.linkedComplaintsList && c.linkedComplaintsList.length > 0) ||
-        (c.linkedComplaintNumber && c.linkedComplaintNumber.trim().length > 0)
+        (c.linkedComplaintNumber && c.linkedComplaintNumber.trim().length > 0) ||
+        (c.linkedFirsList && c.linkedFirsList.length > 0)
     );
   }, [complaints]);
 
@@ -247,15 +316,19 @@ export function LinkDelinkComplaintsModal({
     );
   }, [complaints, delinkSourceComplaintId]);
 
-  // Active links inside the selected delink source complaint
+  // Active links inside the selected delink source complaint (Complaints + FIRs)
   const activeLinksForSource = useMemo(() => {
     if (!selectedDelinkSourceComplaint) return [];
     const list: Array<{
-      complaintNumber: string;
+      kind: "COMPLAINT" | "FIR";
+      key: string;
+      displayNumber: string;
       complainantName?: string;
       linkType?: string;
       reason?: string;
       linkedAt?: string;
+      firId?: string;
+      firNumber?: string;
     }> = [];
 
     if (
@@ -264,7 +337,9 @@ export function LinkDelinkComplaintsModal({
     ) {
       selectedDelinkSourceComplaint.linkedComplaintsList.forEach((item) => {
         list.push({
-          complaintNumber: item.complaintNumber,
+          kind: "COMPLAINT",
+          key: `cmp:${item.complaintNumber}`,
+          displayNumber: item.complaintNumber,
           complainantName: item.complainantName,
           linkType: item.linkType,
           reason: item.reason,
@@ -273,25 +348,55 @@ export function LinkDelinkComplaintsModal({
       });
     } else if (selectedDelinkSourceComplaint.linkedComplaintNumber) {
       list.push({
-        complaintNumber: selectedDelinkSourceComplaint.linkedComplaintNumber,
+        kind: "COMPLAINT",
+        key: `cmp:${selectedDelinkSourceComplaint.linkedComplaintNumber}`,
+        displayNumber: selectedDelinkSourceComplaint.linkedComplaintNumber,
         complainantName: "Linked Case",
         linkType: selectedDelinkSourceComplaint.isCrossComplaint ? "CROSS" : "RELATED",
         reason: "Cross-referenced",
       });
     }
 
+    if (
+      selectedDelinkSourceComplaint.linkedFirsList &&
+      selectedDelinkSourceComplaint.linkedFirsList.length > 0
+    ) {
+      selectedDelinkSourceComplaint.linkedFirsList.forEach((firLink) => {
+        list.push({
+          kind: "FIR",
+          key: `fir:${firLink.firId || firLink.firNumber}`,
+          displayNumber: firLink.cmsFirNumber || firLink.firNumber,
+          complainantName: firLink.complainantName,
+          linkType: firLink.linkType,
+          reason: firLink.reason,
+          linkedAt: firLink.linkedAt,
+          firId: firLink.firId,
+          firNumber: firLink.firNumber,
+        });
+      });
+    }
+
     return list;
   }, [selectedDelinkSourceComplaint]);
 
-  // Submit Link (Multiple Target Complaints Support)
+  // Map Complaint linkType to FIR LinkedFIREntry linkType
+  const mapToFirLinkType = (
+    type: "RELATED" | "CROSS" | "DUPLICATE" | "SAME_ACCUSED"
+  ): "DUPLICATE" | "CROSS" | "CONNECTED" => {
+    if (type === "DUPLICATE") return "DUPLICATE";
+    if (type === "CROSS") return "CROSS";
+    return "CONNECTED";
+  };
+
+  // Submit Link (Multiple Target Complaints and/or FIRs Support)
   const handleLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPrimaryComplaint) {
       alert("Please select the primary complaint.");
       return;
     }
-    if (selectedTargetComplaints.length === 0) {
-      alert("Please select at least one target complaint to link.");
+    if (selectedTargetComplaints.length === 0 && selectedTargetFirs.length === 0) {
+      alert("Please select at least one target complaint or FIR to link.");
       return;
     }
 
@@ -305,8 +410,10 @@ export function LinkDelinkComplaintsModal({
     setIsSubmitting(true);
     try {
       let lastResult: any = null;
-      const linkedNumbers: string[] = [];
+      const linkedComplaints: string[] = [];
+      const linkedFirs: string[] = [];
 
+      // 1. Link selected Complaints mutually
       for (const target of selectedTargetComplaints) {
         if (selectedPrimaryComplaint.complaintNumber === target.complaintNumber) continue;
         const res = await ComplaintService.linkComplaintsFull({
@@ -317,11 +424,51 @@ export function LinkDelinkComplaintsModal({
           officerName: officerName.trim(),
         });
         lastResult = res;
-        linkedNumbers.push(target.complaintNumber);
+        linkedComplaints.push(target.complaintNumber);
+      }
+
+      // 2. Link selected FIRs mutually (Complaint <-> FIR)
+      const firLinkType = mapToFirLinkType(linkType);
+      for (const fir of selectedTargetFirs) {
+        const cmpRes = await ComplaintService.linkComplaintToFirFull({
+          complaintId: selectedPrimaryComplaint.id,
+          fir: {
+            id: fir.id,
+            firNumber: fir.firNumber,
+            cmsFirNumber: fir.cmsFirNumber,
+            complainantName: fir.complainantName,
+            firDate: fir.firDate || fir.createdAt,
+          },
+          linkType: firLinkType,
+          reason: finalReason,
+          officerName: officerName.trim(),
+        });
+        await persistentFirService.linkComplaintToFir({
+          firId: fir.id,
+          complaint: {
+            id: selectedPrimaryComplaint.id,
+            complaintNumber: selectedPrimaryComplaint.complaintNumber,
+            complainantName: selectedPrimaryComplaint.complainantName,
+            incidentDate: selectedPrimaryComplaint.incidentDate || selectedPrimaryComplaint.createdAt,
+          },
+          linkType,
+          reason: finalReason,
+          officerName: officerName.trim(),
+        });
+        lastResult = { primary: cmpRes.complaint };
+        linkedFirs.push(fir.cmsFirNumber || fir.firNumber);
+      }
+
+      const parts: string[] = [];
+      if (linkedComplaints.length > 0) {
+        parts.push(`${linkedComplaints.length} complaint(s) (${linkedComplaints.join(", ")})`);
+      }
+      if (linkedFirs.length > 0) {
+        parts.push(`${linkedFirs.length} FIR(s) (${linkedFirs.join(", ")})`);
       }
 
       setSuccessToast(
-        `Complaint ${selectedPrimaryComplaint.complaintNumber} successfully linked with ${linkedNumbers.length} complaint(s) (${linkedNumbers.join(", ")})!`
+        `Complaint ${selectedPrimaryComplaint.complaintNumber} successfully linked with ${parts.join(" and ")}!`
       );
       if (lastResult) {
         onSuccess(lastResult);
@@ -333,21 +480,21 @@ export function LinkDelinkComplaintsModal({
       }, 1500);
     } catch (err: any) {
       console.error(err);
-      alert(`Error linking complaints: ${err.message || "Unknown error"}`);
+      alert(`Error linking records: ${err.message || "Unknown error"}`);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Submit Delink
+  // Submit Delink (Complaint or FIR mutually)
   const handleDelinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDelinkSourceComplaint) {
       alert("Please select a complaint to delink from.");
       return;
     }
-    if (!targetComplaintNumberToDelink) {
-      alert("Please select the linked complaint to remove.");
+    if (!targetToDelink) {
+      alert("Please select the linked complaint or FIR to remove.");
       return;
     }
 
@@ -360,15 +507,37 @@ export function LinkDelinkComplaintsModal({
 
     setIsSubmitting(true);
     try {
-      const result = await ComplaintService.delinkComplaintsFull({
-        primaryComplaintId: selectedDelinkSourceComplaint.id,
-        targetComplaintNumber: targetComplaintNumberToDelink,
-        reason: finalReason,
-        officerName: officerName.trim(),
-      });
+      let result: { primary: ComplaintItem; target?: ComplaintItem };
+
+      if (targetToDelink.kind === "FIR") {
+        const cmpRes = await ComplaintService.delinkComplaintFromFirFull({
+          complaintId: selectedDelinkSourceComplaint.id,
+          firId: targetToDelink.firId,
+          firNumber: targetToDelink.firNumber,
+          reason: finalReason,
+          officerName: officerName.trim(),
+        });
+        if (targetToDelink.firId) {
+          await persistentFirService.delinkComplaintFromFir({
+            firId: targetToDelink.firId,
+            complaintId: selectedDelinkSourceComplaint.id,
+            complaintNumber: selectedDelinkSourceComplaint.complaintNumber,
+            reason: finalReason,
+            officerName: officerName.trim(),
+          });
+        }
+        result = { primary: cmpRes.complaint };
+      } else {
+        result = await ComplaintService.delinkComplaintsFull({
+          primaryComplaintId: selectedDelinkSourceComplaint.id,
+          targetComplaintNumber: targetToDelink.label,
+          reason: finalReason,
+          officerName: officerName.trim(),
+        });
+      }
 
       setSuccessToast(
-        `Complaint ${targetComplaintNumberToDelink} has been delinked from ${selectedDelinkSourceComplaint.complaintNumber} successfully!`
+        `${targetToDelink.kind === "FIR" ? "FIR" : "Complaint"} ${targetToDelink.label} has been delinked from ${selectedDelinkSourceComplaint.complaintNumber} successfully!`
       );
       onSuccess(result);
 
@@ -378,7 +547,7 @@ export function LinkDelinkComplaintsModal({
       }, 1500);
     } catch (err: any) {
       console.error(err);
-      alert(`Error delinking complaints: ${err.message || "Unknown error"}`);
+      alert(`Error delinking record: ${err.message || "Unknown error"}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -504,6 +673,7 @@ export function LinkDelinkComplaintsModal({
                       e.stopPropagation();
                       setPrimaryComplaintId("");
                       setTargetComplaintIds([]);
+                      setTargetFirIds([]);
                       setPrimarySearch("");
                       setIsPrimaryDropdownOpen(true);
                     }}
@@ -538,6 +708,7 @@ export function LinkDelinkComplaintsModal({
                         onClick={() => {
                           setPrimaryComplaintId(c.id);
                           setTargetComplaintIds([]);
+                          setTargetFirIds([]);
                           setIsPrimaryDropdownOpen(false);
                           setPrimarySearch("");
                         }}
@@ -568,38 +739,103 @@ export function LinkDelinkComplaintsModal({
               )}
             </div>
 
-            {/* Step 2: Select Multiple Target Complaints to Link */}
+            {/* Step 2: Select Multiple Target Complaints and/or FIRs to Link */}
             <div className="relative" ref={targetRef}>
               <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    2. Select Target Complaints to Link <span className="text-red-500">*</span>
+                    2. Select Target Complaints / FIRs to Link <span className="text-red-500">*</span>
                   </label>
                   <span className="lowercase text-[11px] font-normal text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 whitespace-nowrap">
-                    Multiple complaints can be selected
+                    multiple complaints &amp; FIRs can be selected
                   </span>
                 </div>
-                {selectedTargetComplaints.length > 0 && (
+                {(selectedTargetComplaints.length > 0 || selectedTargetFirs.length > 0) && (
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    {selectedTargetComplaints.length} selected
+                    {selectedTargetComplaints.length + selectedTargetFirs.length} selected
                   </span>
                 )}
               </div>
 
-              {/* Selected Pills Container */}
-              {selectedTargetComplaints.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 p-2 mb-2 bg-blue-50/70 border border-blue-200 rounded-xl max-h-28 overflow-y-auto">
+              {/* Compact Tabs inside Point 2 */}
+              <div className="flex items-center gap-1 p-1 mb-2 bg-slate-100 rounded-xl border border-slate-200 w-fit">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetTab("COMPLAINTS");
+                    setIsTargetDropdownOpen(true);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    targetTab === "COMPLAINTS"
+                      ? "bg-white text-blue-800 shadow-2xs border border-blue-200"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Complaints</span>
+                  {selectedTargetComplaints.length > 0 && (
+                    <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
+                      {selectedTargetComplaints.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetTab("FIRS");
+                    setIsTargetDropdownOpen(true);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    targetTab === "FIRS"
+                      ? "bg-white text-amber-800 shadow-2xs border border-amber-200"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>FIRs</span>
+                  {selectedTargetFirs.length > 0 && (
+                    <span className="px-1.5 py-0.2 bg-amber-600 text-white rounded-full text-[10px] font-bold">
+                      {selectedTargetFirs.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {/* Selected Pills Container (Both Complaints & FIRs) */}
+              {(selectedTargetComplaints.length > 0 || selectedTargetFirs.length > 0) && (
+                <div className="flex flex-wrap gap-1.5 p-2 mb-2 bg-slate-50 border border-slate-200 rounded-xl max-h-28 overflow-y-auto">
                   {selectedTargetComplaints.map((sc) => (
                     <span
-                      key={sc.id}
+                      key={`cmp-${sc.id}`}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-blue-300 text-blue-900 rounded-lg text-xs font-semibold shadow-2xs"
                     >
+                      <span className="text-[10px] font-bold uppercase text-blue-600 bg-blue-50 px-1 rounded">CMP</span>
                       <span className="font-mono font-bold text-blue-700">{sc.complaintNumber}</span>
-                      <span className="text-slate-700 max-w-[130px] truncate">({sc.complainantName})</span>
+                      <span className="text-slate-700 max-w-[120px] truncate">({sc.complainantName})</span>
                       <button
                         type="button"
                         onClick={() => removeTargetComplaint(sc.id)}
-                        className="text-slate-400 hover:text-red-600 ml-0.5 p-0.5 rounded"
+                        className="text-slate-400 hover:text-red-600 ml-0.5 p-0.5 rounded cursor-pointer"
+                        title="Remove"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                  {selectedTargetFirs.map((sf) => (
+                    <span
+                      key={`fir-${sf.id}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold shadow-2xs"
+                    >
+                      <span className="text-[10px] font-bold uppercase text-amber-700 bg-amber-50 px-1 rounded">FIR</span>
+                      <span className="font-mono font-bold text-amber-800">{sf.cmsFirNumber || sf.firNumber}</span>
+                      {sf.complainantName && (
+                        <span className="text-slate-700 max-w-[120px] truncate">({sf.complainantName})</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeTargetFir(sf.id)}
+                        className="text-slate-400 hover:text-red-600 ml-0.5 p-0.5 rounded cursor-pointer"
                         title="Remove"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -608,8 +844,11 @@ export function LinkDelinkComplaintsModal({
                   ))}
                   <button
                     type="button"
-                    onClick={() => setTargetComplaintIds([])}
-                    className="text-[11px] text-red-600 hover:underline font-bold px-2 py-1 self-center"
+                    onClick={() => {
+                      setTargetComplaintIds([]);
+                      setTargetFirIds([]);
+                    }}
+                    className="text-[11px] text-red-600 hover:underline font-bold px-2 py-1 self-center cursor-pointer"
                   >
                     Clear All
                   </button>
@@ -625,13 +864,21 @@ export function LinkDelinkComplaintsModal({
                   <Search className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
                     type="text"
-                    value={targetSearch}
+                    value={targetTab === "COMPLAINTS" ? targetSearch : firSearch}
                     onChange={(e) => {
-                      setTargetSearch(e.target.value);
+                      if (targetTab === "COMPLAINTS") {
+                        setTargetSearch(e.target.value);
+                      } else {
+                        setFirSearch(e.target.value);
+                      }
                       setIsTargetDropdownOpen(true);
                     }}
                     onFocus={() => setIsTargetDropdownOpen(true)}
-                    placeholder="Search target complaints by number, name, or date to add..."
+                    placeholder={
+                      targetTab === "COMPLAINTS"
+                        ? "Search target complaints by number, name, or date to add..."
+                        : "Search target FIRs by FIR number, complainant, station, or date to add..."
+                    }
                     className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
                   />
                 </div>
@@ -648,8 +895,8 @@ export function LinkDelinkComplaintsModal({
                 </button>
               </div>
 
-              {/* Target Dropdown Menu with Multiple Checkboxes */}
-              {isTargetDropdownOpen && (
+              {/* Target Dropdown Menu with Multiple Checkboxes (Complaints or FIRs) */}
+              {isTargetDropdownOpen && targetTab === "COMPLAINTS" && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-64 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
                   <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70 rounded-t-lg">
                     <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -682,7 +929,7 @@ export function LinkDelinkComplaintsModal({
                             <input
                               type="checkbox"
                               checked={isSelected}
-                              onChange={() => {}} // handled by parent onClick
+                              onChange={() => {}}
                               className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0"
                             />
                             <div className="space-y-0.5 truncate">
@@ -699,6 +946,68 @@ export function LinkDelinkComplaintsModal({
                           </div>
                           <div className="text-right text-[10px] text-slate-500 font-mono shrink-0">
                             {formatDate(c.createdAt)}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {isTargetDropdownOpen && targetTab === "FIRS" && (
+                <div className="absolute left-0 right-0 top-full mt-1.5 max-h-64 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
+                  <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-amber-50/70 rounded-t-lg">
+                    <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
+                      {isLoadingFirs ? "Loading FIRs..." : `${filteredTargetFirs.length} FIR(s) available`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsTargetDropdownOpen(false)}
+                      className="text-xs bg-emerald-600 hover:bg-emerald-700 font-bold px-3 py-1 rounded-md text-white shadow-2xs transition-colors cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                  {isLoadingFirs ? (
+                    <div className="p-3 text-center text-xs text-slate-500">Loading FIR records...</div>
+                  ) : filteredTargetFirs.length === 0 ? (
+                    <div className="p-3 text-center text-xs text-slate-500">No FIRs found</div>
+                  ) : (
+                    filteredTargetFirs.map((f) => {
+                      const isSelected = targetFirIds.includes(f.id);
+                      return (
+                        <div
+                          key={f.id}
+                          onClick={() => toggleTargetFir(f.id)}
+                          className={`p-2.5 rounded-lg cursor-pointer flex items-center justify-between text-xs transition-colors ${
+                            isSelected
+                              ? "bg-amber-50/90 text-amber-900 font-bold border border-amber-300"
+                              : "hover:bg-slate-50 text-slate-800"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {}}
+                              className="w-4 h-4 text-amber-600 rounded border-slate-300 focus:ring-amber-500 cursor-pointer shrink-0"
+                            />
+                            <div className="space-y-0.5 truncate">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded">
+                                  {f.cmsFirNumber || f.firNumber}
+                                </span>
+                                <span className="font-bold text-slate-900 truncate">
+                                  {f.complainantName || "Unknown Complainant"}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {f.policeStation || "N/A"}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right text-[10px] text-slate-500 font-mono shrink-0">
+                            {formatDate(f.firDate || f.createdAt)}
                           </div>
                         </div>
                       );
@@ -788,7 +1097,7 @@ export function LinkDelinkComplaintsModal({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedPrimaryComplaint || selectedTargetComplaints.length === 0}
+                disabled={isSubmitting || !selectedPrimaryComplaint || (selectedTargetComplaints.length === 0 && selectedTargetFirs.length === 0)}
                 className="px-5 py-2.5 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Link2 className="w-4 h-4 text-emerald-400" />
@@ -847,7 +1156,7 @@ export function LinkDelinkComplaintsModal({
                     onClick={(e) => {
                       e.stopPropagation();
                       setDelinkSourceComplaintId("");
-                      setTargetComplaintNumberToDelink("");
+                      setTargetToDelink(null);
                       setDelinkSourceSearch("");
                       setIsDelinkSourceDropdownOpen(true);
                     }}
@@ -883,7 +1192,7 @@ export function LinkDelinkComplaintsModal({
                         key={c.id}
                         onClick={() => {
                           setDelinkSourceComplaintId(c.id);
-                          setTargetComplaintNumberToDelink("");
+                          setTargetToDelink(null);
                           setIsDelinkSourceDropdownOpen(false);
                           setDelinkSourceSearch("");
                         }}
@@ -901,7 +1210,8 @@ export function LinkDelinkComplaintsModal({
                             <span className="font-bold text-slate-900 truncate">{c.complainantName}</span>
                           </div>
                           <div className="text-[11px] text-slate-500 truncate">
-                            Linked: {c.linkedComplaintsList?.length || 1} complaints
+                            Linked: {(c.linkedComplaintsList?.length || (c.linkedComplaintNumber ? 1 : 0))} complaint(s)
+                            {c.linkedFirsList && c.linkedFirsList.length > 0 ? ` • ${c.linkedFirsList.length} FIR(s)` : ""}
                           </div>
                         </div>
                         <div className="text-right text-[10px] text-slate-500 font-mono shrink-0">
@@ -928,11 +1238,20 @@ export function LinkDelinkComplaintsModal({
                 ) : (
                   <div className="space-y-2">
                     {activeLinksForSource.map((linkItem) => {
-                      const isSelected = targetComplaintNumberToDelink === linkItem.complaintNumber;
+                      const isSelected = targetToDelink?.key === linkItem.key;
+                      const isFir = linkItem.kind === "FIR";
                       return (
                         <div
-                          key={linkItem.complaintNumber}
-                          onClick={() => setTargetComplaintNumberToDelink(linkItem.complaintNumber)}
+                          key={linkItem.key}
+                          onClick={() =>
+                            setTargetToDelink({
+                              kind: linkItem.kind,
+                              key: linkItem.key,
+                              label: linkItem.displayNumber,
+                              firId: linkItem.firId,
+                              firNumber: linkItem.firNumber,
+                            })
+                          }
                           className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
                             isSelected
                               ? "border-rose-600 bg-rose-50/80 ring-2 ring-rose-500/20 shadow-xs"
@@ -940,9 +1259,24 @@ export function LinkDelinkComplaintsModal({
                           }`}
                         >
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-xs text-blue-900 bg-blue-100 px-2 py-0.5 rounded">
-                                {linkItem.complaintNumber}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                  isFir
+                                    ? "bg-amber-100 text-amber-800 border border-amber-200"
+                                    : "bg-blue-50 text-blue-700 border border-blue-200"
+                                }`}
+                              >
+                                {isFir ? "FIR" : "Complaint"}
+                              </span>
+                              <span
+                                className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
+                                  isFir
+                                    ? "text-amber-900 bg-amber-100"
+                                    : "text-blue-900 bg-blue-100"
+                                }`}
+                              >
+                                {linkItem.displayNumber}
                               </span>
                               {linkItem.linkType && (
                                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 text-slate-800">
@@ -950,6 +1284,11 @@ export function LinkDelinkComplaintsModal({
                                 </span>
                               )}
                             </div>
+                            {linkItem.complainantName && (
+                              <p className="text-[11px] font-semibold text-slate-700">
+                                {linkItem.complainantName}
+                              </p>
+                            )}
                             {linkItem.reason && (
                               <p className="text-[11px] text-slate-600">
                                 <strong>Reason:</strong> {linkItem.reason}
@@ -1072,7 +1411,7 @@ export function LinkDelinkComplaintsModal({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedDelinkSourceComplaint || !targetComplaintNumberToDelink}
+                disabled={isSubmitting || !selectedDelinkSourceComplaint || !targetToDelink}
                 className="px-5 py-2.5 text-xs font-bold bg-[#0b192c] hover:bg-slate-800 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Unlink className="w-4 h-4 text-rose-400" />

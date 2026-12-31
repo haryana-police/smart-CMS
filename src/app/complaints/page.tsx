@@ -1002,6 +1002,7 @@ function ComplaintListContent() {
         assignedEo: eoFilterParam,
         viewerRole: currentUser.role,
         viewerStation: currentUser.stationName,
+        activeQueueOnly: false,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
       }),
@@ -1487,7 +1488,7 @@ function ComplaintListContent() {
                 {c.policeStation}
               </span>
             )}
-            {(c.isTransferred || ((c.linkedComplaintsList && c.linkedComplaintsList.length > 0) || c.linkedComplaintNumber)) && (
+            {(c.isTransferred || ((c.linkedComplaintsList && c.linkedComplaintsList.length > 0) || c.linkedComplaintNumber) || (c.linkedFirsList && c.linkedFirsList.length > 0)) && (
               <div className="mt-1 flex flex-wrap items-center gap-1">
                 {c.isTransferred && (
                   <span
@@ -1505,6 +1506,15 @@ function ComplaintListContent() {
                   >
                     <Link2 className="w-2.5 h-2.5 text-indigo-700" />
                     <span>{c.isCrossComplaint ? "Cross" : `Linked (${c.linkedComplaintsList?.length || 1})`}</span>
+                  </span>
+                )}
+                {c.linkedFirsList && c.linkedFirsList.length > 0 && (
+                  <span
+                    title={`Linked FIR(s): ${c.linkedFirsList.map((f) => f.cmsFirNumber || f.firNumber).join(", ")}`}
+                    className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-0.5"
+                  >
+                    <Link2 className="w-2.5 h-2.5 text-amber-700" />
+                    <span>FIR ({c.linkedFirsList.length})</span>
                   </span>
                 )}
               </div>
@@ -2892,9 +2902,9 @@ function ComplaintListContent() {
 {isSho && !isMhc && (
                               c.isFirApprovedBySho ||
                               c.workflowState === "FIR_REGISTRATION_PENDING" ||
-                              c.finalCategory === "FIR Recommend" ||
+                              String(c.shoFinalCategory || c.finalCategory || c.soFinalCategory || "").toUpperCase().includes("FIR") ||
                               c.status === "FIR Recommend"
-                            ) && !c.isFirRegistered && !c.directSendToFir && !c.gdEntryNumber && (
+                            ) && (!c.sentToSoBy || !currentUser?.name || c.sentToSoBy.toLowerCase().includes(currentUser.name.toLowerCase()) || currentUser.name.toLowerCase().includes(c.sentToSoBy.toLowerCase())) && !c.isFirRegistered && !c.directSendToFir && !c.gdEntryNumber && (
                               <Button
                                 size="sm"
                                 onClick={() => handleOpenFirRegisterModal(c)}
@@ -3640,6 +3650,48 @@ function ComplaintListContent() {
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {/* Linked FIRs */}
+              {selectedComplaint.linkedFirsList && selectedComplaint.linkedFirsList.length > 0 && (
+                <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2 text-xs">
+                  <div className="flex items-center justify-between border-b border-amber-200/70 pb-1.5">
+                    <span className="font-bold text-amber-950 flex items-center gap-1.5">
+                      <span>Linked FIRs</span>
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                      {selectedComplaint.linkedFirsList.length} FIR(s)
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {selectedComplaint.linkedFirsList.map((firLnk, idx) => (
+                      <div
+                        key={firLnk.id || firLnk.firId || idx}
+                        className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-amber-100"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono font-bold text-amber-900">
+                            {firLnk.cmsFirNumber || firLnk.firNumber}
+                          </span>
+                          <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                            {firLnk.linkType}
+                          </span>
+                          {firLnk.reason && (
+                            <div className="text-[11px] text-slate-500 mt-0.5">{firLnk.reason}</div>
+                          )}
+                        </div>
+                        {firLnk.firId && (
+                          <Link
+                            href={`/fir/${firLnk.firId}`}
+                            className="text-[11px] font-bold text-blue-700 hover:underline shrink-0"
+                          >
+                            Open FIR →
+                          </Link>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

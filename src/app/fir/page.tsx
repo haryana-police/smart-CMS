@@ -1149,6 +1149,18 @@ function FIRRegisterPageContent() {
                   </span>
                 </div>
               )}
+
+              {(fir.linkedComplaintsList?.length ?? 0) > 0 && (
+                <div className="pt-0.5">
+                  <span
+                    title={`Linked Complaint(s): ${(fir.linkedComplaintsList || []).map((c) => c.complaintNumber).join(", ")}`}
+                    className="inline-flex items-center gap-1 text-[9px] font-bold text-indigo-800 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-300"
+                  >
+                    <Link2 className="w-2.5 h-2.5 text-indigo-600" />
+                    <span>Complaint ({fir.linkedComplaintsList?.length})</span>
+                  </span>
+                </div>
+              )}
             </div>
           </td>
         );

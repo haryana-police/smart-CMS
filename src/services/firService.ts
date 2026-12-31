@@ -2436,4 +2436,96 @@ export const firService = {
     if (!updatedPrimary) throw new Error("Failed to delink FIR");
     return { primary: updatedPrimary, target: updatedTarget };
   },
+
+  linkComplaintToFir(payload: {
+    firId: string;
+    complaint: {
+      id: string;
+      complaintNumber: string;
+      complainantName?: string;
+      incidentDate?: string;
+    };
+    linkType: "RELATED" | "CROSS" | "DUPLICATE" | "SAME_ACCUSED";
+    reason: string;
+    officerName: string;
+  }): FIRItem {
+    const fir = this.getFirById(payload.firId);
+    if (!fir) throw new Error("FIR not found");
+
+    const now = new Date();
+    const dateStr = getTodayIsoIST(now);
+    const timeStr = getTime24IST(now);
+    const nowIso = now.toISOString();
+
+    const existing = fir.linkedComplaintsList || [];
+    const filtered = existing.filter(
+      (l) =>
+        l.complaintId !== payload.complaint.id &&
+        l.complaintNumber !== payload.complaint.complaintNumber
+    );
+    const entry = {
+      id: `lnk-cmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      complaintId: payload.complaint.id,
+      complaintNumber: payload.complaint.complaintNumber,
+      complainantName: payload.complaint.complainantName,
+      incidentDate: payload.complaint.incidentDate,
+      linkType: payload.linkType,
+      reason: payload.reason,
+      linkedAt: nowIso,
+      linkedBy: payload.officerName,
+    };
+
+    const tl: FIRTimelineEvent = {
+      id: `tl-${Date.now()}-cmp`,
+      date: `${dateStr} ${timeStr}`,
+      title: `Linked to Complaint ${payload.complaint.complaintNumber}`,
+      description: `Complaint ${payload.complaint.complaintNumber} linked as ${payload.linkType}. Reason: ${payload.reason}`,
+      actor: payload.officerName,
+      stage: "FIELD_ENQUIRY",
+    };
+
+    const updated = this.updateFir(fir.id, {
+      linkedComplaintsList: [entry, ...filtered],
+      timeline: [tl, ...(fir.timeline || [])],
+    });
+    if (!updated) throw new Error("Failed to link complaint to FIR");
+    return updated;
+  },
+
+  delinkComplaintFromFir(payload: {
+    firId: string;
+    complaintNumber?: string;
+    complaintId?: string;
+    reason: string;
+    officerName: string;
+  }): FIRItem {
+    const fir = this.getFirById(payload.firId);
+    if (!fir) throw new Error("FIR not found");
+
+    const now = new Date();
+    const dateStr = getTodayIsoIST(now);
+    const timeStr = getTime24IST(now);
+
+    const updatedList = (fir.linkedComplaintsList || []).filter((l) => {
+      if (payload.complaintId && l.complaintId === payload.complaintId) return false;
+      if (payload.complaintNumber && l.complaintNumber === payload.complaintNumber) return false;
+      return true;
+    });
+
+    const tl: FIRTimelineEvent = {
+      id: `tl-${Date.now()}-cmp-del`,
+      date: `${dateStr} ${timeStr}`,
+      title: `Delinked from Complaint ${payload.complaintNumber || payload.complaintId || ""}`,
+      description: `Delinked from Complaint ${payload.complaintNumber || payload.complaintId || ""}. Reason: ${payload.reason}`,
+      actor: payload.officerName,
+      stage: "FIELD_ENQUIRY",
+    };
+
+    const updated = this.updateFir(fir.id, {
+      linkedComplaintsList: updatedList,
+      timeline: [tl, ...(fir.timeline || [])],
+    });
+    if (!updated) throw new Error("Failed to delink complaint from FIR");
+    return updated;
+  },
 };

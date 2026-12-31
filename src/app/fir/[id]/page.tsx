@@ -2408,6 +2408,41 @@ export default function FIRProfilePage() {
         </div>
       )}
 
+      {/* LINKED COMPLAINTS CLUSTER BANNER */}
+      {fir.linkedComplaintsList && fir.linkedComplaintsList.length > 0 && (
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-3.5 text-indigo-950 space-y-2 shadow-xs">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-indigo-700" />
+              <span className="text-xs font-bold text-indigo-950">
+                Linked Complaints ({fir.linkedComplaintsList.length} Connected Complaint{fir.linkedComplaintsList.length > 1 ? "s" : ""})
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full border border-indigo-300">
+              Cross-Linked Case
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {fir.linkedComplaintsList.map((link) => (
+              <Link
+                key={link.id}
+                href={`/complaints/${link.complaintId || link.complaintNumber}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50 rounded-lg text-xs transition-colors"
+              >
+                <span className="font-mono font-bold text-indigo-900">{link.complaintNumber}</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                  {link.linkType}
+                </span>
+                {link.complainantName && (
+                  <span className="text-[10px] text-slate-500">({link.complainantName})</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Tabs Navigation */}
       <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
         {[

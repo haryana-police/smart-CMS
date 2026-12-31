@@ -4,7 +4,7 @@ import type { FIRItem,UserSession } from '@/types';
 import type { SummaryFIRItem } from '@/lib/firSummary';
 import { canRegisterFir, isFirVisibleToUser } from '@/lib/firIntegrity';
 
-const writes=['registerFir','synchronizeSourceComplaint','updateFir','saveLegalAnalysis','saveCrimeDetails','issueChallan','recordCourtSubmission','reopenCompletedCase','assignIoWithCourtOrder','assignIo','addCaseDiary','deleteCaseDiary','addDocument','deleteDocument','addReport','deleteReport','submitFinalForm','addAuditRecord','transferMultipleFirsInterState','transferFirInterState','linkMultipleFirs','linkFirs','delinkFirs'] as const;
+const writes=['registerFir','synchronizeSourceComplaint','updateFir','saveLegalAnalysis','saveCrimeDetails','issueChallan','recordCourtSubmission','reopenCompletedCase','assignIoWithCourtOrder','assignIo','addCaseDiary','deleteCaseDiary','addDocument','deleteDocument','addReport','deleteReport','submitFinalForm','addAuditRecord','transferMultipleFirsInterState','transferFirInterState','linkMultipleFirs','linkFirs','delinkFirs','linkComplaintToFir','delinkComplaintFromFir'] as const;
 type Write=typeof writes[number];
 type Persistent=Omit<typeof firService,Write> & {[K in Write]:(...args:Parameters<(typeof firService)[K]>)=>Promise<Awaited<ReturnType<(typeof firService)[K]>>>};
 let activeUser:UserSession | undefined;

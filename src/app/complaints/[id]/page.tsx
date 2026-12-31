@@ -932,13 +932,20 @@ export default function ComplaintProfilePage() {
       !complaint.soDecision
   );
   const isSo = isSuperior && !isMhc;
-  // Parallel SHO->SO flow: once SHO approves with FIR Recommend, the report is
-  // forwarded to the default SO for review AND Register FIR becomes immediately
-  // available to the SHO without blocking on SO approval.
+  // Parallel SHO->SO flow: once SHO sends to SO / approves with FIR Recommend, the report is
+  // forwarded to the SO for review AND Register FIR (FIR GD) becomes immediately
+  // available to the SHO who sent it to SO — even when the complaint was lodged by SO.
+  const isSendingSho = Boolean(
+    !complaint?.sentToSoBy ||
+      !currentUser?.name ||
+      complaint.sentToSoBy.toLowerCase().includes(currentUser.name.toLowerCase()) ||
+      currentUser.name.toLowerCase().includes(complaint.sentToSoBy.toLowerCase())
+  );
   const shoApprovedFirRecommended = Boolean(
     complaint &&
-      complaint.shoDecision === "APPROVE" &&
-      String(complaint.shoFinalCategory || complaint.finalCategory || "").toUpperCase().includes("FIR")
+      isSendingSho &&
+      (complaint.shoDecision === "APPROVE" || complaint.isSentToSo || complaint.workflowState === "SENT_TO_SO") &&
+      String(complaint.shoFinalCategory || complaint.finalCategory || complaint.soFinalCategory || "").toUpperCase().includes("FIR")
   );
   // Legacy complaints approved by the SHO before the SO stage remain valid.
   const isFinalApproved = Boolean(
@@ -4844,7 +4851,7 @@ export default function ComplaintProfilePage() {
             </div>
 
             {/* Transfer & Association History Card */}
-            {(complaint.isTransferred || (complaint.transferHistory && complaint.transferHistory.length > 0) || (complaint.linkedComplaintsList && complaint.linkedComplaintsList.length > 0) || complaint.linkedComplaintNumber) && (
+            {(complaint.isTransferred || (complaint.transferHistory && complaint.transferHistory.length > 0) || (complaint.linkedComplaintsList && complaint.linkedComplaintsList.length > 0) || complaint.linkedComplaintNumber || (complaint.linkedFirsList && complaint.linkedFirsList.length > 0)) && (
               <div className="mt-8 pt-6 border-t border-slate-200 space-y-4">
                 <div className="flex items-center gap-2">
                   <ArrowRightLeft className="w-4 h-4 text-amber-600" />
@@ -4954,6 +4961,57 @@ export default function ComplaintProfilePage() {
                           </span>
                         </div>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Linked FIRs Log */}
+                {complaint.linkedFirsList && complaint.linkedFirsList.length > 0 && (
+                  <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-amber-950 flex items-center gap-2">
+                        <Link2 className="w-4 h-4 text-amber-700" />
+                        <span>Linked FIR Associations</span>
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 border border-amber-300">
+                        {complaint.linkedFirsList.length} FIR(s)
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {complaint.linkedFirsList.map((firLnk) => (
+                        <div key={firLnk.id} className="bg-white p-3 rounded-lg border border-amber-200 text-xs space-y-1">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
+                                {firLnk.cmsFirNumber || firLnk.firNumber}
+                              </span>
+                              {firLnk.complainantName && (
+                                <span className="font-bold text-slate-800">{firLnk.complainantName}</span>
+                              )}
+                              <span className="text-[10px] font-bold px-2 py-0.2 rounded bg-amber-100 text-amber-800">
+                                {firLnk.linkType}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-[10px] text-slate-500 font-mono">
+                                Linked On: {formatDate(firLnk.linkedAt)}
+                              </span>
+                              {firLnk.firId && (
+                                <Link
+                                  href={`/fir/${firLnk.firId}`}
+                                  className="text-[11px] font-bold text-blue-700 hover:underline shrink-0"
+                                >
+                                  Open FIR →
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-[11px] text-slate-700">
+                            <strong>Reason:</strong> &ldquo;{firLnk.reason}&rdquo; | <strong>By:</strong> {firLnk.linkedBy}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
