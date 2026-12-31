@@ -762,162 +762,158 @@ export default function TADAPage() {
               </div>
             </div>
 
-            {/* B. Journey Table */}
+            {/* B. Compact Stacked Tour Journeys Table (No Side Scroll) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  {t("B. यात्रा की सूची (13 कॉलम)", "B. Tour Journeys (13 Columns)")}
+                <h3 className="text-xs font-bold text-[#0f3d75] uppercase tracking-wider">
+                  {t("B. यात्रा की सूची", "B. Tour Journeys")}
                 </h3>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={addTourJourneyRow}
-                  className="text-xs font-bold gap-1 border-amber-300 text-amber-900 bg-amber-50/70 hover:bg-amber-100 cursor-pointer"
+                  className="text-xs font-bold gap-1 border-slate-300 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{t('नई पंक्ति जोड़ें', 'Add Row')}</span>
+                  <span>{t('पंक्ति जोड़ें', 'Add Row')}</span>
                 </Button>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                <table className="w-full text-xs text-left border-collapse min-w-[1000px]">
-                  <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                    <tr>
-                      <th className="p-2 border-r border-slate-200 text-center w-10">{t("क्र. सं.", "Sr.")}</th>
-                      <th className="p-2 border-r border-slate-200 w-24">{t("प्रस्थान DD No.", "Dep. DD No.")}</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[140px]">{t("तैनाती स्थान व प्रस्थान स्टेशन", "Posting & Dep. Station")}</th>
-                      <th className="p-2 border-r border-slate-200 w-28">{t("प्रस्थान दिनांक", "Dep. Date")}</th>
-                      <th className="p-2 border-r border-slate-200 w-24">{t("प्रस्थान समय", "Dep. Time")}</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[140px]">{t("आगमन स्टेशन", "Arrival Station")}</th>
-                      <th className="p-2 border-r border-slate-200 w-24">{t("आगमन DD No.", "Arr. DD No.")}</th>
-                      <th className="p-2 border-r border-slate-200 w-28">{t("आगमन दिनांक", "Arr. Date")}</th>
-                      <th className="p-2 border-r border-slate-200 w-24">{t("आगमन समय", "Arr. Time")}</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-center">{t("दिन", "Days")}</th>
-                      <th className="p-2 border-r border-slate-200 min-w-[130px]">{t("यात्रा का उद्देश्य", "Purpose")}</th>
-                      <th className="p-2 border-r border-slate-200 w-28">{t("यात्रा साधन", "Mode")}</th>
-                      <th className="p-2 border-r border-slate-200 w-20 text-right">{t("दूरी", "KM")}</th>
-                      <th className="p-2 text-center w-10">{t("हटाएं", "Del")}</th>
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0f3d75] text-white font-bold text-[11px]">
+                      <th className="py-2.5 px-2.5 w-10 text-center">{t("क्र.", "Sr")}</th>
+                      <th className="py-2.5 px-2.5">{t("प्रस्थान", "Departure")}</th>
+                      <th className="py-2.5 px-2.5">{t("आगमन", "Arrival")}</th>
+                      <th className="py-2.5 px-2.5">{t("यात्रा विवरण", "Journey & Duty")}</th>
+                      <th className="py-2.5 px-2.5">{t("दिन व दूरी", "Days & KM")}</th>
+                      <th className="py-2.5 px-2.5 w-20 text-right">{t("कार्य", "Action")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200">
                     {bill.form1TourProgramme.journeys.map((row, idx) => (
-                      <tr key={row.id} className="hover:bg-amber-50/20">
-                        <td className="p-1.5 border-r border-slate-200 text-center font-bold text-slate-600">
+                      <tr key={row.id} className="align-top hover:bg-slate-50/60">
+                        <td className="py-3 px-2.5 text-center font-bold text-slate-700">
                           {idx + 1}
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.departureDdNo}
-                            onChange={(e) => updateTourJourneyRow(row.id, { departureDdNo: e.target.value })}
-                            placeholder="DD No."
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Departure */}
+                        <td className="py-2.5 px-2 min-w-[160px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.departureDdNo}
+                              onChange={(e) => updateTourJourneyRow(row.id, { departureDdNo: e.target.value })}
+                              placeholder={t("प्रस्थान DD No.", "Dep. DD No.")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={row.postingAndDepStation}
+                              onChange={(e) => updateTourJourneyRow(row.id, { postingAndDepStation: e.target.value })}
+                              placeholder={t("तैनाती व प्रस्थान स्टेशन", "Place of Posting & Dep.")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <DatePickerDDMMYYYY
+                              placeholder="dd/mm/yyyy"
+                              max={new Date().toISOString().split("T")[0]}
+                              value={row.departureDate}
+                              onChange={(e) => updateTourJourneyRow(row.id, { departureDate: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <TimeInput24h
+                              value={row.departureTime}
+                              onChange={(e) => updateTourJourneyRow(row.id, { departureTime: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.postingAndDepStation}
-                            onChange={(e) => updateTourJourneyRow(row.id, { postingAndDepStation: e.target.value })}
-                            placeholder="Place of Posting & Dep."
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Arrival */}
+                        <td className="py-2.5 px-2 min-w-[160px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.arrivalDdNo}
+                              onChange={(e) => updateTourJourneyRow(row.id, { arrivalDdNo: e.target.value })}
+                              placeholder={t("आगमन DD No.", "Arr. DD No.")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={row.arrivalStation}
+                              onChange={(e) => updateTourJourneyRow(row.id, { arrivalStation: e.target.value })}
+                              placeholder={t("आगमन स्टेशन", "Arrival Station")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <DatePickerDDMMYYYY
+                              placeholder="dd/mm/yyyy"
+                              max={new Date().toISOString().split("T")[0]}
+                              value={row.arrivalDate}
+                              onChange={(e) => updateTourJourneyRow(row.id, { arrivalDate: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <TimeInput24h
+                              value={row.arrivalTime}
+                              onChange={(e) => updateTourJourneyRow(row.id, { arrivalTime: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <DatePickerDDMMYYYY
-                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
-                            value={row.departureDate}
-                            onChange={(e) => updateTourJourneyRow(row.id, { departureDate: e.target.value })}
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Journey & Duty */}
+                        <td className="py-2.5 px-2 min-w-[160px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.purposeOfJourney}
+                              onChange={(e) => updateTourJourneyRow(row.id, { purposeOfJourney: e.target.value })}
+                              placeholder={t("उद्देश्य (जैसे कानून व्यवस्था)", "Purpose (e.g. Law & Order Duty)")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={row.modeOfVehicle}
+                              onChange={(e) => updateTourJourneyRow(row.id, { modeOfVehicle: e.target.value })}
+                              placeholder={t("साधन (सरकारी वाहन / बस / ट्रेन)", "Govt. Vehicle / Bus / Train")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <TimeInput24h
-                            value={row.departureTime}
-                            onChange={(e) => updateTourJourneyRow(row.id, { departureTime: e.target.value })}
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Days & KM */}
+                        <td className="py-2.5 px-2 min-w-[110px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={row.noOfDays || ""}
+                              onChange={(e) => updateTourJourneyRow(row.id, { noOfDays: e.target.value })}
+                              placeholder={t("दिन", "Days")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs font-mono"
+                            />
+                            <input
+                              type="text"
+                              value={row.distanceKm}
+                              onChange={(e) => updateTourJourneyRow(row.id, { distanceKm: e.target.value })}
+                              placeholder={t("दूरी (KM)", "Distance (KM)")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-xs font-mono"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.arrivalStation}
-                            onChange={(e) => updateTourJourneyRow(row.id, { arrivalStation: e.target.value })}
-                            placeholder="Arrival Station"
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.arrivalDdNo}
-                            onChange={(e) => updateTourJourneyRow(row.id, { arrivalDdNo: e.target.value })}
-                            placeholder="DD No."
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <DatePickerDDMMYYYY
-                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
-                            value={row.arrivalDate}
-                            onChange={(e) => updateTourJourneyRow(row.id, { arrivalDate: e.target.value })}
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <TimeInput24h
-                            value={row.arrivalTime}
-                            onChange={(e) => updateTourJourneyRow(row.id, { arrivalTime: e.target.value })}
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            value={row.noOfDays || ""}
-                            onChange={(e) => updateTourJourneyRow(row.id, { noOfDays: e.target.value })}
-                            placeholder="Days"
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs font-mono text-center"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.purposeOfJourney}
-                            onChange={(e) => updateTourJourneyRow(row.id, { purposeOfJourney: e.target.value })}
-                            placeholder="Purpose (e.g. Law & Order Duty)"
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.modeOfVehicle}
-                            onChange={(e) => updateTourJourneyRow(row.id, { modeOfVehicle: e.target.value })}
-                            placeholder="Govt. Vehicle / Bus / Train"
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.distanceKm}
-                            onChange={(e) => updateTourJourneyRow(row.id, { distanceKm: e.target.value })}
-                            placeholder="KM"
-                            className="w-full px-1.5 py-1 bg-white border border-slate-200 rounded text-xs font-mono text-right"
-                          />
-                        </td>
-                        <td className="p-1 text-center">
+
+                        {/* Action */}
+                        <td className="py-2.5 px-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => deleteTourJourneyRow(row.id)}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
+                            className="px-2.5 py-1 rounded-md border border-red-300 bg-white hover:bg-red-50 text-red-600 text-[11px] font-semibold cursor-pointer transition-colors"
                             title={t("पंक्ति हटाएं", "Delete Row")}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {t("हटाएं", "Delete")}
                           </button>
                         </td>
                       </tr>
@@ -1218,268 +1214,246 @@ export default function TADAPage() {
               </div>
             </div>
 
-            {/* B. 19-Column Grouped Expenses Table */}
+            {/* B. Compact Stacked Journey & Expense Details (No Side Scroll) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  {t("B. यात्रा एवं खर्च की सूची (19 कॉलम — DA व कुल राशि स्वतः गणना)", "B. Journey & Expense Details (19 Grouped Columns — Auto Calculates DA & Row Total)")}
+                <h3 className="text-xs font-bold text-[#0f3d75] uppercase tracking-wider">
+                  {t("B. यात्रा एवं खर्च विवरण", "B. Journey & Expense Details")}
                 </h3>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={addClaimJourneyRow}
-                  className="text-xs font-bold gap-1 border-emerald-300 text-emerald-900 bg-emerald-50/70 hover:bg-emerald-100 cursor-pointer"
+                  className="text-xs font-bold gap-1 border-slate-300 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{t('नई पंक्ति जोड़ें', 'Add Row')}</span>
+                  <span>{t('पंक्ति जोड़ें', 'Add Row')}</span>
                 </Button>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                <table className="w-full text-xs text-left border-collapse min-w-[1400px]">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                <table className="w-full text-xs text-left border-collapse">
                   <thead>
-                    {/* Top Group Headers */}
-                    <tr className="bg-slate-200 text-slate-800 font-bold border-b border-slate-300 text-center uppercase tracking-tight text-[11px]">
-                      <th rowSpan={2} className="p-2 border-r border-slate-300 w-10">{t("क्र.", "Sr.")}</th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-amber-50/90 text-amber-950">{t('प्रस्थान', 'Departure')}</th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-teal-50/90 text-teal-950">{t('आगमन', 'Arrival')}</th>
-                      <th colSpan={3} className="p-1.5 border-r border-slate-300 bg-blue-50/90 text-blue-950">{t('यात्रा विवरण', 'Journey')}</th>
-                      <th colSpan={8} className="p-1.5 border-r border-slate-300 bg-emerald-50/90 text-emerald-950">
-                        {t("किराया, सड़क मील भत्ता एवं दैनिक भत्ता (DA)", "Fare, Road Mileage & Daily Allowance (DA)")}
-                      </th>
-                      <th rowSpan={2} className="p-2 border-r border-slate-300 min-w-[100px]">{t("टिप्पणी", "Remarks")}</th>
-                      <th rowSpan={2} className="p-2 w-10 text-center">{t("हटाएं", "Del")}</th>
-                    </tr>
-                    {/* Sub Headers */}
-                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-center text-[10px]">
-                      {/* Departure */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">{t("स्थान / स्टेशन", "Station")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">{t("दिनांक", "Date")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("समय", "Time")}</th>
-                      {/* Arrival */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[120px]">{t("स्थान / स्टेशन", "Station")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">{t("दिनांक", "Date")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("समय", "Time")}</th>
-                      {/* Journey */}
-                      <th className="p-1.5 border-r border-slate-200 min-w-[130px]">{t("उद्देश्य", "Purpose")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">{t("साधन", "Mode")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24">{t('श्रेणी', 'Class')}</th>
-                      {/* Fare & Allowance */}
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("रेल/स्टीमर वर्ग", "Rail Class")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("रेल किराया (₹)", "Rail Fare (₹)")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-16">{t("सड़क KM", "Road KM")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("सड़क भत्ता (₹)", "Road Amt (₹)")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20">{t("वास्तविक व्यय", "Actual Exp")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-14">{t("DA दिन", "DA Days")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-16">{t("DA दर (₹)", "DA Rate (₹)")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-20 text-emerald-900 bg-emerald-50">{t("DA राशि (₹)", "DA Amt (₹)")}</th>
-                      <th className="p-1.5 border-r border-slate-200 w-24 text-slate-900 bg-slate-200/80 font-black">
-                        {t("कुल राशि (₹)", "Total (₹)")}
-                      </th>
+                    <tr className="bg-[#0f3d75] text-white font-bold text-[11px]">
+                      <th className="py-2.5 px-2.5 w-10 text-center">{t("क्र.", "Sr")}</th>
+                      <th className="py-2.5 px-2.5">{t("प्रस्थान", "Departure")}</th>
+                      <th className="py-2.5 px-2.5">{t("आगमन", "Arrival")}</th>
+                      <th className="py-2.5 px-2.5">{t("यात्रा", "Journey")}</th>
+                      <th className="py-2.5 px-2.5">{t("किराया ₹", "Fare ₹")}</th>
+                      <th className="py-2.5 px-2.5">{t("सड़क", "Road")}</th>
+                      <th className="py-2.5 px-2.5">{t("दैनिक भत्ता (DA)", "DA")}</th>
+                      <th className="py-2.5 px-2.5 w-24 text-right">{t("कुल ₹", "Total ₹")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200">
                     {bill.form2JourneyDetails.journeys.map((row, idx) => (
-                      <tr key={row.id} className="hover:bg-slate-50">
-                        <td className="p-1 border-r border-slate-200 text-center font-bold text-slate-600">
+                      <tr key={row.id} className="align-top hover:bg-slate-50/60">
+                        <td className="py-3 px-2.5 text-center font-bold text-slate-700">
                           {idx + 1}
                         </td>
+
                         {/* Departure */}
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.departureStation}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { departureStation: e.target.value })}
-                            placeholder="Dep. Station"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+                        <td className="py-2.5 px-2 min-w-[140px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.departureStation}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { departureStation: e.target.value })}
+                              placeholder={t("स्टेशन", "Station")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <DatePickerDDMMYYYY
+                              placeholder="dd/mm/yyyy"
+                              max={new Date().toISOString().split("T")[0]}
+                              value={row.departureDate}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { departureDate: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <TimeInput24h
+                              value={row.departureTime}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { departureTime: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <DatePickerDDMMYYYY
-                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
-                            value={row.departureDate}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { departureDate: e.target.value })}
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <TimeInput24h
-                            value={row.departureTime}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { departureTime: e.target.value })}
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
-                        </td>
+
                         {/* Arrival */}
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.arrivalStation}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { arrivalStation: e.target.value })}
-                            placeholder="Arrival Station"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+                        <td className="py-2.5 px-2 min-w-[140px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.arrivalStation}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { arrivalStation: e.target.value })}
+                              placeholder={t("स्टेशन", "Station")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <DatePickerDDMMYYYY
+                              placeholder="dd/mm/yyyy"
+                              max={new Date().toISOString().split("T")[0]}
+                              value={row.arrivalDate}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { arrivalDate: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <TimeInput24h
+                              value={row.arrivalTime}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { arrivalTime: e.target.value })}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <DatePickerDDMMYYYY
-                            placeholder="DD/MM/YYYY" max={new Date().toISOString().split("T")[0]}
-                            value={row.arrivalDate}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { arrivalDate: e.target.value })}
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <TimeInput24h
-                            value={row.arrivalTime}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { arrivalTime: e.target.value })}
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
-                        </td>
+
                         {/* Journey */}
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.purposeOfJourney}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { purposeOfJourney: e.target.value })}
-                            placeholder="Purpose"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+                        <td className="py-2.5 px-2 min-w-[135px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.purposeOfJourney}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { purposeOfJourney: e.target.value })}
+                              placeholder={t("उद्देश्य", "Purpose")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={row.modeOfTravel}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { modeOfTravel: e.target.value })}
+                              placeholder={t("साधन", "Mode")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={row.accommodationClass}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { accommodationClass: e.target.value })}
+                              placeholder={t("श्रेणी", "Class")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={row.remarks}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { remarks: e.target.value })}
+                              placeholder={t("टिप्पणी", "Remarks")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.modeOfTravel}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { modeOfTravel: e.target.value })}
-                            placeholder="Govt. / Bus / Train"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Fare ₹ */}
+                        <td className="py-2.5 px-2 min-w-[115px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.railSteamerFareClass}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { railSteamerFareClass: e.target.value })}
+                              placeholder={t("रेल वर्ग", "Rail class")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs bg-white"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={row.railSteamerFareAmount || ""}
+                              onChange={(e) =>
+                                updateClaimJourneyRow(row.id, { railSteamerFareAmount: parseFloat(e.target.value) || 0 })
+                              }
+                              placeholder={t("रेल किराया", "Rail fare")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={row.actualExpenses || ""}
+                              onChange={(e) =>
+                                updateClaimJourneyRow(row.id, { actualExpenses: parseFloat(e.target.value) || 0 })
+                              }
+                              placeholder={t("वास्तविक व्यय", "Actual exp")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.accommodationClass}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { accommodationClass: e.target.value })}
-                            placeholder="Class"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* Road */}
+                        <td className="py-2.5 px-2 min-w-[100px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="text"
+                              value={row.roadMileageKm}
+                              onChange={(e) => updateClaimJourneyRow(row.id, { roadMileageKm: e.target.value })}
+                              placeholder={t("सड़क KM", "Road KM")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={row.roadMileageAmount || ""}
+                              onChange={(e) =>
+                                updateClaimJourneyRow(row.id, { roadMileageAmount: parseFloat(e.target.value) || 0 })
+                              }
+                              placeholder={t("सड़क राशि", "Road amount")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                          </div>
                         </td>
-                        {/* Fare & Allowance */}
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.railSteamerFareClass}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { railSteamerFareClass: e.target.value })}
-                            placeholder="e.g. 2nd / Sleeper"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
+
+                        {/* DA */}
+                        <td className="py-2.5 px-2 min-w-[105px]">
+                          <div className="space-y-1.5">
+                            <input
+                              type="number"
+                              step="0.5"
+                              value={row.dailyAllowanceDays || ""}
+                              onChange={(e) =>
+                                updateClaimJourneyRow(row.id, { dailyAllowanceDays: parseFloat(e.target.value) || 0 })
+                              }
+                              placeholder={t("DA दिन", "DA days")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={row.dailyAllowanceRate || ""}
+                              onChange={(e) =>
+                                updateClaimJourneyRow(row.id, { dailyAllowanceRate: parseFloat(e.target.value) || 0 })
+                              }
+                              placeholder={t("DA दर", "DA rate")}
+                              className="w-full !h-8 !min-h-0 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                            />
+                            <div
+                              className="w-full h-8 px-2 py-1 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 text-slate-600 flex items-center justify-between"
+                              title={t("DA राशि (स्वतः गणना)", "DA amount (auto-calculated)")}
+                            >
+                              <span className="text-[10px] text-slate-400">DA</span>
+                              <span className="font-semibold text-slate-800">₹{row.dailyAllowanceAmount.toFixed(2)}</span>
+                            </div>
+                          </div>
                         </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={row.railSteamerFareAmount || ""}
-                            onChange={(e) =>
-                              updateClaimJourneyRow(row.id, { railSteamerFareAmount: parseFloat(e.target.value) || 0 })
-                            }
-                            placeholder="0.00"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-right font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.roadMileageKm}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { roadMileageKm: e.target.value })}
-                            placeholder="KM"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-right font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={row.roadMileageAmount || ""}
-                            onChange={(e) =>
-                              updateClaimJourneyRow(row.id, { roadMileageAmount: parseFloat(e.target.value) || 0 })
-                            }
-                            placeholder="0.00"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-right font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={row.actualExpenses || ""}
-                            onChange={(e) =>
-                              updateClaimJourneyRow(row.id, { actualExpenses: parseFloat(e.target.value) || 0 })
-                            }
-                            placeholder="0.00"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-right font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.5"
-                            value={row.dailyAllowanceDays || ""}
-                            onChange={(e) =>
-                              updateClaimJourneyRow(row.id, { dailyAllowanceDays: parseFloat(e.target.value) || 0 })
-                            }
-                            placeholder="0"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-center font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={row.dailyAllowanceRate || ""}
-                            onChange={(e) =>
-                              updateClaimJourneyRow(row.id, { dailyAllowanceRate: parseFloat(e.target.value) || 0 })
-                            }
-                            placeholder="0.00"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs text-right font-mono"
-                          />
-                        </td>
-                        <td className="p-1 border-r border-slate-200 bg-emerald-50 text-right font-mono font-bold text-emerald-900">
-                          ₹{row.dailyAllowanceAmount.toFixed(2)}
-                        </td>
-                        <td className="p-1 border-r border-slate-200 bg-slate-100 text-right font-mono font-black text-slate-900">
-                          ₹{row.totalAmount.toFixed(2)}
-                        </td>
-                        <td className="p-1 border-r border-slate-200">
-                          <input
-                            type="text"
-                            value={row.remarks}
-                            onChange={(e) => updateClaimJourneyRow(row.id, { remarks: e.target.value })}
-                            placeholder="Remarks"
-                            className="w-full px-1 py-0.5 border border-slate-200 rounded text-xs"
-                          />
-                        </td>
-                        <td className="p-1 text-center">
-                          <button
-                            type="button"
-                            onClick={() => deleteClaimJourneyRow(row.id)}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                            title={t("पंक्ति हटाएं", "Delete Row")}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+
+                        {/* Total ₹ & Delete */}
+                        <td className="py-2.5 px-2.5 text-right">
+                          <div className="flex flex-col items-end gap-2">
+                            <span className="font-mono font-bold text-slate-900 text-xs">
+                              {row.totalAmount.toFixed(2)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => deleteClaimJourneyRow(row.id)}
+                              className="px-2.5 py-1 rounded-md border border-red-300 bg-white hover:bg-red-50 text-red-600 text-[11px] font-semibold cursor-pointer transition-colors"
+                              title={t("पंक्ति हटाएं", "Delete Row")}
+                            >
+                              {t("हटाएं", "Delete")}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   {/* Total Summary Footer */}
-                  <tfoot className="bg-slate-100 border-t-2 border-slate-300 font-bold">
+                  <tfoot className="bg-slate-50 border-t border-slate-200 font-bold">
                     <tr>
-                      <td colSpan={17} className="p-2 text-right text-slate-800 uppercase tracking-wider text-xs">
-                        {t("कुल दावा राशि:", "TOTAL CLAIM AMOUNT:")}
+                      <td colSpan={7} className="py-2.5 px-3 text-right text-slate-700 uppercase tracking-wider text-xs">
+                        {t("कुल दावा राशि", "TOTAL CLAIM AMOUNT")}
                       </td>
-                      <td className="p-2 text-right text-sm font-black text-emerald-900 font-mono bg-emerald-100/80">
+                      <td className="py-2.5 px-2.5 text-right text-xs font-black text-slate-900 font-mono">
                         ₹{bill.form2JourneyDetails.totalClaimAmount.toFixed(2)}
                       </td>
-                      <td colSpan={2}></td>
                     </tr>
                   </tfoot>
                 </table>

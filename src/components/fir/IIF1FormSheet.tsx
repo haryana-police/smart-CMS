@@ -165,6 +165,38 @@ export const IIF1FormSheet = React.forwardRef<HTMLDivElement, IIF1FormSheetProps
                     <tbody>
                       {(() => {
                         // Official Haryana Police FIR format: Every section has its own individual row with separate S.No.
+                        const ACT_PATTERNS: Array<[RegExp, string]> = [
+                          [/\bIPC\b/i, "Indian Penal Code, 1860 (IPC)"],
+                          [/\bBNS\b/i, "Bharatiya Nyaya Sanhita, 2023 (BNS)"],
+                          [/\bIT\s*Act\b/i, "Information Technology Act, 2000 (IT Act)"],
+                          [/\bNDPS\b/i, "Narcotic Drugs and Psychotropic Substances Act, 1985 (NDPS)"],
+                          [/\bPOCSO\b/i, "Protection of Children from Sexual Offences Act, 2012 (POCSO)"],
+                          [/\bArms\s*Act\b/i, "Arms Act, 1959"],
+                          [/\bSC\s*\/?\s*ST\b/i, "SC/ST (Prevention of Atrocities) Act, 1989"],
+                          [/\bDowry\b/i, "Dowry Prohibition Act, 1961"],
+                          [/\b(?:MV|Motor\s*Vehicles?)\s*Act\b/i, "Motor Vehicles Act, 1988"],
+                          [/\bExcise\b/i, "Excise Act"],
+                          [/\bGambling\b/i, "Public Gambling Act, 1867"],
+                          [/\bCopyright\b/i, "Copyright Act, 1957"],
+                          [/\b(?:Essential\s*Commodities|EC)\s*Act\b/i, "Essential Commodities Act, 1955"],
+                          [/\b(?:Prevention\s*of\s*Corruption|PC)\s*Act\b/i, "Prevention of Corruption Act, 1988"],
+                        ];
+
+                        const resolveActForSection = (
+                          explicitAct: string,
+                          sectionText: string,
+                          fallbackMajorAct?: string,
+                        ): string => {
+                          if (explicitAct.trim()) return explicitAct.trim();
+                          for (const [pattern, label] of ACT_PATTERNS) {
+                            if (pattern.test(sectionText)) return label;
+                          }
+                          if (fallbackMajorAct?.trim() && !fallbackMajorAct.toUpperCase().includes("BNSS")) {
+                            return fallbackMajorAct.trim();
+                          }
+                          return "";
+                        };
+
                         const expandedRows: { act: string; section: string }[] = [];
 
                         if (fir.actsAndSectionsList && fir.actsAndSectionsList.length > 0) {
@@ -190,7 +222,7 @@ export const IIF1FormSheet = React.forwardRef<HTMLDivElement, IIF1FormSheetProps
                             for (const sec of rawSections) {
                               if (sec.includes("173(3)") && !sec.includes("303") && !sec.includes("351")) continue;
                               expandedRows.push({
-                                act: act,
+                                act: resolveActForSection(act, sec, fir.majorAct),
                                 section: sec,
                               });
                             }
@@ -213,11 +245,27 @@ export const IIF1FormSheet = React.forwardRef<HTMLDivElement, IIF1FormSheetProps
                                 .map((s) => s.trim().replace(/^Sec(tion)?\.?\s*/i, ""))
                                 .filter(Boolean);
 
-                          for (const sec of sourceSections) {
-                            expandedRows.push({
-                              act: actName,
-                              section: sec,
-                            });
+                          for (const rawSec of sourceSections) {
+                            const colonIdx = rawSec.indexOf(":");
+                            if (colonIdx > 0) {
+                              const leftAct = rawSec.slice(0, colonIdx).trim();
+                              const rightSecs = rawSec
+                                .slice(colonIdx + 1)
+                                .split(",")
+                                .map((s) => s.trim().replace(/^Sec(tion)?\.?\s*/i, ""))
+                                .filter(Boolean);
+                              for (const sec of rightSecs) {
+                                expandedRows.push({
+                                  act: resolveActForSection(leftAct, sec, actName),
+                                  section: sec,
+                                });
+                              }
+                            } else {
+                              expandedRows.push({
+                                act: resolveActForSection(actName, rawSec, fir.majorAct),
+                                section: rawSec,
+                              });
+                            }
                           }
                         }
 

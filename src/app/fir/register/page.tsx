@@ -96,6 +96,19 @@ import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 import { MOCK_GD_ENTRIES } from "@/lib/mockData";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
+
+const formatShortGdNumber = (raw?: string | number | null, sequencePerDay?: number | null): string => {
+  if (typeof sequencePerDay === "number" && Number.isFinite(sequencePerDay) && sequencePerDay > 0) {
+    return String(sequencePerDay).padStart(2, "0");
+  }
+  const str = String(raw ?? "").trim();
+  if (!str) return "";
+  const lastSeg = str.split(/[-/]/).pop()?.trim() || str;
+  if (/^\d+$/.test(lastSeg)) {
+    return String(Number(lastSeg)).padStart(2, "0");
+  }
+  return lastSeg;
+};
 import {
   getStatesList,
   getDistrictsForState,
@@ -609,6 +622,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   // Track fields that were auto-filled to highlight them distinctly in green
   const [autoFilledFields, setAutoFilledFields] = useState<Record<string, boolean>>({});
+  const isComplaintNumberLocked = Boolean(
+    complaintNumber.trim() && (autoFilledFields.complaintNumber || linkedComplaint)
+  );
 
   const getFieldHighlightClass = (fieldName: string) => {
     if (
@@ -856,7 +872,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     setFirContentText(enrichedIncident);
     setBriefFacts(baseIncident.slice(0, 300) || "");
     if ((c as any).gdEntryNumber && isFinalizedSavedGd((c as any).gdEntryNumber)) {
-      setGdEntryNumber((c as any).gdEntryNumber);
+      setGdEntryNumber(formatShortGdNumber((c as any).gdEntryNumber));
     }
     if (c.assignedEoId && isSho) setAssignedIoId(c.assignedEoId);
 
@@ -1113,6 +1129,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (selectedEntry) {
         found = {
           gdNumber: selectedEntry.gdNumber || selectedEntry.diaryNumber,
+          sequencePerDay: (selectedEntry as any).sequencePerDay,
           activityDateTime: `${selectedEntry.gdDate || selectedEntry.entryDate} ${selectedEntry.gdTime || selectedEntry.entryTime}`,
           caseType: selectedEntry.caseType,
           actsAndSections: selectedEntry.actsAndSections,
@@ -1140,6 +1157,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             isCriminalCaseGd(g) &&
             (g.gdNumber.toLowerCase() === cleanQ ||
               g.id.toLowerCase() === cleanQ ||
+              formatShortGdNumber(g.gdNumber, (g as any).sequencePerDay).toLowerCase() === cleanQ ||
               g.gdNumber.toLowerCase().includes(cleanQ))
         );
 
@@ -1154,7 +1172,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       }
 
       // Found in General Diary
-      setGdEntryNumber(found.gdNumber);
+      setGdEntryNumber(formatShortGdNumber(found.gdNumber, found.sequencePerDay));
       const parsedGd = parseGdActivityDateTime(found.activityDateTime || `${found.entryDate || ""} ${found.entryTime || ""}`);
       if (parsedGd.dateIso) setGdDate(parsedGd.dateIso);
       if (parsedGd.time24) setGdTime(parsedGd.time24);
@@ -1282,7 +1300,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       }
 
       if (openGdLookupParam === "1") {
-        if (gdNumberParam) setGdEntryNumber(gdNumberParam);
+        if (gdNumberParam) setGdEntryNumber(formatShortGdNumber(gdNumberParam));
         setShowGDLookupDialog(true);
       } else if (gdNumberParam) {
         await handleSearchAndAutofillGD(gdNumberParam);
@@ -1576,7 +1594,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       if (draft.firTime) setFirTime(draft.firTime);
       if (draft.gdEntryNumber !== undefined) {
         if (isFinalizedSavedGd(draft.gdEntryNumber)) {
-          setGdEntryNumber(draft.gdEntryNumber);
+          setGdEntryNumber(formatShortGdNumber(draft.gdEntryNumber));
         } else {
           setGdEntryNumber("");
         }
@@ -1752,7 +1770,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (data.district?.trim()) { setDistrict(data.district.trim()); newlyFilled.district = true; }
     if (data.policeStation?.trim()) { setPoliceStation(data.policeStation.trim()); newlyFilled.policeStation = true; }
 
-    if (data.gdEntryNumber?.trim()) { setGdEntryNumber(data.gdEntryNumber.trim()); newlyFilled.gdEntryNumber = true; }
+    if (data.gdEntryNumber?.trim()) { setGdEntryNumber(formatShortGdNumber(data.gdEntryNumber.trim())); newlyFilled.gdEntryNumber = true; }
     if (data.gdDate?.trim()) { setGdDate(data.gdDate.trim()); newlyFilled.gdDate = true; }
     if (data.gdTime?.trim()) { setGdTime(data.gdTime.trim()); newlyFilled.gdTime = true; }
     if (data.sourceOfComplaint?.trim()) { setSourceOfComplaint(data.sourceOfComplaint.trim()); newlyFilled.sourceOfComplaint = true; }
@@ -3672,19 +3690,33 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div className="min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 block">Complaint / Docket No.</label>
-                    <VoiceInputButton
-                      onTranscript={(t) => setComplaintNumber(t)}
-                      currentValue={complaintNumber}
-                      fieldLabel="Complaint Docket No"
-                      iconOnly={true}
-                    />
+                    {!isComplaintNumberLocked && (
+                      <VoiceInputButton
+                        onTranscript={(t) => setComplaintNumber(t)}
+                        currentValue={complaintNumber}
+                        fieldLabel="Complaint Docket No"
+                        iconOnly={true}
+                      />
+                    )}
                   </div>
                   <input
                     type="text"
                     placeholder="e.g. COMP/2026/00142"
                     value={complaintNumber}
-                    onChange={(e) => setComplaintNumber(e.target.value)}
-                    className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")}`}
+                    onChange={(e) => {
+                      if (isComplaintNumberLocked) return;
+                      setComplaintNumber(e.target.value);
+                    }}
+                    readOnly={isComplaintNumberLocked}
+                    aria-readonly={isComplaintNumberLocked}
+                    title={
+                      isComplaintNumberLocked
+                        ? "Auto-populated from GD / Linked Complaint (read-only)"
+                        : undefined
+                    }
+                    className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")} ${
+                      isComplaintNumberLocked ? "cursor-not-allowed select-all opacity-90" : ""
+                    }`}
                   />
                 </div>
 
