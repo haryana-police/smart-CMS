@@ -3281,7 +3281,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     ? `Missing required field(s): ${Object.values(tabErrors).slice(0, 2).join(" • ")}`
                     : undefined
                 }
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                   isActive
                     ? "bg-[#0b192c] text-white shadow-xs font-bold"
                     : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
@@ -3321,11 +3321,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             {/* GD & General Details Panel */}
             <Card className="border-slate-200 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
+                <CardTitle className="text-sm sm:text-base font-bold text-slate-800 uppercase tracking-wider flex items-center">
                   General &amp; General Diary Details
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(350px,1.15fr)_minmax(280px,1.1fr)_minmax(240px,0.85fr)] gap-x-5 gap-y-4 text-xs bg-slate-50 !bg-[#f7f9fc] overflow-hidden" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardContent className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(350px,1.15fr)_minmax(280px,1.1fr)_minmax(240px,0.85fr)] gap-x-5 gap-y-4 text-sm bg-slate-50 !bg-[#f7f9fc] overflow-hidden" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* ROW 1, COL 1: GD Number (3-char compact + Search icon) + GD Date & Time */}
                 <div className="min-w-0 flex flex-wrap sm:flex-nowrap items-end gap-x-3 gap-y-2.5">
                   <div className="shrink-0">
@@ -3543,7 +3543,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 <div>
                   <label className="font-bold text-slate-700 block mb-1.5">FIR Classification / Category</label>
                   <div className="flex flex-wrap items-center gap-4">
-                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs">
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-sm">
                       <input
                         type="checkbox"
                         checked={isHeinousCrime}
@@ -3552,7 +3552,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       />
                       <span className="font-bold text-red-800">Heinous Crime</span>
                     </label>
-                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-xs">
+                    <label className="min-h-[36px] sm:min-h-0 flex items-center gap-2 cursor-pointer text-sm">
                       <input
                         type="checkbox"
                         checked={isSensitiveFIR}
@@ -3728,19 +3728,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             {/* Acts and Sections Repeatable Panel */}
             <Card className="border-slate-200 overflow-visible relative z-20 bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center min-w-0">
+                <CardTitle className="text-sm sm:text-base font-bold text-slate-800 uppercase tracking-wider flex items-center min-w-0">
                   <span>Acts and Sections Applicable <span className="hidden sm:inline text-red-600">*</span></span>
                 </CardTitle>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200 whitespace-nowrap shrink-0">
-                    Mandatory *
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
-                    {actsAndSectionsList.length} Act(s) Added
-                  </span>
-                </div>
               </CardHeader>
-              <CardContent className="p-4 space-y-4 text-xs overflow-visible bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
+              <CardContent className="p-4 space-y-4 text-sm overflow-visible bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
                 {/* Inline Acts and Sections Selection */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
                   <div className="md:col-span-5 relative z-30" ref={actDropdownRef}>

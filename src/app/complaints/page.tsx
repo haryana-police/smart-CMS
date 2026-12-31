@@ -503,6 +503,26 @@ function ComplaintListContent() {
 
   // Quick Assign EO dropdown state (directly opens dropdown on click, no dialogue box)
   const [assignDropdownComplaintId, setAssignDropdownComplaintId] = useState<string | null>(null);
+  // Desktop table Assign EO menu state — portaled so table overflow never clips it
+  const [assignMenu, setAssignMenu] = useState<{ id: string; top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!assignMenu) return;
+    const close = () => setAssignMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [assignMenu]);
   // Inline Reassign EO menu state — portaled so table overflow never clips it
   const [reassignMenu, setReassignMenu] = useState<{ id: string; top: number; left: number } | null>(null);
 
@@ -1645,44 +1665,67 @@ function ComplaintListContent() {
                   <div className="relative inline-block mt-1" data-assign-dropdown>
                     <button
                       type="button"
-                      onClick={() => setAssignDropdownComplaintId((prev) => prev === c.id ? null : c.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (assignMenu?.id === c.id) {
+                          setAssignMenu(null);
+                          return;
+                        }
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const menuW = 240;
+                        const menuH = 260;
+                        const top =
+                          window.innerHeight - rect.bottom >= menuH + 8
+                            ? rect.bottom + 4
+                            : Math.max(8, rect.top - menuH - 4);
+                        const left = Math.min(Math.max(8, rect.left), window.innerWidth - menuW - 8);
+                        setAssignMenu({ id: c.id, top, left });
+                      }}
                       className="text-xs font-bold text-white bg-[#0b192c] hover:bg-slate-800 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
                     >
                       <UserCheck className="w-3.5 h-3.5 text-amber-300" />
                       <span>Assign EO ▾</span>
                     </button>
-                    {assignDropdownComplaintId === c.id && (
-                      <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1 animate-in fade-in-50 text-left">
-                        <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                          <span>Select EO / IO</span>
-                          <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
-                        </div>
-                        <div className="max-h-56 overflow-y-auto py-0.5">
-                          {eoRoster.length === 0 && (
-                            <p role="status" className="px-3 py-2 text-xs text-slate-600">
-                              {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
-                            </p>
-                          )}
-                          {sortOfficersByRankAndName(eoRoster).map((eo) => {
-                            const label = formatOfficerLabel(eo.rank, eo.name);
-                            return (
-                              <button
-                                key={eo.id}
-                                type="button"
-                                disabled={isQuickAssigning}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleQuickAssignEO(c.id, eo);
-                                }}
-                                className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition-colors flex items-center justify-between cursor-pointer"
-                              >
-                                <span className="truncate">{label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                    {assignMenu?.id === c.id &&
+                      typeof document !== "undefined" &&
+                      createPortal(
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ top: assignMenu.top, left: assignMenu.left, width: 240 }}
+                          className="fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-2xl py-1 animate-in fade-in-50 text-left"
+                        >
+                          <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                            <span>Select EO / IO</span>
+                            <span className="text-slate-400 font-mono text-[9px]">Rank &amp; Name</span>
+                          </div>
+                          <div className="max-h-56 overflow-y-auto py-0.5 divide-y divide-slate-100">
+                            {eoRoster.length === 0 && (
+                              <p role="status" className="px-3 py-2 text-xs text-slate-600">
+                                {eoRosterLoading ? "Loading station officers…" : eoRosterError || "No active EO/IO at this station."}
+                              </p>
+                            )}
+                            {sortOfficersByRankAndName(eoRoster).map((eo) => {
+                              const label = formatOfficerLabel(eo.rank, eo.name);
+                              return (
+                                <button
+                                  key={eo.id}
+                                  type="button"
+                                  disabled={isQuickAssigning}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAssignMenu(null);
+                                    handleQuickAssignEO(c.id, eo);
+                                  }}
+                                  className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition-colors flex items-center justify-between cursor-pointer disabled:opacity-50"
+                                >
+                                  <span className="truncate">{label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>,
+                        document.body
+                      )}
                   </div>
                 )}
               </div>
@@ -2800,7 +2843,7 @@ function ComplaintListContent() {
                     })}
 
                     {visibleColumns.action && (
-                      <th className="py-3 px-4 text-right align-top pt-3.5">Next action</th>
+                      <th className="py-3 px-4 text-right align-top pt-3.5">Action</th>
                     )}
                   </tr>
                 </thead>

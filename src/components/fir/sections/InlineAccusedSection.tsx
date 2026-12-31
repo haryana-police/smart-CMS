@@ -943,9 +943,6 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               <User className="w-4 h-4 text-blue-600" />
               {editingId ? "Edit Accused / Suspect Details" : "Accused / Suspect Details Form"}
             </CardTitle>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Fill accused particulars below and click &quot;{editingId ? "Update Accused Record" : "Add to Accused List"}&quot;.
-            </p>
           </div>
           {editingId && (
             <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">

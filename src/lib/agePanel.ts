@@ -141,39 +141,13 @@ export function computeAgePanelUpdate(
     return next;
   }
 
-  // ageRangeFrom or ageRangeTo
+  // ageRangeFrom or ageRangeTo: keep only Age Range filled and clear other Age Panel columns
   const cleanRange = rawValue.replace(/\D/g, "").slice(0, 3);
   next[field] = cleanRange;
-
-  const fromNum = next.ageRangeFrom ? Number(next.ageRangeFrom) : NaN;
-  const toNum = next.ageRangeTo ? Number(next.ageRangeTo) : NaN;
-  const validFrom = !Number.isNaN(fromNum) && fromNum >= 0 && fromNum <= 120;
-  const validTo = !Number.isNaN(toNum) && toNum >= 0 && toNum <= 120;
-
-  let derivedAge: number | null = null;
-  if (validFrom && validTo) {
-    derivedAge = fromNum <= toNum ? Math.round((fromNum + toNum) / 2) : fromNum;
-  } else if (validFrom) {
-    derivedAge = fromNum;
-  } else if (validTo) {
-    derivedAge = toNum;
-  }
-
-  if (derivedAge !== null) {
-    next.ageYears = String(derivedAge);
-    next.yearOfBirth = String(currentYear - derivedAge);
-    const existingDob = parseIsoDate(next.dateOfBirth);
-    if (existingDob) {
-      const dobAge = calculateAgeFromDate(existingDob, now);
-      if (!dobAge || dobAge.years !== derivedAge) {
-        next.dateOfBirth = "";
-      }
-    }
-  } else if (!next.ageRangeFrom && !next.ageRangeTo) {
-    next.ageYears = "";
-    next.yearOfBirth = "";
-    next.dateOfBirth = "";
-  }
+  next.dateOfBirth = "";
+  next.yearOfBirth = "";
+  next.ageYears = "";
+  next.ageMonths = "";
 
   return next;
 }

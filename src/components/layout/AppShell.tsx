@@ -269,7 +269,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
         />
 
         {/* Desktop Top Header Bar - Compact, title-integrated */}
-        <header className="cms-topbar hidden lg:flex items-center justify-between min-h-12 px-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
+        <header className="cms-topbar hidden lg:flex items-center justify-between min-h-12 pl-2.5 pr-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
           {/* Left: Home Button + Current Page / Module Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Direct HOME button to navigate to Modules Portal view */}
