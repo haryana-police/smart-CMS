@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
-import { Shield, Lock, User, AlertCircle, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2 } from "lucide-react";
+import { Shield, ShieldCheck, Lock, User, AlertCircle, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2, FileText, BookOpen, MessageSquare, BarChart3, Fingerprint } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 
@@ -199,465 +199,517 @@ export default function LoginPage() {
   };
 
   const inputClass =
-    "w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200/90 text-slate-900 placeholder:text-slate-400 rounded-xl shadow-2xs hover:border-slate-300 focus:outline-none focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] font-mono transition";
+    "w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm bg-slate-50/80 border border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl shadow-2xs hover:border-slate-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] font-mono transition";
+
+  const heading =
+    step === "otp"
+      ? "Enter verification code"
+      : step === "forgot"
+        ? "Reset your password"
+        : step === "reset"
+          ? "Set a new password"
+          : step === "done"
+            ? "Password updated"
+            : "Sign in to CMS";
+
+  const subHeading =
+    step === "otp" && challenge
+      ? `A 6-digit code was sent to ${challenge.mobileMasked}.`
+      : step === "forgot"
+        ? "Enter your UPC or registered mobile number to receive a reset code."
+        : step === "reset" && challenge
+          ? `Enter the code sent to ${challenge.mobileMasked}, then choose a new password.`
+          : step === "done"
+            ? "You can now sign in with your new password."
+            : authTab === "otp"
+              ? "Sign in with your UPC or registered mobile number using a 6-digit OTP."
+              : "Enter your assigned UPC and PIN to continue.";
 
   return (
-    <div
-      className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between"
-      style={{
-        backgroundImage: "radial-gradient(rgba(32, 60, 136, 0.08) 1px, transparent 1px)",
-        backgroundSize: "20px 20px",
-      }}
-    >
-      {/* Top Authority Hairline + Slim Civic Header */}
-      <div>
-        <div className="h-1 w-full bg-gradient-to-r from-[#102a63] via-[#203c88] to-[#c59b27]" />
-        <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 py-3">
-          <div className="max-w-6xl mx-auto flex items-center justify-center">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src="/cms-haryana-logo.png"
-                alt="CMS Case Management System - Haryana Police"
-                className="h-10 sm:h-11 w-auto object-contain shrink-0"
-              />
-              <div className="hidden sm:block border-l border-slate-200 pl-3">
-                <div className="text-sm sm:text-base font-bold text-slate-900 tracking-tight leading-tight">Haryana Police · CMS</div>
-                <div className="text-xs text-slate-500">Case Management &amp; General Diary System</div>
-              </div>
-            </div>
-          </div>
-        </header>
-      </div>
+    <div className="relative min-h-screen overflow-hidden bg-[#0a1733] text-slate-900">
+      {/* Layered navy backdrop with soft glows + dot grid */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(1100px_560px_at_88%_-12%,#22478f_0%,transparent_62%),radial-gradient(900px_520px_at_-12%_112%,#12306b_0%,transparent_60%)]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        style={{
+          backgroundImage: "radial-gradient(rgba(255,255,255,0.45) 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
+        }}
+      />
+      <div className="pointer-events-none absolute -right-24 top-1/2 hidden h-[520px] w-[520px] -translate-y-1/2 rounded-full border border-white/10 lg:block" />
+      <div className="pointer-events-none absolute -right-10 top-1/2 hidden h-[340px] w-[340px] -translate-y-1/2 rounded-full border border-[#c59b27]/25 lg:block" />
 
-      {/* Open Editorial Workspace */}
-      <main className="flex-1 flex items-center justify-center px-5 sm:px-8 py-7 sm:py-10">
-        <div className="w-full max-w-sm mx-auto">
-          {/* Police Personnel Authentication */}
-          <section>
-            <div className="mb-5">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#203c88]">
-                <Shield className="w-3.5 h-3.5" />
-                <span>Personnel Portal</span>
+      <div className="relative z-10 flex min-h-screen flex-col">
+        {/* Gold authority hairline */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#8a6d12] via-[#e6c76a] to-[#8a6d12]" />
+
+        <main className="flex flex-1 items-center px-5 py-8 sm:px-8 lg:py-10">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            {/* Left: brand + capability panel */}
+            <section className="lg:col-span-7 text-white">
+              <div className="inline-flex items-center gap-3 rounded-2xl border border-white/15 bg-white/95 px-4 py-2.5 shadow-xl">
+                <img
+                  src="/cms-haryana-logo.png"
+                  alt="CMS Case Management System - Haryana Police"
+                  className="h-11 w-auto object-contain"
+                />
+                <div className="hidden border-l border-slate-200 pl-3 sm:block">
+                  <div className="text-sm font-bold leading-tight tracking-tight text-slate-900">Haryana Police · CMS</div>
+                  <div className="text-[11px] text-slate-500">Case Management &amp; General Diary System</div>
+                </div>
               </div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">
-                {step === "otp"
-                  ? "Enter verification code"
-                  : step === "forgot"
-                    ? "Reset your password"
-                    : step === "reset"
-                      ? "Set a new password"
-                      : step === "done"
-                        ? "Password updated"
-                        : "Sign in to CMS"}
+
+              <h1 className="mt-7 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+                Smart Case Management
+                <span className="block bg-gradient-to-r from-[#f4dd94] via-[#e6c76a] to-[#c59b27] bg-clip-text text-transparent">
+                  for every police station.
+                </span>
               </h1>
-              <p className="text-xs text-slate-500 mt-1.5">
-                {step === "otp" && challenge
-                  ? `A 6-digit code was sent to ${challenge.mobileMasked}.`
-                  : step === "forgot"
-                    ? "Enter your UPC or registered mobile number to receive a reset code."
-                    : step === "reset" && challenge
-                      ? `Enter the code sent to ${challenge.mobileMasked}, then choose a new password.`
-                      : step === "done"
-                        ? "You can now sign in with your new password."
-                        : authTab === "otp"
-                          ? "Sign in with your UPC or registered mobile number using a 6-digit OTP."
-                          : "Enter your assigned UPC and PIN to continue."}
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-300">
+                One secure desk for FIR registers, General Diary entries, complaints, investigations and station-level
+                reporting — built for Haryana Police personnel.
               </p>
-            </div>
 
-            {step === "creds" && (
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/90 border border-slate-200/60 p-1 mb-5" role="tablist" aria-label="Sign in method">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authTab === "otp"}
-                  onClick={() => resetToSignIn("otp")}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
-                    authTab === "otp"
-                      ? "bg-white text-[#18337a] shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  UPC / Mobile OTP
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authTab === "password"}
-                  onClick={() => resetToSignIn("password")}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
-                    authTab === "password"
-                      ? "bg-white text-[#18337a] shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  Password
-                </button>
-              </div>
-            )}
-
-            {error && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {notice && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-                <span>{notice}</span>
-              </div>
-            )}
-
-            {step === "creds" && authTab === "password" && (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="login-pno" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Permanent Police Number (UPC)
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      id="login-pno"
-                      name="username"
-                      autoComplete="username"
-                      type="text"
-                      value={pno}
-                      onChange={(e) => setPno(e.target.value)}
-                      placeholder="e.g. HR-04291882"
-                      required
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
-                      Security PIN / Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError(null);
-                        setNotice(null);
-                        setOtpIdentifier(pno);
-                        setStep("forgot");
-                      }}
-                      className="text-xs font-semibold text-[#203c88] hover:underline cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      ref={pinInput}
-                      id="login-password"
-                      name="password"
-                      autoComplete="current-password"
-                      type={showPassword ? "text" : "password"}
-                      value={pin}
-                      onChange={(e) => setPin(e.target.value)}
-                      placeholder="••••••"
-                      required
-                      className={`${inputClass} pr-10`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      tabIndex={-1}
-                      className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      title={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberDevice}
-                    onChange={event => setRememberDevice(event.target.checked)}
-                    className="rounded border-slate-300 accent-[#18337a]"
-                  />
-                  Remember this device for 7 days
-                </label>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  isLoading={isLoading}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Sign In to CMS Portal
-                </Button>
-              </form>
-            )}
-
-            {step === "creds" && authTab === "otp" && (
-              <form onSubmit={(e) => void handleSendOtp(e, "login")} className="space-y-4">
-                <div>
-                  <label htmlFor="otp-identifier" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    UPC or Mobile Number
-                  </label>
-                  <div className="relative">
-                    <Smartphone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      id="otp-identifier"
-                      type="text"
-                      value={otpIdentifier}
-                      onChange={(e) => setOtpIdentifier(e.target.value)}
-                      placeholder="Enter your UPC or 10-digit mobile"
-                      required
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  isLoading={isLoading}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Send OTP
-                </Button>
-              </form>
-            )}
-
-            {step === "otp" && challenge && (
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                {challenge.dryRun && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
-                    Test mode: OTP is printed in the server console &amp; <span className="font-mono">.otp-dryrun.log</span> (no SMS sent).
-                  </div>
-                )}
-                <div className="flex items-center justify-between text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5">
-                  <span className="text-slate-600">
-                    Sent to <strong className="font-mono text-slate-900">{challenge.mobileMasked}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => { setStep("creds"); setOtpCode(""); setError(null); setNotice(null); }}
-                    className="text-[#203c88] font-semibold hover:underline cursor-pointer"
+              <div className="mt-7 grid max-w-xl grid-cols-2 gap-3">
+                {[
+                  { icon: FileText, label: "FIR & Case Registers" },
+                  { icon: BookOpen, label: "General Diary (GD)" },
+                  { icon: MessageSquare, label: "Complaints & Grievances" },
+                  { icon: BarChart3, label: "Station Reports & TA/DA" },
+                ].map(({ icon: Icon, label }) => (
+                  <div
+                    key={label}
+                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-slate-200 backdrop-blur-sm"
                   >
-                    Change
-                  </button>
-                </div>
-
-                <div>
-                  <label htmlFor="otp-code" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Verification code (6 digits)
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      id="otp-code"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder="000000"
-                      required
-                      className={`${inputClass} tracking-[0.25em]`}
-                    />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#c59b27]/15 text-[#e6c76a]">
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    {label}
                   </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  isLoading={isLoading}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Verify &amp; sign in
-                </Button>
-
-                <div className="flex items-center justify-between text-xs pt-1">
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={isLoading}
-                    className="font-semibold text-[#203c88] hover:underline disabled:opacity-50 cursor-pointer"
-                  >
-                    Resend code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => resetToSignIn("password")}
-                    className="text-slate-500 hover:text-slate-800 cursor-pointer"
-                  >
-                    Use password instead
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {step === "forgot" && (
-              <form onSubmit={(e) => void handleSendOtp(e, "reset")} className="space-y-4">
-                <div>
-                  <label htmlFor="forgot-identifier" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    UPC or Mobile Number
-                  </label>
-                  <div className="relative">
-                    <Smartphone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      id="forgot-identifier"
-                      type="text"
-                      value={otpIdentifier}
-                      onChange={(e) => setOtpIdentifier(e.target.value)}
-                      placeholder="Enter your UPC or 10-digit mobile"
-                      required
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  isLoading={isLoading}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Send code
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={() => resetToSignIn("password")}
-                  className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
-                >
-                  Back to sign in
-                </button>
-              </form>
-            )}
-
-            {step === "reset" && challenge && (
-              <form onSubmit={handleForgotVerify} className="space-y-3">
-                {challenge.dryRun && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
-                    Test mode: OTP is printed in the server console &amp; <span className="font-mono">.otp-dryrun.log</span>.
-                  </div>
-                )}
-                <div className="flex items-center justify-between text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5">
-                  <span className="text-slate-600">
-                    Code sent to <strong className="font-mono text-slate-900">{challenge.mobileMasked}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={isLoading}
-                    className="text-[#203c88] font-semibold hover:underline cursor-pointer"
-                  >
-                    Resend
-                  </button>
-                </div>
-
-                <div>
-                  <label htmlFor="reset-otp" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Verification code (6 digits)
-                  </label>
-                  <input
-                    id="reset-otp"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    required
-                    className="w-full px-3.5 py-2 text-sm tracking-[0.25em] bg-white border border-slate-200/90 rounded-xl focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] focus:outline-none font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="new-pw" className="block text-xs font-semibold text-slate-700 mb-1">
-                    New password
-                  </label>
-                  <input
-                    id="new-pw"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 4 characters"
-                    required
-                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-slate-200/90 rounded-xl focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="confirm-pw" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Confirm new password
-                  </label>
-                  <input
-                    id="confirm-pw"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    required
-                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-slate-200/90 rounded-xl focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] focus:outline-none"
-                  />
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  isLoading={isLoading}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Save new password
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={() => resetToSignIn("password")}
-                  className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
-                >
-                  Back to sign in
-                </button>
-              </form>
-            )}
-
-            {step === "done" && (
-              <div className="space-y-4 py-2 text-center">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <p className="text-xs text-slate-600">
-                  Your password has been updated. Sign in with your new password.
-                </p>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  onClick={() => resetToSignIn("password")}
-                  className="w-full font-semibold text-xs sm:text-sm bg-[#18337a] hover:bg-[#102459] text-white rounded-xl shadow-sm cursor-pointer"
-                >
-                  Back to sign in
-                </Button>
+                ))}
               </div>
-            )}
-          </section>
 
-        </div>
-      </main>
+              <div className="mt-7 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+                <ShieldCheck className="h-4 w-4 text-[#e6c76a]" />
+                Cyber &amp; IT Wing · Haryana Police
+              </div>
+            </section>
 
-      {/* Slim Civic Footer */}
-      <footer className="border-t border-slate-200/80 bg-white/75 px-5 sm:px-8 py-3">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>Authorized Haryana Police Personnel Only. Unauthorized access is punishable under IT Act 2000.</span>
-          <span className="text-slate-400 font-medium">CMS / ICJS Integrated</span>
-        </div>
-      </footer>
+            {/* Right: authentication card */}
+            <section className="lg:col-span-5">
+              <div className="rounded-2xl border border-white/70 bg-white shadow-[0_28px_70px_-24px_rgba(2,10,30,0.85)] sm:p-2">
+                <div className="rounded-[14px] p-6 sm:p-7">
+                  <div className="mb-5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#203c88]">
+                      <Fingerprint className="h-3.5 w-3.5" />
+                      <span>Personnel Portal</span>
+                    </div>
+                    <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{heading}</h2>
+                    <p className="mt-1.5 text-xs text-slate-500">{subHeading}</p>
+                  </div>
+
+                  {step === "creds" && (
+                    <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1" role="tablist" aria-label="Sign in method">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={authTab === "otp"}
+                        onClick={() => resetToSignIn("otp")}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                          authTab === "otp"
+                            ? "bg-gradient-to-b from-[#27489c] to-[#18337a] text-white shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Smartphone className="w-3.5 h-3.5" />
+                        UPC / Mobile OTP
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={authTab === "password"}
+                        onClick={() => resetToSignIn("password")}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                          authTab === "password"
+                            ? "bg-gradient-to-b from-[#27489c] to-[#18337a] text-white shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        Password
+                      </button>
+                    </div>
+                  )}
+
+                  {error && (
+                    <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  {notice && (
+                    <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+                      <span>{notice}</span>
+                    </div>
+                  )}
+
+                  {step === "creds" && authTab === "password" && (
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                      <div>
+                        <label htmlFor="login-pno" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          Permanent Police Number (UPC)
+                        </label>
+                        <div className="relative">
+                          <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                          <input
+                            id="login-pno"
+                            name="username"
+                            autoComplete="username"
+                            type="text"
+                            value={pno}
+                            onChange={(e) => setPno(e.target.value)}
+                            placeholder="e.g. HR-04291882"
+                            required
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+                            Security PIN / Password
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setError(null);
+                              setNotice(null);
+                              setOtpIdentifier(pno);
+                              setStep("forgot");
+                            }}
+                            className="text-xs font-semibold text-[#203c88] hover:underline cursor-pointer"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                          <input
+                            ref={pinInput}
+                            id="login-password"
+                            name="password"
+                            autoComplete="current-password"
+                            type={showPassword ? "text" : "password"}
+                            value={pin}
+                            onChange={(e) => setPin(e.target.value)}
+                            placeholder="••••••"
+                            required
+                            className={`${inputClass} pr-10`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            tabIndex={-1}
+                            className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            title={showPassword ? "Hide password" : "Show password"}
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={rememberDevice}
+                          onChange={event => setRememberDevice(event.target.checked)}
+                          className="rounded border-slate-300 accent-[#18337a]"
+                        />
+                        Remember this device for 7 days
+                      </label>
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={isLoading}
+                        className="mt-1 w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Sign In to CMS Portal
+                      </Button>
+                    </form>
+                  )}
+
+                  {step === "creds" && authTab === "otp" && (
+                    <form onSubmit={(e) => void handleSendOtp(e, "login")} className="space-y-4">
+                      <div>
+                        <label htmlFor="otp-identifier" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          UPC or Mobile Number
+                        </label>
+                        <div className="relative">
+                          <Smartphone className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                          <input
+                            id="otp-identifier"
+                            type="text"
+                            value={otpIdentifier}
+                            onChange={(e) => setOtpIdentifier(e.target.value)}
+                            placeholder="Enter your UPC or 10-digit mobile"
+                            required
+                            className={inputClass}
+                          />
+                        </div>
+                        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                          A 6-digit verification code will be sent by SMS to your registered mobile number.
+                        </p>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={isLoading}
+                        className="w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Send OTP
+                      </Button>
+                    </form>
+                  )}
+
+                  {step === "otp" && challenge && (
+                    <form onSubmit={handleVerifyOtp} className="space-y-4">
+                      {challenge.dryRun && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                          Test mode: OTP is printed in the server console &amp; <span className="font-mono">.otp-dryrun.log</span> (no SMS sent).
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+                        <span className="text-slate-600">
+                          Sent to <strong className="font-mono text-slate-900">{challenge.mobileMasked}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => { setStep("creds"); setOtpCode(""); setError(null); setNotice(null); }}
+                          className="font-semibold text-[#203c88] hover:underline cursor-pointer"
+                        >
+                          Change
+                        </button>
+                      </div>
+
+                      <div>
+                        <label htmlFor="otp-code" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          Verification code (6 digits)
+                        </label>
+                        <div className="relative">
+                          <KeyRound className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                          <input
+                            id="otp-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                            placeholder="000000"
+                            required
+                            className={`${inputClass} tracking-[0.25em]`}
+                          />
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={isLoading}
+                        className="w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Verify &amp; sign in
+                      </Button>
+
+                      <div className="flex items-center justify-between pt-1 text-xs">
+                        <button
+                          type="button"
+                          onClick={handleResendOtp}
+                          disabled={isLoading}
+                          className="font-semibold text-[#203c88] hover:underline disabled:opacity-50 cursor-pointer"
+                        >
+                          Resend code
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => resetToSignIn("password")}
+                          className="text-slate-500 hover:text-slate-800 cursor-pointer"
+                        >
+                          Use password instead
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {step === "forgot" && (
+                    <form onSubmit={(e) => void handleSendOtp(e, "reset")} className="space-y-4">
+                      <div>
+                        <label htmlFor="forgot-identifier" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          UPC or Mobile Number
+                        </label>
+                        <div className="relative">
+                          <Smartphone className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                          <input
+                            id="forgot-identifier"
+                            type="text"
+                            value={otpIdentifier}
+                            onChange={(e) => setOtpIdentifier(e.target.value)}
+                            placeholder="Enter your UPC or 10-digit mobile"
+                            required
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={isLoading}
+                        className="w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Send code
+                      </Button>
+
+                      <button
+                        type="button"
+                        onClick={() => resetToSignIn("password")}
+                        className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Back to sign in
+                      </button>
+                    </form>
+                  )}
+
+                  {step === "reset" && challenge && (
+                    <form onSubmit={handleForgotVerify} className="space-y-3">
+                      {challenge.dryRun && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                          Test mode: OTP is printed in the server console &amp; <span className="font-mono">.otp-dryrun.log</span>.
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+                        <span className="text-slate-600">
+                          Code sent to <strong className="font-mono text-slate-900">{challenge.mobileMasked}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleResendOtp}
+                          disabled={isLoading}
+                          className="font-semibold text-[#203c88] hover:underline cursor-pointer"
+                        >
+                          Resend
+                        </button>
+                      </div>
+
+                      <div>
+                        <label htmlFor="reset-otp" className="mb-1 block text-xs font-semibold text-slate-700">
+                          Verification code (6 digits)
+                        </label>
+                        <input
+                          id="reset-otp"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="000000"
+                          required
+                          className="w-full rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2 font-mono text-sm tracking-[0.25em] focus:border-[#203c88] focus:outline-none focus:ring-4 focus:ring-[#203c88]/10"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="new-pw" className="mb-1 block text-xs font-semibold text-slate-700">
+                          New password
+                        </label>
+                        <input
+                          id="new-pw"
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="At least 4 characters"
+                          required
+                          className="w-full rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2 text-xs focus:border-[#203c88] focus:outline-none focus:ring-4 focus:ring-[#203c88]/10 sm:text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="confirm-pw" className="mb-1 block text-xs font-semibold text-slate-700">
+                          Confirm new password
+                        </label>
+                        <input
+                          id="confirm-pw"
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                          required
+                          className="w-full rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2 text-xs focus:border-[#203c88] focus:outline-none focus:ring-4 focus:ring-[#203c88]/10 sm:text-sm"
+                        />
+                      </div>
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={isLoading}
+                        className="w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Save new password
+                      </Button>
+
+                      <button
+                        type="button"
+                        onClick={() => resetToSignIn("password")}
+                        className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Back to sign in
+                      </button>
+                    </form>
+                  )}
+
+                  {step === "done" && (
+                    <div className="space-y-4 py-2 text-center">
+                      <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+                      <p className="text-xs text-slate-600">
+                        Your password has been updated. Sign in with your new password.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="lg"
+                        onClick={() => resetToSignIn("password")}
+                        className="w-full rounded-xl bg-gradient-to-b from-[#254594] to-[#18337a] text-xs font-semibold text-white shadow-md shadow-[#18337a]/25 hover:from-[#1e3a80] hover:to-[#102459] sm:text-sm cursor-pointer"
+                      >
+                        Back to sign in
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400">
+                    <span>Security: RESTRICTED</span>
+                    <span>CMS / ICJS Integrated</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <footer className="border-t border-white/10 px-5 py-3 sm:px-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Authorized Haryana Police Personnel Only. Unauthorized access is punishable under IT Act 2000.</span>
+            <span className="font-medium text-slate-500">Haryana Police · Smart CMS</span>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
