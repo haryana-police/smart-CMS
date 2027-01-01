@@ -6,10 +6,17 @@ import fs from "fs";
 import path from "path";
 import { createHash } from "node:crypto";
 import { UniversalEvidenceRecord } from "@/types/evidence";
+import { decodeDataUrlPayload } from "@/lib/dataUrlPayload";
 
 const STORAGE_ROOT = path.join(process.cwd(), "prisma", "storage", "evidence");
 const ORIGINAL_STORAGE_DIR = path.join(STORAGE_ROOT, "original");
 const COMPRESSED_STORAGE_DIR = path.join(STORAGE_ROOT, "compressed");
+
+/** RFC 6266 attachment header: ASCII fallback + UTF-8 filename* (keeps spaces/unicode intact). */
+function contentDispositionAttachment(fileName: string): string {
+  const fallback = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
 
 
 
@@ -55,17 +62,17 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      // Check dataUrl
+      // Check dataUrl (handles both `;base64` uploads and percent-encoded generated documents)
       if (!origBuf && record.rawDocument.dataUrl && record.rawDocument.dataUrl.includes(",")) {
-        const b64 = record.rawDocument.dataUrl.split(",")[1];
-        origBuf = Buffer.from(b64, "base64");
+        origBuf = decodeDataUrlPayload(record.rawDocument.dataUrl);
       }
 
       if (!origBuf) {
         return NextResponse.json({ error: "Original file content could not be located." }, { status: 404 });
       }
 
-      if (createHash('sha256').update(origBuf).digest('hex') !== originalHash.toLowerCase()) {
+      // Legacy records may have no stored hash — bytes still served, verification skipped.
+      if (originalHash && createHash('sha256').update(origBuf).digest('hex') !== originalHash.toLowerCase()) {
         return NextResponse.json({error:'Original evidence failed SHA-256 verification.'},{status:409});
       }
 
@@ -73,7 +80,7 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "Content-Type": mimeType,
-          "Content-Disposition": `attachment; filename="${encodeURIComponent(origFileName)}"`,
+          "Content-Disposition": contentDispositionAttachment(origFileName),
           "Content-Length": origBuf.length.toString(),
           "X-Evidence-Type": "AUTHORITATIVE_ORIGINAL",
           "X-Evidence-SHA256": originalHash,
@@ -111,7 +118,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": compMime,
-        "Content-Disposition": `attachment; filename="${encodeURIComponent(downloadFileName)}"`,
+        "Content-Disposition": contentDispositionAttachment(downloadFileName),
         "Content-Length": compBuf.length.toString(),
         "X-Evidence-Type": "VERIFIED_LOSSLESS_COMPRESSED",
         "X-Evidence-Original-SHA256": originalHash,
