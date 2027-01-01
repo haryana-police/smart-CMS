@@ -1096,6 +1096,8 @@ export interface LinkedComplaintEntry {
   complaintId?: string;
   complainantName?: string;
   incidentDate?: string;
+  policeStation?: string;
+  district?: string;
   linkType: "RELATED" | "CROSS" | "DUPLICATE" | "SAME_ACCUSED";
   reason: string;
   linkedAt: string;
@@ -1433,6 +1435,8 @@ export interface LinkedFIREntry {
   cmsFirNumber?: string;
   complainantName?: string;
   firDate?: string;
+  policeStation?: string;
+  district?: string;
   linkType: "DUPLICATE" | "CROSS" | "CONNECTED";
   reason: string;
   linkedAt: string;

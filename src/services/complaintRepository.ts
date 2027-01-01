@@ -256,6 +256,40 @@ export async function saveComplaintChanges(input:unknown,user:UserSession){
  return saved;
 }
 
+export async function saveCrossPsComplaintUpdates(
+  ids: string[],
+  updater: (byId: Map<string, ComplaintItem>) => ComplaintItem[]
+): Promise<ComplaintItem[]> {
+  if (!ids.length) return [];
+  const saved = await withLock(async (db) => {
+    const locations = await readMasterLocationReferences(db);
+    const existing = usesPostgresStore()
+      ? (await readCaseRecordsByIds<ComplaintItem>('complaints', ids, file, db)).map((c) =>
+          withComplaintAttachmentUrls(stabilizeComplaint(locations.caseRecord(c, 'name')))
+        )
+      : (await readComplaints(db)).filter((c) => ids.includes(c.id));
+    const byId = new Map(existing.map((c) => [c.id, c]));
+    const updated = updater(byId).map((next) => {
+      const old = byId.get(next.id);
+      const stabilized = stabilizeComplaint(
+        { ...next, persistenceVersion: (old?.persistenceVersion || 0) + 1 },
+        old
+      );
+      stabilized.daysPending = computeDaysPending(stabilized);
+      return stabilized;
+    });
+    if (updated.length) {
+      const storageBatch = updated.map((record) =>
+        stripComplaintAttachmentDataUrls(locations.caseRecord(record, 'id'))
+      );
+      await writeCaseRecordSubset('complaints', file, storageBatch, db);
+    }
+    return updated.map((record) => withComplaintAttachmentUrls(record, true));
+  });
+  patchComplaintReadCache(saved);
+  return saved;
+}
+
 export async function updateComplaintTransfer(id: string, update: (record: ComplaintItem) => ComplaintItem) {
   const saved = await withLock(async db => {
     const existing = await readCaseRecordsByIds<ComplaintItem>('complaints', [id], file, db);

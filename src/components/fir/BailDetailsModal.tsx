@@ -327,7 +327,7 @@ export function BailDetailsModal({ fir, user, onClose }: { fir: FIRItem; user: U
                 <tr>
                   <th className="py-2 px-3 text-center w-16 border-r border-blue-500">S.No.</th>
                   <th className="py-2 px-3 text-center w-16 border-r border-blue-500">Select</th>
-                  <th className="py-2 px-4 text-left border-r border-blue-500">Accused/Suspect Name</th>
+                  <th className="py-2 px-4 text-left border-r border-blue-500">Accused Name</th>
                   <th className="py-2 px-4 text-left">Police Station</th>
                 </tr>
               </thead>

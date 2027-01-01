@@ -17,6 +17,8 @@ import {
   Layers,
   Edit2,
   Shield,
+  Upload,
+  X,
 } from "lucide-react";
 import { AccusedPerson, FIRAliasEntry, FIRIdentificationEntry } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,7 @@ export interface ExtendedAccusedPerson extends AccusedPerson {
   isCaseAgainstPolice?: boolean;
   hasCaseAgainstPolice?: boolean;
   policePersonnelName?: string;
+  photoUrl?: string;
   uid?: string;
   nprNumber?: string;
   gender?: string;
@@ -149,6 +152,8 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
   // Personal Info
   const [isCaseAgainstPolice, setIsCaseAgainstPolice] = useState(false);
   const [policePersonnelName, setPolicePersonnelName] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [uid, setUid] = useState("");
   const [nprNumber, setNprNumber] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -272,6 +277,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
     setAccusedType(isAccusedKnown ? "Known" : "Unknown-Seen");
     setIsCaseAgainstPolice(false);
     setPolicePersonnelName("");
+    setPhotoUrl("");
     setUid("");
     setNprNumber("");
     setFirstName("");
@@ -345,6 +351,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
     setIsAccusedKnown(isKnown);
     setIsCaseAgainstPolice(acc.isCaseAgainstPolice || acc.hasCaseAgainstPolice || false);
     setPolicePersonnelName(acc.policePersonnelName || "");
+    setPhotoUrl(acc.photoUrl || "");
     setUid(acc.uid || "");
     setNprNumber(acc.nprNumber || "");
     const hasNameParts = Boolean(acc.firstName || acc.lastName);
@@ -632,6 +639,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
       isCaseAgainstPolice: isKnown ? isCaseAgainstPolice : false,
       hasCaseAgainstPolice: isKnown ? isCaseAgainstPolice : false,
       policePersonnelName: isKnown && isCaseAgainstPolice ? policePersonnelName.trim() : undefined,
+      photoUrl: isKnown && photoUrl ? photoUrl : undefined,
       uid: isKnown ? (uid.trim() || undefined) : undefined,
       nprNumber: isKnown ? (nprNumber.trim() || undefined) : undefined,
       aliases: isKnown ? aliases : [],
@@ -917,7 +925,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               }}
               className="text-red-600"
             />
-            <span>Known / Suspected Identified</span>
+            <span>Known Accused Identified</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
             <input
@@ -930,30 +938,53 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
               }}
               className="text-red-600"
             />
-            <span>Unknown Suspect(s) (Accused is not known)</span>
+            <span>Unknown Accused (Accused is not known)</span>
           </label>
         </div>
       </div>
 
       {/* INLINE ENTRY CARD */}
       <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
-        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-          <div>
+        <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
+          <div className="flex items-center gap-2">
             <CardTitle className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <User className="w-4 h-4 text-blue-600" />
-              {editingId ? "Edit Accused / Suspect Details" : "Accused / Suspect Details Form"}
+              {editingId ? "Edit Accused Details" : "Accused Details Form"}
             </CardTitle>
+            {editingId && (
+              <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+                Editing Record
+              </span>
+            )}
           </div>
-          {editingId && (
-            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
-              Editing Record
-            </span>
-          )}
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSubmit}
+            className="text-xs bg-red-700 hover:bg-red-800 text-white font-bold flex items-center gap-1.5 px-3.5 h-8 shrink-0"
+          >
+            {editingId ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Update Accused Record
+              </>
+            ) : accusedType === "Unknown-Seen" ? (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                Add &ldquo;Accused not known&rdquo; to List
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                Add to Accused List
+              </>
+            )}
+          </Button>
         </CardHeader>
 
         {editingId && (
           <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-between">
-            <span>Editing Accused / Suspect Details</span>
+            <span>Editing Accused Details</span>
             <Button
               type="button"
               size="sm"
@@ -996,48 +1027,51 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
           {accusedType === "Known" && (
             <div className="space-y-6">
               {/* 1. PERSONAL INFORMATION */}
-              <div className="space-y-4">
-                <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-900 uppercase text-xs flex items-center gap-2 bg-white !bg-white border border-slate-200 rounded-lg p-2.5 px-3.5 shadow-2xs" style={{ backgroundColor: "#ffffff" }}>
                   <User className="w-3.5 h-3.5 text-blue-600" />
                   1. Personal Information
                 </h4>
-              {/* Case Against Police Toggle */}
-              <div className="p-3 bg-red-50/60 border border-red-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-start gap-4">
-                <div>
-                  <span className="font-bold text-red-950 block">Case Against Police Personnel?</span>
-                  <span className="text-[11px] text-red-800">
-                    Check if the accused/suspect is an officer or personnel of the Police Department
-                  </span>
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                  <label className="flex items-center gap-1.5 cursor-pointer font-bold">
-                    <input
-                      type="checkbox"
-                      checked={isCaseAgainstPolice}
-                      onChange={(e) => setIsCaseAgainstPolice(e.target.checked)}
-                      className="rounded text-red-600"
-                    />
-                    <span>Yes, Police Personnel</span>
-                  </label>
-                  {isCaseAgainstPolice && (
-                    <div className="flex items-center gap-1.5 w-56">
-                      <input
-                        type="text"
-                        placeholder="Name / Rank / Belt No..."
-                        value={policePersonnelName}
-                        onChange={(e) => setPolicePersonnelName(e.target.value)}
-                        className="p-1.5 rounded-lg border border-red-300 bg-white text-xs w-full"
-                      />
-                      <VoiceInputButton
-                        onTranscript={(text) => setPolicePersonnelName((prev) => (prev ? `${prev} ${text}` : text))}
-                        iconOnly={true}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Row 1: First Name, Middle Name, Last Name */}
+                {/* Police Personnel + Name Row (left) & Accused Photo Box (right) */}
+                <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0 w-full space-y-2.5">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 flex-wrap">
+                      <div>
+                        <span className="font-bold text-slate-800 block leading-tight">Case Against Police Personnel?</span>
+                        <span className="text-[11px] text-slate-600 leading-tight">
+                          Check if the accused is an officer or personnel of the Police Department
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={isCaseAgainstPolice}
+                            onChange={(e) => setIsCaseAgainstPolice(e.target.checked)}
+                            className="rounded text-blue-600"
+                          />
+                          <span>Yes, Police Personnel</span>
+                        </label>
+                        {isCaseAgainstPolice && (
+                          <div className="flex items-center gap-1.5 w-56">
+                            <input
+                              type="text"
+                              placeholder="Name / Rank / Belt No..."
+                              value={policePersonnelName}
+                              onChange={(e) => setPolicePersonnelName(e.target.value)}
+                              className="p-1.5 rounded-lg border border-slate-300 bg-white text-xs w-full"
+                            />
+                            <VoiceInputButton
+                              onTranscript={(text) => setPolicePersonnelName((prev) => (prev ? `${prev} ${text}` : text))}
+                              iconOnly={true}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Row 1: First Name, Middle Name, Last Name */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -1091,15 +1125,93 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                       iconOnly={true}
                     />
                   </div>
-                  <input
-                    type="text"
-                    placeholder="e.g. Yadav"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-red-600"
-                  />
+                    <input
+                      type="text"
+                      placeholder="e.g. Yadav"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-red-600"
+                    />
+                  </div>
                 </div>
-              </div>
+                  </div>
+
+                  {/* Accused Photo Upload Rectangle */}
+                  <div className="relative shrink-0 self-end sm:self-start flex flex-col items-center gap-1">
+                    {photoUrl ? (
+                      <div
+                        className="relative w-28 h-32 rounded-lg bg-white overflow-hidden shadow-xs"
+                        style={{ border: "2px solid #203c88", backgroundColor: "#ffffff" }}
+                      >
+                        <img
+                          src={photoUrl}
+                          alt="Accused Photo"
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoUrl("")}
+                          title="Remove photo"
+                          aria-label="Remove accused photo"
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => photoInputRef.current?.click()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            photoInputRef.current?.click();
+                          }
+                        }}
+                        className="w-28 h-32 rounded-lg bg-white hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors text-[#203c88] shadow-xs p-2"
+                        style={{
+                          border: "2px solid #203c88",
+                          backgroundColor: "#ffffff",
+                          boxShadow: "0 1px 3px rgba(32, 60, 136, 0.12)",
+                        }}
+                        title="Upload Accused Photo (Max 2 MB)"
+                      >
+                        <Upload className="w-5 h-5 text-[#203c88]" />
+                        <span className="text-[11px] font-bold text-center leading-tight text-slate-800">
+                          Upload Photo
+                        </span>
+                        <span className="text-[9px] text-slate-500 text-center leading-tight">
+                          JPG/PNG • Max 2 MB
+                        </span>
+                        <input
+                          ref={photoInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            if (file.size > 2 * 1024 * 1024) {
+                              setErrorMsg("Accused photo size must be 2 MB or less.");
+                              e.target.value = "";
+                              return;
+                            }
+                            setErrorMsg(null);
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              if (typeof reader.result === "string") {
+                                setPhotoUrl(reader.result);
+                              }
+                            };
+                            reader.readAsDataURL(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
 
               {/* Row 2: Aliases, UID, NPR Number */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1553,7 +1665,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                 2. Address Details
               </h4>
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                <span className="font-bold text-slate-800 text-xs block">Add Known Address for Suspect</span>
+                <span className="font-bold text-slate-800 text-xs block">Add Known Address for Accused</span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -1716,7 +1828,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                     className="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
-                    Add Address to Suspect Record
+                    Add Address to Accused Record
                   </Button>
                 </div>
               </div>
@@ -1937,7 +2049,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
         <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
           <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <Crosshair className="w-4 h-4 text-red-600" />
-            Particulars of Accused / Suspect Persons ({accusedList.length})
+            Particulars of Accused Persons ({accusedList.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="p-4 text-xs">
@@ -1947,6 +2059,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                 <thead className="bg-slate-100 font-bold border-b border-slate-200 text-slate-700">
                   <tr>
                     <th className="p-2.5 w-12">S.No.</th>
+                    <th className="p-2.5 w-16">Photo</th>
                     <th className="p-2.5">Name &amp; Alias</th>
                     <th className="p-2.5">Relative / Father Name</th>
                     <th className="p-2.5">Address</th>
@@ -1963,6 +2076,19 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
                       }`}
                     >
                       <td className="p-2.5 font-bold text-slate-500">{idx + 1}</td>
+                      <td className="p-2.5">
+                        {acc.photoUrl ? (
+                          <img
+                            src={acc.photoUrl}
+                            alt={acc.name || "Accused"}
+                            className="w-10 h-11 rounded object-cover border border-slate-200 bg-white"
+                          />
+                        ) : (
+                          <div className="w-10 h-11 rounded border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-slate-400">
+                            <User className="w-4 h-4" />
+                          </div>
+                        )}
+                      </td>
                       <td className="p-2.5 font-semibold text-red-900">
                         {acc.isKnown === false || acc.name === "Accused is not known" || acc.name === "Unknown Accused"
                           ? "Accused is not known"
@@ -2030,7 +2156,7 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
         </CardContent>
       </Card>
 
-      {/* ACTIONS: ADD / UPDATE / CLEAR */}
+      {/* ACTIONS: CLEAR */}
       <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
         <Button
           type="button"
@@ -2041,29 +2167,6 @@ export const InlineAccusedSection: React.FC<InlineAccusedSectionProps> = ({
         >
           <RotateCcw className="w-3.5 h-3.5" />
           {editingId ? "Cancel Edit" : "Clear Form"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleSubmit}
-          className="text-xs bg-red-700 hover:bg-red-800 text-white font-bold flex items-center gap-1.5 px-4"
-        >
-          {editingId ? (
-            <>
-              <Check className="w-3.5 h-3.5" />
-              Update Accused Record
-            </>
-          ) : accusedType === "Unknown-Seen" ? (
-            <>
-              <Plus className="w-3.5 h-3.5" />
-              Add &ldquo;Accused not known&rdquo; to List
-            </>
-          ) : (
-            <>
-              <Plus className="w-3.5 h-3.5" />
-              Add to Accused List
-            </>
-          )}
         </Button>
       </div>
     </div>

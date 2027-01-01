@@ -248,7 +248,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
     noticeeAge: "",
     noticeeAddress: "",
     noticeePhone: "",
-    noticeeRole: "Accused / Suspect",
+    noticeeRole: "Accused",
 
     complaintNo: "128/2026",
     complainantName: "",
@@ -346,7 +346,7 @@ export const DEFAULT_SAMPLE_DATA_EN: Record<FIRNoticeTemplateType, NoticeFormDat
     natgridInfoRequired: "All bank accounts linked to PAN/Aadhaar, domestic/international travel history, active registered mobile connections, and vehicle ownership details.",
 
     noticeeAge: "38 Years",
-    noticeeRole: "Suspect / Target Subject",
+    noticeeRole: "Accused / Target Subject",
     complainantName: "Superintendent of Police Sirsa",
     appearanceDate: "14-08-1988",
     appearanceTime: "All Databases",
@@ -1265,7 +1265,7 @@ function FIRTemplatesContent() {
       } else if (selectedTemplate === "cdr_requisition") {
         docTitle = `CDR Requisition Memo - ${formData.policeStation || activeFir.policeStation}`;
       } else if (selectedTemplate === "natgrid_proforma") {
-        docTitle = `NATGRID Intelligence Proforma - ${formData.noticeeName || "Suspect"}`;
+        docTitle = `NATGRID Intelligence Proforma - ${formData.noticeeName || "Accused"}`;
       } else {
         docTitle = `Statutory Notice - ${activeFir.firNumber}`;
       }

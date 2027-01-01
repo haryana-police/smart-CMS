@@ -424,7 +424,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold tracking-tight">
-                {initialAccused ? "Edit Accused Details" : "Add Accused / Suspect (अभियुक्त का विवरण)"}
+                {initialAccused ? "Edit Accused Details" : "Add Accused (अभियुक्त का विवरण)"}
               </h2>
 
             </div>
@@ -441,7 +441,7 @@ export const AccusedDialog: React.FC<AccusedDialogProps> = ({
         {/* Accused Type Selector Banner */}
         <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs">
           <div className="flex items-center gap-3">
-            <span className="font-bold text-slate-700">Accused / Suspect Type:</span>
+            <span className="font-bold text-slate-700">Accused Type:</span>
             <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-900">
               <input
                 type="radio"

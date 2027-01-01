@@ -12,7 +12,7 @@ import {
   Shield,
 } from "lucide-react";
 import { FIRItem, ComplaintItem } from "@/types";
-import { persistentFirService as firService } from "@/services/persistentFirService";
+import { persistentFirService as firService, firPersistence } from "@/services/persistentFirService";
 import { ComplaintService } from "@/services/complaintService";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
@@ -51,6 +51,7 @@ export function LinkDuplicateFIRModal({
   // Primary Lead FIR (searchable dropdown)
   const [primaryFirId, setPrimaryFirId] = useState<string>(preSelectedFirId || "");
   const [primarySearch, setPrimarySearch] = useState("");
+  const [primaryDateFilter, setPrimaryDateFilter] = useState("");
   const [isPrimaryOpen, setIsPrimaryOpen] = useState(false);
 
   // Target FIRs & Complaints (tabs + searchable multi-select dropdown)
@@ -62,6 +63,10 @@ export function LinkDuplicateFIRModal({
   const [isTargetOpen, setIsTargetOpen] = useState(false);
 
   const [availableComplaints, setAvailableComplaints] = useState<ComplaintItem[]>([]);
+  const [crossPsFirs, setCrossPsFirs] = useState<FIRItem[]>([]);
+  const [crossPsFilter, setCrossPsFilter] = useState<"MY_PS" | "OTHER_PS">("MY_PS");
+  const [selectedTargetPs, setSelectedTargetPs] = useState<string>("");
+  const [targetDateFilter, setTargetDateFilter] = useState<string>("");
   const [isLoadingComplaints, setIsLoadingComplaints] = useState(false);
 
   // Linkage settings
@@ -97,22 +102,33 @@ export function LinkDuplicateFIRModal({
     }
   }, [currentUser, isOpen]);
 
-  // Load Complaints from PostgreSQL when modal opens
+  // Load Cross-PS Complaints & FIRs from PostgreSQL when modal opens
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    const loadComplaints = async () => {
+    const loadCrossPs = async () => {
       setIsLoadingComplaints(true);
       try {
+        const res = await fetch("/api/linking/cross-ps", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (active) {
+            if (Array.isArray(data.firs)) setCrossPsFirs(data.firs);
+            if (Array.isArray(data.complaints)) {
+              setAvailableComplaints(data.complaints);
+              return;
+            }
+          }
+        }
         const list = await ComplaintService.getComplaints();
         if (active) setAvailableComplaints(list);
       } catch (err) {
-        console.error("Failed to load complaints for FIR linking:", err);
+        console.error("Failed to load cross-PS records for FIR linking:", err);
       } finally {
         if (active) setIsLoadingComplaints(false);
       }
     };
-    loadComplaints();
+    loadCrossPs();
     return () => {
       active = false;
     };
@@ -156,11 +172,21 @@ export function LinkDuplicateFIRModal({
     [firs, primaryFirId]
   );
 
-  // Filter Primary FIRs (live search)
+  // Filter Primary FIRs (live search + date filter)
   const filteredPrimaryFirs = useMemo(() => {
     const q = primarySearch.trim().toLowerCase();
-    if (!q) return firs;
-    return firs.filter((f) => {
+    const pool = primaryDateFilter
+      ? firs.filter((f) => {
+          const raw = f.firDate || f.createdAt;
+          if (!raw) return false;
+          const dt = new Date(raw);
+          if (Number.isNaN(dt.getTime())) return false;
+          const localDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+          return localDate === primaryDateFilter;
+        })
+      : firs;
+    if (!q) return pool;
+    return pool.filter((f) => {
       const d = formatDate(f.firDate || f.createdAt).toLowerCase();
       return (
         f.firNumber?.toLowerCase().includes(q) ||
@@ -171,12 +197,53 @@ export function LinkDuplicateFIRModal({
         d.includes(q)
       );
     });
-  }, [firs, primarySearch]);
+  }, [firs, primarySearch, primaryDateFilter]);
 
-  // Filter Target FIRs (exclude primary FIR)
+  const allTargetFirs = useMemo(() => {
+    if (!crossPsFirs.length) return firs;
+    const byId = new Map<string, FIRItem>();
+    for (const f of firs) byId.set(f.id, f);
+    for (const f of crossPsFirs) {
+      if (!byId.has(f.id)) byId.set(f.id, f);
+    }
+    return Array.from(byId.values());
+  }, [firs, crossPsFirs]);
+
+  const availableTargetStations = useMemo(() => {
+    const myPs = (primaryFir?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
+    const sourceList = targetTab === "FIRS" ? allTargetFirs : availableComplaints;
+    const set = new Set<string>();
+    for (const item of sourceList) {
+      const ps = (item.policeStation || "").trim();
+      if (!ps) continue;
+      const psLower = ps.toLowerCase();
+      if (crossPsFilter === "MY_PS" && myPs && psLower !== myPs) continue;
+      if (crossPsFilter === "OTHER_PS" && myPs && psLower === myPs) continue;
+      set.add(ps);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [targetTab, allTargetFirs, availableComplaints, crossPsFilter, primaryFir?.policeStation, currentUser?.stationName]);
+
+  // Filter Target FIRs (exclude primary FIR, support Same/Other PS + PS dropdown + Date)
   const filteredTargetFirs = useMemo(() => {
     const q = targetFirSearch.trim().toLowerCase();
-    const list = firs.filter((f) => f.id !== primaryFir?.id);
+    const myPs = (primaryFir?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
+    const list = allTargetFirs.filter((f) => {
+      if (f.id === primaryFir?.id) return false;
+      const fPs = (f.policeStation || "").trim().toLowerCase();
+      if (crossPsFilter === "MY_PS" && myPs && fPs !== myPs) return false;
+      if (crossPsFilter === "OTHER_PS" && myPs && fPs === myPs) return false;
+      if (selectedTargetPs && fPs !== selectedTargetPs.trim().toLowerCase()) return false;
+      if (targetDateFilter) {
+        const raw = f.firDate || f.createdAt;
+        if (!raw) return false;
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return false;
+        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (localDate !== targetDateFilter) return false;
+      }
+      return true;
+    });
     if (!q) return list;
     return list.filter((f) => {
       const d = formatDate(f.firDate || f.createdAt).toLowerCase();
@@ -185,30 +252,48 @@ export function LinkDuplicateFIRModal({
         f.cmsFirNumber?.toLowerCase().includes(q) ||
         f.complainantName?.toLowerCase().includes(q) ||
         f.policeStation?.toLowerCase().includes(q) ||
+        f.district?.toLowerCase().includes(q) ||
         f.actsAndSections?.toLowerCase().includes(q) ||
         d.includes(q)
       );
     });
-  }, [firs, primaryFir, targetFirSearch]);
+  }, [allTargetFirs, primaryFir, targetFirSearch, crossPsFilter, selectedTargetPs, targetDateFilter, currentUser?.stationName]);
 
-  // Filter Target Complaints (live search)
+  // Filter Target Complaints (live search, support Same/Other PS + PS dropdown + Date)
   const filteredTargetComplaints = useMemo(() => {
     const q = targetComplaintSearch.trim().toLowerCase();
-    if (!q) return availableComplaints;
-    return availableComplaints.filter((c) => {
+    const myPs = (primaryFir?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
+    const pool = availableComplaints.filter((c) => {
+      const cPs = (c.policeStation || "").trim().toLowerCase();
+      if (crossPsFilter === "MY_PS" && myPs && cPs !== myPs) return false;
+      if (crossPsFilter === "OTHER_PS" && myPs && cPs === myPs) return false;
+      if (selectedTargetPs && cPs !== selectedTargetPs.trim().toLowerCase()) return false;
+      if (targetDateFilter) {
+        if (!c.createdAt) return false;
+        const d = new Date(c.createdAt);
+        if (Number.isNaN(d.getTime())) return false;
+        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (localDate !== targetDateFilter) return false;
+      }
+      return true;
+    });
+    if (!q) return pool;
+    return pool.filter((c) => {
       const d = formatDate(c.createdAt).toLowerCase();
       return (
         c.complaintNumber?.toLowerCase().includes(q) ||
         c.complainantName?.toLowerCase().includes(q) ||
+        c.policeStation?.toLowerCase().includes(q) ||
+        c.district?.toLowerCase().includes(q) ||
         c.incidentPlace?.toLowerCase().includes(q) ||
         d.includes(q)
       );
     });
-  }, [availableComplaints, targetComplaintSearch]);
+  }, [availableComplaints, targetComplaintSearch, crossPsFilter, selectedTargetPs, targetDateFilter, primaryFir?.policeStation, currentUser?.stationName]);
 
   const selectedTargetFirs = useMemo(
-    () => firs.filter((f) => targetFirIds.includes(f.id) && f.id !== primaryFir?.id),
-    [firs, targetFirIds, primaryFir]
+    () => allTargetFirs.filter((f) => targetFirIds.includes(f.id) && f.id !== primaryFir?.id),
+    [allTargetFirs, targetFirIds, primaryFir]
   );
 
   const selectedTargetComplaints = useMemo(
@@ -268,48 +353,46 @@ export function LinkDuplicateFIRModal({
       let updatedPrimary: FIRItem = primaryFir;
       let updatedTargets: FIRItem[] = [];
 
-      // 1. Link selected FIRs mutually
+      // 1. Link selected FIRs mutually (supports Cross-PS)
       if (selectedTargetFirs.length > 0) {
-        const res = await firService.linkMultipleFirs({
-          primaryFirId: primaryFir.id,
-          targetFirIds: selectedTargetFirs.map((f) => f.id),
-          linkType,
-          reason: finalReason,
-          officerName,
+        const res = await fetch("/api/linking/cross-ps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "LINK_FIR_TO_FIRS",
+            primaryFirId: primaryFir.id,
+            targetFirIds: selectedTargetFirs.map((f) => f.id),
+            linkType,
+            reason: finalReason,
+            officerName,
+          }),
         });
-        updatedPrimary = res.primary;
-        updatedTargets = res.targets;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to link FIRs");
+        updatedPrimary = data.primary || updatedPrimary;
+        updatedTargets = Array.isArray(data.targets) ? data.targets : [];
       }
 
-      // 2. Link selected Complaints mutually (FIR <-> Complaint)
-      const cmpLinkType = mapToComplaintLinkType(linkType);
-      for (const cmp of selectedTargetComplaints) {
-        updatedPrimary = await firService.linkComplaintToFir({
-          firId: updatedPrimary.id,
-          complaint: {
-            id: cmp.id,
-            complaintNumber: cmp.complaintNumber,
-            complainantName: cmp.complainantName,
-            incidentDate: cmp.incidentDate || cmp.createdAt,
-          },
-          linkType: cmpLinkType,
-          reason: finalReason,
-          officerName,
+      // 2. Link selected Complaints mutually (supports Cross-PS)
+      if (selectedTargetComplaints.length > 0) {
+        const res = await fetch("/api/linking/cross-ps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "LINK_FIR_TO_COMPLAINTS",
+            primaryFirId: primaryFir.id,
+            targetComplaintIds: selectedTargetComplaints.map((c) => c.id),
+            linkType,
+            reason: finalReason,
+            officerName,
+          }),
         });
-        await ComplaintService.linkComplaintToFirFull({
-          complaintId: cmp.id,
-          fir: {
-            id: updatedPrimary.id,
-            firNumber: updatedPrimary.firNumber,
-            cmsFirNumber: updatedPrimary.cmsFirNumber,
-            complainantName: updatedPrimary.complainantName,
-            firDate: updatedPrimary.firDate || updatedPrimary.createdAt,
-          },
-          linkType,
-          reason: finalReason,
-          officerName,
-        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to link complaints");
+        updatedPrimary = data.primary || updatedPrimary;
       }
+
+      await firPersistence.refresh().catch(() => {});
 
       const parts: string[] = [];
       if (updatedTargets.length > 0) parts.push(`${updatedTargets.length} FIR(s)`);
@@ -335,16 +418,24 @@ export function LinkDuplicateFIRModal({
     if (!manageFir) return;
     setSubmitting(true);
     try {
-      const res = await firService.delinkFirs({
-        primaryFirId: manageFir.id,
-        targetFirNumber,
-        targetFirId,
-        reason: "Delinked on officer directive",
-        officerName,
+      const res = await fetch("/api/linking/cross-ps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DELINK_FIR_FROM_FIR",
+          primaryFirId: manageFir.id,
+          targetFirId,
+          targetFirNumber,
+          reason: "Delinked on officer directive",
+          officerName,
+        }),
       });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delink FIR");
+      await firPersistence.refresh().catch(() => {});
       setToast(`FIR ${manageFir.firNumber} and ${targetFirNumber} have been delinked.`);
       setDelinkConfirmKey(null);
-      onSuccess({ primary: res.primary, targets: res.target ? [res.target] : [] });
+      onSuccess({ primary: data.primary || manageFir, targets: [] });
       setTimeout(() => setToast(null), 2000);
     } catch (err: any) {
       alert(`Error: ${err.message || "Failed to delink FIR"}`);
@@ -357,23 +448,24 @@ export function LinkDuplicateFIRModal({
     if (!manageFir) return;
     setSubmitting(true);
     try {
-      const updatedFir = await firService.delinkComplaintFromFir({
-        firId: manageFir.id,
-        complaintId,
-        complaintNumber,
-        reason: "Delinked on officer directive",
-        officerName,
+      const res = await fetch("/api/linking/cross-ps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DELINK_COMPLAINT_FROM_FIR",
+          complaintId: complaintId || complaintNumber,
+          firId: manageFir.id,
+          firNumber: manageFir.firNumber,
+          reason: "Delinked on officer directive",
+          officerName,
+        }),
       });
-      await ComplaintService.delinkComplaintFromFirFull({
-        complaintId: complaintId || complaintNumber,
-        firId: manageFir.id,
-        firNumber: manageFir.firNumber,
-        reason: "Delinked on officer directive",
-        officerName,
-      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delink complaint");
+      await firPersistence.refresh().catch(() => {});
       setToast(`Complaint ${complaintNumber} has been delinked from FIR ${manageFir.firNumber}.`);
       setDelinkConfirmKey(null);
-      onSuccess({ primary: updatedFir, targets: [] });
+      onSuccess({ primary: data.fir || manageFir, targets: [] });
       setTimeout(() => setToast(null), 2000);
     } catch (err: any) {
       alert(`Error: ${err.message || "Failed to delink complaint"}`);
@@ -459,66 +551,92 @@ export function LinkDuplicateFIRModal({
                   1. Select Primary Lead FIR <span className="text-red-500">*</span>
                 </label>
 
-                <div
-                  onClick={() => setIsPrimaryOpen(true)}
-                  className="w-full min-h-[42px] px-3.5 py-2 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-600 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                    {primaryFir ? (
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="font-mono font-bold text-xs text-purple-900 bg-purple-100 px-2 py-0.5 rounded shrink-0">
-                          {primaryFir.cmsFirNumber || primaryFir.firNumber}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800 truncate">
-                          {primaryFir.complainantName || "Unknown"}
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-mono truncate hidden sm:inline">
-                          • {formatDate(primaryFir.firDate || primaryFir.createdAt)}
-                        </span>
-                      </div>
-                    ) : (
-                      <input
-                        type="text"
-                        value={primarySearch}
-                        onChange={(e) => {
-                          setPrimarySearch(e.target.value);
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    onClick={() => setIsPrimaryOpen(true)}
+                    className="flex-1 min-w-[180px] min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-600 shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                      {primaryFir ? (
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="font-mono font-bold text-xs text-purple-900 bg-purple-100 px-2 py-0.5 rounded shrink-0">
+                            {primaryFir.cmsFirNumber || primaryFir.firNumber}
+                          </span>
+                          <span className="text-xs font-bold text-slate-800 truncate">
+                            {primaryFir.complainantName || "Unknown"}
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-mono truncate hidden sm:inline">
+                            • {formatDate(primaryFir.firDate || primaryFir.createdAt)}
+                          </span>
+                        </div>
+                      ) : (
+                        <input
+                          type="text"
+                          value={primarySearch}
+                          onChange={(e) => {
+                            setPrimarySearch(e.target.value);
+                            setIsPrimaryOpen(true);
+                          }}
+                          onFocus={() => setIsPrimaryOpen(true)}
+                          placeholder="Search by FIR no., name..."
+                          style={{ border: "none", boxShadow: "none" }}
+                          className="w-full text-xs text-slate-900 placeholder:text-slate-400 !bg-transparent !border-0 !shadow-none !p-0 outline-none"
+                        />
+                      )}
+                    </div>
+
+                    {primaryFir && !preSelectedFirId ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPrimaryFirId("");
+                          setPrimarySearch("");
                           setIsPrimaryOpen(true);
                         }}
-                        onFocus={() => setIsPrimaryOpen(true)}
-                        placeholder="Search by FIR number, complainant, station, or date..."
-                        className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
-                      />
+                        className="text-xs text-slate-500 hover:text-red-600 font-bold px-2 py-0.5 rounded cursor-pointer shrink-0"
+                      >
+                        Change
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsPrimaryOpen((prev) => !prev);
+                        }}
+                        className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform ${isPrimaryOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
                     )}
                   </div>
 
-                  {primaryFir && !preSelectedFirId ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPrimaryFirId("");
-                        setPrimarySearch("");
+                  <div className="flex items-center gap-1 shrink-0">
+                    <input
+                      type="date"
+                      value={primaryDateFilter}
+                      onChange={(e) => {
+                        setPrimaryDateFilter(e.target.value);
                         setIsPrimaryOpen(true);
                       }}
-                      className="text-xs text-slate-500 hover:text-red-600 font-bold px-2 py-0.5 rounded cursor-pointer shrink-0"
-                    >
-                      Change
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsPrimaryOpen((prev) => !prev);
-                      }}
-                      className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
-                    >
-                      <ChevronDown
-                        className={`w-4 h-4 transition-transform ${isPrimaryOpen ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                  )}
+                      aria-label="Filter Primary FIR by Date"
+                      className="h-[40px] px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-purple-600 cursor-pointer"
+                    />
+                    {primaryDateFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setPrimaryDateFilter("")}
+                        title="Clear date filter"
+                        className="h-[40px] px-2 text-xs font-bold text-slate-500 hover:text-red-600 bg-white border border-slate-300 rounded-xl cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {isPrimaryOpen && (
@@ -571,9 +689,6 @@ export function LinkDuplicateFIRModal({
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
                       2. Select Target FIRs / Complaints <span className="text-red-500">*</span>
                     </label>
-                    <span className="text-[11px] font-normal text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 whitespace-nowrap">
-                      multiple can be selected
-                    </span>
                   </div>
                   {totalSelectedTargets > 0 && (
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
@@ -582,48 +697,75 @@ export function LinkDuplicateFIRModal({
                   )}
                 </div>
 
-                {/* Tabs */}
-                <div className="flex items-center gap-1 p-1 mb-2 bg-slate-100 rounded-xl border border-slate-200 w-fit">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetTab("FIRS");
-                      setIsTargetOpen(true);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      targetTab === "FIRS"
-                        ? "bg-white text-purple-800 shadow-2xs border border-purple-200"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    <Shield className="w-3.5 h-3.5" />
-                    <span>FIRs</span>
-                    {selectedTargetFirs.length > 0 && (
-                      <span className="px-1.5 py-0.2 bg-purple-600 text-white rounded-full text-[10px] font-bold">
-                        {selectedTargetFirs.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetTab("COMPLAINTS");
-                      setIsTargetOpen(true);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      targetTab === "COMPLAINTS"
-                        ? "bg-white text-blue-800 shadow-2xs border border-blue-200"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Complaints</span>
-                    {selectedTargetComplaints.length > 0 && (
-                      <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
-                        {selectedTargetComplaints.length}
-                      </span>
-                    )}
-                  </button>
+                {/* Radio Options + Cross-PS Scope Filter */}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-4 px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 w-fit">
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="fir-link-target-type"
+                        checked={targetTab === "FIRS"}
+                        onChange={() => {
+                          setTargetTab("FIRS");
+                          setIsTargetOpen(true);
+                        }}
+                        className="accent-purple-700 cursor-pointer"
+                      />
+                      <span>FIRs</span>
+                      {selectedTargetFirs.length > 0 && (
+                        <span className="px-1.5 py-0.2 bg-purple-600 text-white rounded-full text-[10px] font-bold">
+                          {selectedTargetFirs.length}
+                        </span>
+                      )}
+                    </label>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="fir-link-target-type"
+                        checked={targetTab === "COMPLAINTS"}
+                        onChange={() => {
+                          setTargetTab("COMPLAINTS");
+                          setIsTargetOpen(true);
+                        }}
+                        className="accent-purple-700 cursor-pointer"
+                      />
+                      <span>Complaints</span>
+                      {selectedTargetComplaints.length > 0 && (
+                        <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
+                          {selectedTargetComplaints.length}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-4 px-3 py-1.5 bg-purple-50/70 rounded-xl border border-purple-200/80">
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-purple-900 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="fir-link-ps-scope"
+                        checked={crossPsFilter === "MY_PS"}
+                        onChange={() => {
+                          setCrossPsFilter("MY_PS");
+                          setSelectedTargetPs("");
+                        }}
+                        className="accent-purple-700 cursor-pointer"
+                      />
+                      <span>Same PS</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-purple-900 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="fir-link-ps-scope"
+                        checked={crossPsFilter === "OTHER_PS"}
+                        onChange={() => {
+                          setCrossPsFilter("OTHER_PS");
+                          setSelectedTargetPs("");
+                        }}
+                        className="accent-purple-700 cursor-pointer"
+                      />
+                      <span>Other PS</span>
+                    </label>
+                  </div>
                 </div>
 
                 {/* Selected Pills */}
@@ -690,42 +832,85 @@ export function LinkDuplicateFIRModal({
                   </div>
                 )}
 
-                {/* Search Box / Dropdown Trigger */}
-                <div
-                  onClick={() => setIsTargetOpen(true)}
-                  className="w-full min-h-[42px] px-3.5 py-2 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-600 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                {/* Compact Search Box + Police Station Dropdown + Date Filter */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    onClick={() => setIsTargetOpen(true)}
+                    className="flex-1 min-w-[180px] min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-600 shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                      <input
+                        type="text"
+                        value={targetTab === "FIRS" ? targetFirSearch : targetComplaintSearch}
+                        onChange={(e) => {
+                          if (targetTab === "FIRS") setTargetFirSearch(e.target.value);
+                          else setTargetComplaintSearch(e.target.value);
+                          setIsTargetOpen(true);
+                        }}
+                        onFocus={() => setIsTargetOpen(true)}
+                        placeholder={
+                          targetTab === "FIRS"
+                            ? "Search by FIR no., name..."
+                            : "Search by complaint no., name..."
+                        }
+                        style={{ border: "none", boxShadow: "none" }}
+                        className="w-full text-xs text-slate-900 placeholder:text-slate-400 !bg-transparent !border-0 !shadow-none !p-0 outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsTargetOpen((prev) => !prev);
+                      }}
+                      className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
+                    >
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${isTargetOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  </div>
+
+                  <select
+                    value={selectedTargetPs}
+                    onChange={(e) => {
+                      setSelectedTargetPs(e.target.value);
+                      setIsTargetOpen(true);
+                    }}
+                    aria-label="Filter by Police Station"
+                    className="h-[40px] w-44 shrink-0 px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 font-medium outline-none focus:border-purple-600 cursor-pointer"
+                  >
+                    <option value="">All Police Stations</option>
+                    {availableTargetStations.map((ps) => (
+                      <option key={ps} value={ps}>
+                        {ps}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex items-center gap-1 shrink-0">
                     <input
-                      type="text"
-                      value={targetTab === "FIRS" ? targetFirSearch : targetComplaintSearch}
+                      type="date"
+                      value={targetDateFilter}
                       onChange={(e) => {
-                        if (targetTab === "FIRS") setTargetFirSearch(e.target.value);
-                        else setTargetComplaintSearch(e.target.value);
+                        setTargetDateFilter(e.target.value);
                         setIsTargetOpen(true);
                       }}
-                      onFocus={() => setIsTargetOpen(true)}
-                      placeholder={
-                        targetTab === "FIRS"
-                          ? "Search target FIRs by FIR number, complainant, station, or date..."
-                          : "Search target complaints by number, name, place, or date..."
-                      }
-                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
+                      aria-label="Filter by Date"
+                      className="h-[40px] px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-purple-600 cursor-pointer"
                     />
+                    {targetDateFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setTargetDateFilter("")}
+                        title="Clear date filter"
+                        className="h-[40px] px-2 text-xs font-bold text-slate-500 hover:text-red-600 bg-white border border-slate-300 rounded-xl cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsTargetOpen((prev) => !prev);
-                    }}
-                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
-                  >
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${isTargetOpen ? "rotate-180" : ""}`}
-                    />
-                  </button>
                 </div>
 
                 {/* Target Multi-Select Dropdown */}
@@ -834,13 +1019,18 @@ export function LinkDuplicateFIRModal({
                                 className="w-4 h-4 text-blue-600 rounded border-slate-300 cursor-pointer shrink-0"
                               />
                               <div className="space-y-0.5 truncate">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-mono font-bold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">
                                     {c.complaintNumber}
                                   </span>
                                   <span className="font-bold text-slate-900 truncate">
                                     {c.complainantName}
                                   </span>
+                                  {c.policeStation && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                                      {c.policeStation}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[11px] text-slate-500 truncate">
                                   {c.incidentPlace || "N/A"}

@@ -580,3 +580,43 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
   patchFirReadCache(saved);
   return saved;
 }
+
+export async function saveCrossPsFirUpdates(
+  ids: string[],
+  updater: (byId: Map<string, FIRItem>) => FIRItem[],
+  actorId: string
+): Promise<FIRItem[]> {
+  if (!ids.length) return [];
+  const run = async (db?: Prisma.TransactionClient) => {
+    const locations = await readMasterLocationReferences(db);
+    const existing = usesPostgresStore()
+      ? (await readCaseRecordsByIds<FIRItem>('firs', ids, file(), db)).map((r) =>
+          canonicalFirRecord(locations.caseRecord(r, 'name'))
+        )
+      : (await readFirRecords(db)).filter((r) => ids.includes(r.id));
+    const byId = new Map(existing.map((r) => [r.id, r]));
+    const updated = updater(byId).map((next) => {
+      const old = byId.get(next.id);
+      return canonicalFirRecord({
+        ...next,
+        persistenceVersion: (old?.persistenceVersion || 0) + 1,
+        updatedAt: new Date().toISOString(),
+      });
+    });
+    if (updated.length) {
+      await writeCaseRecordSubset(
+        'firs',
+        file(),
+        updated.map((record) => locations.caseRecord(record, 'id')),
+        db,
+        actorId
+      );
+    }
+    return updated;
+  };
+  const saved = usesPostgresStore()
+    ? await withCaseRecordTransaction('firs', (db) => run(db), 60000)
+    : await run();
+  patchFirReadCache(saved);
+  return saved;
+}

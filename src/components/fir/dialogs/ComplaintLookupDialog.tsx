@@ -24,6 +24,8 @@ export function ComplaintLookupDialog({
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,8 +63,18 @@ export function ComplaintLookupDialog({
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return complaints;
     return complaints.filter((c) => {
+      if (fromDate || toDate) {
+        if (!c.createdAt) return false;
+        const d = new Date(c.createdAt);
+        if (Number.isNaN(d.getTime())) return false;
+        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate()
+        ).padStart(2, "0")}`;
+        if (fromDate && localDate < fromDate) return false;
+        if (toDate && localDate > toDate) return false;
+      }
+      if (!q) return true;
       const statusText = String(getMainComplaintStatus(c) || "").toLowerCase();
       return (
         (c.complaintNumber || "").toLowerCase().includes(q) ||
@@ -73,7 +85,7 @@ export function ComplaintLookupDialog({
         statusText.includes(q)
       );
     });
-  }, [complaints, searchQuery]);
+  }, [complaints, searchQuery, fromDate, toDate]);
 
   if (!isOpen) return null;
 
@@ -102,18 +114,58 @@ export function ComplaintLookupDialog({
           </button>
         </div>
 
-        {/* Search Bar */}
+        {/* Search & Date Filter Bar */}
         <div className="p-3 bg-slate-50 border-b border-slate-200 shrink-0">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by Complaint No., complainant name, mobile, subject, or status..."
-              className="w-full h-9 pl-9 pr-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 outline-none focus:border-[#203c88]"
-              autoFocus
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by Complaint No., name, mobile, subject, status..."
+                className="w-full h-9 pl-9 pr-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 outline-none focus:border-[#203c88]"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <label className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-600">From</span>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  aria-label="From date"
+                  className="h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 outline-none focus:border-[#203c88] cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-600">To</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  aria-label="To date"
+                  className="h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 outline-none focus:border-[#203c88] cursor-pointer"
+                />
+              </label>
+
+              {(fromDate || toDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromDate("");
+                    setToDate("");
+                  }}
+                  className="h-9 px-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
+                  title="Clear date filter"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

@@ -206,7 +206,7 @@ export function CrimeDetailModal({
         ? fir.accusedList.map((a, idx) => ({
             id: a.id || `acc-${idx + 1}`,
             accusedType: a.isIdentified ? "Known" : "Unknown",
-            name: a.name || "Unknown suspect",
+            name: a.name || "Unknown accused",
             alias: a.alias || "",
             gender: "Male",
             age: "25-35",
@@ -218,7 +218,7 @@ export function CrimeDetailModal({
             {
               id: "acc-1",
               accusedType: "Unknown",
-              name: "अज्ञात संदिग्ध (Unknown Suspect)",
+              name: "अज्ञात अभियुक्त (Unknown Accused)",
               alias: "",
               gender: "Male",
               age: "25-35",
@@ -667,7 +667,7 @@ export function CrimeDetailModal({
   const crimeDetailTabs = [
     { key: "place", shortLabel: "Place of Occurrence", label: "1. Place of Occurrence (घटना स्थल)", icon: MapPin },
     { key: "modus", shortLabel: `Modus Operandi (${modusList.length})`, label: `2. Modus Operandi (${modusList.length})`, icon: Compass },
-    { key: "accused", shortLabel: `Accused / Suspects (${accusedEntries.length})`, label: `3. Accused / Suspects (${accusedEntries.length})`, icon: User },
+    { key: "accused", shortLabel: `Accused (${accusedEntries.length})`, label: `3. Accused (${accusedEntries.length})`, icon: User },
     { key: "victim", shortLabel: `Victim Details (${victimEntries.length})`, label: `4. Victim Details (${victimEntries.length})`, icon: Shield },
     { key: "witness", shortLabel: `Witness Details (${witnessEntries.length})`, label: `5. Witness Details (${witnessEntries.length})`, icon: Eye },
     { key: "property", shortLabel: `Property of Interest (${propertyEntries.length})`, label: `6. Property of Interest (${propertyEntries.length})`, icon: Layers },
@@ -1313,7 +1313,7 @@ export function CrimeDetailModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Name / Suspect Label *</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Accused Name *</label>
                     <input
                       type="text"
                       value={accusedName}
@@ -1384,7 +1384,7 @@ export function CrimeDetailModal({
                     <tr>
                       <th className="p-2.5">S.No</th>
                       <th className="p-2.5">Type</th>
-                      <th className="p-2.5">Name / Suspect</th>
+                      <th className="p-2.5">Accused Name</th>
                       <th className="p-2.5">Age / Gender</th>
                       <th className="p-2.5">Physical Description</th>
                       <th className="p-2.5 text-right">Action</th>
@@ -2915,7 +2915,7 @@ export function CrimeDetailModal({
                   {/* Section 8: Suspected / Accused Persons */}
                   <div className="mb-4">
                     <div className="font-bold text-xs mb-1">
-                      8. Details of Suspected / Accused Persons (संदिग्ध / अभियुक्तों का विवरण):
+                      8. Details of Accused Persons (अभियुक्तों का विवरण):
                     </div>
                     <table className="w-full border-collapse border border-slate-600 text-[10px]">
                       <thead>
