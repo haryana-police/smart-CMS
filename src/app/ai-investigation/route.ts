@@ -1,4 +1,5 @@
 import { sessionUser } from '@/lib/serverSession';
+import { isDeveloperAdmin } from '@/lib/developerAdmin';
 import { AiInvestigationError, launchAiInvestigation } from '@/services/aiInvestigationService';
 
 export const runtime = 'nodejs';
@@ -53,6 +54,19 @@ export async function GET(req: Request): Promise<Response> {
         'Cache-Control': 'no-store',
       },
     });
+  }
+
+  if (!isDeveloperAdmin(user)) {
+    return new Response(
+      renderErrorHtml('AI Investigation is restricted strictly to Developer Admin.', '/', 'Back to smart-CMS'),
+      {
+        status: 403,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
   }
 
   const url = new URL(req.url);

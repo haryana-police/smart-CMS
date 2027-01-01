@@ -514,6 +514,7 @@ export function RoleAdaptiveWorkspace({
                 <p className="text-xs text-emerald-900 leading-snug">
                   डायल 112 कंट्रोल रूम से प्राप्त इवेंट्स, ERV वाहन स्थिति व रिस्पांस टाइम मॉनिटरिंग।
                 </p>
+                {currentUser?.id === "cms_developer_admin" && (
                 <div className="pt-1">
                   <a
                     href="/ai-investigation?view=telecom"
@@ -525,6 +526,7 @@ export function RoleAdaptiveWorkspace({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </a>
                 </div>
+                )}
               </div>
             </div>
           </div>

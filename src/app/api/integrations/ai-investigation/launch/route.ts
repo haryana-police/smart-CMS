@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { apiAccess } from '@/lib/apiSecurity';
+import { isDeveloperAdmin } from '@/lib/developerAdmin';
 import { resolveReachableInvestigationServer } from '@/lib/aiInvestigationProcess';
 import { getInvestigationUrls, getInvestigationSsoSecret, AiInvestigationConfigError } from '@/lib/aiInvestigationSso';
 import { AiInvestigationError, launchAiInvestigation } from '@/services/aiInvestigationService';
@@ -15,6 +16,9 @@ const LaunchRequestSchema = z.object({
 export async function GET(req: Request) {
   const user = await apiAccess(req);
   if (user instanceof Response) return user;
+  if (!isDeveloperAdmin(user)) {
+    return Response.json({ error: 'AI Investigation is restricted strictly to Developer Admin.' }, { status: 403 });
+  }
 
   try {
     getInvestigationSsoSecret();
@@ -37,6 +41,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await apiAccess(req);
   if (user instanceof Response) return user;
+  if (!isDeveloperAdmin(user)) {
+    return Response.json({ error: 'AI Investigation is restricted strictly to Developer Admin.' }, { status: 403 });
+  }
 
   let body: unknown = {};
   try {

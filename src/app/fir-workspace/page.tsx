@@ -238,7 +238,8 @@ export default function FIRWorkspacePage() {
           </Card>
         </Link>
 
-        {/* 8. AI Investigation (InvestiQ) */}
+        {/* 8. AI Investigation (InvestiQ — Developer Admin only) */}
+        {currentUser?.id === "cms_developer_admin" && (
         <a href="/ai-investigation" target="_blank" rel="noopener noreferrer" className="block group">
           <Card className="border-indigo-200 hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer bg-white group-hover:bg-indigo-50/30 h-full">
             <CardContent className="p-3.5 flex flex-col justify-between h-full">
@@ -259,6 +260,7 @@ export default function FIRWorkspacePage() {
             </CardContent>
           </Card>
         </a>
+        )}
       </div>
     </div>
   );
