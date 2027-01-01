@@ -445,44 +445,44 @@ export function GDRecordModal({
                   </span>
                 </h5>
                 <div className="grid grid-cols-4 max-[399px]:grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
-                  {record.relatedRecords.complaintNumber && (
+                  {record.relatedRecords?.complaintNumber && (
                     <div className="p-1.5 border border-slate-300">
                       <span className="text-slate-600 block text-[9px] font-sans">
                         {isHindi ? "शिकायत सं:" : "Complaint No:"}
                       </span>
-                      <strong className="text-slate-950">{record.relatedRecords.complaintNumber}</strong>
+                      <strong className="text-slate-950">{record.relatedRecords?.complaintNumber}</strong>
                     </div>
                   )}
-                  {record.relatedRecords.firNumber && (
+                  {record.relatedRecords?.firNumber && (
                     <div className="p-1.5 border border-slate-300">
                       <span className="text-slate-600 block text-[9px] font-sans">
                         {isHindi ? "FIR सं:" : "FIR No:"}
                       </span>
-                      <strong className="text-slate-950">{record.relatedRecords.firNumber}</strong>
+                      <strong className="text-slate-950">{record.relatedRecords?.firNumber}</strong>
                     </div>
                   )}
-                  {record.relatedRecords.vehicleNumber && (
+                  {record.relatedRecords?.vehicleNumber && (
                     <div className="p-1.5 border border-slate-300">
                       <span className="text-slate-600 block text-[9px] font-sans">
                         {isHindi ? "वाहन सं:" : "Vehicle No:"}
                       </span>
-                      <strong className="text-slate-950">{record.relatedRecords.vehicleNumber}</strong>
+                      <strong className="text-slate-950">{record.relatedRecords?.vehicleNumber}</strong>
                     </div>
                   )}
-                  {record.relatedRecords.personName && (
+                  {record.relatedRecords?.personName && (
                     <div className="p-1.5 border border-slate-300">
                       <span className="text-slate-600 block text-[9px] font-sans">
                         {isHindi ? "व्यक्ति / अभियुक्त:" : "Person / Accused:"}
                       </span>
-                      <strong className="text-slate-950">{record.relatedRecords.personName}</strong>
+                      <strong className="text-slate-950">{record.relatedRecords?.personName}</strong>
                     </div>
                   )}
-                  {record.relatedRecords.destinationLocation && (
+                  {record.relatedRecords?.destinationLocation && (
                     <div className="p-1.5 border border-slate-300 col-span-2">
                       <span className="text-slate-600 block text-[9px] font-sans">
                         {isHindi ? "गंतव्य / स्थान:" : "Destination / Location:"}
                       </span>
-                      <strong className="text-slate-950">{record.relatedRecords.destinationLocation}</strong>
+                      <strong className="text-slate-950">{record.relatedRecords?.destinationLocation}</strong>
                     </div>
                   )}
                 </div>
