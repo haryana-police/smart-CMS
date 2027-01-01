@@ -1354,11 +1354,14 @@ function NoticeTemplatesContent() {
   const isCustomUploaded = Boolean(customTemplates[activeTemplate]);
 
   return (
-    <div className="space-y-5 animate-in fade-in-50 pb-20">
+    <div className="-mx-2 -mt-2 sm:-mx-6 sm:-mt-3 px-1 pt-2 space-y-1.5 animate-in fade-in-50 pb-20">
       {validationError && <div role="alert" className="p-3 border border-red-300 bg-red-50 text-red-800 rounded">{validationError}</div>}
+      {/* Unified Single-Border Card: Nav + Complaint Header */}
+      <div className={`no-print bg-white border border-slate-200 divide-y divide-slate-100 ${complaint ? "rounded-t-xl border-b-0" : "rounded-xl shadow-2xs"}`}>
       {/* Top Workspace Navigation Tabs */}
       <EnquiryWorkspaceNav
         complaintId={complaint?.id}
+        seamless
       />
 
       {/* 1. REQUIRED COMPLAINT & PERSON SELECTION ANALYSIS HEADER */}
@@ -1369,7 +1372,9 @@ function NoticeTemplatesContent() {
         onPersonSelect={handlePersonSelected}
         selectedComplaintId={complaint?.id}
         selectedPersonId={selectedPerson?.id}
+        className="!border-0 !rounded-none !shadow-none !bg-transparent"
       />
+      </div>
 
       {!complaint && (
         <div className="py-4 text-center">
@@ -1380,10 +1385,10 @@ function NoticeTemplatesContent() {
       )}
 
       {complaint && (
-        <div className="space-y-4">
+        <div className="space-y-1.5 -mt-1.5">
           {/* ================= 1. WORKSPACE TOP BAR (NO-PRINT) ================= */}
-          <div className="no-print space-y-3">
-        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="no-print space-y-1.5">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-b-xl border-x border-b border-t border-slate-200 border-t-slate-100 shadow-2xs">
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0 max-[700px]:contents">
             {/* Template Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5 min-w-0 w-full sm:w-auto" ref={templateDropdownRef}>
@@ -1587,17 +1592,6 @@ function NoticeTemplatesContent() {
               )}
             </div>
 
-            {/* Reset Button */}
-            <button
-              type="button"
-              onClick={handleResetSample}
-              className="min-h-[44px] md:min-h-0 md:h-8 px-2.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded text-xs font-semibold flex items-center gap-1 border border-transparent hover:border-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
-              title="Reset this template"
-            >
-              <RotateCcw className="w-3 h-3 text-slate-500" />
-              <span>Reset</span>
-            </button>
-
             {/* Combined Format & Sections Dropdown (Border, Font, Sections) */}
             <details className="relative shrink-0">
               <summary className="h-8 list-none px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-1 select-none">
@@ -1666,73 +1660,58 @@ function NoticeTemplatesContent() {
                 </div>
               </div>
             </details>
-
-            {/* Add Custom Section (Icon-only) */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleAddClause()}
-              className="h-8 w-8 p-0 bg-white hover:bg-purple-50 text-purple-700 border-purple-300 cursor-pointer shrink-0 flex items-center justify-center"
-              title="Add Custom Section"
-              aria-label="Add Custom Section"
-            >
-              <Plus className="w-4 h-4 text-purple-600" />
-            </Button>
           </div>
 
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 max-[700px]:contents">
-            {/* Upload Document in Any Format (Icon-only) */}
-            <div className="relative">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLoading}
-                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:h-8 md:w-8 p-0 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
-                title="Upload document in any format (PDF, Word DOCX, Image, Text)"
-                aria-label="Upload Document (Any Format)"
-              >
-                {uploadLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                ) : (
-                  <UploadCloud className="w-4 h-4 text-blue-600" />
+            {activeTemplate === "haryana_notice" && (
+              <div className="flex items-center gap-1.5 no-print">
+                <button
+                  type="button"
+                  onClick={() => setNoticeEditMode("guided")}
+                  className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
+                    noticeEditMode === "guided"
+                      ? "bg-blue-600 text-white shadow-xs"
+                      : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+                  }`}
+                  title={language === "hi" ? "संरचित प्रारूप" : "Guided Fields"}
+                >
+                  📋
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!formData.haryanaNoticeFullText) {
+                      const defaultFull = buildDefaultHaryanaNoticeText();
+                      handleFieldChange("haryanaNoticeFullText", defaultFull);
+                    }
+                    setNoticeEditMode("fulltext");
+                  }}
+                  className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
+                    noticeEditMode === "fulltext"
+                      ? "bg-purple-600 text-white shadow-xs"
+                      : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+                  }`}
+                  title={language === "hi" ? "पूर्ण मुक्त संपादन" : "Full Free-Text"}
+                >
+                  ✍️
+                </button>
+                {noticeEditMode === "fulltext" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const refreshed = buildDefaultHaryanaNoticeText();
+                      handleFieldChange("haryanaNoticeFullText", refreshed);
+                    }}
+                    title="मूल प्रारूप टेक्स्ट पुनः लोड करें"
+                    className="h-8 px-2.5 text-xs font-semibold text-slate-600 hover:text-slate-950 bg-white border border-slate-300 rounded-lg cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    रीसेट
+                  </button>
                 )}
-              </Button>
-            </div>
-
-            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" language={language} title={activeTemplate.replace(/_/g, " ")} iconOnly onDraft={text => handleFieldChange("allegationsBrief", text)} />}
-            {/* Always-visible Save to Complaint Button (Icon-only) */}
-            <Button
-              onClick={() => {
-                if (complaint) {
-                  handleSaveToComplaint();
-                } else {
-                  setSelectComplaintModalOpen(true);
-                }
-              }}
-              disabled={saveLoading}
-              variant="primary"
-              size="sm"
-              className="h-8 w-8 p-0 bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs cursor-pointer"
-              title={saveLoading ? "Saving..." : complaint ? "Save to Complaint" : "Save to Complaint..."}
-              aria-label={saveLoading ? "Saving..." : "Save to Complaint"}
-            >
-              {saveSuccess ? (
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-            </Button>
-
+              </div>
+            )}
+            {complaint && <CaseDraftButton key={complaint.id + activeTemplate} module="COMPLAINT" caseId={complaint.id} purpose="document" language={language} title={activeTemplate.replace(/_/g, " ")} onDraft={text => handleFieldChange("allegationsBrief", text)} />}
           </div>
         </div>
 
@@ -1784,7 +1763,7 @@ function NoticeTemplatesContent() {
       </div>
 
       {/* ================= 2. IN-PLACE DOCUMENT EDITOR & PREVIEW ================= */}
-      <div className="w-full max-w-5xl mx-auto space-y-4">
+      <div className="w-full space-y-2">
         <div
           ref={documentRef}
           className={`cms-paper-sheet bg-white rounded-2xl p-4 sm:p-12 text-slate-900 font-sans transition-all space-y-6 overflow-x-hidden ${
@@ -1849,56 +1828,6 @@ function NoticeTemplatesContent() {
           {/* ================= TEMPLATE 1: HARYANA POLICE APPEARANCE NOTICE (हरियाणा पुलिस सूचना-पत्र) ================= */}
           {activeTemplate === "haryana_notice" && (
             <div className="space-y-6 text-slate-950 font-sans text-sm">
-              {/* Customization & Editing Mode Switcher */}
-              <div className="flex items-center justify-end gap-1.5 no-print">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setNoticeEditMode("guided")}
-                    className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
-                      noticeEditMode === "guided"
-                        ? "bg-blue-600 text-white shadow-xs"
-                        : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
-                    }`}
-                    title={language === "hi" ? "संरचित प्रारूप" : "Guided Fields"}
-                  >
-                    📋
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!formData.haryanaNoticeFullText) {
-                        const defaultFull = buildDefaultHaryanaNoticeText();
-                        handleFieldChange("haryanaNoticeFullText", defaultFull);
-                      }
-                      setNoticeEditMode("fulltext");
-                    }}
-                    className={`h-8 w-8 p-0 rounded-lg font-bold text-sm flex items-center justify-center transition-all cursor-pointer ${
-                      noticeEditMode === "fulltext"
-                        ? "bg-purple-600 text-white shadow-xs"
-                        : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
-                    }`}
-                    title={language === "hi" ? "पूर्ण मुक्त संपादन" : "Full Free-Text"}
-                  >
-                    ✍️
-                  </button>
-                  {noticeEditMode === "fulltext" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const refreshed = buildDefaultHaryanaNoticeText();
-                        handleFieldChange("haryanaNoticeFullText", refreshed);
-                      }}
-                      title="मूल प्रारूप टेक्स्ट पुनः लोड करें"
-                      className="min-h-[44px] md:min-h-0 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-950 bg-white border border-slate-300 rounded cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3 inline mr-1" />
-                      रीसेट
-                    </button>
-                  )}
-                </div>
-              </div>
-
               {/* Desktop: Single row (थाना/यूनिट | हरियाणा पुलिस | जिला) | Mobile: Stacked */}
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 font-bold text-base text-slate-950 pt-2">
                 {/* 1. शीर्ष हेडिंग: हरियाणा पुलिस (Mobile: top centered, Desktop: center column) */}

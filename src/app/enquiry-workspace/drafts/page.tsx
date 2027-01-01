@@ -348,15 +348,15 @@ function RecommendationDropdown({
     "Officer Review Required (Blank / Custom)";
 
   return (
-    <div ref={containerRef} className="relative flex-1 sm:flex-initial min-w-0 w-full sm:w-[260px]">
+    <div ref={containerRef} className="relative flex-1 sm:flex-initial min-w-0 w-full sm:w-[270px]">
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[38px] flex items-center justify-between gap-2 text-left text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer"
+        className="w-full h-9 flex items-center justify-between gap-2 text-left text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer"
       >
-        <span className="whitespace-normal break-words leading-snug">{activeLabel}</span>
+        <span className="truncate leading-snug">{activeLabel}</span>
         <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -1585,10 +1585,13 @@ function EnquiryDraftsContent() {
   const isMultiCol = columns.length > 0;
 
   return (
-    <div className="space-y-5 animate-in fade-in-50 pb-20 max-[700px]:pb-28 touch-pan-y">
+    <div className="-mx-2 -mt-2 sm:-mx-6 sm:-mt-3 px-1 pt-2 space-y-1.5 animate-in fade-in-50 pb-20 max-[700px]:pb-28 touch-pan-y">
+      {/* Unified Single-Border Card: Nav + Complaint Header */}
+      <div className={`no-print bg-white border border-slate-200 divide-y divide-slate-100 ${complaint ? "rounded-t-xl border-b-0" : "rounded-xl shadow-2xs"}`}>
       {/* Top Workspace Navigation Tabs */}
       <EnquiryWorkspaceNav
         complaintId={complaint?.id}
+        seamless
       />
 
 
@@ -1598,41 +1601,16 @@ function EnquiryDraftsContent() {
         showPersonDropdown={false}
         onComplaintSelect={handleComplaintSelected}
         selectedComplaintId={complaint?.id}
-        className="[&_select]:h-9 [&_select]:py-1"
+        className="[&_select]:h-9 [&_select]:py-1 !border-0 !rounded-none !shadow-none !bg-transparent"
         actions={
           complaint ? (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 w-full sm:w-auto min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 w-full sm:w-auto min-w-0 lg:mr-auto">
                 <label className="text-xs font-bold text-slate-700 whitespace-nowrap shrink-0">Recommendation:</label>
                 <RecommendationDropdown
                   value={selectedClassification || analysisResult?.classification || "REVIEW_REQUIRED"}
                   onChange={handleChangeClassification}
                 />
-              </div>
-              <div className="relative">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadLoading}
-                  className="h-10 w-10 p-0 inline-flex items-center justify-center border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
-                  title="Upload Document (Any Format)"
-                  aria-label="Upload Document (Any Format)"
-                >
-                  {uploadLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                  ) : (
-                    <UploadCloud className="w-4 h-4 text-blue-600" />
-                  )}
-                </Button>
               </div>
               <CaseDraftButton
                 key={complaint.id + title + columns.length}
@@ -1661,34 +1639,11 @@ function EnquiryDraftsContent() {
                   })
                 }
               />
-              <Button
-                onClick={() => {
-                  if (complaint) {
-                    handleSaveToComplaint();
-                  } else {
-                    setSelectComplaintModalOpen(true);
-                  }
-                }}
-                disabled={saveLoading}
-                variant="primary"
-                size="sm"
-                title={saveSuccess ? "Report Saved in Reports!" : saveLoading ? "Saving..." : "Save in Reports"}
-                aria-label={saveSuccess ? "Report Saved in Reports!" : saveLoading ? "Saving..." : "Save in Reports"}
-                className="h-10 w-10 p-0 bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shadow-xs cursor-pointer"
-              >
-                {saveSuccess ? (
-                  <CheckCircle2 className="w-4 h-4 text-white" />
-                ) : saveLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-              </Button>
             </>
           ) : null
         }
-        iconOnlyDossier
       />
+      </div>
 
       {!complaint && (
         <div className="py-4 text-center">
@@ -1699,11 +1654,11 @@ function EnquiryDraftsContent() {
       )}
 
       {complaint && (
-        <div className="space-y-4">
+        <div className="space-y-1.5 -mt-1.5">
           {/* ================= 1. TOP HEADER & WORKSPACE TOOLBAR (NO-PRINT) ================= */}
-          <div className="no-print space-y-3">
-        {/* Navigation & Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="no-print space-y-1.5">
+        {/* Navigation & Action Bar (joined seamlessly to card above) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-b-xl border-x border-b border-t border-slate-200 border-t-slate-100 shadow-2xs">
           <div className="flex flex-wrap items-center gap-2 min-w-0 max-[700px]:contents">
             {/* Police Proforma Format Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5 max-[700px]:w-full min-w-0" ref={proformaDropdownRef}>
@@ -1920,7 +1875,7 @@ function EnquiryDraftsContent() {
       </div>
 
       {/* ================= 2. THE DOCUMENT SHEET (EXACT POLICE A4 PROFORMA) ================= */}
-      <div className="w-full max-w-4xl mx-auto space-y-4">
+      <div className="w-full space-y-2">
         <div
           ref={documentRef}
           className="cms-paper-sheet bg-white border-2 border-slate-300 rounded-2xl p-4 sm:p-14 shadow-lg text-black font-sans transition-all space-y-4 overflow-x-hidden [&_textarea]:touch-pan-y [&_input]:touch-pan-y"

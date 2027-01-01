@@ -1,9 +1,12 @@
 import 'server-only';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { prisma } from '@/lib/prisma';
 
 export const AI_CONFIG_DOC_PATH = 'system:ai-features-config:v1';
 export const PROVIDER_ID_REGEX = /^[a-z][a-z0-9-]{1,48}$/;
+export const ENV_KEY_NAME_REGEX = /^[A-Z][A-Z0-9_]{2,64}$/;
 const CACHE_TTL_MS = 15_000;
 
 export type AiApiProtocol = 'openai_chat' | 'gemini_native' | 'anthropic_messages';
@@ -237,6 +240,7 @@ export interface StoredAiProvider {
   mode: 'preset' | 'custom';
   protocol: AiApiProtocol;
   baseUrl: string;
+  envKeyName?: string | null;
   encryptedApiKey?: string | null;
   apiKeyHint?: string | null;
   models: string[];
@@ -252,8 +256,9 @@ export interface SanitizedAiProvider {
   mode: 'preset' | 'custom';
   protocol: AiApiProtocol;
   baseUrl: string;
+  envKeyName: string | null;
   hasKey: boolean;
-  keySource: 'db' | 'env' | 'none';
+  keySource: 'env' | 'none';
   apiKeyHint: string | null;
   models: string[];
   modelMeta?: Record<string, AiModelMeta>;
@@ -353,13 +358,87 @@ export function normalizeBaseUrl(rawUrl: string): string {
   return parsed.toString().replace(/\/+$/, '');
 }
 
-function getEnvApiKeyForProvider(providerId: string): string | null {
-  const preset = AI_PROVIDER_PRESETS.find((p) => p.id === providerId);
-  if (preset?.envKeyName) {
-    const value = process.env[preset.envKeyName]?.trim();
-    if (value) return value;
+export function resolveEnvKeyName(providerId: string, customEnvKeyName?: string | null): string | null {
+  const candidate = customEnvKeyName?.trim().toUpperCase();
+  if (candidate && ENV_KEY_NAME_REGEX.test(candidate)) {
+    return candidate;
   }
-  return null;
+  const preset = AI_PROVIDER_PRESETS.find((p) => p.id === providerId);
+  return preset?.envKeyName || null;
+}
+
+function getEnvApiKeyForProvider(providerId: string, customEnvKeyName?: string | null): string | null {
+  const envKeyName = resolveEnvKeyName(providerId, customEnvKeyName);
+  if (!envKeyName) return null;
+  const value = process.env[envKeyName]?.trim();
+  return value || null;
+}
+
+/**
+ * Safely upsert a single AI API key into the host/mounted .env file and update
+ * process.env immediately so no restart is required. Never writes to PostgreSQL.
+ */
+export function upsertEnvFileKey(
+  rawEnvKeyName: string,
+  rawValue: string
+): { filePath: string; fileName: string } {
+  const envKeyName = rawEnvKeyName.trim().toUpperCase();
+  if (!ENV_KEY_NAME_REGEX.test(envKeyName)) {
+    throw new Error('Invalid Env Variable Name. Use UPPER_SNAKE_CASE (e.g. OPENROUTER_API_KEY).');
+  }
+  const cleanValue = rawValue.trim();
+  if (!cleanValue) {
+    throw new Error('API key value cannot be empty.');
+  }
+  if (/[\r\n\0]/.test(cleanValue)) {
+    throw new Error('API key cannot contain newline or null characters.');
+  }
+
+  const explicitFile = process.env.CMS_AI_ENV_FILE?.trim();
+  const envLocalPath = path.join(process.cwd(), '.env.local');
+  const envPath = path.join(process.cwd(), '.env');
+  const targetPath = explicitFile
+    ? path.resolve(explicitFile)
+    : fs.existsSync(envLocalPath)
+      ? envLocalPath
+      : envPath;
+
+  const escaped = /[\s"'#\\]/.test(cleanValue) ? JSON.stringify(cleanValue) : cleanValue;
+  const newLine = `${envKeyName}=${escaped}`;
+  const lineRegex = new RegExp(`^\\s*(?:export\\s+)?${envKeyName}\\s*=.*$`);
+
+  let existingContent = '';
+  if (fs.existsSync(targetPath)) {
+    existingContent = fs.readFileSync(targetPath, 'utf8');
+  }
+  const eol = existingContent.includes('\r\n') ? '\r\n' : '\n';
+  const lines = existingContent ? existingContent.split(/\r?\n/) : [];
+  let replaced = false;
+  const nextLines = lines.map((line) => {
+    if (!replaced && lineRegex.test(line)) {
+      replaced = true;
+      return newLine;
+    }
+    return line;
+  });
+  if (!replaced) {
+    if (nextLines.length > 0 && nextLines[nextLines.length - 1] !== '') {
+      nextLines.push(newLine);
+    } else if (nextLines.length > 0) {
+      nextLines[nextLines.length - 1] = newLine;
+    } else {
+      nextLines.push(newLine);
+    }
+    nextLines.push('');
+  }
+
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, nextLines.join(eol), 'utf8');
+
+  // Live reload inside the current Node process.
+  process.env[envKeyName] = cleanValue;
+
+  return { filePath: targetPath, fileName: path.basename(targetPath) };
 }
 
 export function defaultAiConfigDocument(): AiConfigDocument {
@@ -470,17 +549,22 @@ export async function saveAiConfigDocument(doc: AiConfigDocument, actorId?: stri
 
 export function sanitizeProviders(doc: AiConfigDocument): SanitizedAiProvider[] {
   return doc.providers.map((p) => {
-    const dbKey = Boolean(p.encryptedApiKey);
-    const envKey = !dbKey ? Boolean(getEnvApiKeyForProvider(p.id)) : false;
+    const envKeyName = resolveEnvKeyName(p.id, p.envKeyName);
+    const hasEnvKey = Boolean(getEnvApiKeyForProvider(p.id, p.envKeyName));
     return {
       id: p.id,
       displayName: p.displayName,
       mode: p.mode,
       protocol: p.protocol,
       baseUrl: p.baseUrl,
-      hasKey: dbKey || envKey,
-      keySource: dbKey ? 'db' : envKey ? 'env' : 'none',
-      apiKeyHint: p.apiKeyHint || (envKey ? 'From .env' : null),
+      envKeyName,
+      hasKey: hasEnvKey,
+      keySource: hasEnvKey ? 'env' : 'none',
+      apiKeyHint: envKeyName
+        ? hasEnvKey
+          ? `From VM .env (${envKeyName})`
+          : `Missing in VM .env (${envKeyName})`
+        : null,
       models: p.models,
       modelMeta: p.modelMeta || {},
       enabled: p.enabled !== false,
@@ -519,7 +603,7 @@ export interface ResolvedAiRuntime {
   apiKey: string;
   model: string;
   fallbackModels: string[];
-  source: 'db' | 'env';
+  source: 'env';
   enabled: boolean;
 }
 
@@ -528,37 +612,40 @@ export async function resolveProviderCredentials(providerId: string): Promise<{
   displayName: string;
   protocol: AiApiProtocol;
   baseUrl: string;
+  envKeyName: string | null;
   apiKey: string | null;
   models: string[];
-  source: 'db' | 'env' | 'none';
+  source: 'env' | 'none';
   enabled: boolean;
 } | null> {
   const doc = await loadAiConfigDocument();
   const stored = doc.providers.find((p) => p.id === providerId);
   if (stored) {
-    const dbKey = decryptApiKey(stored.encryptedApiKey);
-    const envKey = !dbKey ? getEnvApiKeyForProvider(stored.id) : null;
-    const apiKey = dbKey || envKey;
+    const envKeyName = resolveEnvKeyName(stored.id, stored.envKeyName);
+    const apiKey = getEnvApiKeyForProvider(stored.id, stored.envKeyName);
     return {
       providerId: stored.id,
       displayName: stored.displayName,
       protocol: stored.protocol,
       baseUrl: stored.baseUrl,
+      envKeyName,
       apiKey,
       models: stored.models,
-      source: dbKey ? 'db' : envKey ? 'env' : 'none',
+      source: apiKey ? 'env' : 'none',
       enabled: stored.enabled !== false,
     };
   }
 
   const preset = AI_PROVIDER_PRESETS.find((p) => p.id === providerId);
   if (!preset) return null;
+  const envKeyName = preset.envKeyName || null;
   const envKey = getEnvApiKeyForProvider(preset.id);
   return {
     providerId: preset.id,
     displayName: preset.displayName,
     protocol: preset.protocol,
     baseUrl: preset.baseUrl,
+    envKeyName,
     apiKey: envKey,
     models: preset.defaultModels,
     source: envKey ? 'env' : 'none',
@@ -608,7 +695,7 @@ export async function resolveFeatureRuntime(featureId: AiFeatureId): Promise<Res
     apiKey: creds.apiKey,
     model,
     fallbackModels,
-    source: creds.source === 'db' ? 'db' : 'env',
+    source: 'env',
     enabled: binding ? binding.enabled !== false && creds.enabled : creds.enabled,
   };
 }

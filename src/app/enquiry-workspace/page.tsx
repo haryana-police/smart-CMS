@@ -26,7 +26,7 @@ export default function EnquiryWorkspacePage() {
   return (
     <div className="space-y-6 animate-in fade-in-50">
       {/* 4 Workspace Modules / Tabs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Tab 1: Notice Generator */}
         <Link href="/enquiry-workspace/templates" className="block group">
           <Card className="border-slate-200 hover:border-purple-400 hover:shadow-md transition-all cursor-pointer bg-white group-hover:bg-purple-50/20 h-full">
@@ -75,33 +75,6 @@ export default function EnquiryWorkspacePage() {
               </div>
               <div className="flex items-center justify-end text-xs font-bold text-amber-700 mt-4 group-hover:translate-x-1 transition-all gap-1">
                 <span>{isHindi ? "रिपोर्ट खोलें" : "Open Reports"}</span>
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
-
-        {/* Tab 3: NCR u/s 174 BNSS */}
-        <Link href="/enquiry-workspace/ncr" className="block group">
-          <Card className="border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all cursor-pointer bg-white group-hover:bg-emerald-50/20 h-full">
-            <CardContent className="p-5 flex flex-col justify-between h-full">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-emerald-700 group-hover:scale-110 transition-transform" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm group-hover:text-emerald-800 transition-colors">
-                    {isHindi ? "असंज्ञेय रपट (NCR u/s 174 BNSS)" : "NCR u/s 174 BNSS"}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {isHindi
-                      ? "असंज्ञेय अपराध सूचना प्रपत्र, थाना रोजनामचा (GD) प्रविष्टि एवं न्यायिक मजिस्ट्रेट परामर्श।"
-                      : "First Information of Non-Cognizable Offence proforma, Station GD entry & magistrate advice."}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-end text-xs font-bold text-emerald-700 mt-4 group-hover:translate-x-1 transition-all gap-1">
-                <span>{isHindi ? "NCR खोलें" : "Open NCR"}</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
             </CardContent>

@@ -15,7 +15,9 @@ import {
   Send,
   Sparkles,
   ArrowRight,
+  ArrowLeft,
   ShieldCheck,
+  Lock,
 } from "lucide-react";
 import { FIRItem, FIRActSectionEntry, FIRTimelineEvent } from "@/types";
 import { persistentFirService as firService } from "@/services/persistentFirService";
@@ -24,6 +26,10 @@ import { getUnifiedActsCatalog, UnifiedActOption } from "@/lib/cmsActsData";
 import { ActsService } from "@/services/actsService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
+import { useFirIoRoster } from "@/hooks/useFirIoRoster";
+import { formatPoliceRank } from "@/lib/complaintFormatters";
+import { getTodayIsoIST, getTime24IST } from "@/lib/utils";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { firActListTokens, normalizeFirActList } from "@/lib/firActs";
 
@@ -76,8 +82,30 @@ export function ModifyActsModal({
   const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState(false);
   const sectionDropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Mandatory Reason
+  // Mandatory Reason & 2-Step Editable GD Flow (matches /general-diary/new format)
   const [reason, setReason] = useState("");
+  const [step, setStep] = useState<"ACTS" | "GD">("ACTS");
+  const { officers: stationOfficers, loading: officersLoading } = useFirIoRoster(fir.policeStation, fir.district);
+  const [gdOfficerId, setGdOfficerId] = useState<string>(currentUser.id || "");
+  const [gdTypeCode, setGdTypeCode] = useState<string>("INVESTIGATION_REPORTS");
+  const gdTypes = useMemo(() => {
+    try {
+      return GeneralDiaryService.getTypes ? GeneralDiaryService.getTypes() : [];
+    } catch {
+      return [];
+    }
+  }, []);
+  const [gdDate, setGdDate] = useState(() => getTodayIsoIST());
+  const [gdHour, setGdHour] = useState<number>(() => {
+    const [h] = getTime24IST().split(":");
+    return Number.parseInt(h || "0", 10) || 0;
+  });
+  const [gdMinute, setGdMinute] = useState<number>(() => {
+    const [, m] = getTime24IST().split(":");
+    return Number.parseInt(m || "0", 10) || 0;
+  });
+  const [gdSubject, setGdSubject] = useState("");
+  const [gdNarrative, setGdNarrative] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -252,8 +280,8 @@ export function ModifyActsModal({
     return sections;
   };
 
-  // Handle Form Submission
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Step 1 -> Step 2: Open Editable Roznamcha GD Entry Dialog (does NOT lock yet)
+  const handleProceedToGd = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
 
@@ -262,8 +290,40 @@ export function ModifyActsModal({
       return;
     }
 
-    if (!reason.trim()) {
-      setValidationError("संशोधन का वैधानिक कारण दर्ज करना अनिवार्य है (Reason for modification is mandatory).");
+    const previousActsStr = fir.actsAndSections || "N/A";
+    const rawFirNo = String(fir.cmsFirNumber || fir.firNumber || "").trim();
+    const firDisplay = /^FIR/i.test(rawFirNo) ? rawFirNo : `FIR ${rawFirNo}`;
+    const diffParts: string[] = [];
+    if (addedDiff.length > 0) diffParts.push(`इजाफा (Added): ${addedDiff.join(", ")}`);
+    if (deletedDiff.length > 0) diffParts.push(`खारिज/हजफ (Removed): ${deletedDiff.join(", ")}`);
+    const reasonLine = reason.trim() ? `संशोधन का कारण: ${reason.trim()}\n` : "संशोधन का कारण: \n";
+    const [hh, mm] = getTime24IST().split(":");
+
+    setGdOfficerId((prev) => prev || currentUser.id || stationOfficers[0]?.id || "");
+    setGdDate(getTodayIsoIST());
+    setGdHour(Number.parseInt(hh || "0", 10) || 0);
+    setGdMinute(Number.parseInt(mm || "0", 10) || 0);
+    setGdSubject(`धाराओं में वैधानिक तरमीम (Acts & Sections Modified) - ${firDisplay}`);
+    setGdNarrative(
+      `प्रकरण ${firDisplay}, थाना ${fir.policeStation || ""}, जिला ${fir.district || ""} में जांच के दौरान अधिनियम व धाराओं में वैधानिक संशोधन (तरमीम) किया गया।\n` +
+        `पूर्व धाराएं: ${previousActsStr}\n` +
+        `संशोधित धाराएं: ${newActsStr}\n` +
+        (diffParts.length > 0 ? `${diffParts.join(" | ")}\n` : "") +
+        reasonLine +
+        `इंद्राजकर्ता अधिकारी: ${currentUser.name || "Investigating Officer"} (${currentUser.rankDisplay || currentUser.role || "IO"})`
+    );
+    setStep("GD");
+  };
+
+  // Step 2: Save & Lock GD Entry atomically, then update FIR + timeline + audit
+  const handleSaveAndLockGd = async () => {
+    setValidationError(null);
+    if (!gdSubject.trim()) {
+      setValidationError("GD Subject is required.");
+      return;
+    }
+    if (!gdNarrative.trim()) {
+      setValidationError("GD Narrative is required.");
       return;
     }
 
@@ -279,20 +339,67 @@ export function ModifyActsModal({
       const bnsSections = extractBnsSections(actsAndSectionsList);
       const majorAct = actsAndSectionsList[0]?.act || fir.majorAct || "Bharatiya Nyaya Sanhita, 2023";
 
-      // 1. Create Timeline Event
+      const selectedOfficer = stationOfficers.find((o) => o.id === gdOfficerId);
+      const entryForOfficer = selectedOfficer
+        ? {
+            name: selectedOfficer.name,
+            rank: selectedOfficer.rank || selectedOfficer.role || "IO",
+            beltNumber: selectedOfficer.beltNumber || "",
+            pno: selectedOfficer.pno || "",
+          }
+        : {
+            name: currentUser.name || "Investigating Officer",
+            rank: currentUser.rankDisplay || currentUser.role || "IO",
+            beltNumber: currentUser.beltNumber || "",
+            pno: currentUser.pno || "",
+          };
+      const authorParticulars = {
+        name: currentUser.name || "Investigating Officer",
+        rank: currentUser.rankDisplay || currentUser.role || "IO",
+        beltNumber: currentUser.beltNumber || "",
+        pno: currentUser.pno || "",
+      };
+      const selectedTypeObj = gdTypes.find((t) => t.code === gdTypeCode);
+      const formattedTime = `${String(gdHour).padStart(2, "0")}:${String(gdMinute).padStart(2, "0")}`;
+
+      // 1. Save & Lock Roznamcha GD Entry (returns locked record with real GD number)
+      const lockedGd = await GeneralDiaryService.verifyAndLockEntry(
+        {
+          typeCode: gdTypeCode || "INVESTIGATION_REPORTS",
+          category: selectedTypeObj?.category || "INVESTIGATION_PROCESS",
+          typeDisplay: selectedTypeObj?.nameEn || "Acts & Sections Modified",
+          typeDisplayHi: selectedTypeObj?.nameHi || "धाराओं में तरमीम",
+          subject: gdSubject.trim(),
+          narrative: gdNarrative.trim(),
+          activityDateTime: `${gdDate || getTodayIsoIST()}T${formattedTime}:00+05:30`,
+          entryForOfficer,
+          policeStation: fir.policeStation,
+          district: fir.district,
+          relatedRecords: {
+            firNumber: fir.firNumber || fir.cmsFirNumber || "",
+            actsAndSections: newActsStr,
+            actsAndSectionsList,
+            majorAct,
+          },
+        },
+        authorParticulars,
+        `Locked during statutory Acts & Sections modification for FIR ${fir.cmsFirNumber || fir.firNumber || ""}`
+      );
+
+      // 2. Create Timeline Event linked to the locked GD number
       const timelineEvent: FIRTimelineEvent = {
         id: `tl-mod-acts-${Date.now()}`,
         firId: fir.id,
         date: nowStr,
-        title: "Acts & Sections Modified (धाराओं में वैधानिक तरमीम)",
+        title: `Acts & Sections Modified (GD: ${lockedGd.gdNumber || "LOCKED"})`,
         description: `धाराएं संशोधित की गईं: [पूर्व: ${previousActsStr}] → [संशोधित: ${newActsStr}]. ${
           addedDiff.length > 0 ? `इजाफा: ${addedDiff.join(", ")}. ` : ""
-        }${deletedDiff.length > 0 ? `खारिज/हजफ: ${deletedDiff.join(", ")}. ` : ""}वैधानिक कारण: ${reason.trim()}`,
+        }${deletedDiff.length > 0 ? `खारिज/हजफ: ${deletedDiff.join(", ")}. ` : ""}वैधानिक कारण: ${reason.trim()} | GD No.: ${lockedGd.gdNumber || "—"}`,
         actor: officerLabel,
         stage: "INVESTIGATION_PROCESS",
       };
 
-      // 2. Update FIR in firService
+      // 3. Update FIR in firService
       const updatedFir = await firService.updateFir(fir.id, {
         actsAndSectionsList,
         actsAndSections: newActsStr,
@@ -301,48 +408,29 @@ export function ModifyActsModal({
         timeline: [timelineEvent, ...(fir.timeline || [])],
       });
 
-      // 3. Add Audit Trail
+      // 4. Add Audit Trail
       await firService.addAuditRecord(
         fir.id,
         "ACTS_SECTIONS_MODIFIED",
-        `Statutory acts and sections modified. Previous: [${previousActsStr}] | Updated: [${newActsStr}]. Reason: ${reason.trim()}`,
+        `Statutory acts and sections modified and locked in GD (${lockedGd.gdNumber || "LOCKED"}). Previous: [${previousActsStr}] | Updated: [${newActsStr}]. Reason: ${reason.trim()}`,
         currentUser.name,
         currentUser.role
       );
 
-      // 4. Generate Auto-Suggestion Draft in Roznamcha GD
-      await GeneralDiaryService.createFirActionSuggestion({
-        actionType: "ACT_SECTION_MODIFIED",
-        firId: fir.id,
-        firNumber: fir.firNumber || fir.cmsFirNumber || "",
-        policeStation: fir.policeStation,
-        district: fir.district,
-        officer: {
-          name: currentUser.name || "Investigating Officer",
-          rank: currentUser.rankDisplay || currentUser.role,
-          beltNumber: currentUser.beltNumber,
-          pno: currentUser.pno,
-        },
-        previousActs: previousActsStr,
-        newActs: newActsStr,
-        addedActs: addedDiff,
-        deletedActs: deletedDiff,
-        reason: reason.trim(),
-      });
-
-      setToastMsg("धाराएं सफलतापूर्वक संशोधित की गईं और रोजनामचा GD में इंद्राज ड्राफ्ट भेज दिया गया।");
+      setToastMsg(`GD (${lockedGd.gdNumber || "LOCKED"}) save & lock ho gayi aur FIR ki धाराएं update ho gayin।`);
 
       setTimeout(() => {
         setIsSubmitting(false);
         setToastMsg(null);
+        setStep("ACTS");
         if (updatedFir && onSuccess) {
           onSuccess(updatedFir);
         }
         onClose();
       }, 1200);
     } catch (err: any) {
-      console.error("Error modifying acts:", err);
-      setValidationError(`त्रुटि: ${err.message || "धाराएं संशोधित करने में समस्या आई।"}`);
+      console.error("Error saving & locking GD for modified acts:", err);
+      setValidationError(`त्रुटि: ${err.message || "GD save & lock करने में समस्या आई।"}`);
       setIsSubmitting(false);
     }
   };
@@ -351,10 +439,14 @@ export function ModifyActsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in-50">
-      <div role="dialog" aria-modal="true" className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in-50"
+    >
+      <div className="relative w-full max-w-4xl max-h-[88dvh] sm:max-h-[88vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 bg-[#203c88] text-white flex items-center justify-between border-b border-[#203c88]">
+        <div className="px-5 py-3.5 bg-[#203c88] text-white flex items-center justify-between border-b border-[#203c88] shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="hidden sm:flex w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/40 items-center justify-center text-red-400">
               <Scale className="w-4 h-4" />
@@ -388,36 +480,164 @@ export function ModifyActsModal({
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Current Statutory Offence Banner */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
-            <Scale className="hidden sm:block w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-                Current Statutory Offence Registered (वर्तमान में दर्ज धाराएं)
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+          {step === "GD" ? (
+            <div className="space-y-4">
+              {/* Row 1: Exact /general-diary/new 3-column layout */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-3.5 items-start">
+                {/* 1. Entry for – Officer * */}
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Entry for – Officer <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={gdOfficerId}
+                    onChange={(e) => setGdOfficerId(e.target.value)}
+                    className="w-full h-10 px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                  >
+                    {stationOfficers.length > 0 ? (
+                      stationOfficers.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name} ({formatPoliceRank(o.rank || o.role || "IO")}{o.beltNumber ? ` - ${o.beltNumber}` : ""})
+                        </option>
+                      ))
+                    ) : (
+                      <option value={currentUser.id || ""}>
+                        {officersLoading
+                          ? "Loading station officers…"
+                          : `${currentUser.name} (${formatPoliceRank(currentUser.rankDisplay || currentUser.role || "IO")})`}
+                      </option>
+                    )}
+                  </select>
+                </div>
+
+                {/* 2. GD Type * */}
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    GD Type <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={gdTypeCode}
+                    onChange={(e) => setGdTypeCode(e.target.value)}
+                    className="w-full h-10 px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-[#0b192c] cursor-pointer"
+                  >
+                    {gdTypes.length > 0 ? (
+                      gdTypes.map((t) => {
+                        const en = (t.nameEn || "").trim();
+                        const hi = (t.nameHi || "").trim();
+                        const showHi = hi && hi.toLowerCase() !== en.toLowerCase();
+                        return (
+                          <option key={t.code} value={t.code}>
+                            {showHi ? `${en} (${hi})` : en}
+                          </option>
+                        );
+                      })
+                    ) : (
+                      <option value="INVESTIGATION_REPORTS">Investigation Reports (जांच रिपोर्ट)</option>
+                    )}
+                  </select>
+                </div>
+
+                {/* 3. Date & Time of Activity * */}
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Date &amp; Time of Activity <span className="text-red-500">*</span>
+                  </label>
+                  <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                    <div className="w-[140px] shrink-0">
+                      <DatePickerDDMMYYYY
+                        value={gdDate}
+                        placeholder="DD/MM/YYYY"
+                        onChange={(e) => {
+                          if (e.target.value) setGdDate(e.target.value);
+                        }}
+                        title="Activity Date (DD/MM/YYYY)"
+                        className="!h-10 !min-h-0"
+                      />
+                    </div>
+                    <select
+                      value={gdHour}
+                      onChange={(e) => setGdHour(Number(e.target.value))}
+                      aria-label="Hour (24-hour)"
+                      className="w-[56px] h-10 shrink-0 px-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 cursor-pointer"
+                    >
+                      {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                        <option key={h} value={h}>
+                          {String(h).padStart(2, "0")}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-sm font-bold text-slate-500" aria-hidden="true">:</span>
+                    <select
+                      value={gdMinute}
+                      onChange={(e) => setGdMinute(Number(e.target.value))}
+                      aria-label="Minute"
+                      className="w-[56px] h-10 shrink-0 px-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold text-slate-900 cursor-pointer"
+                    >
+                      {Array.from({ length: 60 }, (_, i) => i).map((m) => (
+                        <option key={m} value={m}>
+                          {String(m).padStart(2, "0")}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">24 H</span>
+                  </div>
+                </div>
               </div>
-              <div className="text-xs font-mono font-bold text-slate-900 mt-0.5">
-                {fir.actsAndSections || "Sec 173 BNSS"}
+
+              {/* 4. Subject * */}
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  Subject <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={gdSubject}
+                  onChange={(e) => setGdSubject(e.target.value)}
+                  placeholder="Enter GD entry subject..."
+                  className="w-full h-10 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-950 focus:ring-2 focus:ring-[#0b192c]"
+                />
+              </div>
+
+              {/* 5. Statutory Reason for Modification (synced with Step 1 & GD Narrative) */}
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  Statutory Reason for Modification
+                </label>
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => {
+                    const nextReason = e.target.value;
+                    setReason(nextReason);
+                    setGdNarrative((prev) =>
+                      prev.includes("संशोधन का कारण:")
+                        ? prev.replace(/संशोधन का कारण:.*$/m, `संशोधन का कारण: ${nextReason}`)
+                        : `${prev}\nसंशोधन का कारण: ${nextReason}`
+                    );
+                  }}
+                  placeholder="धाराएं जोड़ने / हटाने / तरमीम करने का वैधानिक कारण दर्ज करें..."
+                  className="w-full h-10 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-[#0b192c]"
+                />
+              </div>
+
+              {/* 6. Detailed GD Narrative * */}
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  GD Entry Narrative (editable) <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={7}
+                  value={gdNarrative}
+                  onChange={(e) => setGdNarrative(e.target.value)}
+                  className="w-full p-3 text-xs leading-relaxed border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0b192c]"
+                />
               </div>
             </div>
-          </div>
-
-          {/* Acts and Sections Repeatable Panel (Replicated from Register FIR Form) */}
+          ) : (
+            <>
+          {/* Acts and Sections Repeatable Panel */}
           <Card className="border-slate-200 overflow-visible relative z-20">
-            <CardHeader className="py-2.5 px-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                <Scale className="w-4 h-4 text-red-600" />
-                Acts and Sections Applicable <span className="text-red-600">*</span>
-              </CardTitle>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded border border-red-200 whitespace-nowrap shrink-0">
-                  Mandatory
-                </span>
-                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap shrink-0">
-                  {actsAndSectionsList.length} Act(s) Added
-                </span>
-              </div>
-            </CardHeader>
             <CardContent className="p-4 space-y-4 text-xs overflow-visible">
               {/* Inline Acts and Sections Selection */}
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end relative overflow-visible z-20">
@@ -838,72 +1058,106 @@ export function ModifyActsModal({
             </div>
           )}
 
-          {/* Mandatory Reason for Modification */}
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <span>Statutory Reason for Modification (धाराएं जोड़ने / हटाने / बदलने का वैधानिक कारण)</span>
-                <span className="text-red-600 font-bold">*</span>
+          {/* Reason for Modification (auto-fills into GD Entry Narrative) */}
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-800">
+                Statutory Reason for Modification (धाराएं जोड़ने / हटाने / बदलने का वैधानिक कारण)
               </label>
-              <span className="text-[10px] text-slate-500 font-medium">
-                Mandatory for Case Diary &amp; Roznamcha GD
+              <span className="text-[10px] text-slate-500 font-medium whitespace-nowrap">
+                Auto-fills in GD Entry
               </span>
             </div>
-
             <textarea
-              rows={3}
+              rows={2}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
                 if (validationError) setValidationError(null);
               }}
-              placeholder="विवेचना के दौरान धाराएं जोड़ने / हटाने / तरमीम करने का वैधानिक कारण व साक्ष्य विवरण विस्तारपूर्वक दर्ज करें..."
+              placeholder="धाराएं जोड़ने / हटाने / तरमीम करने का वैधानिक कारण दर्ज करें..."
               className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-[#0b192c] focus:outline-hidden"
-              required
             />
           </div>
 
-          {/* Validation Error Message */}
+            </>
+          )}
+        </div>
+
+        {/* Modal Footer (with always-visible error banner) */}
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 space-y-2.5 shrink-0">
           {validationError && (
             <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
               <span className="font-semibold">{validationError}</span>
             </div>
           )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            {step === "GD" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setValidationError(null);
+                  setStep("ACTS");
+                }}
+                disabled={isSubmitting}
+                className="min-h-[44px] sm:min-h-0 text-xs cursor-pointer border-slate-300 gap-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Acts</span>
+              </Button>
+            )}
+          </div>
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={onClose}
+              onClick={() => {
+                setStep("ACTS");
+                onClose();
+              }}
               disabled={isSubmitting}
               className="min-h-[44px] sm:min-h-0 text-xs cursor-pointer border-slate-300"
             >
               Cancel (रद्द करें)
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="min-h-[44px] sm:min-h-0 bg-red-700 hover:bg-red-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-sm"
-            >
-              {isSubmitting ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Processing Modification...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Submit &amp; Log to Roznamcha GD</span>
-                </>
-              )}
-            </Button>
+            {step === "ACTS" ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleProceedToGd}
+                disabled={isSubmitting}
+                className="min-h-[44px] sm:min-h-0 bg-red-700 hover:bg-red-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Submit &amp; Log to Roznamcha GD</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSaveAndLockGd}
+                disabled={isSubmitting}
+                className="min-h-[44px] sm:min-h-0 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-sm"
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Saving &amp; Locking GD...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Save &amp; Lock GD Entry</span>
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
           </div>
         </div>
       </div>

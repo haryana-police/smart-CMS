@@ -11,9 +11,10 @@ interface EnquiryWorkspaceNavProps {
   complaintId?: string | null;
   leftAction?: React.ReactNode;
   rightAction?: React.ReactNode;
+  seamless?: boolean;
 }
 
-export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: EnquiryWorkspaceNavProps) {
+export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction, seamless = false }: EnquiryWorkspaceNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isHindi } = useLanguage();
@@ -27,7 +28,13 @@ export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: En
   const isBuilder = pathname.includes("/enquiry-workspace/builder");
 
   return (
-    <div className="no-print md:bg-white md:p-2.5 md:rounded-xl md:border md:border-slate-200 md:shadow-2xs flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-3 mb-4">
+    <div
+      className={
+        seamless
+          ? "no-print md:px-3 md:py-1.5 flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-3"
+          : "no-print md:bg-white md:px-2.5 md:py-1.5 md:rounded-lg md:border md:border-slate-200 md:shadow-2xs flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-3 mb-1"
+      }
+    >
       {/* Mobile: [←] + 4-col single-row segmented bar + inline rightAction | Desktop: inline tabs */}
       <div className="flex items-center gap-1.5 md:gap-2 w-full md:w-auto min-w-0">
         <Link
@@ -39,20 +46,18 @@ export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: En
           <ArrowLeft className="w-4 h-4 shrink-0" />
         </Link>
 
-        {(leftAction || activeComplaintId) && (
-          <div className="hidden md:flex shrink-0">
-            {leftAction || (
-              <Link
-                href={`/complaints/${encodeURIComponent(activeComplaintId!)}`}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
-                title={isHindi ? "शिकायत प्रोफ़ाइल पर वापस जाएं" : "Back to Complaint Profile"}
-              >
-                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                <span>{isHindi ? "वापस" : "Back"}</span>
-              </Link>
-            )}
-          </div>
-        )}
+        <div className="hidden md:flex shrink-0">
+          {leftAction || (
+            <Link
+              href="/enquiry-workspace"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+              title={isHindi ? "जांच अधिकारी कार्यक्षेत्र मुख्य पृष्ठ" : "Back to Enquiry Workspace"}
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>{isHindi ? "वापस" : "Back"}</span>
+            </Link>
+          )}
+        </div>
 
         <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-3 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
           <Link
@@ -97,6 +102,15 @@ export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: En
 
       {/* Right Actions */}
       <div className="flex flex-wrap items-center gap-2">
+        {activeComplaintId && (
+          <Link
+            href={`/complaints/${encodeURIComponent(activeComplaintId)}`}
+            className="hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold text-blue-800 bg-blue-50 border border-blue-200 hover:bg-blue-100 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+            title={isHindi ? "शिकायत प्रोफ़ाइल खोलें" : "Open Complaint Profile"}
+          >
+            <span>{isHindi ? "शिकायत प्रोफ़ाइल खोलें" : "Open Complaint Profile"}</span>
+          </Link>
+        )}
         {rightAction && <div className="hidden md:block">{rightAction}</div>}
       </div>
     </div>

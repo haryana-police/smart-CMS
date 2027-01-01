@@ -5,18 +5,18 @@ import { isStrictDeveloperAdminPrincipal } from '@/lib/loginAudit';
 import {
   AI_FEATURES_CATALOG,
   AI_PROVIDER_PRESETS,
+  ENV_KEY_NAME_REGEX,
   PROVIDER_ID_REGEX,
   callUnifiedTextModel,
-  decryptApiKey,
-  encryptApiKey,
   fetchModelsFromEndpoint,
   getEnvStatus,
   loadAiConfigDocument,
-  maskApiKey,
   normalizeBaseUrl,
+  resolveEnvKeyName,
   resolveProviderCredentials,
   sanitizeProviders,
   saveAiConfigDocument,
+  upsertEnvFileKey,
   type AiApiProtocol,
   type AiFeatureId,
   type StoredAiProvider,
@@ -42,6 +42,16 @@ const modelMetaSchema = z.object({
   reasoningLevels: z.array(reasoningLevelSchema).max(20).optional(),
 });
 
+const envKeyNameSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine(
+    (val) => !val || ENV_KEY_NAME_REGEX.test(val),
+    'Env variable name must use UPPER_SNAKE_CASE (e.g. OPENROUTER_API_KEY, MY_PROVIDER_API_KEY)'
+  )
+  .optional();
+
 const upsertProviderSchema = z.object({
   action: z.literal('upsert_provider'),
   id: z
@@ -53,8 +63,8 @@ const upsertProviderSchema = z.object({
   mode: z.enum(['preset', 'custom']).default('custom'),
   protocol: protocolSchema,
   baseUrl: z.string().trim().min(8).max(500),
+  envKeyName: envKeyNameSchema,
   apiKey: z.string().trim().max(2000).optional(),
-  clearApiKey: z.boolean().optional(),
   models: z.array(z.string().trim().min(1).max(200)).max(200).default([]),
   modelMeta: z.record(z.string(), modelMetaSchema).optional(),
   enabled: z.boolean().default(true),
@@ -74,6 +84,7 @@ const fetchModelsSchema = z.object({
   providerId: z.string().trim().optional(),
   protocol: protocolSchema,
   baseUrl: z.string().trim().min(8).max(500),
+  envKeyName: envKeyNameSchema,
   apiKey: z.string().trim().max(2000).optional(),
 });
 
@@ -82,6 +93,7 @@ const testConnectionSchema = z.object({
   providerId: z.string().trim().optional(),
   protocol: protocolSchema.optional(),
   baseUrl: z.string().trim().optional(),
+  envKeyName: envKeyNameSchema,
   apiKey: z.string().trim().max(2000).optional(),
   model: z.string().trim().min(1).max(200),
 });
@@ -280,15 +292,30 @@ export async function POST(req: Request) {
       .map((m) => m.trim())
       .filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
 
-    let encryptedApiKey = existing?.encryptedApiKey ?? null;
-    let apiKeyHint = existing?.apiKeyHint ?? null;
-
-    if (input.clearApiKey) {
-      encryptedApiKey = null;
-      apiKeyHint = null;
-    } else if (input.apiKey && input.apiKey.trim()) {
-      encryptedApiKey = encryptApiKey(input.apiKey.trim());
-      apiKeyHint = maskApiKey(input.apiKey.trim());
+    // API keys are strictly .env-only; never persist raw or encrypted keys in PostgreSQL.
+    const envKeyName = resolveEnvKeyName(input.id, input.envKeyName ?? existing?.envKeyName ?? null);
+    let savedEnvFile: string | null = null;
+    if (input.apiKey && input.apiKey.trim()) {
+      if (!envKeyName) {
+        return jsonNoStore(
+          { error: 'Enter a valid Env Variable Name (e.g. MY_PROVIDER_API_KEY) before saving an API key to .env.' },
+          400
+        );
+      }
+      try {
+        const result = upsertEnvFileKey(envKeyName, input.apiKey.trim());
+        savedEnvFile = result.fileName;
+      } catch (err) {
+        return jsonNoStore(
+          {
+            error:
+              err instanceof Error
+                ? `Could not write ${envKeyName} to .env: ${err.message}`
+                : `Could not write ${envKeyName} to .env.`,
+          },
+          500
+        );
+      }
     }
 
     const cleanMeta: StoredAiProvider['modelMeta'] = {};
@@ -306,8 +333,9 @@ export async function POST(req: Request) {
       mode: input.mode,
       protocol: input.protocol,
       baseUrl,
-      encryptedApiKey,
-      apiKeyHint,
+      envKeyName,
+      encryptedApiKey: null,
+      apiKeyHint: null,
       models: dedupedModels,
       modelMeta: cleanMeta,
       enabled: input.enabled,
@@ -321,7 +349,7 @@ export async function POST(req: Request) {
     const hiddenPresets = (doc.hiddenPresets || []).filter((id) => id !== input.id);
 
     const saved = await saveAiConfigDocument({ ...doc, providers, hiddenPresets }, auth.principal.userId);
-    return jsonNoStore({ ok: true, providerId: record.id, ...buildResponsePayload(saved) });
+    return jsonNoStore({ ok: true, providerId: record.id, savedEnvFile, ...buildResponsePayload(saved) });
   }
 
   if (input.action === 'delete_provider') {
@@ -344,18 +372,22 @@ export async function POST(req: Request) {
   }
 
   if (input.action === 'fetch_models') {
-    let apiKey = input.apiKey?.trim() || '';
+    const resolvedEnvKeyName =
+      resolveEnvKeyName(input.providerId || '', input.envKeyName) || null;
+    let apiKey =
+      input.apiKey?.trim() ||
+      (resolvedEnvKeyName ? process.env[resolvedEnvKeyName]?.trim() || '' : '');
     if (!apiKey && input.providerId) {
-      const stored = doc.providers.find((p) => p.id === input.providerId);
-      apiKey = decryptApiKey(stored?.encryptedApiKey) || '';
-      if (!apiKey) {
-        const resolved = await resolveProviderCredentials(input.providerId);
-        apiKey = resolved?.apiKey || '';
-      }
+      const resolved = await resolveProviderCredentials(input.providerId);
+      apiKey = resolved?.apiKey || '';
     }
     if (!apiKey) {
       return jsonNoStore(
-        { error: 'Enter an API key first to fetch available models.' },
+        {
+          error: resolvedEnvKeyName
+            ? `Missing ${resolvedEnvKeyName} in VM .env. Add it to .env and restart the server.`
+            : 'Specify an Env Variable Name (e.g. OPENROUTER_API_KEY) and set it in VM .env first.',
+        },
         400
       );
     }
@@ -377,7 +409,11 @@ export async function POST(req: Request) {
   // action === 'test_connection'
   let protocol: AiApiProtocol | undefined = input.protocol;
   let baseUrl = input.baseUrl?.trim() || '';
-  let apiKey = input.apiKey?.trim() || '';
+  const resolvedEnvKeyName =
+    resolveEnvKeyName(input.providerId || '', input.envKeyName) || null;
+  let apiKey =
+    input.apiKey?.trim() ||
+    (resolvedEnvKeyName ? process.env[resolvedEnvKeyName]?.trim() || '' : '');
 
   if (input.providerId) {
     const resolved = await resolveProviderCredentials(input.providerId);
@@ -390,7 +426,11 @@ export async function POST(req: Request) {
 
   if (!protocol || !baseUrl || !apiKey) {
     return jsonNoStore(
-      { error: 'Provider protocol, Base URL, and API key are required to test connection.' },
+      {
+        error: resolvedEnvKeyName
+          ? `Provider protocol, Base URL, and ${resolvedEnvKeyName} in VM .env are required to test connection.`
+          : 'Provider protocol, Base URL, and an Env Variable Name set in VM .env are required to test connection.',
+      },
       400
     );
   }

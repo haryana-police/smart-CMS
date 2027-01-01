@@ -89,13 +89,14 @@ export function LinkDelinkComplaintsModal({
   const [targetComplaintIds, setTargetComplaintIds] = useState<string[]>([]);
   const [targetFirIds, setTargetFirIds] = useState<string[]>([]);
   const [availableFirs, setAvailableFirs] = useState<FIRItem[]>([]);
-  const [crossPsComplaints, setCrossPsComplaints] = useState<ComplaintItem[]>([]);
-  const [crossPsFilter, setCrossPsFilter] = useState<"MY_PS" | "OTHER_PS">("MY_PS");
-  const [selectedTargetPs, setSelectedTargetPs] = useState<string>("");
-  const [targetDateFilter, setTargetDateFilter] = useState<string>("");
+  const [crossComplaints, setCrossComplaints] = useState<ComplaintItem[]>([]);
   const [isLoadingFirs, setIsLoadingFirs] = useState(false);
+  const [targetDistrict, setTargetDistrict] = useState("");
+  const [targetStation, setTargetStation] = useState("");
+  const [availableDistricts, setAvailableDistricts] = useState<string[]>([]);
+  const [stationsByDistrict, setStationsByDistrict] = useState<Record<string, string[]>>({});
+  const [allStations, setAllStations] = useState<string[]>([]);
   const [primarySearch, setPrimarySearch] = useState("");
-  const [primaryDateFilter, setPrimaryDateFilter] = useState("");
   const [targetSearch, setTargetSearch] = useState("");
   const [firSearch, setFirSearch] = useState("");
   const [isPrimaryDropdownOpen, setIsPrimaryDropdownOpen] = useState(false);
@@ -158,40 +159,69 @@ export function LinkDelinkComplaintsModal({
     }
   }, [preSelectedComplaintId]);
 
-  // Load Cross-PS Complaints & FIRs from PostgreSQL when modal opens
+  // Load Haryana-wide FIRs & Complaints for cross-station linking (minimal summary fields only)
   useEffect(() => {
     if (!isOpen || !currentUser) return;
     let active = true;
-    const loadCrossPs = async () => {
+    const loadCrossTargets = async () => {
       setIsLoadingFirs(true);
       try {
-        const res = await fetch("/api/linking/cross-ps", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (active) {
-            if (Array.isArray(data.complaints)) {
-              setCrossPsComplaints(data.complaints);
-            }
-            if (Array.isArray(data.firs)) {
-              setAvailableFirs(data.firs);
-              return;
-            }
-          }
+        const params = new URLSearchParams({ limit: "100" });
+        if (targetDistrict) params.set("district", targetDistrict);
+        if (targetStation) params.set("policeStation", targetStation);
+        const firParams = new URLSearchParams(params);
+        firParams.set("type", "FIR");
+        if (firSearch.trim()) firParams.set("q", firSearch.trim());
+        const cmpParams = new URLSearchParams(params);
+        cmpParams.set("type", "COMPLAINT");
+        if (targetSearch.trim()) cmpParams.set("q", targetSearch.trim());
+
+        const [firRes, cmpRes] = await Promise.all([
+          fetch(`/api/links/search?${firParams.toString()}`, { cache: "no-store" }),
+          fetch(`/api/links/search?${cmpParams.toString()}`, { cache: "no-store" }),
+        ]);
+        if (firRes.ok && active) {
+          const data = await firRes.json();
+          if (Array.isArray(data.districts)) setAvailableDistricts(data.districts);
+          if (data.stationsByDistrict) setStationsByDistrict(data.stationsByDistrict);
+          if (Array.isArray(data.allStations)) setAllStations(data.allStations);
+          const mapped: FIRItem[] = (data.items || []).map((item: any) => ({
+            id: item.id,
+            firNumber: item.firNumber || item.number,
+            cmsFirNumber: item.cmsFirNumber,
+            complainantName: item.complainantName || "",
+            policeStation: item.policeStation || "",
+            district: item.district || "",
+            firDate: item.date || "",
+            createdAt: item.date || "",
+          })) as FIRItem[];
+          setAvailableFirs(mapped);
         }
-        await firPersistence.hydrate(currentUser, true);
-        if (active) setAvailableFirs(persistentFirService.getAllFirs());
+        if (cmpRes.ok && active) {
+          const data = await cmpRes.json();
+          const mapped: ComplaintItem[] = (data.items || []).map((item: any) => ({
+            id: item.id,
+            complaintNumber: item.number,
+            complainantName: item.complainantName || "",
+            policeStation: item.policeStation || "",
+            district: item.district || "",
+            incidentPlace: item.policeStation ? `${item.policeStation}${item.district ? `, ${item.district}` : ""}` : item.district || "",
+            createdAt: item.date || "",
+          })) as ComplaintItem[];
+          setCrossComplaints(mapped);
+        }
       } catch (err) {
-        console.error("Failed to load cross-PS records for linking:", err);
-        if (active) setAvailableFirs(persistentFirService.getAllFirs());
+        console.error("Failed to load cross-station link targets:", err);
       } finally {
         if (active) setIsLoadingFirs(false);
       }
     };
-    loadCrossPs();
+    const timer = setTimeout(loadCrossTargets, 180);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, firSearch, targetSearch, targetDistrict, targetStation]);
 
   // Click outside to close dropdowns
   useEffect(() => {
@@ -210,20 +240,11 @@ export function LinkDelinkComplaintsModal({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Filter complaints for Primary selector (search by name, date, complaint no + date filter)
+  // Filter complaints for Primary selector (search by name, date, complaint no)
   const filteredPrimaryComplaints = useMemo(() => {
     const q = primarySearch.trim().toLowerCase();
-    const pool = primaryDateFilter
-      ? complaints.filter((c) => {
-          if (!c.createdAt) return false;
-          const dt = new Date(c.createdAt);
-          if (Number.isNaN(dt.getTime())) return false;
-          const localDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-          return localDate === primaryDateFilter;
-        })
-      : complaints;
-    if (!q) return pool;
-    return pool.filter((c) => {
+    if (!q) return complaints;
+    return complaints.filter((c) => {
       const dateStr = formatDate(c.createdAt).toLowerCase();
       return (
         c.complaintNumber?.toLowerCase().includes(q) ||
@@ -233,56 +254,31 @@ export function LinkDelinkComplaintsModal({
         c.createdAt?.includes(q)
       );
     });
-  }, [complaints, primarySearch, primaryDateFilter]);
+  }, [complaints, primarySearch]);
 
   const selectedPrimaryComplaint = useMemo(() => {
     return complaints.find((c) => c.id === primaryComplaintId || c.complaintNumber === primaryComplaintId);
   }, [complaints, primaryComplaintId]);
 
-  const allTargetComplaints = useMemo(() => {
-    if (!crossPsComplaints.length) return complaints;
+  // Combined complaints pool (local register + Haryana-wide cross-station search results)
+  const targetComplaintsPool = useMemo(() => {
     const byId = new Map<string, ComplaintItem>();
-    for (const c of complaints) byId.set(c.id, c);
-    for (const c of crossPsComplaints) {
+    for (const c of crossComplaints) byId.set(c.id, c);
+    for (const c of complaints) {
       if (!byId.has(c.id)) byId.set(c.id, c);
     }
     return Array.from(byId.values());
-  }, [complaints, crossPsComplaints]);
+  }, [crossComplaints, complaints]);
 
-  const availableTargetStations = useMemo(() => {
-    const myPs = (selectedPrimaryComplaint?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
-    const sourceList = targetTab === "COMPLAINTS" ? allTargetComplaints : availableFirs;
-    const set = new Set<string>();
-    for (const item of sourceList) {
-      const ps = (item.policeStation || "").trim();
-      if (!ps) continue;
-      const psLower = ps.toLowerCase();
-      if (crossPsFilter === "MY_PS" && myPs && psLower !== myPs) continue;
-      if (crossPsFilter === "OTHER_PS" && myPs && psLower === myPs) continue;
-      set.add(ps);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [targetTab, allTargetComplaints, availableFirs, crossPsFilter, selectedPrimaryComplaint?.policeStation, currentUser?.stationName]);
-
-  // Filter complaints for Target selector (exclude primary complaint, support Same/Other PS + PS dropdown + Date)
+  // Filter complaints for Target selector (exclude primary complaint & strictly match selected District/PS)
   const filteredTargetComplaints = useMemo(() => {
     const q = targetSearch.trim().toLowerCase();
-    const myPs = (selectedPrimaryComplaint?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
-    const available = allTargetComplaints.filter((c) => {
-      if (c.id === primaryComplaintId || c.complaintNumber === selectedPrimaryComplaint?.complaintNumber) {
-        return false;
-      }
-      const cPs = (c.policeStation || "").trim().toLowerCase();
-      if (crossPsFilter === "MY_PS" && myPs && cPs !== myPs) return false;
-      if (crossPsFilter === "OTHER_PS" && myPs && cPs === myPs) return false;
-      if (selectedTargetPs && cPs !== selectedTargetPs.trim().toLowerCase()) return false;
-      if (targetDateFilter) {
-        if (!c.createdAt) return false;
-        const d = new Date(c.createdAt);
-        if (Number.isNaN(d.getTime())) return false;
-        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        if (localDate !== targetDateFilter) return false;
-      }
+    const dFilter = targetDistrict.trim().toLowerCase();
+    const sFilter = targetStation.trim().toLowerCase();
+    const available = targetComplaintsPool.filter((c) => {
+      if (c.id === primaryComplaintId || c.complaintNumber === selectedPrimaryComplaint?.complaintNumber) return false;
+      if (dFilter && (c.district || "").trim().toLowerCase() !== dFilter) return false;
+      if (sFilter && (c.policeStation || "").trim().toLowerCase() !== sFilter) return false;
       return true;
     });
     if (!q) return available;
@@ -291,24 +287,24 @@ export function LinkDelinkComplaintsModal({
       return (
         c.complaintNumber?.toLowerCase().includes(q) ||
         c.complainantName?.toLowerCase().includes(q) ||
-        c.incidentPlace?.toLowerCase().includes(q) ||
         c.policeStation?.toLowerCase().includes(q) ||
         c.district?.toLowerCase().includes(q) ||
+        c.incidentPlace?.toLowerCase().includes(q) ||
         dateStr.includes(q) ||
         c.createdAt?.includes(q)
       );
     });
-  }, [allTargetComplaints, targetSearch, primaryComplaintId, selectedPrimaryComplaint, crossPsFilter, selectedTargetPs, targetDateFilter, currentUser?.stationName]);
+  }, [targetComplaintsPool, targetSearch, targetDistrict, targetStation, primaryComplaintId, selectedPrimaryComplaint]);
 
   const selectedTargetComplaints = useMemo(() => {
-    return allTargetComplaints.filter((c) =>
+    return targetComplaintsPool.filter((c) =>
       (targetComplaintIds.includes(c.id) || targetComplaintIds.includes(c.complaintNumber)) &&
       c.id !== selectedPrimaryComplaint?.id && c.complaintNumber !== selectedPrimaryComplaint?.complaintNumber
     );
-  }, [allTargetComplaints, targetComplaintIds, selectedPrimaryComplaint]);
+  }, [targetComplaintsPool, targetComplaintIds, selectedPrimaryComplaint]);
 
   const toggleTargetComplaint = (id: string) => {
-    const target = allTargetComplaints.find((c) => c.id === id || c.complaintNumber === id);
+    const target = targetComplaintsPool.find((c) => c.id === id || c.complaintNumber === id);
     if (!target || target.id === selectedPrimaryComplaint?.id) return;
     setTargetComplaintIds((selected) =>
       selected.includes(target.id) || selected.includes(target.complaintNumber)
@@ -318,44 +314,27 @@ export function LinkDelinkComplaintsModal({
   };
 
   const removeTargetComplaint = (id: string) => {
-    const target = allTargetComplaints.find((c) => c.id === id || c.complaintNumber === id);
+    const target = targetComplaintsPool.find((c) => c.id === id || c.complaintNumber === id);
     if (!target) return;
     setTargetComplaintIds((selected) => selected.filter((value) => value !== target.id && value !== target.complaintNumber));
   };
 
-  // Filter FIRs for Target selector (support Same/Other PS + PS dropdown + Date)
+  // Filter FIRs for Target selector
   const filteredTargetFirs = useMemo(() => {
     const q = firSearch.trim().toLowerCase();
-    const myPs = (selectedPrimaryComplaint?.policeStation || currentUser?.stationName || "").trim().toLowerCase();
-    const pool = availableFirs.filter((f) => {
-      const fPs = (f.policeStation || "").trim().toLowerCase();
-      if (crossPsFilter === "MY_PS" && myPs && fPs !== myPs) return false;
-      if (crossPsFilter === "OTHER_PS" && myPs && fPs === myPs) return false;
-      if (selectedTargetPs && fPs !== selectedTargetPs.trim().toLowerCase()) return false;
-      if (targetDateFilter) {
-        const raw = f.firDate || f.createdAt;
-        if (!raw) return false;
-        const d = new Date(raw);
-        if (Number.isNaN(d.getTime())) return false;
-        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        if (localDate !== targetDateFilter) return false;
-      }
-      return true;
-    });
-    if (!q) return pool;
-    return pool.filter((f) => {
+    if (!q) return availableFirs;
+    return availableFirs.filter((f) => {
       const dateStr = formatDate(f.firDate || f.createdAt).toLowerCase();
       return (
         f.firNumber?.toLowerCase().includes(q) ||
         f.cmsFirNumber?.toLowerCase().includes(q) ||
         f.complainantName?.toLowerCase().includes(q) ||
         f.policeStation?.toLowerCase().includes(q) ||
-        f.district?.toLowerCase().includes(q) ||
         dateStr.includes(q) ||
         (f.firDate || "").includes(q)
       );
     });
-  }, [availableFirs, firSearch, crossPsFilter, selectedTargetPs, targetDateFilter, selectedPrimaryComplaint?.policeStation, currentUser?.stationName]);
+  }, [availableFirs, firSearch]);
 
   const selectedTargetFirs = useMemo(() => {
     return availableFirs.filter((f) => targetFirIds.includes(f.id));
@@ -487,58 +466,63 @@ export function LinkDelinkComplaintsModal({
     }
 
     const finalReason =
-      linkReason === "OTHER_CUSTOM" ? customLinkReason.trim() : linkReason.trim();
-    if (!finalReason) {
-      alert("Please provide a reason for linking.");
-      return;
-    }
+      LINK_TYPE_OPTIONS.find((opt) => opt.key === linkType)?.desc ||
+      "Linked via Link & Delink Complaints";
 
     setIsSubmitting(true);
     try {
-      let lastPrimary: ComplaintItem | undefined;
       const linkedComplaints: string[] = [];
       const linkedFirs: string[] = [];
 
-      // 1. Link selected Complaints mutually (supports Cross-PS)
-      if (selectedTargetComplaints.length > 0) {
-        const res = await fetch("/api/linking/cross-ps", {
+      // 1. Link selected Complaints mutually (Haryana-wide server-side atomic API)
+      for (const target of selectedTargetComplaints) {
+        if (selectedPrimaryComplaint.complaintNumber === target.complaintNumber) continue;
+        const resp = await fetch("/api/links/mutual", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: "LINK_COMPLAINT_TO_COMPLAINTS",
-            primaryComplaintId: selectedPrimaryComplaint.id,
-            targetComplaintIds: selectedTargetComplaints.map((t) => t.id),
+            action: "LINK",
+            primaryKind: "COMPLAINT",
+            primaryId: selectedPrimaryComplaint.id,
+            targetKind: "COMPLAINT",
+            targetId: target.id,
             linkType,
             reason: finalReason,
-            officerName: officerName.trim(),
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to link complaints");
-        lastPrimary = data.primary;
-        selectedTargetComplaints.forEach((t) => linkedComplaints.push(t.complaintNumber));
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.error || `Failed to link complaint ${target.complaintNumber}`);
+        }
+        linkedComplaints.push(target.complaintNumber);
       }
 
-      // 2. Link selected FIRs mutually (supports Cross-PS)
-      if (selectedTargetFirs.length > 0) {
-        const res = await fetch("/api/linking/cross-ps", {
+      // 2. Link selected FIRs mutually (Haryana-wide server-side atomic API)
+      for (const fir of selectedTargetFirs) {
+        const resp = await fetch("/api/links/mutual", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: "LINK_COMPLAINT_TO_FIRS",
-            primaryComplaintId: selectedPrimaryComplaint.id,
-            targetFirIds: selectedTargetFirs.map((f) => f.id),
+            action: "LINK",
+            primaryKind: "COMPLAINT",
+            primaryId: selectedPrimaryComplaint.id,
+            targetKind: "FIR",
+            targetId: fir.id,
             linkType,
             reason: finalReason,
-            officerName: officerName.trim(),
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to link FIRs");
-        lastPrimary = data.primary || lastPrimary;
-        selectedTargetFirs.forEach((f) => linkedFirs.push(f.cmsFirNumber || f.firNumber));
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.error || `Failed to link FIR ${fir.cmsFirNumber || fir.firNumber}`);
+        }
+        linkedFirs.push(fir.cmsFirNumber || fir.firNumber);
       }
 
+      // Refresh local caches from PostgreSQL
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("complaints_updated"));
+      }
       await firPersistence.refresh().catch(() => {});
 
       const parts: string[] = [];
@@ -552,9 +536,7 @@ export function LinkDelinkComplaintsModal({
       setSuccessToast(
         `Complaint ${selectedPrimaryComplaint.complaintNumber} successfully linked with ${parts.join(" and ")}!`
       );
-      if (lastPrimary) {
-        onSuccess({ primary: lastPrimary });
-      }
+      onSuccess({ primary: selectedPrimaryComplaint });
 
       setTimeout(() => {
         setSuccessToast(null);
@@ -589,41 +571,29 @@ export function LinkDelinkComplaintsModal({
 
     setIsSubmitting(true);
     try {
-      let result: { primary: ComplaintItem; target?: ComplaintItem };
-
-      if (targetToDelink.kind === "FIR") {
-        const res = await fetch("/api/linking/cross-ps", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "DELINK_COMPLAINT_FROM_FIR",
-            complaintId: selectedDelinkSourceComplaint.id,
-            firId: targetToDelink.firId,
-            firNumber: targetToDelink.firNumber || targetToDelink.label,
-            reason: finalReason,
-            officerName: officerName.trim(),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to delink FIR");
-        await firPersistence.refresh().catch(() => {});
-        result = { primary: data.complaint || selectedDelinkSourceComplaint };
-      } else {
-        const res = await fetch("/api/linking/cross-ps", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "DELINK_COMPLAINT_FROM_COMPLAINT",
-            primaryComplaintId: selectedDelinkSourceComplaint.id,
-            targetComplaintNumber: targetToDelink.label,
-            reason: finalReason,
-            officerName: officerName.trim(),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to delink complaint");
-        result = { primary: data.primary || selectedDelinkSourceComplaint };
+      const resp = await fetch("/api/links/mutual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DELINK",
+          primaryKind: "COMPLAINT",
+          primaryId: selectedDelinkSourceComplaint.id,
+          targetKind: targetToDelink.kind,
+          targetId: targetToDelink.kind === "FIR" ? (targetToDelink.firId || targetToDelink.firNumber || targetToDelink.label) : targetToDelink.label,
+          reason: finalReason,
+        }),
+      });
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}));
+        throw new Error(errBody.error || "Failed to delink record");
       }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("complaints_updated"));
+      }
+      await firPersistence.refresh().catch(() => {});
+      const result: { primary: ComplaintItem; target?: ComplaintItem } = {
+        primary: selectedDelinkSourceComplaint,
+      };
 
       setSuccessToast(
         `${targetToDelink.kind === "FIR" ? "FIR" : "Complaint"} ${targetToDelink.label} has been delinked from ${selectedDelinkSourceComplaint.complaintNumber} successfully!`
@@ -652,30 +622,8 @@ export function LinkDelinkComplaintsModal({
     >
       <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[85dvh] sm:max-h-[92vh] flex flex-col animate-in fade-in-50 zoom-in-95">
         
-        {/* Header */}
-        <div className="bg-[#0b192c] text-white p-4 sm:p-5 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="text-base sm:text-lg font-bold tracking-tight">
-                  Link & Delink Complaints
-                </h2>
-              </div>
-
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="text-white hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Mode Selector (Link vs Delink) */}
-        <div className="bg-slate-100 border-b border-slate-200 p-2 sm:p-3 flex items-center justify-center gap-2 shrink-0">
+        {/* Mode Selector (Link vs Delink) + Close Button */}
+        <div className="bg-slate-100 border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
           <div className="bg-white p-1 rounded-xl border border-slate-200 flex items-center gap-1 shadow-2xs w-full max-w-md">
             <button
               type="button"
@@ -702,6 +650,15 @@ export function LinkDelinkComplaintsModal({
               <span>Delink Complaints</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="text-slate-600 hover:text-slate-900 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Success Toast */}
@@ -714,7 +671,7 @@ export function LinkDelinkComplaintsModal({
 
         {/* ===================== MODE 1: LINK COMPLAINTS ===================== */}
         {mode === "LINK" && (
-          <form onSubmit={handleLinkSubmit} className="p-4 pb-6 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          <form onSubmit={handleLinkSubmit} className="p-4 pb-6 sm:p-6 min-h-0 overflow-y-auto space-y-5 flex-1">
             
             {/* Step 1: Select Primary Complaint */}
             <div className="relative" ref={primaryRef}>
@@ -722,40 +679,37 @@ export function LinkDelinkComplaintsModal({
                 1. Select Primary Complaint <span className="text-red-500">*</span>
               </label>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  onClick={() => setIsPrimaryDropdownOpen(true)}
-                  className="flex-1 min-w-[180px] min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-600 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                    {selectedPrimaryComplaint ? (
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="font-mono font-bold text-xs text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded">
-                          {selectedPrimaryComplaint.complaintNumber}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800 truncate">
-                          {selectedPrimaryComplaint.complainantName}
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-mono truncate hidden sm:inline">
-                          • {formatDate(selectedPrimaryComplaint.createdAt)}
-                        </span>
-                      </div>
-                    ) : (
-                      <input
-                        type="text"
-                        value={primarySearch}
-                        onChange={(e) => {
-                          setPrimarySearch(e.target.value);
-                          setIsPrimaryDropdownOpen(true);
-                        }}
-                        onFocus={() => setIsPrimaryDropdownOpen(true)}
-                        placeholder="Search by complaint no., name..."
-                        style={{ border: "none", boxShadow: "none" }}
-                        className="w-full text-xs text-slate-900 placeholder:text-slate-400 !bg-transparent !border-0 !shadow-none !p-0 outline-none"
-                      />
-                    )}
-                  </div>
+              <div
+                onClick={() => setIsPrimaryDropdownOpen(true)}
+                className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-600 shadow-2xs"
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  {selectedPrimaryComplaint ? (
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="font-mono font-bold text-xs text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded">
+                        {selectedPrimaryComplaint.complaintNumber}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800 truncate">
+                        {selectedPrimaryComplaint.complainantName}
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-mono truncate hidden sm:inline">
+                        • {formatDate(selectedPrimaryComplaint.createdAt)}
+                      </span>
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      value={primarySearch}
+                      onChange={(e) => {
+                        setPrimarySearch(e.target.value);
+                        setIsPrimaryDropdownOpen(true);
+                      }}
+                      onFocus={() => setIsPrimaryDropdownOpen(true)}
+                      placeholder="Search by complaint number, name, or date..."
+                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent !border-0 !shadow-none !ring-0 !outline-none focus:!border-0 focus:!ring-0 focus:!outline-none !p-0"
+                    />
+                  )}
+                </div>
 
                 {selectedPrimaryComplaint && !preSelectedComplaintId ? (
                   <button
@@ -783,32 +737,8 @@ export function LinkDelinkComplaintsModal({
                     title={isPrimaryDropdownOpen ? "Close list" : "Open list"}
                   >
                     <ChevronDown className={`w-4 h-4 transition-transform ${isPrimaryDropdownOpen ? "rotate-180" : ""}`} />
-                </button>
-              )}
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <input
-                    type="date"
-                    value={primaryDateFilter}
-                    onChange={(e) => {
-                      setPrimaryDateFilter(e.target.value);
-                      setIsPrimaryDropdownOpen(true);
-                    }}
-                    aria-label="Filter Primary Complaint by Date"
-                    className="h-[40px] px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-600 cursor-pointer"
-                  />
-                  {primaryDateFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setPrimaryDateFilter("")}
-                      title="Clear date filter"
-                      className="h-[40px] px-2 text-xs font-bold text-slate-500 hover:text-red-600 bg-white border border-slate-300 rounded-xl cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
+                  </button>
+                )}
               </div>
 
               {/* Primary Dropdown Menu */}
@@ -861,6 +791,9 @@ export function LinkDelinkComplaintsModal({
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     2. Select Target Complaints / FIRs to Link <span className="text-red-500">*</span>
                   </label>
+                  <span className="lowercase text-[11px] font-normal text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 whitespace-nowrap">
+                    multiple complaints &amp; FIRs can be selected
+                  </span>
                 </div>
                 {(selectedTargetComplaints.length > 0 || selectedTargetFirs.length > 0) && (
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
@@ -869,74 +802,121 @@ export function LinkDelinkComplaintsModal({
                 )}
               </div>
 
-              {/* Radio Options + Cross-PS Scope Filter inside Point 2 */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-4 px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 w-fit">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="complaint-link-target-type"
-                      checked={targetTab === "COMPLAINTS"}
-                      onChange={() => {
-                        setTargetTab("COMPLAINTS");
-                        setIsTargetDropdownOpen(true);
-                      }}
-                      className="accent-blue-700 cursor-pointer"
-                    />
-                    <span>Complaints</span>
-                    {selectedTargetComplaints.length > 0 && (
-                      <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
-                        {selectedTargetComplaints.length}
-                      </span>
-                    )}
-                  </label>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="complaint-link-target-type"
-                      checked={targetTab === "FIRS"}
-                      onChange={() => {
-                        setTargetTab("FIRS");
-                        setIsTargetDropdownOpen(true);
-                      }}
-                      className="accent-blue-700 cursor-pointer"
-                    />
-                    <span>FIRs</span>
-                    {selectedTargetFirs.length > 0 && (
-                      <span className="px-1.5 py-0.2 bg-amber-600 text-white rounded-full text-[10px] font-bold">
-                        {selectedTargetFirs.length}
-                      </span>
-                    )}
-                  </label>
+              {/* District & Police Station Filters */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+                <select
+                  value={targetDistrict}
+                  onChange={(e) => {
+                    setTargetDistrict(e.target.value);
+                    setTargetStation("");
+                  }}
+                  aria-label="Filter by District"
+                  className="w-full h-9 px-2.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 cursor-pointer"
+                >
+                  <option value="">All Districts</option>
+                  {availableDistricts.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetStation}
+                  onChange={(e) => setTargetStation(e.target.value)}
+                  aria-label="Filter by Police Station"
+                  className="w-full h-9 px-2.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 cursor-pointer"
+                >
+                  <option value="">All Police Stations</option>
+                  {(targetDistrict ? stationsByDistrict[targetDistrict] || [] : allStations).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Compact Tabs + Inline Search Box inside Point 2 */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
+                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-fit shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetTab("COMPLAINTS");
+                    setIsTargetDropdownOpen(true);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    targetTab === "COMPLAINTS"
+                      ? "bg-white text-blue-800 shadow-2xs border border-blue-200"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Complaints</span>
+                  {selectedTargetComplaints.length > 0 && (
+                    <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
+                      {selectedTargetComplaints.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetTab("FIRS");
+                    setIsTargetDropdownOpen(true);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    targetTab === "FIRS"
+                      ? "bg-white text-amber-800 shadow-2xs border border-amber-200"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>FIRs</span>
+                  {selectedTargetFirs.length > 0 && (
+                    <span className="px-1.5 py-0.2 bg-amber-600 text-white rounded-full text-[10px] font-bold">
+                      {selectedTargetFirs.length}
+                    </span>
+                  )}
+                </button>
                 </div>
 
-                <div className="flex items-center gap-4 px-3 py-1.5 bg-purple-50/70 rounded-xl border border-purple-200/80">
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-purple-900 cursor-pointer">
+                {/* Search Box / Dropdown Trigger */}
+                <div
+                  onClick={() => setIsTargetDropdownOpen(true)}
+                  className="flex-1 min-w-0 min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-600 shadow-2xs"
+                >
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
                     <input
-                      type="radio"
-                      name="complaint-link-ps-scope"
-                      checked={crossPsFilter === "MY_PS"}
-                      onChange={() => {
-                        setCrossPsFilter("MY_PS");
-                        setSelectedTargetPs("");
+                      type="text"
+                      value={targetTab === "COMPLAINTS" ? targetSearch : firSearch}
+                      onChange={(e) => {
+                        if (targetTab === "COMPLAINTS") {
+                          setTargetSearch(e.target.value);
+                        } else {
+                          setFirSearch(e.target.value);
+                        }
+                        setIsTargetDropdownOpen(true);
                       }}
-                      className="accent-purple-700 cursor-pointer"
+                      onFocus={() => setIsTargetDropdownOpen(true)}
+                      placeholder={
+                        targetTab === "COMPLAINTS"
+                          ? "Search target complaints by number, name, or date to add..."
+                          : "Search target FIRs by FIR number, complainant, station, or date to add..."
+                      }
+                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent !border-0 !shadow-none !ring-0 !outline-none focus:!border-0 focus:!ring-0 focus:!outline-none !p-0"
                     />
-                    <span>Same PS</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-purple-900 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="complaint-link-ps-scope"
-                      checked={crossPsFilter === "OTHER_PS"}
-                      onChange={() => {
-                        setCrossPsFilter("OTHER_PS");
-                        setSelectedTargetPs("");
-                      }}
-                      className="accent-purple-700 cursor-pointer"
-                    />
-                    <span>Other PS</span>
-                  </label>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsTargetDropdownOpen((prev) => !prev);
+                    }}
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
+                    title={isTargetDropdownOpen ? "Close list" : "Open list"}
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${isTargetDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
                 </div>
               </div>
 
@@ -994,89 +974,6 @@ export function LinkDelinkComplaintsModal({
                 </div>
               )}
 
-              {/* Compact Search Box + Police Station Dropdown + Date Filter */}
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  onClick={() => setIsTargetDropdownOpen(true)}
-                  className="flex-1 min-w-[180px] min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-600 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={targetTab === "COMPLAINTS" ? targetSearch : firSearch}
-                      onChange={(e) => {
-                        if (targetTab === "COMPLAINTS") {
-                          setTargetSearch(e.target.value);
-                        } else {
-                          setFirSearch(e.target.value);
-                        }
-                        setIsTargetDropdownOpen(true);
-                      }}
-                      onFocus={() => setIsTargetDropdownOpen(true)}
-                      placeholder={
-                        targetTab === "COMPLAINTS"
-                          ? "Search by complaint no., name..."
-                          : "Search by FIR no., name..."
-                      }
-                      style={{ border: "none", boxShadow: "none" }}
-                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 !bg-transparent !border-0 !shadow-none !p-0 outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsTargetDropdownOpen((prev) => !prev);
-                    }}
-                    className="text-slate-400 hover:text-slate-700 cursor-pointer pl-1 shrink-0"
-                    title={isTargetDropdownOpen ? "Close list" : "Open list"}
-                  >
-                    <ChevronDown className={`w-4 h-4 transition-transform ${isTargetDropdownOpen ? "rotate-180" : ""}`} />
-                  </button>
-                </div>
-
-                <select
-                  value={selectedTargetPs}
-                  onChange={(e) => {
-                    setSelectedTargetPs(e.target.value);
-                    setIsTargetDropdownOpen(true);
-                  }}
-                  aria-label="Filter by Police Station"
-                  className="h-[40px] w-44 shrink-0 px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 font-medium outline-none focus:border-emerald-600 cursor-pointer"
-                >
-                  <option value="">All Police Stations</option>
-                  {availableTargetStations.map((ps) => (
-                    <option key={ps} value={ps}>
-                      {ps}
-                    </option>
-                  ))}
-                </select>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <input
-                    type="date"
-                    value={targetDateFilter}
-                    onChange={(e) => {
-                      setTargetDateFilter(e.target.value);
-                      setIsTargetDropdownOpen(true);
-                    }}
-                    aria-label="Filter by Date"
-                    className="h-[40px] px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-600 cursor-pointer"
-                  />
-                  {targetDateFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setTargetDateFilter("")}
-                      title="Clear date filter"
-                      className="h-[40px] px-2 text-xs font-bold text-slate-500 hover:text-red-600 bg-white border border-slate-300 rounded-xl cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              </div>
-
               {/* Target Dropdown Menu with Multiple Checkboxes (Complaints or FIRs) */}
               {isTargetDropdownOpen && targetTab === "COMPLAINTS" && (
                 <div className="absolute left-0 right-0 top-full mt-1.5 max-h-64 bg-white border border-slate-200 rounded-xl shadow-xl overflow-y-auto z-50 p-1.5 animate-in fade-in-50">
@@ -1115,16 +1012,11 @@ export function LinkDelinkComplaintsModal({
                               className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0"
                             />
                             <div className="space-y-0.5 truncate">
-                              <div className="flex items-center gap-2 flex-wrap">
+                              <div className="flex items-center gap-2">
                                 <span className="font-mono font-bold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">
                                   {c.complaintNumber}
                                 </span>
                                 <span className="font-bold text-slate-900 truncate">{c.complainantName}</span>
-                                {c.policeStation && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
-                                    {c.policeStation}
-                                  </span>
-                                )}
                               </div>
                               <div className="text-[11px] text-slate-500 truncate">
                                 {c.incidentPlace || "N/A"}
@@ -1204,72 +1096,29 @@ export function LinkDelinkComplaintsModal({
               )}
             </div>
 
-            {/* Step 3: Link Type Selection */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+            {/* Step 3: Link Type Selection (Inline Radio Buttons) */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 whitespace-nowrap shrink-0">
                 3. Select Relationship Type <span className="text-red-500">*</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {LINK_TYPE_OPTIONS.map((opt) => (
-                  <button
+                  <label
                     key={opt.key}
-                    type="button"
-                    onClick={() => setLinkType(opt.key)}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      linkType === opt.key
-                        ? "border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20 shadow-xs"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                    }`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 cursor-pointer select-none"
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-slate-900">{opt.label}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500">{opt.desc}</p>
-                  </button>
+                    <input
+                      type="radio"
+                      name="complaint-link-type"
+                      value={opt.key}
+                      checked={linkType === opt.key}
+                      onChange={() => setLinkType(opt.key)}
+                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
                 ))}
               </div>
-            </div>
-
-            {/* Step 4: Reason for Linking */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                4. Ground / Reason for Linking <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={linkReason}
-                onChange={(e) => setLinkReason(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 mb-2"
-              >
-                {LINK_REASON_PRESETS.map((rs, idx) => (
-                  <option key={idx} value={rs}>
-                    {rs}
-                  </option>
-                ))}
-                <option value="OTHER_CUSTOM">Other Reason (Type custom reason)...</option>
-              </select>
-
-              {linkReason === "OTHER_CUSTOM" && (
-                <textarea
-                  rows={2}
-                  value={customLinkReason}
-                  onChange={(e) => setCustomLinkReason(e.target.value)}
-                  placeholder="Enter detailed reason for linking..."
-                  className="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                />
-              )}
-            </div>
-
-            {/* Step 5: Officer */}
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Authorized By
-              </label>
-              <input
-                type="text"
-                value={officerName}
-                onChange={(e) => setOfficerName(e.target.value)}
-                className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-              />
             </div>
 
             {/* Footer Buttons */}
@@ -1309,7 +1158,6 @@ export function LinkDelinkComplaintsModal({
                 className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-xl flex items-center justify-between cursor-pointer hover:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/20 focus-within:border-rose-600 shadow-2xs"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <Search className="w-4 h-4 text-slate-400 shrink-0" />
                   {selectedDelinkSourceComplaint ? (
                     <div className="flex items-center gap-2 truncate">
                       <span className="font-mono font-bold text-xs text-rose-900 bg-rose-100 px-2 py-0.5 rounded">
@@ -1332,7 +1180,7 @@ export function LinkDelinkComplaintsModal({
                       }}
                       onFocus={() => setIsDelinkSourceDropdownOpen(true)}
                       placeholder="Search linked complaint by number, name, or date..."
-                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
+                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 bg-transparent !border-0 !shadow-none !ring-0 !outline-none focus:!border-0 focus:!ring-0 focus:!outline-none !p-0"
                     />
                   )}
                 </div>

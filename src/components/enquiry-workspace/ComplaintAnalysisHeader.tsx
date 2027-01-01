@@ -18,7 +18,6 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { ComplaintItem } from "@/types";
 import {
-  getComplaintShortTitle,
   getAuthorizedComplaintsForUser,
   analyzeComplaintWithDocuments,
   IdentifiedPerson,
@@ -190,12 +189,12 @@ export function ComplaintAnalysisHeader({
   const selectedComplaintObj = complaints.find((c) => c.id === currentComplaintId);
 
   return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-xs px-4 py-2 space-y-2.5 ${className}`}>
+    <div className={`bg-white rounded-xl border border-slate-200 shadow-xs px-3 py-2 space-y-2.5 ${className}`}>
       {/* Top Header Row with Selection Dropdowns */}
-      <div className={`flex flex-col justify-between gap-3 lg:flex-row ${selectionControls ? "lg:items-end" : "lg:items-center"}`}>
-        <div className={`min-w-0 flex-1 ${!showPersonDropdown && !selectionControls ? "flex flex-col sm:flex-row sm:items-center gap-2.5" : `grid grid-cols-1 gap-3 md:grid-cols-2 ${selectionControls ? "md:items-end" : "md:items-center"}`}`}>
+      <div className={`flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:justify-start ${selectionControls ? "lg:items-end lg:justify-between" : "lg:items-center"}`}>
+        <div className={`${!selectionControls ? "flex flex-wrap items-center gap-x-6 gap-y-2 shrink-0" : "min-w-0 flex-1 grid grid-cols-1 gap-3 md:grid-cols-2 md:items-end"}`}>
           {/* 1. Required Complaint Dropdown */}
-          <div className={!selectionControls ? "flex flex-1 flex-col sm:flex-row sm:items-center gap-2 min-w-0" : ""}>
+          <div className={!selectionControls ? "flex flex-col sm:flex-row sm:items-center gap-1.5 shrink-0" : ""}>
             <label className={`flex items-center gap-1.5 whitespace-nowrap font-bold text-slate-800 ${!selectionControls ? "shrink-0 mb-0" : "mb-1"} ${selectionControls ? "text-sm" : "text-xs"}`}>
               <Folder className="w-3.5 h-3.5 text-blue-600 shrink-0" />
               <span>Select Complaint</span>
@@ -219,22 +218,22 @@ export function ComplaintAnalysisHeader({
                 </button>
               </div>
             ) : (
-              <div ref={complaintDropdownRef} className="relative w-full">
+              <div ref={complaintDropdownRef} className={`relative ${!selectionControls ? "w-full sm:w-auto sm:min-w-[175px] sm:max-w-[235px] sm:shrink-0" : "w-full"}`}>
                 <button
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={complaintDropdownOpen}
                   onClick={() => setComplaintDropdownOpen((prev) => !prev)}
-                  className={`w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left font-medium rounded-lg px-3 py-2 border outline-none transition-all cursor-pointer ${selectionControls ? "md:min-h-10 text-sm" : "text-xs"} ${
+                  className={`w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left font-medium rounded-lg px-3 py-1.5 border outline-none transition-all cursor-pointer ${selectionControls ? "md:min-h-10 text-sm" : "md:h-9 text-xs"} ${
                     currentComplaintId
                       ? "bg-blue-50/50 border-blue-400 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500"
                       : "bg-white border-amber-300 text-slate-600 focus:ring-2 focus:ring-amber-500"
                   }`}
                 >
-                  <span className="whitespace-normal break-words leading-snug">
+                  <span className={!selectionControls ? "whitespace-nowrap leading-snug" : "whitespace-normal break-words leading-snug"}>
                     {(() => {
                       const active = complaints.find((c) => c.id === currentComplaintId);
-                      return active ? getComplaintShortTitle(active) : "-- Select Complaint (Required) --";
+                      return active ? active.complaintNumber : "-- Select Complaint (Required) --";
                     })()}
                   </span>
                   <ChevronDown className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${complaintDropdownOpen ? "rotate-180" : ""}`} />
@@ -244,7 +243,7 @@ export function ComplaintAnalysisHeader({
                   <div
                     role="listbox"
                     aria-label="Select Complaint"
-                    className="absolute left-0 right-0 top-full mt-1 z-50 max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-xl divide-y divide-slate-100"
+                    className="absolute left-0 top-full mt-1 z-50 max-h-64 min-w-full w-fit max-w-[300px] overflow-y-auto overflow-x-hidden bg-white border border-slate-300 rounded-lg shadow-xl divide-y divide-slate-100"
                   >
                     <button
                       type="button"
@@ -254,7 +253,7 @@ export function ComplaintAnalysisHeader({
                         setComplaintDropdownOpen(false);
                         if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange("");
                       }}
-                      className={`w-full text-left px-3 py-2 text-xs whitespace-normal break-words cursor-pointer transition-colors ${
+                      className={`block w-full text-left px-3 py-2 text-xs whitespace-nowrap cursor-pointer transition-colors ${
                         !currentComplaintId ? "bg-blue-50 text-blue-800 font-bold" : "text-slate-600 hover:bg-slate-50"
                       }`}
                     >
@@ -272,11 +271,11 @@ export function ComplaintAnalysisHeader({
                             setComplaintDropdownOpen(false);
                             if (!beforeSelectionChange || beforeSelectionChange()) handleComplaintChange(c.id);
                           }}
-                          className={`w-full text-left px-3 py-2 text-xs leading-snug whitespace-normal break-words cursor-pointer transition-colors ${
+                          className={`block w-full text-left px-3 py-2 text-xs leading-snug whitespace-nowrap cursor-pointer transition-colors ${
                             selected ? "bg-blue-50 text-blue-900 font-bold" : "text-slate-800 hover:bg-slate-50"
                           }`}
                         >
-                          {getComplaintShortTitle(c)}
+                          {c.complaintNumber}
                         </button>
                       );
                     })}
@@ -382,15 +381,15 @@ export function ComplaintAnalysisHeader({
 
         {/* Analysis Dossier Toggle */}
         {currentComplaintId && selectedComplaintObj && (
-          <div className={`flex shrink-0 flex-wrap items-center gap-2 ${selectionControls ? "[&>button]:min-h-[44px] md:[&>button]:h-10 [&>button]:text-sm" : ""}`}>
+          <div className={`flex flex-wrap items-center gap-2 ${selectionControls ? "shrink-0 lg:justify-end [&>button]:min-h-[44px] md:[&>button]:h-10 [&>button]:text-sm" : "flex-1 min-w-0 lg:ml-2 [&>button]:h-9"}`}>
             {actions}
             <button
               type="button"
               onClick={() => setShowAnalysisDetails((v) => !v)}
               className={
                 iconOnlyDossier
-                  ? "min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 h-10 w-10 p-0 inline-flex items-center justify-center text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all cursor-pointer"
-                  : "min-h-[44px] md:min-h-0 text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 transition-all cursor-pointer"
+                  ? `min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 h-9 w-9 p-0 shrink-0 inline-flex items-center justify-center text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all cursor-pointer ${!selectionControls ? "" : ""}`
+                  : `min-h-[44px] md:min-h-0 h-9 whitespace-nowrap shrink-0 text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 flex items-center gap-1.5 transition-all cursor-pointer ${!selectionControls && showPersonDropdown ? "lg:ml-auto" : ""}`
               }
               title="Analysis Dossier"
               aria-label="Analysis Dossier"

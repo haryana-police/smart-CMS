@@ -2179,94 +2179,39 @@ export default function FIRProfilePage() {
             )}
           </div>
 
-          {/* Case Actions Dropdown (Modify Acts, CDR Analysis, Bail Details, Re-open) */}
-          <div className="relative" ref={mobileCaseActionsDropdownRef}>
+          {/* Direct Modify Acts Button (replaces Case Actions dropdown) */}
+          <Button
+            size="sm"
+            onClick={() => {
+              setHeaderActionsDropdownOpen(false);
+              setIsModifyActsModalOpen(true);
+            }}
+            title={t("धाराएं संशोधित करें", "Modify Acts")}
+            aria-label={t("धाराएं संशोधित करें", "Modify Acts")}
+            className="h-10 sm:h-9 min-h-0 px-3 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1.5 whitespace-nowrap shadow-sm cursor-pointer"
+          >
+            <Scale className="w-3.5 h-3.5 shrink-0" />
+            <span>{t("धाराएं संशोधित करें", "Modify Acts")}</span>
+          </Button>
+
+          {(fir.trackingState === "COMPLETED" || getAuthoritativeTrackingState(fir) === "COMPLETED") && (
             <Button
               size="sm"
               onClick={() => {
                 setHeaderActionsDropdownOpen(false);
-                setMobileCaseActionsOpen((prev) => !prev);
+                setReopenReasonText("");
+                setReopenCourt(`Chief Judicial Magistrate (CJM), ${fir.district || currentUser?.district || "Panipat"}`);
+                setReopenOrderNo("");
+                setReopenOrderDt(getTodayIsoIST());
+                setReopenConfirmedDetail(false);
+                setIsReopenModalOpen(true);
               }}
-              title={t("केस कार्रवाई", "Case Actions")}
-              aria-label={t("केस कार्रवाई", "Case Actions")}
-              className="h-10 sm:h-9 min-h-0 px-2.5 bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
+              className="h-10 sm:h-9 min-h-0 px-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs gap-1 whitespace-nowrap shadow-sm cursor-pointer"
             >
-              <span>{t("केस कार्रवाई", "Case Actions")}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileCaseActionsOpen ? "rotate-180" : ""}`} />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>{t("केस पुनः खोलें", "Re-open Case")}</span>
             </Button>
-
-            {mobileCaseActionsOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-50 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileCaseActionsOpen(false);
-                    setIsModifyActsModalOpen(true);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-red-50 hover:text-red-900 transition-colors cursor-pointer"
-                >
-                  <Scale className="w-4 h-4 text-red-700 shrink-0" />
-                  <span>{t("धाराएं संशोधित करें", "Modify Acts")}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileCaseActionsOpen(false);
-                    openAiInvestigation({ firId: fir.id, view: "telecom" });
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
-                >
-                  <Phone className="w-4 h-4 text-blue-700 shrink-0" />
-                  <span>{t("CDR विश्लेषण", "CDR Analysis")}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileCaseActionsOpen(false);
-                    handleOpenInAiInvestigation();
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-indigo-900 hover:bg-indigo-50 transition-colors cursor-pointer"
-                >
-                  <BrainCircuit className="w-4 h-4 text-indigo-700 shrink-0" />
-                  <span className="flex-1">{t("AI अनुसंधान (InvestiQ)", "AI Investigation (InvestiQ)")}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileCaseActionsOpen(false);
-                    setIsBailOpen(true);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
-                >
-                  <Scale className="w-4 h-4 text-blue-700 shrink-0" />
-                  <span>{t("ज़मानत विवरण", "Bail Details")}</span>
-                </button>
-
-                {(fir.trackingState === "COMPLETED" || getAuthoritativeTrackingState(fir) === "COMPLETED") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileCaseActionsOpen(false);
-                      setReopenReasonText("");
-                      setReopenCourt(`Chief Judicial Magistrate (CJM), ${fir.district || currentUser?.district || "Panipat"}`);
-                      setReopenOrderNo("");
-                      setReopenOrderDt(getTodayIsoIST());
-                      setReopenConfirmedDetail(false);
-                      setIsReopenModalOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-semibold text-purple-800 hover:bg-purple-50 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4 text-purple-700 shrink-0" />
-                    <span>{t("केस पुनः खोलें", "Re-open Case")}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Modify Acts / CDR / Bail live in the Case Actions dropdown above */}
 
@@ -2446,7 +2391,7 @@ export default function FIRProfilePage() {
       {/* Tabs Navigation */}
       <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 sm:gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5">
         {[
-          { key: "overview", label: t("अवलोकन एवं तथ्य", "Overview & Facts"), icon: FileText },
+          { key: "overview", label: t("अवलोकन", "Overview"), icon: FileText },
           { key: "case_diaries", label: `${t("केस डायरी", "Case Diaries")} (${fir.caseDiaries?.length || 0})`, icon: ScrollText },
           { key: "documents", label: `${t("दस्तावेज़", "Documents")} (${combinedFirDocuments.length})`, icon: Paperclip },
           { key: "reports", label: t("अंतिम रिपोर्ट", "Final Report"), icon: FileCheck2 },
@@ -2458,7 +2403,7 @@ export default function FIRProfilePage() {
               : t("कानूनी सहायता", "Legal Help"),
             icon: Scale,
           },
-          { key: "summary", label: t("जांच सारांश", "Investigation Summary"), icon: Sparkles },
+          { key: "summary", label: t("AI सारांश", "AI Summary"), icon: Sparkles },
           { key: "confidential_dossier", label: t("गोपनीय डोजियर", "Confidential Dossier"), icon: Lock },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -2479,6 +2424,19 @@ export default function FIRProfilePage() {
             </button>
           );
         })}
+        <button
+          type="button"
+          data-agent-operation="read"
+          onClick={() => setIsBailOpen(true)}
+          className={`flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-xs font-bold rounded-lg transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+            isBailOpen
+              ? "bg-[#0b192c] text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <Scale className="w-3.5 h-3.5" />
+          <span>{t("ज़मानत विवरण", "Bail Details")}</span>
+        </button>
       </div>
 
       {/* TAB CONTENT */}

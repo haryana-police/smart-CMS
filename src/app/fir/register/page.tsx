@@ -429,7 +429,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   // Dialog Visibility & Edit States
   const [showGDLookupDialog, setShowGDLookupDialog] = useState(false);
   const [showComplaintLookupDialog, setShowComplaintLookupDialog] = useState(false);
-  const [complaintDate, setComplaintDate] = useState("");
   const [showUploadAutoFillModal, setShowUploadAutoFillModal] = useState(false);
   const [hasProcessedDocument, setHasProcessedDocument] = useState(false);
 
@@ -845,19 +844,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (!c) return;
     setLinkedComplaint(c);
     setComplaintNumber(c.complaintNumber);
-    const rawCmpDate = c.createdAt || c.incidentDate || "";
-    if (rawCmpDate) {
-      const parsed = new Date(rawCmpDate);
-      if (!Number.isNaN(parsed.getTime())) {
-        setComplaintDate(
-          `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(
-            parsed.getDate()
-          ).padStart(2, "0")}`
-        );
-      } else if (/^\d{4}-\d{2}-\d{2}/.test(String(rawCmpDate))) {
-        setComplaintDate(String(rawCmpDate).slice(0, 10));
-      }
-    }
     const rawSource = String(c.sourceOfComplaint || c.intakeMode || c.sourceOffice || "").trim();
     if (rawSource) {
       const matched = sourceOfComplaintList.find(
@@ -872,7 +858,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     setComplainantFirstName(names[0] || "");
     setComplainantLastName(names.slice(1).join(" ") || "");
     setComplainantRelativeName(c.complainantFatherSpouse || c.complainantRelativeName || "");
-    setComplainantGender((c.complainantGender as any) || "MALE");
+    const rawGender = String(c.complainantGender || "").trim();
+    const matchedGender = GENDER_OPTIONS.find((opt) => opt.toLowerCase() === rawGender.toLowerCase())
+      || (rawGender.toUpperCase() === "THIRD_GENDER" ? GENDER_OPTIONS.find((opt) => /transgender/i.test(opt)) : undefined)
+      || "";
+    setComplainantGender(matchedGender);
     if (c.complainantAge) setComplainantAge(String(c.complainantAge));
     setComplainantMobile(c.complainantMobile || "");
     setPermHouseNo(c.complainantAddress || "");
@@ -1065,7 +1055,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       complainantFirstName: Boolean(names[0]),
       complainantLastName: Boolean(names.slice(1).join(" ")),
       complainantRelativeName: Boolean(c.complainantFatherSpouse || c.complainantRelativeName),
-      complainantGender: true,
+      complainantGender: Boolean(matchedGender),
       complainantAge: Boolean(c.complainantAge),
       complainantMobile: Boolean(c.complainantMobile),
       permHouseNo: Boolean(c.complainantAddress),
@@ -3103,7 +3093,55 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       {/* A. FIR HEADER / BASIC DETAILS PANEL */}
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs bg-slate-50/70 border-b border-slate-200">
+          <div className="lg:col-span-2">
+            <label className="text-[10px] uppercase font-bold text-slate-500 block">State</label>
+            <select
+              value={state}
+              onChange={(e) => handleStateChange(e.target.value)}
+              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-medium text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("state")}`}
+            >
+              {availableStates.map((st: string) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="lg:col-span-2">
+            <label className="text-[10px] uppercase font-bold text-slate-500 block">District</label>
+            <select
+              value={district}
+              onChange={(e) => handleDistrictChange(e.target.value)}
+              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-medium text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("district")}`}
+            >
+              {district && !availableDistricts.includes(district) && (
+                <option value={district}>{district}</option>
+              )}
+              {availableDistricts.map((dst: string) => (
+                <option key={dst} value={dst}>
+                  {dst}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="lg:col-span-3">
+            <label className="text-[10px] uppercase font-bold text-slate-500 block">Police Station</label>
+            <select
+              value={policeStation}
+              onChange={(e) => handlePoliceStationChange(e.target.value)}
+              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-semibold text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("policeStation")}`}
+            >
+              {policeStation && !availablePoliceStations.includes(policeStation) && (
+                <option value={policeStation}>{policeStation}</option>
+              )}
+              {availablePoliceStations.map((ps: string) => (
+                <option key={ps} value={ps}>
+                  {ps}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="lg:col-span-2">
             <div className="flex items-center justify-between gap-1">
               <label className="text-[10px] uppercase font-bold text-slate-500 block">
                 {isZeroFirMode ? "Zero FIR No." : "FIR Number"}
@@ -3171,10 +3209,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               className="w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-mono font-bold text-red-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
             />
           </div>
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-3">
             <label className="text-[10px] uppercase font-bold text-slate-500 block">Reg. Date &amp; Time</label>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <div className="flex-1 min-w-[130px]">
+            <div className="flex gap-1.5 mt-0.5">
+              <div className="flex-1">
                 <DatePickerDDMMYYYY
                   value={firDate}
                   max={maxAllowedFirDate}
@@ -3184,112 +3222,32 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   className={getFieldHighlightClass("firDate")}
                 />
               </div>
-              <div className="w-24 sm:w-28 shrink-0">
-                <TimeInput24h
-                  value={firTime}
-                  max={maxAllowedFirTime}
-                  onChange={(e) => handleFirTimeChange(e.target.value, e.target)}
-                  onInput={(e) => {
-                    const now = getNowLocal();
-                    if (firDate >= now.date && e.currentTarget.value > now.time) {
-                      e.currentTarget.value = now.time;
-                      setFirTime(now.time);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const now = getNowLocal();
-                    if (firDate >= now.date && (e.currentTarget.value > now.time || firTime > now.time)) {
-                      e.currentTarget.value = now.time;
-                      setFirTime(now.time);
-                    }
-                  }}
-                  className={`w-full p-1.5 rounded border border-slate-300 bg-white text-xs font-mono ${getFieldHighlightClass("firTime")}`}
-                  title={firDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-                />
-              </div>
+              <TimeInput24h
+                value={firTime}
+                max={maxAllowedFirTime}
+                onChange={(e) => handleFirTimeChange(e.target.value, e.target)}
+                onInput={(e) => {
+                  const now = getNowLocal();
+                  if (firDate >= now.date && e.currentTarget.value > now.time) {
+                    e.currentTarget.value = now.time;
+                    setFirTime(now.time);
+                  }
+                }}
+                onBlur={(e) => {
+                  const now = getNowLocal();
+                  if (firDate >= now.date && (e.currentTarget.value > now.time || firTime > now.time)) {
+                    e.currentTarget.value = now.time;
+                    setFirTime(now.time);
+                  }
+                }}
+                className={`w-24 sm:w-28 p-1.5 rounded border border-slate-300 bg-white text-xs font-mono ${getFieldHighlightClass("firTime")}`}
+                title={firDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+              />
             </div>
             {(errors.firDate || errors.firTime) && (
               <p className="text-[10px] text-red-600 mt-1 font-medium">{errors.firDate || errors.firTime}</p>
             )}
           </div>
-          {(() => {
-            const isDocketLocked = Boolean(
-              isComplaintNumberLocked ||
-                (linkedComplaint?.complaintNumber && complaintNumber.trim()) ||
-                (gdEntryNumber.trim() && complaintNumber.trim())
-            );
-            return (
-              <>
-                <div className="lg:col-span-3 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1.5">
-                      <span>Complaint / Docket No.</span>
-                      {isDocketLocked && (
-                        <span className="text-[9px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1 py-0.2 rounded normal-case">
-                          Locked
-                        </span>
-                      )}
-                    </label>
-                    {!isDocketLocked && (
-                      <VoiceInputButton
-                        onTranscript={(t) => setComplaintNumber(t)}
-                        currentValue={complaintNumber}
-                        fieldLabel="Complaint Docket No"
-                        iconOnly={true}
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <input
-                      type="text"
-                      placeholder="e.g. COMP/2026/00142"
-                      value={complaintNumber}
-                      readOnly={isDocketLocked}
-                      aria-readonly={isDocketLocked}
-                      title={
-                        isDocketLocked
-                          ? "Auto-populated from GD / Linked Complaint (read-only)"
-                          : undefined
-                      }
-                      onChange={(e) => {
-                        if (!isDocketLocked) setComplaintNumber(e.target.value);
-                      }}
-                      className={`flex-1 min-w-0 p-1.5 rounded border font-mono text-xs ${
-                        isDocketLocked
-                          ? "border-slate-200 bg-slate-100 text-slate-700 cursor-not-allowed select-all opacity-90"
-                          : "border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
-                      } ${getFieldHighlightClass("complaintNumber")}`}
-                    />
-                    {!isDocketLocked && (
-                      <button
-                        type="button"
-                        onClick={() => setShowComplaintLookupDialog(true)}
-                        title="Search & link complaint from Complaint Register"
-                        aria-label="Search Complaint Register"
-                        className="h-[30px] w-[30px] shrink-0 rounded bg-[#203c88] hover:bg-[#172e70] text-white inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                      >
-                        <Search className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="lg:col-span-2 min-w-0">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">
-                    Complaint Date
-                  </label>
-                  <div className="mt-0.5">
-                    <DatePickerDDMMYYYY
-                      value={complaintDate}
-                      onChange={(e) => setComplaintDate(e.target.value)}
-                      placeholder="DD/MM/YYYY"
-                      size="sm"
-                      disabled={isDocketLocked && Boolean(complaintDate)}
-                    />
-                  </div>
-                </div>
-              </>
-            );
-          })()}
         </CardContent>
       </Card>
 
@@ -3804,8 +3762,71 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   )}
                 </div>
 
-                {/* ROW 3, COL 2 & 3: Clean empty spacers */}
-                <div className="hidden lg:block" aria-hidden="true" />
+                {/* ROW 3, COL 2: Complaint / Docket No. */}
+                {(() => {
+                  const isDocketLocked = Boolean(
+                    isComplaintNumberLocked ||
+                      (linkedComplaint?.complaintNumber && complaintNumber.trim()) ||
+                      (gdEntryNumber.trim() && complaintNumber.trim())
+                  );
+                  return (
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-700 flex items-center gap-1.5">
+                          <span>Complaint / Docket No.</span>
+                          {isDocketLocked && (
+                            <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                              Locked
+                            </span>
+                          )}
+                        </label>
+                        {!isDocketLocked && (
+                          <VoiceInputButton
+                            onTranscript={(t) => setComplaintNumber(t)}
+                            currentValue={complaintNumber}
+                            fieldLabel="Complaint Docket No"
+                            iconOnly={true}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          placeholder="e.g. COMP/2026/00142"
+                          value={complaintNumber}
+                          readOnly={isDocketLocked}
+                          aria-readonly={isDocketLocked}
+                          title={
+                            isDocketLocked
+                              ? "Auto-populated from GD / Linked Complaint (read-only)"
+                              : undefined
+                          }
+                          onChange={(e) => {
+                            if (!isDocketLocked) setComplaintNumber(e.target.value);
+                          }}
+                          className={`flex-1 min-w-0 h-9 px-2.5 rounded-lg border font-mono text-xs ${
+                            isDocketLocked
+                              ? "border-slate-200 bg-slate-100 text-slate-700 cursor-not-allowed select-all opacity-90"
+                              : "border-slate-300 bg-white"
+                          } ${getFieldHighlightClass("complaintNumber")}`}
+                        />
+                        {!isDocketLocked && (
+                          <button
+                            type="button"
+                            onClick={() => setShowComplaintLookupDialog(true)}
+                            title="Search & link complaint from Complaint Register"
+                            aria-label="Search Complaint Register"
+                            className="h-9 w-9 shrink-0 rounded-lg bg-[#203c88] hover:bg-[#172e70] text-white inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <Search className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* ROW 3, COL 3: Clean empty spacer */}
                 <div className="hidden lg:block" aria-hidden="true" />
               </CardContent>
             </Card>

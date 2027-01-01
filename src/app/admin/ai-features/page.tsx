@@ -99,8 +99,9 @@ interface ProviderItem {
   mode: "preset" | "custom";
   protocol: ApiProtocol;
   baseUrl: string;
+  envKeyName?: string | null;
   hasKey: boolean;
-  keySource: "db" | "env" | "none";
+  keySource: "env" | "none";
   apiKeyHint: string | null;
   models: string[];
   modelMeta?: Record<string, ModelMetaItem>;
@@ -220,8 +221,8 @@ function AiFeaturesWorkspace() {
   const [formDisplayName, setFormDisplayName] = useState("");
   const [formProtocol, setFormProtocol] = useState<ApiProtocol>("openai_chat");
   const [formBaseUrl, setFormBaseUrl] = useState("");
+  const [formEnvKeyName, setFormEnvKeyName] = useState("");
   const [formApiKey, setFormApiKey] = useState("");
-  const [formClearKey, setFormClearKey] = useState(false);
   const [formModels, setFormModels] = useState<EditableModelEntry[]>([]);
   const [formEnabled, setFormEnabled] = useState(true);
   const [fetchingModels, setFetchingModels] = useState(false);
@@ -291,8 +292,13 @@ function AiFeaturesWorkspace() {
         protocol: preset.protocol,
         baseUrl: preset.baseUrl,
         hasKey: envHasKey,
+        envKeyName: preset.envKeyName || null,
         keySource: envHasKey ? "env" : "none",
-        apiKeyHint: envHasKey ? `From .env (${preset.envKeyName})` : null,
+        apiKeyHint: envHasKey
+          ? `From VM .env (${preset.envKeyName})`
+          : preset.envKeyName
+            ? `Missing in VM .env (${preset.envKeyName})`
+            : null,
         models: preset.defaultModels,
         enabled: true,
       });
@@ -319,20 +325,23 @@ function AiFeaturesWorkspace() {
     setEditingId(null);
     setModalMode(mode);
     setModalError(null);
+    setFormBaseUrl("");
+    setFormEnvKeyName("");
     setFormApiKey("");
-    setFormClearKey(false);
     setFormEnabled(true);
     if (mode === "preset" && preset) {
       setFormProviderId(preset.id);
       setFormDisplayName(preset.displayName);
       setFormProtocol(preset.protocol);
       setFormBaseUrl(preset.baseUrl);
+      setFormEnvKeyName(preset.envKeyName || "");
       setFormModels(preset.defaultModels.map((m) => createEditableModel(m, undefined, false)));
     } else {
       setFormProviderId("");
       setFormDisplayName("");
       setFormProtocol("openai_chat");
       setFormBaseUrl("");
+      setFormEnvKeyName("");
       setFormModels([createEditableModel("", undefined, true)]);
     }
     setModalOpen(true);
@@ -345,8 +354,8 @@ function AiFeaturesWorkspace() {
     setFormDisplayName(provider.displayName);
     setFormProtocol(provider.protocol);
     setFormBaseUrl(provider.baseUrl);
+    setFormEnvKeyName(provider.envKeyName || "");
     setFormApiKey("");
-    setFormClearKey(false);
     setFormModels(
       provider.models.length > 0
         ? provider.models.map((m, i) => createEditableModel(m, provider.modelMeta?.[m], i === 0))
@@ -386,6 +395,7 @@ function AiFeaturesWorkspace() {
           providerId: editingId || formProviderId || undefined,
           protocol: formProtocol,
           baseUrl: formBaseUrl.trim(),
+          envKeyName: formEnvKeyName.trim().toUpperCase() || undefined,
           apiKey: formApiKey.trim() || undefined,
         }),
       });
@@ -454,8 +464,8 @@ function AiFeaturesWorkspace() {
           mode: modalMode,
           protocol: formProtocol,
           baseUrl: formBaseUrl.trim(),
+          envKeyName: formEnvKeyName.trim().toUpperCase() || undefined,
           apiKey: formApiKey.trim() || undefined,
-          clearApiKey: formClearKey,
           models: modelIds,
           modelMeta,
           enabled: formEnabled,
@@ -465,7 +475,12 @@ function AiFeaturesWorkspace() {
       if (!res.ok) throw new Error(data?.error || "Failed to save provider.");
       applyConfig(data as ConfigPayload);
       setModalOpen(false);
-      setBanner({ type: "ok", text: `Provider "${id}" saved in PostgreSQL.` });
+      setBanner({
+        type: "ok",
+        text: data.savedEnvFile
+          ? `Provider "${id}" saved. API key updated in ${data.savedEnvFile} and reloaded live.`
+          : `Provider "${id}" saved.`,
+      });
     } catch (err) {
       setModalError(err instanceof Error ? err.message : "Failed to save provider.");
     } finally {
@@ -729,14 +744,12 @@ function AiFeaturesWorkspace() {
                     <span
                       className={cn(
                         "text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
-                        provider.keySource === "db"
-                          ? "bg-indigo-100 text-indigo-800"
-                          : provider.keySource === "env"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-amber-100 text-amber-800"
+                        provider.keySource === "env"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
                       )}
                     >
-                      {provider.keySource === "db" ? "DB Key" : provider.keySource === "env" ? ".ENV" : "No Key"}
+                      {provider.keySource === "env" ? "VM .ENV" : "Missing in .ENV"}
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-500">{PROTOCOL_LABELS[provider.protocol]}</p>
@@ -1295,29 +1308,38 @@ function AiFeaturesWorkspace() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700">API key</label>
-              <input
-                type="password"
-                value={formApiKey}
-                onChange={(e) => {
-                  setFormApiKey(e.target.value);
-                  if (e.target.value) setFormClearKey(false);
-                }}
-                placeholder={editingId ? "Leave blank to keep existing key" : "Enter your API key"}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
-              />
-              {editingId && (
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 mt-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formClearKey}
-                    onChange={(e) => setFormClearKey(e.target.checked)}
-                    className="rounded border-slate-300"
-                  />
-                  Clear saved DB key (revert to .env fallback if available)
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  VM .env Variable Name (API Key)
                 </label>
-              )}
+                <input
+                  type="text"
+                  value={formEnvKeyName}
+                  onChange={(e) => setFormEnvKeyName(e.target.value.toUpperCase())}
+                  placeholder="e.g. OPENROUTER_API_KEY, GEMINI_API_KEY, MY_LLM_API_KEY"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  API Key <span className="text-[11px] font-normal text-slate-400">(optional — saves to .env, never stored in DB)</span>
+                </label>
+                <input
+                  type="password"
+                  value={formApiKey}
+                  onChange={(e) => setFormApiKey(e.target.value)}
+                  placeholder={editingId ? "Leave blank to keep existing .env key" : "Paste API key to write directly into .env"}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <p className="text-[11px] text-slate-500">
+                API keys are <strong>100% .env-only</strong> (never stored in the database). When entered above,{" "}
+                <span className="font-mono font-semibold text-slate-700">
+                  {formEnvKeyName.trim().toUpperCase() || "YOUR_PROVIDER_API_KEY"}=...
+                </span>{" "}
+                is safely written to <span className="font-mono">.env.local</span> / <span className="font-mono">.env</span> and reloaded live without restarting.
+              </p>
             </div>
 
             <div className="space-y-3 pt-2 border-t border-slate-100">

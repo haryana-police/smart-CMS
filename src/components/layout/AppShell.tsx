@@ -294,7 +294,7 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
                 <div className="h-4 w-px bg-slate-300 shrink-0" />
                 <Link
                   href={pageMeta.href}
-                  className="inline-flex items-center min-w-0 text-xs font-extrabold uppercase tracking-wider text-slate-900 hover:text-[#203c88] transition-colors"
+                  className="inline-flex items-center min-w-0 text-lg sm:text-xl font-extrabold uppercase tracking-wider text-slate-900 hover:text-[#203c88] transition-colors leading-tight"
                 >
                   <span className="truncate">{t(pageMeta.label) || pageMeta.label}</span>
                 </Link>
