@@ -1429,6 +1429,28 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       const unitType = hrmsUnitById.get(person.working_unit_id)?.unit_type_id || "police_station";
       const cmsRole = mapUnitOfficerRole(unitType, person.role_title, person.rank, person.rank_exemptee);
       if (!cmsRole) {
+        // Keep transferred/unassigned officers ACTIVE — never deactivate them.
+        // If this officer previously held SHO in CMS and HRMS now moved them or
+        // cleared their SHO role, update their unitId & role to STATION_STAFF so
+        // the old station never shows a duplicate/stale SHO.
+        const rawPno = person.upc?.trim() || person.belt_no?.trim() || "";
+        const pno = rawPno ? normalizePno(rawPno) : "";
+        if (pno) {
+          const prev = await prisma.user.findUnique({ where: { pno }, select: { id: true, role: true, unitId: true } });
+          if (prev && prev.role === "SHO") {
+            await prisma.user.update({
+              where: { id: prev.id },
+              data: {
+                unitId: cmsUnitId,
+                role: "STATION_STAFF",
+                rank: normalizeCmsRank(person.rank, person.rank_exemptee),
+                status: "ACTIVE",
+              },
+            });
+            updated += 1;
+            continue;
+          }
+        }
         skipped += 1;
         continue;
       }
