@@ -54,7 +54,7 @@ export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: En
           </div>
         )}
 
-        <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-4 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
+        <div className="flex-1 md:flex-initial min-w-0 grid grid-cols-3 md:flex md:flex-wrap items-center gap-0.5 md:gap-2 bg-slate-100 md:bg-transparent border border-slate-200/80 md:border-0 p-0.5 md:p-0 rounded-xl md:rounded-none h-10 md:h-auto">
           <Link
             href={`/enquiry-workspace/templates${querySuffix}`}
             className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
@@ -77,18 +77,6 @@ export function EnquiryWorkspaceNav({ complaintId, leftAction, rightAction }: En
           >
             <span className="md:hidden truncate max-w-full">{isHindi ? "प्रारूप" : "Drafts"}</span>
             <span className="hidden md:inline">{isHindi ? "जांच रिपोर्ट (Drafts)" : "Draft Enquiry Reports"}</span>
-          </Link>
-
-          <Link
-            href={`/enquiry-workspace/ncr${querySuffix}`}
-            className={`h-full md:h-auto px-0.5 md:px-3 md:py-1.5 rounded-[9px] md:rounded-lg text-[11px] md:text-xs font-bold transition-all flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5 cursor-pointer leading-none ${
-              isNcr
-                ? "text-emerald-950 bg-white md:bg-emerald-50 border border-emerald-300 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 md:hover:bg-slate-100"
-            }`}
-          >
-            <span className="md:hidden truncate max-w-full">{isHindi ? "NCR" : "NCR 174"}</span>
-            <span className="hidden md:inline">{isHindi ? "असंज्ञेय रपट (NCR)" : "NCR u/s 174 BNSS"}</span>
           </Link>
 
           <Link

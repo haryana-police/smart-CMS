@@ -146,14 +146,12 @@
     border-color: #6d85bd;
     border-radius: 8px !important;
   }
-  .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]),
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]) button {
     background-color: #dc2626;
     border-color: #dc2626;
     color: #ffffff;
     border-radius: 8px !important;
   }
-  .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]):hover,
   .cms-court-theme .cms-shell header :is(a[href="/fir/register"], a[href="/complaints/register"]) button:hover {
     background-color: #b91c1c;
     border-color: #b91c1c;

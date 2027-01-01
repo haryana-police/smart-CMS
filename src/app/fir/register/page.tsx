@@ -117,6 +117,7 @@ import {
 
 // Sub-dialogs and Inline Form Sections
 import { GDLookupDialog, GDLookupResult, isFinalizedSavedGd, isCriminalCaseGd } from "@/components/fir/dialogs/GDLookupDialog";
+import { ComplaintLookupDialog } from "@/components/fir/dialogs/ComplaintLookupDialog";
 import { ConfirmActionDialog } from "@/components/fir/dialogs/ConfirmActionDialog";
 import { InlineOccurrenceSection, ExtendedFIROccurrenceItem } from "@/components/fir/sections/InlineOccurrenceSection";
 import { InlineVictimSection, VictimItemData } from "@/components/fir/sections/InlineVictimSection";
@@ -427,6 +428,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
   // Dialog Visibility & Edit States
   const [showGDLookupDialog, setShowGDLookupDialog] = useState(false);
+  const [showComplaintLookupDialog, setShowComplaintLookupDialog] = useState(false);
   const [showUploadAutoFillModal, setShowUploadAutoFillModal] = useState(false);
   const [hasProcessedDocument, setHasProcessedDocument] = useState(false);
 
@@ -842,7 +844,15 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (!c) return;
     setLinkedComplaint(c);
     setComplaintNumber(c.complaintNumber);
-    setSourceOfComplaint("Haryana Police Grievance Portal");
+    const rawSource = String(c.sourceOfComplaint || c.intakeMode || c.sourceOffice || "").trim();
+    if (rawSource) {
+      const matched = sourceOfComplaintList.find(
+        (opt) => opt.trim().toLowerCase() === rawSource.toLowerCase()
+      );
+      setSourceOfComplaint(matched || rawSource);
+    } else {
+      setSourceOfComplaint((prev) => prev || "");
+    }
 
     const names = (c.complainantName || "").trim().split(/\s+/);
     setComplainantFirstName(names[0] || "");
@@ -3143,6 +3153,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         setIsManualFirNumber(false);
                         if (e.target.checked) {
                           setActionType("Transferred");
+                        } else {
+                          setActionType((prev) => (prev === "Transferred" ? "" : prev));
                         }
                       }}
                       className="rounded border-purple-400 text-purple-700 focus:ring-purple-500 w-3 h-3"
@@ -3490,6 +3502,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         {source}
                       </option>
                     ))}
+                    {sourceOfComplaint &&
+                      !sourceOfComplaintList.includes(sourceOfComplaint) &&
+                      sourceOfComplaint !== "Zero FIR Transfer In (u/s 173(1) BNSS)" && (
+                        <option value={sourceOfComplaint}>{sourceOfComplaint}</option>
+                      )}
                     {!sourceOfComplaintList.includes("Zero FIR Transfer In (u/s 173(1) BNSS)") && (
                       <option value="Zero FIR Transfer In (u/s 173(1) BNSS)">
                         Zero FIR Transfer In (u/s 173(1) BNSS)
@@ -3742,38 +3759,68 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                 </div>
 
                 {/* ROW 3, COL 2: Complaint / Docket No. */}
-                <div className="min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-slate-700 block">Complaint / Docket No.</label>
-                    {!isComplaintNumberLocked && (
-                      <VoiceInputButton
-                        onTranscript={(t) => setComplaintNumber(t)}
-                        currentValue={complaintNumber}
-                        fieldLabel="Complaint Docket No"
-                        iconOnly={true}
-                      />
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="e.g. COMP/2026/00142"
-                    value={complaintNumber}
-                    onChange={(e) => {
-                      if (isComplaintNumberLocked) return;
-                      setComplaintNumber(e.target.value);
-                    }}
-                    readOnly={isComplaintNumberLocked}
-                    aria-readonly={isComplaintNumberLocked}
-                    title={
-                      isComplaintNumberLocked
-                        ? "Auto-populated from GD / Linked Complaint (read-only)"
-                        : undefined
-                    }
-                    className={`w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white font-mono text-xs ${getFieldHighlightClass("complaintNumber")} ${
-                      isComplaintNumberLocked ? "cursor-not-allowed select-all opacity-90" : ""
-                    }`}
-                  />
-                </div>
+                {(() => {
+                  const isDocketLocked = Boolean(
+                    isComplaintNumberLocked ||
+                      (linkedComplaint?.complaintNumber && complaintNumber.trim()) ||
+                      (gdEntryNumber.trim() && complaintNumber.trim())
+                  );
+                  return (
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-700 flex items-center gap-1.5">
+                          <span>Complaint / Docket No.</span>
+                          {isDocketLocked && (
+                            <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                              Locked
+                            </span>
+                          )}
+                        </label>
+                        {!isDocketLocked && (
+                          <VoiceInputButton
+                            onTranscript={(t) => setComplaintNumber(t)}
+                            currentValue={complaintNumber}
+                            fieldLabel="Complaint Docket No"
+                            iconOnly={true}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          placeholder="e.g. COMP/2026/00142"
+                          value={complaintNumber}
+                          readOnly={isDocketLocked}
+                          aria-readonly={isDocketLocked}
+                          title={
+                            isDocketLocked
+                              ? "Auto-populated from GD / Linked Complaint (read-only)"
+                              : undefined
+                          }
+                          onChange={(e) => {
+                            if (!isDocketLocked) setComplaintNumber(e.target.value);
+                          }}
+                          className={`flex-1 min-w-0 h-9 px-2.5 rounded-lg border font-mono text-xs ${
+                            isDocketLocked
+                              ? "border-slate-200 bg-slate-100 text-slate-700 cursor-not-allowed select-all opacity-90"
+                              : "border-slate-300 bg-white"
+                          } ${getFieldHighlightClass("complaintNumber")}`}
+                        />
+                        {!isDocketLocked && (
+                          <button
+                            type="button"
+                            onClick={() => setShowComplaintLookupDialog(true)}
+                            title="Search & link complaint from Complaint Register"
+                            aria-label="Search Complaint Register"
+                            className="h-9 w-9 shrink-0 rounded-lg bg-[#203c88] hover:bg-[#172e70] text-white inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <Search className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* ROW 3, COL 3: Clean empty spacer */}
                 <div className="hidden lg:block" aria-hidden="true" />
@@ -5650,8 +5697,14 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                     <label className="font-bold text-slate-700 whitespace-nowrap shrink-0">
                       Action Taken by Station House Officer (SHO) <span className="text-red-600">*</span>
                     </label>
-                    <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-8 gap-y-2 lg:flex-1 lg:justify-around">
-                      {actionTakenList.filter((opt) => isSho || opt !== "Investigation/Assign IO").map((opt) => (
+                    <div
+                      className={`flex flex-wrap lg:flex-nowrap items-center gap-x-8 gap-y-2 lg:flex-1 ${
+                        isZeroFirMode ? "lg:justify-start lg:ml-6" : "lg:justify-around"
+                      }`}
+                    >
+                      {actionTakenList
+                        .filter((opt) => (isZeroFirMode ? opt === "Transferred" : isSho || opt !== "Investigation/Assign IO"))
+                        .map((opt) => (
                         <label
                           key={opt}
                           className={`flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
@@ -6744,6 +6797,15 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       {/* ========================================================================= */}
 
       {/* 1. GD Lookup Dialog */}
+      <ComplaintLookupDialog
+        isOpen={showComplaintLookupDialog}
+        onClose={() => setShowComplaintLookupDialog(false)}
+        currentPoliceStation={policeStation}
+        onSelectComplaint={(selected) => {
+          applyComplaintToFir(selected, actsAndSectionsList.length > 0);
+        }}
+      />
+
       <GDLookupDialog
         isOpen={showGDLookupDialog}
         initialQuery={gdEntryNumber}

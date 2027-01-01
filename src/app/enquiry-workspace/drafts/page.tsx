@@ -1643,7 +1643,6 @@ function EnquiryDraftsContent() {
                 language={language}
                 disabled={languageBusy}
                 onBusyChange={setDraftBusy}
-                iconOnly
                 onDraft={(text) =>
                   setRows((current) => {
                     const findings = current.find((row) =>
@@ -1709,7 +1708,6 @@ function EnquiryDraftsContent() {
             {/* Police Proforma Format Selector Custom Dropdown */}
             <div className="relative flex items-center gap-1.5 max-[700px]:w-full min-w-0" ref={proformaDropdownRef}>
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1 whitespace-nowrap shrink-0">
-                <FileText className="w-3.5 h-3.5 text-red-600" />
                 <span>Proforma:</span>
               </label>
               
@@ -1840,58 +1838,6 @@ function EnquiryDraftsContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 max-[700px]:contents">
-            {/* Upload Document in Any Format Icon Button */}
-            <div className="relative">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.docx,.doc,.txt,.rtf,.odt,.csv,.png,.jpg,.jpeg,*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLoading}
-                className="h-8 w-8 p-0 border-blue-300 text-blue-700 bg-blue-50/70 hover:bg-blue-100 hover:text-blue-900 cursor-pointer shadow-2xs"
-                title="Upload Document (Any Format)"
-              >
-                {uploadLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                ) : (
-                  <UploadCloud className="w-4 h-4 text-blue-600" />
-                )}
-              </Button>
-            </div>
-
-            {complaint && (
-              <CaseDraftButton key={complaint.id + title + columns.length} module="COMPLAINT" caseId={complaint.id} purpose="report" title={title} language={documentLanguage ?? undefined} disabled={languageBusy} iconOnly onBusyChange={setDraftBusy} onDraft={text => setRows(current => {
-                const findings = current.find(row => ["row_findings", "row_final_report", "row_ncr_findings", "row_ai_findings"].includes(row.id));
-                if (findings) {
-                  const index = columns.length > 1 ? 1 : 0;
-                  return current.map(row => row === findings
-                    ? { ...row, cells: row.cells.map((value, cell) => cell === index ? text : value) }
-                    : row);
-                }
-                const cells = columns.length > 1 ? columns.map((_, index) => index === 1 ? text : "") : [text];
-                return [...current, { id: "row_ai_findings", label: "Analysis of Saved Case Records", cells }];
-              })} />
-            )}
-            {/* Always-visible Save to Complaint / Save in Reports Button */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleAddRow()}
-              title="Add Row"
-              className="text-xs font-bold gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer h-8 px-2.5 max-[400px]:w-8 max-[400px]:px-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="max-[400px]:hidden">Add Row</span>
-            </Button>
-
             {/* Send to SHO Button with 3-Option Category Selection Dialog - strictly only assigned EO */}
             {complaint && isAssignedEo && !complaint.isSentToSho && (
               <Button
@@ -2498,17 +2444,11 @@ function EnquiryDraftsContent() {
         {/* Bottom Floating Save Action Bar (Always Visible) */}
         <div className="no-print p-4 bg-white border border-slate-200 rounded-xl shadow-md flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-emerald-600" />
             <div>
               <p className="text-xs font-bold text-slate-900">
                 {complaint
                   ? `Ready to save this report into Complaint ${complaint.complaintNumber}?`
                   : "Drafted Report is ready to be saved into Complaint Reports docket."}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {complaint
-                  ? "Saves directly into the complaint's \"Reports\" docket with all columns and findings."
-                  : "Click save to select a complaint from your station docket and attach this report."}
               </p>
             </div>
           </div>

@@ -80,7 +80,7 @@ function getTopBarPageMeta(pathname: string): TopBarPageMeta | null {
     return { label: "FIR Module (UI)", href: "/fir/ui" };
   }
   if (pathname.startsWith("/fir/register")) {
-    return { label: "FIR Module (Register FIR)", href: "/fir/register" };
+    return { label: "FIR Register", href: "/fir/register" };
   }
   if (pathname.startsWith("/fir-workspace")) {
     return { label: "FIR Module (Investigation Workspace)", href: "/fir-workspace" };
