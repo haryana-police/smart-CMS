@@ -301,7 +301,13 @@ export async function viewableOfficer(id: string): Promise<UserSession | null> {
 }
 
 async function baseSessionUser(userId: string, demo: boolean): Promise<UserSession | null> {
-  if (userId === 'cms_developer_admin') return (demoEnabled() || process.env.CMS_DEVELOPER_ADMIN_PASSWORD) ? developerAdminUser() : null;
+  if (userId === 'cms_developer_admin') {
+    const developerPasswordConfigured = Boolean(
+      process.env.CMS_DEVELOPER_ADMIN_PASSWORD ||
+      process.env.CMS_DEVELOPER_ADMIN_PASSWORD_HASH,
+    );
+    return (demoEnabled() || developerPasswordConfigured) ? developerAdminUser() : null;
+  }
   const { prisma } = await import('@/lib/prisma');
   let user = null;
   try {
