@@ -315,6 +315,32 @@ function normalizePno(value: string): string {
   return value.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+/**
+ * HRMS carries mobile numbers in several shapes: `9876543210`, `+91 98765 43210`,
+ * `98765-43210`, and sometimes two numbers in one cell (`9876543210/9123456789`
+ * or `9876543210, 9123456789`). Return the FIRST usable 10-digit Indian mobile,
+ * or null when the cell holds nothing usable — so a malformed HRMS value can
+ * never be written over a working OTP number.
+ */
+function normalizeHrmsMobile(value?: string | null): string | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const clean = (chunk: string): string | null => {
+    const digits = chunk.replace(/\D/g, "");
+    if (digits.length === 10 && /^[6-9]/.test(digits)) return digits;
+    if (digits.length === 12 && digits.startsWith("91") && /^[6-9]/.test(digits.slice(2))) return digits.slice(2);
+    if (digits.length === 11 && digits.startsWith("0") && /^[6-9]/.test(digits.slice(1))) return digits.slice(1);
+    return null;
+  };
+  const direct = clean(text);
+  if (direct) return direct;
+  for (const chunk of text.split(/[\/,;|\s]+/).filter(Boolean)) {
+    const candidate = clean(chunk);
+    if (candidate) return candidate;
+  }
+  return null;
+}
+
 async function appendAuditLog(entry: {
   action: string;
   actorPno?: string;
@@ -360,6 +386,8 @@ async function findLegacyCounterpart(
   pno: string;
   fullName?: string | null;
   authSource: string;
+  mobileNumber: string | null;
+  email: string | null;
   unit: { name: string; district: string } | null;
 } | null> {
   const keys = [...new Set([normalizePno(pno), normalizePno(beltNumber)])].filter(Boolean);
@@ -380,6 +408,8 @@ async function findLegacyCounterpart(
       fullName: true,
       beltNumber: true,
       authSource: true,
+      mobileNumber: true,
+      email: true,
       unit: { select: { name: true, district: true } },
     },
   });
@@ -1279,6 +1309,8 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
           pno: true,
           fullName: true,
           authSource: true,
+          mobileNumber: true,
+          email: true,
           unit: { select: { district: true, name: true } },
         },
       });
@@ -1301,18 +1333,20 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       // can carry the same number/email on several people (or a disguised
       // duplicate). Writing it blindly made ONE row abort the whole state-wide
       // pull with P2002, so the sync fell back to the district-only roster.
-      // Keep the contact value only when no other user holds it; otherwise
-      // store NULL for that field and let the rest of the record sync.
-      const mobileForWrite = await uniqueContactValue(
+      // Keep the incoming value only when HRMS actually holds a usable, unique
+      // one; otherwise KEEP what the account already has. Writing NULL over a
+      // working number is what silently killed OTP login for officers whose
+      // HRMS cell is blank or shared (e.g. UDBH0J lost 7404539983 on a sync).
+      const mobileForWrite = (await uniqueContactValue(
         "mobileNumber",
-        person.mobile?.trim() || null,
+        normalizeHrmsMobile(person.mobile),
         existing?.id ?? null,
-      );
-      const emailForWrite = await uniqueContactValue(
+      )) ?? existing?.mobileNumber ?? null;
+      const emailForWrite = (await uniqueContactValue(
         "email",
         person.email?.trim() || null,
         existing?.id ?? null,
-      );
+      )) ?? existing?.email ?? null;
 
       if (existing) {
         try {
@@ -1352,16 +1386,16 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         ) {
           return;
         }
-        const legacyMobile = await uniqueContactValue(
+        const legacyMobile = (await uniqueContactValue(
           "mobileNumber",
-          person.mobile?.trim() || null,
+          normalizeHrmsMobile(person.mobile),
           legacyMatch.id,
-        );
-        const legacyEmail = await uniqueContactValue(
+        )) ?? legacyMatch.mobileNumber ?? null;
+        const legacyEmail = (await uniqueContactValue(
           "email",
           person.email?.trim() || null,
           legacyMatch.id,
-        );
+        )) ?? legacyMatch.email ?? null;
         try {
           await prisma.user.update({
             where: { id: legacyMatch.id },
@@ -1387,7 +1421,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
 
       const createMobile = await uniqueContactValue(
         "mobileNumber",
-        person.mobile?.trim() || null,
+        normalizeHrmsMobile(person.mobile),
         null,
       );
       const createEmail = await uniqueContactValue(
