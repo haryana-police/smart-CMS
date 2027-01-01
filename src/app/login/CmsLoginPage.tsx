@@ -397,9 +397,12 @@ export default function CmsLoginPage() {
 
                   {step === "creds" && authTab === "password" && (
                     <form onSubmit={handleSubmit} className="space-y-4">
+                      <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-medium text-blue-900">
+                        Password sign-in is only for <strong>Developer Admin</strong>. Police officers should use <strong>UPC / Mobile OTP</strong>.
+                      </div>
                       <div>
                         <label htmlFor="login-pno" className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Permanent Police Number (UPC)
+                          Developer Admin ID
                         </label>
                         <div className="relative">
                           <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -410,7 +413,7 @@ export default function CmsLoginPage() {
                             type="text"
                             value={pno}
                             onChange={(e) => setPno(e.target.value)}
-                            placeholder="e.g. HR-04291882"
+                            placeholder="DEV-ADMIN"
                             required
                             className={inputClass}
                           />
@@ -420,20 +423,8 @@ export default function CmsLoginPage() {
                       <div>
                         <div className="mb-1.5 flex items-center justify-between">
                           <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
-                            Security PIN / Password
+                            Password
                           </label>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setError(null);
-                              setNotice(null);
-                              setOtpIdentifier(pno);
-                              setStep("forgot");
-                            }}
-                            className="text-xs font-semibold text-[#203c88] hover:underline cursor-pointer"
-                          >
-                            Forgot password?
-                          </button>
                         </div>
                         <div className="relative">
                           <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />

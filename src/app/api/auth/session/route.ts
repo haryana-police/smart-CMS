@@ -99,6 +99,22 @@ export async function POST(req:Request){
     });
     return NextResponse.json({error:'Invalid PNO or PIN. Production login must be configured.'},{status:401});
   }
+  const livePasswordAdminOnly = process.env.CMS_LEGACY_LOGIN !== 'true' && !demoEnabled();
+  if (livePasswordAdminOnly && user.id !== 'cms_developer_admin') {
+    await recordLoginAudit({
+      req,
+      action: 'LOGIN_FAILED',
+      userId: user.id,
+      userPno: user.pno,
+      userRole: user.role,
+      entityId: user.id,
+      details: { reason: 'Password login restricted to Developer Admin on Live', attemptedStation: b.station || null },
+    });
+    return NextResponse.json(
+      { error: 'Password login is only for Developer Admin. Please sign in using UPC / Mobile OTP.' },
+      { status: 403 },
+    );
+  }
   if(b.station && b.station !== user.stationName){
     await recordLoginAudit({
       req,
