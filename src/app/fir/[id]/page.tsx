@@ -2026,7 +2026,8 @@ export default function FIRProfilePage() {
               </Link>
             </>
           )}
-          {/* Open this FIR in a dedicated AI Investigation (InvestiQ) tab */}
+          {/* Open this FIR in a dedicated AI Investigation (InvestiQ) tab (Developer Admin only) */}
+          {currentUser?.id === "cms_developer_admin" && (
           <Button
             size="sm"
             variant="outline"
@@ -2038,6 +2039,7 @@ export default function FIRProfilePage() {
             <span>{t("AI अनुसंधान", "AI Investigation")}</span>
             <ExternalLink className="w-3 h-3 text-indigo-600" />
           </Button>
+          )}
 
           {/* Actions & Forms Dropdown (Print Statutory FIR, Crime Details IIF-II, Arrest Docs IIF-III) */}
           <div className="relative" ref={headerActionsDropdownRef}>
