@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
-import { Shield, ShieldCheck, Lock, User, AlertCircle, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2, FileText, BookOpen, MessageSquare, BarChart3, Fingerprint, ArrowRight } from "lucide-react";
+import { Lock, User, AlertCircle, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2, Fingerprint, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 
@@ -334,59 +334,9 @@ export default function CmsLoginPage() {
         <div className="h-1.5 w-full bg-gradient-to-r from-[#8a6d12] via-[#e6c76a] to-[#8a6d12]" />
 
         <main className="flex flex-1 items-center px-5 py-8 sm:px-8 lg:py-10">
-          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-            {/* Left: brand + capability panel */}
-            <section className="lg:col-span-7 text-white">
-              <div className="inline-flex items-center gap-3 rounded-2xl border border-white/15 bg-white/95 px-4 py-2.5 shadow-xl">
-                <img
-                  src="/cms-haryana-logo.png"
-                  alt="CMS Case Management System - Haryana Police"
-                  className="h-11 w-auto object-contain"
-                />
-                <div className="hidden border-l border-slate-200 pl-3 sm:block">
-                  <div className="text-sm font-bold leading-tight tracking-tight text-slate-900">Haryana Police · CMS</div>
-                  <div className="text-[11px] text-slate-500">Case Management &amp; General Diary System</div>
-                </div>
-              </div>
-
-              <h1 className="mt-7 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-                Smart Case Management
-                <span className="block bg-gradient-to-r from-[#f4dd94] via-[#e6c76a] to-[#c59b27] bg-clip-text text-transparent">
-                  for every police station.
-                </span>
-              </h1>
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-300">
-                One secure desk for FIR registers, General Diary entries, complaints, investigations and station-level
-                reporting — built for Haryana Police personnel.
-              </p>
-
-              <div className="mt-7 grid max-w-xl grid-cols-2 gap-3">
-                {[
-                  { icon: FileText, label: "FIR & Case Registers" },
-                  { icon: BookOpen, label: "General Diary (GD)" },
-                  { icon: MessageSquare, label: "Complaints & Grievances" },
-                  { icon: BarChart3, label: "Station Reports & TA/DA" },
-                ].map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-slate-200 backdrop-blur-sm"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#c59b27]/15 text-[#e6c76a]">
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    {label}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-7 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                <ShieldCheck className="h-4 w-4 text-[#e6c76a]" />
-                Cyber &amp; IT Wing · Haryana Police
-              </div>
-            </section>
-
-            {/* Right: authentication card */}
-            <section className="lg:col-span-5">
+          <div className="mx-auto w-full max-w-md">
+            {/* Authentication card */}
+            <section>
               <div className="rounded-2xl border border-white/70 bg-white shadow-[0_28px_70px_-24px_rgba(2,10,30,0.85)] sm:p-2">
                 <div className="rounded-[14px] p-6 sm:p-7">
                   <div className="mb-5">
