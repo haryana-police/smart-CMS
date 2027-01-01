@@ -100,6 +100,7 @@ import { LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster, type FirIo } from "@/hooks/useFirIoRoster";
 import { formatDate, formatDateTime, getTodayIsoIST, escapeHtml } from "@/lib/utils";
 import { printHtmlContent, printA4Element, downloadA4DocumentAsHtml } from "@/utils/printElement";
+import { isHtmlBackedPdfDocument, downloadHtmlBackedPdfDocument } from "@/utils/htmlDocDownload";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { ComplaintReceiptModal } from "@/components/complaints/ComplaintReceiptModal";
 import { ReopenComplaintModal, isComplaintClosedStatus } from "@/components/complaints/ReopenComplaintModal";
@@ -2485,6 +2486,19 @@ export default function ComplaintProfilePage() {
 
   // Handle instant download for any document
   const handleDownloadDocument = async (doc: ComplaintDocumentItem) => {
+    // Generated dockets are stored as HTML but named *.pdf — render them into a real PDF.
+    // Raw HTML bytes saved as .pdf make Chrome's viewer fail ("Failed to load PDF document").
+    const htmlDoc =
+      isHtmlBackedPdfDocument(doc)
+        ? doc
+        : combinedDocuments.find((d) => d.fileName === doc.fileName && isHtmlBackedPdfDocument(d));
+    if (htmlDoc) {
+      try {
+        if (await downloadHtmlBackedPdfDocument(htmlDoc)) return;
+      } catch (err) {
+        console.warn("Failed to render HTML document as PDF, falling back to raw download:", err);
+      }
+    }
     let url = doc.dataUrl || doc.fileUrl;
     const isPlaceholder = url && url.includes("HARYANA%20POLICE%20OFFICIAL%20DOCKET");
     if (!url || isPlaceholder) {
@@ -3803,9 +3817,9 @@ export default function ComplaintProfilePage() {
                             }
                             download={doc.fileName}
                             onClick={(e) => {
-                              if (!evidenceRec && (!doc.dataUrl || !doc.fileUrl)) {
+                              if (isHtmlBackedPdfDocument(doc) || (!evidenceRec && (!doc.dataUrl || !doc.fileUrl))) {
                                 e.preventDefault();
-                                handleDownloadDocument(doc);
+                                void handleDownloadDocument(doc);
                               }
                             }}
                             className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
@@ -3959,9 +3973,9 @@ export default function ComplaintProfilePage() {
                                   }
                                   download={doc.fileName}
                                   onClick={(e) => {
-                                    if (!evidenceRec && (!doc.dataUrl || !doc.fileUrl)) {
+                                    if (isHtmlBackedPdfDocument(doc) || (!evidenceRec && (!doc.dataUrl || !doc.fileUrl))) {
                                       e.preventDefault();
-                                      handleDownloadDocument(doc);
+                                      void handleDownloadDocument(doc);
                                     }
                                   }}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"

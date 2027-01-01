@@ -49,6 +49,7 @@ import { BareActViewerModal } from "@/components/acts/BareActViewerModal";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
 import { evidenceBlobStore } from "@/services/evidenceBlobStore";
 import { ComplaintService } from "@/services/complaintService";
+import { isHtmlBackedPdfDocument, downloadHtmlBackedPdfDocument } from "@/utils/htmlDocDownload";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
@@ -260,6 +261,19 @@ export function ComplaintLegalAssistant({
   };
 
   const handleDownloadDoc = async (doc: ComplaintDocumentItem) => {
+    // Generated dockets are stored as HTML but named *.pdf — render them into a real PDF
+    // instead of saving HTML bytes that Chrome's PDF viewer rejects.
+    const htmlDoc =
+      isHtmlBackedPdfDocument(doc)
+        ? doc
+        : evidenceFiles.find((d) => d.fileName === doc.fileName && isHtmlBackedPdfDocument(d));
+    if (htmlDoc) {
+      try {
+        if (await downloadHtmlBackedPdfDocument(htmlDoc)) return;
+      } catch (err) {
+        console.warn("Failed to render HTML document as PDF, falling back to raw download:", err);
+      }
+    }
     let url = doc.dataUrl || doc.fileUrl;
     if (!url) {
       try {
