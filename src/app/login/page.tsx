@@ -2,52 +2,14 @@
 
 import React, { useState } from "react";
 import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
-import { Shield, Lock, User, AlertCircle, ArrowRight, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2 } from "lucide-react";
+import { Shield, Lock, User, AlertCircle, Eye, EyeOff, Smartphone, KeyRound, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 
-type OfficerCard = {
-  id: string;
-  pno?: string;
-  idLabel?: string;
-  name: string;
-  roleDisplay: string;
-  district: string;
-  stationName: string;
-};
-
 export default function LoginPage() {
   const router = useRouter();
-  const { login, isAuthenticated, sessionUser, enterViewAs } = useAuth();
-  const [pickerEnabled, setPickerEnabled] = useState(false);
-  const [localAutoAdmin, setLocalAutoAdmin] = useState(false);
-  const [officers, setOfficers] = useState<OfficerCard[]>([]);
-  const [loadingOfficers, setLoadingOfficers] = useState(true);
-  const [officerLoadError, setOfficerLoadError] = useState(false);
-  const [selectedStation, setSelectedStation] = useState("");
-  const [officerSearch, setOfficerSearch] = useState("");
+  const { login } = useAuth();
   const pinInput = React.useRef<HTMLInputElement>(null);
-  const isDeveloper = isAuthenticated && sessionUser.id === "cms_developer_admin";
-  const showOfficerPicker = pickerEnabled || (localAutoAdmin && isDeveloper);
-  React.useEffect(() => {
-    fetch("/api/auth/session", { cache: "no-store" }).then(response => response.json()).then(data => {
-      setPickerEnabled(data.officerPickerEnabled === true);
-      setLocalAutoAdmin(data.localAutoAdmin === true);
-    }).catch(() => {});
-  }, []);
-  React.useEffect(() => {
-    if (!showOfficerPicker) return;
-    const controller = new AbortController();
-    fetch("/api/admin/accounts?view=officer-switcher", { signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error("Could not load officer accounts.");
-        const data = await response.json();
-        if (!controller.signal.aborted) setOfficers(data.officers);
-      })
-      .catch(() => { if (!controller.signal.aborted) setOfficerLoadError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingOfficers(false); });
-    return () => controller.abort();
-  }, [isDeveloper, showOfficerPicker]);
   const [pno, setPno] = useState("");
   const [pin, setPin] = useState("");
   const [rememberDevice, setRememberDevice] = useState(true);
@@ -57,7 +19,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   // OTP Login & Forgot Password (no Role/Individual toggle)
-  const [authTab, setAuthTab] = useState<"password" | "otp">("password");
+  const [authTab, setAuthTab] = useState<"password" | "otp">("otp");
   const [step, setStep] = useState<"creds" | "otp" | "forgot" | "reset" | "done">("creds");
   const [otpIdentifier, setOtpIdentifier] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -69,33 +31,6 @@ export default function LoginPage() {
     expiresInMinutes: number;
     dryRun?: boolean;
   } | null>(null);
-
-  const [selectedDistrict, setSelectedDistrict] = useState<string>("Panipat");
-  const officerDistricts = [...new Set(officers.map(officer => officer.district))];
-  const officerDistrict = officerDistricts.includes(selectedDistrict) ? selectedDistrict : officerDistricts[0];
-  const districtOfficers = officers.filter(officer => officer.district === officerDistrict);
-  const stations = [...new Set(districtOfficers.map(officer => officer.stationName))];
-  const station = stations.includes(selectedStation) ? selectedStation : stations.length === 1 ? stations[0] : "";
-  const searchTerm = officerSearch.trim().toLowerCase();
-const getRoleSeniority = (roleDisplay: string): number => {
-  const r = roleDisplay.toUpperCase();
-  if (r.includes("SP") || r.includes("ASP") || r.includes("DSP")) return 1;
-  if (r.includes("SHO") || r.includes("INSPECTOR")) return 2;
-  if (r.includes("IO") || r.includes("INVESTIGATING") || r.includes("EO")) return 3;
-  if (r.includes("MHC")) return 4;
-  if (r === "MM" || r.includes("MALKHANA") || r.includes("MM ")) return 5;
-  return 99;
-};
-
-  const visibleOfficers = districtOfficers
-    .filter(officer =>
-      (!station || officer.stationName === station) &&
-      (!searchTerm ||
-        officer.name.toLowerCase().includes(searchTerm) ||
-        officer.roleDisplay.toLowerCase().includes(searchTerm) ||
-        (officer.stationName || "").toLowerCase().includes(searchTerm))
-    )
-    .sort((a, b) => getRoleSeniority(a.roleDisplay) - getRoleSeniority(b.roleDisplay) || a.name.localeCompare(b.name));
 
   const signIn = async (username: string, password: string) => {
     setError(null);
@@ -116,7 +51,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
     void signIn(String(fields.get("username") ?? ""), String(fields.get("password") ?? ""));
   };
 
-  const resetToSignIn = (nextTab: "password" | "otp" = "password") => {
+  const resetToSignIn = (nextTab: "password" | "otp" = "otp") => {
     setAuthTab(nextTab);
     setStep("creds");
     setError(null);
@@ -263,47 +198,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
     }
   };
 
-  const quickLogin = async (quickLoginId: string, errorMessage: string) => {
-    setError(null);
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quickLoginId }),
-      });
-      if (!response.ok) {
-        setError(errorMessage);
-        setIsLoading(false);
-        return;
-      }
-      window.location.href = "/";
-    } catch {
-      setError(errorMessage);
-      setIsLoading(false);
-    }
-  };
-
-  const handleOfficerView = async (officer: OfficerCard) => {
-    await quickLogin(officer.id, "Officer account could not be opened.");
-  };
-
-  const getInitials = (name: string) => {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return "HP";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  };
-
-  const getRoleBadgeClass = (roleDisplay: string) => {
-    const r = roleDisplay.toUpperCase();
-    if (r.includes("SP") || r.includes("ASP") || r.includes("DSP")) return "bg-emerald-50 text-emerald-700 border-emerald-200/80";
-    if (r.includes("SHO") || r.includes("INSPECTOR")) return "bg-indigo-50 text-indigo-700 border-indigo-200/80";
-    if (r.includes("IO") || r.includes("INVESTIGATING") || r.includes("EO")) return "bg-sky-50 text-sky-700 border-sky-200/80";
-    if (r.includes("MHC")) return "bg-amber-50 text-amber-800 border-amber-200/80";
-    return "bg-slate-100 text-slate-700 border-slate-200";
-  };
-
   const inputClass =
     "w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200/90 text-slate-900 placeholder:text-slate-400 rounded-xl shadow-2xs hover:border-slate-300 focus:outline-none focus:ring-4 focus:ring-[#203c88]/10 focus:border-[#203c88] font-mono transition";
 
@@ -337,9 +231,9 @@ const getRoleSeniority = (roleDisplay: string): number => {
 
       {/* Open Editorial Workspace */}
       <main className="flex-1 flex items-center justify-center px-5 sm:px-8 py-7 sm:py-10">
-        <div className={`w-full ${showOfficerPicker ? "max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start" : "max-w-sm mx-auto"}`}>
-          {/* Left: Police Personnel Authentication */}
-          <section className={showOfficerPicker ? "lg:col-span-5" : ""}>
+        <div className="w-full max-w-sm mx-auto">
+          {/* Police Personnel Authentication */}
+          <section>
             <div className="mb-5">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#203c88]">
                 <Shield className="w-3.5 h-3.5" />
@@ -376,20 +270,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={authTab === "password"}
-                  onClick={() => resetToSignIn("password")}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
-                    authTab === "password"
-                      ? "bg-white text-[#18337a] shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  Password
-                </button>
-                <button
-                  type="button"
-                  role="tab"
                   aria-selected={authTab === "otp"}
                   onClick={() => resetToSignIn("otp")}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
@@ -400,6 +280,20 @@ const getRoleSeniority = (roleDisplay: string): number => {
                 >
                   <Smartphone className="w-3.5 h-3.5" />
                   UPC / Mobile OTP
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authTab === "password"}
+                  onClick={() => resetToSignIn("password")}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                    authTab === "password"
+                      ? "bg-white text-[#18337a] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Password
                 </button>
               </div>
             )}
@@ -754,104 +648,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
             )}
           </section>
 
-          {/* Right: Hairline-Divided Officer Login by District */}
-          {showOfficerPicker && (
-            <section className="lg:col-span-7 lg:border-l lg:border-slate-200/90 lg:pl-12 pt-6 lg:pt-0 border-t lg:border-t-0 border-slate-200/90">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Officer Login by District</h2>
-                  <p className="text-xs text-slate-500">Select District &amp; Police Station for 1-Click Login</p>
-                </div>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 shrink-0">
-                  1-Click Login
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-2.5">
-                {officerDistricts.length > 0 && (
-                  <div className="sm:col-span-5">
-                    <label htmlFor="officer-district" className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                      District
-                    </label>
-                    <select
-                      id="officer-district"
-                      aria-label="District"
-                      value={officerDistrict || ""}
-                      onChange={event => { setSelectedDistrict(event.target.value); setSelectedStation(""); }}
-                      className="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#203c88] focus:ring-2 focus:ring-[#203c88]/10 focus:outline-none cursor-pointer"
-                    >
-                      {officerDistricts.map(district => (
-                        <option key={district} value={district}>{district}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <div className={officerDistricts.length > 0 ? "sm:col-span-7" : "sm:col-span-12"}>
-                  <label htmlFor="officer-search" className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                    Search Officer
-                  </label>
-                  <input
-                    id="officer-search"
-                    type="search"
-                    aria-label="Search officer accounts"
-                    value={officerSearch}
-                    onChange={event => setOfficerSearch(event.target.value)}
-                    placeholder="Search officer, role or station..."
-                    className="w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:border-[#203c88] focus:ring-2 focus:ring-[#203c88]/10 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {stations.length > 0 && (
-                <select
-                  aria-label="Police station"
-                  value={station}
-                  onChange={event => setSelectedStation(event.target.value)}
-                  className="mb-3 w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-[#203c88] focus:outline-none cursor-pointer"
-                >
-                  {stations.length > 1 && <option value="">All police stations ({districtOfficers.length})</option>}
-                  {stations.map(name => <option key={name} value={name}>{name}</option>)}
-                </select>
-              )}
-
-              <div aria-label="Officer accounts" className="divide-y divide-slate-200/70 border-y border-slate-200/70 max-h-72 overflow-y-auto">
-                {visibleOfficers.map(officer => (
-                  <button
-                    key={officer.id}
-                    type="button"
-                    disabled={isLoading}
-                    onClick={() => handleOfficerView(officer)}
-                    className="flex w-full items-center justify-between gap-3 px-2 py-2.5 text-left hover:bg-white/95 transition disabled:opacity-60 cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0 group-hover:bg-[#18337a] group-hover:text-white transition">
-                        {getInitials(officer.name)}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">{officer.name}</p>
-                        <p className="text-[11px] text-slate-500 truncate">
-                          {officer.stationName || officer.district}
-                          {officer.idLabel || officer.pno ? <span className="font-mono"> · {officer.idLabel || officer.pno}</span> : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${getRoleBadgeClass(officer.roleDisplay)}`}>
-                        {officer.roleDisplay}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#18337a] transition" />
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              {(loadingOfficers || officerLoadError || visibleOfficers.length === 0) && (
-                <p role="status" className="text-xs text-slate-500 py-4 text-center">
-                  {loadingOfficers ? "Loading officer accounts…" : officerLoadError ? "Could not load officer accounts. Refresh to try again." : "No officer accounts found."}
-                </p>
-              )}
-            </section>
-          )}
         </div>
       </main>
 
