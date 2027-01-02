@@ -121,6 +121,15 @@ if ! node scripts/fix-known-fir-numbers.mjs; then
   echo "[start-cms] WARNING: known FIR number fix failed; continuing." >&2
 fi
 
+# Diary-based FIR workflow classification (trackingState COMPLETED / PART_B_*).
+# The script records a completion marker in ImportedJsonDocument and exits at
+# once on later starts, so officer trackingState edits are never reset. It was
+# wired only into package.json predev/prestart — which this container command
+# skips — so the 4,827-row classification never reached the VM database.
+if ! node scripts/apply-fir-ui-classification.mjs; then
+  echo "[start-cms] WARNING: FIR UI classification failed; continuing." >&2
+fi
+
 # The seeds above are additive, so this must pass. Exit 1 means a user-created
 # row disappeared during startup — surface it loudly instead of losing it
 # quietly. Any other non-zero code means the check itself could not run.
