@@ -60,7 +60,7 @@ import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
 import { TransferFIRModal } from "@/components/fir/TransferFIRModal";
 import { LinkDuplicateFIRModal } from "@/components/fir/LinkDuplicateFIRModal";
 import { TableManagerService, ManagedColumn } from "@/services/tableManagerService";
-import { canRegisterFir, isUserAssignedIo, isFirVisibleToUser } from "@/lib/firIntegrity";
+import { canRegisterFir, isUserAssignedIo, isFirVisibleToUser, formatFirNumber } from "@/lib/firIntegrity";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { BnssChallanCountdown } from "@/components/fir/BnssChallanCountdown";
 import { ActsSectionsHoverTooltip } from "@/components/fir/ActsSectionsHoverTooltip";
@@ -1091,19 +1091,19 @@ function FIRRegisterPageContent() {
     switch (colKey) {
       case "firNumber":
         return (
-          <td key="firNumber" className="py-2.5 px-2.5 align-top">
+          <td key="firNumber" className="py-2.5 px-2.5 align-top whitespace-nowrap">
             <div className="space-y-1">
               <Link
                 href={`/fir/${fir.id}`}
                 className="font-mono font-bold text-red-700 hover:text-red-900 hover:underline flex items-center gap-1 text-xs"
               >
-                <span>{fir.firNumber}</span>
+                <span>{formatFirNumber(fir.firNumber)}</span>
               </Link>
 
               {fir.cmsFirNumber && fir.cmsFirNumber !== fir.firNumber && (
                 <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
                   <span className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded">
-                    {fir.cmsFirNumber}
+                    {formatFirNumber(fir.cmsFirNumber)}
                   </span>
                   {fir.cmsSyncStatus === "SYNCED" && (
                     <span className="text-emerald-600 font-bold" title="CMS Synced">
@@ -2030,7 +2030,7 @@ function FIRRegisterPageContent() {
                       : col === "complainant"
                       ? "min-w-[165px]"
                       : col === "firNumber"
-                      ? "min-w-[160px]"
+                      ? "min-w-[105px] w-[110px]"
                       : col === "actsPlace"
                       ? "min-w-[165px]"
                       : col === "policeStation" || col === "status" || col === "dateTime"

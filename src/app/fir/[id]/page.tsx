@@ -71,7 +71,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { openAiInvestigation } from "@/lib/openAiInvestigation";
 import { firPersistence, persistentFirService as firService } from "@/services/persistentFirService";
-import { isFirVisibleToUser, getAuthoritativeTrackingState, stationMatches } from "@/lib/firIntegrity";
+import { isFirVisibleToUser, getAuthoritativeTrackingState, stationMatches, formatFirNumber } from "@/lib/firIntegrity";
 import { GeneralDiaryService } from "@/services/generalDiaryService";
 import { ComplaintService } from "@/services/complaintService";
 import { universalEvidenceService } from "@/services/universalEvidenceService";
@@ -259,8 +259,8 @@ export default function FIRProfilePage() {
   const isDevAdmin = currentUser?.id === "cms_developer_admin" || currentUser?.role === "SUPER_ADMIN";
   // The officer who entered this FIR can always edit it (Developer Admin too).
   const isFirCreator = Boolean(fir && isRecordCreator(currentUser, fir));
-  // IIF forms have no order restriction; only the creator, assigned IO, or
-  // Developer Admin may open/fill them.
+  // IIF forms have no order restriction; the creator, assigned IO, station SHO
+  // (including on completed FIRs without reopening), or Developer Admin may open/fill them.
   const canFillIif = Boolean(fir && canFillIifForms(currentUser, fir));
   const [devEditSection, setDevEditSection] = useState<DevFirSection | null>(null);
   const [editingDocument, setEditingDocument] = useState<FIRDocumentItem | null>(null);
@@ -1943,14 +1943,14 @@ export default function FIRProfilePage() {
           <div className="min-w-0">
             <div className="flex items-center flex-wrap gap-2">
               <span className="font-mono text-base sm:text-xl font-black text-red-900 truncate">
-                {fir.firNumber}
+                {formatFirNumber(fir.firNumber)}
               </span>
               {(fir.firDate || fir.createdAt) && (
                 <span
-                  className="text-sm sm:text-base font-semibold text-slate-600 whitespace-nowrap"
+                  className="font-mono text-base sm:text-xl font-bold text-green-800 whitespace-nowrap"
                   title={t("पंजीकरण तिथि", "FIR Registered Date")}
                 >
-                  ({formatDate(fir.firDate || fir.createdAt)})
+                  DT {formatDate(fir.firDate || fir.createdAt)}
                 </span>
               )}
               {(() => {
@@ -2025,13 +2025,6 @@ export default function FIRProfilePage() {
                 <span className="hidden sm:inline">Delete</span>
               </Button>
               )}
-              <Link
-                href={`/fir/${fir.id}/edit`}
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                title="Full-record edit page"
-              >
-                Full Edit
-              </Link>
             </>
           )}
           {/* Open this FIR in a dedicated AI Investigation (InvestiQ) tab (Developer Admin only) */}
@@ -2081,18 +2074,6 @@ export default function FIRProfilePage() {
                   <span>{t("IIF प्रपत्र", "IIF Forms")}</span>
                 </div>
 
-                {/* Cyber Cell data requisition for this case */}
-                <Link
-                  href={`/cyber-requests?firId=${fir.id}`}
-                  onClick={() => setHeaderActionsDropdownOpen(false)}
-                  className="flex w-full items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs text-slate-800 hover:bg-indigo-50 hover:text-indigo-900 transition-colors cursor-pointer"
-                >
-                  <span>{t("साइबर सेल अनुरोध", "Cyber Cell Request")}</span>
-                  <span className="text-[9px] font-semibold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">
-                    CCR
-                  </span>
-                </Link>
-
                 {/* 1. Print Statutory FIR Copy */}
                 <button
                   type="button"
@@ -2114,10 +2095,10 @@ export default function FIRProfilePage() {
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
                     if (!canFillIif) {
-                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
+                      alert("Only the FIR creator, assigned Investigating Officer, station SHO, or Developer Admin can fill IIF forms.");
                       return;
                     }
-                    setIsCrimeDetailsOpen(true);
+                    router.push(`/fir-workspace/crime-details?firId=${fir.id}`);
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left font-semibold text-xs transition-colors cursor-pointer ${
                     !isCrimeDetailsFilled
@@ -2139,7 +2120,7 @@ export default function FIRProfilePage() {
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
                     if (!canFillIif) {
-                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
+                      alert("Only the FIR creator, assigned Investigating Officer, station SHO, or Developer Admin can fill IIF forms.");
                       return;
                     }
                     router.push(`/fir-workspace/arrest-docs?firId=${fir.id}`);
@@ -2158,7 +2139,7 @@ export default function FIRProfilePage() {
                   onClick={() => {
                     setHeaderActionsDropdownOpen(false);
                     if (!canFillIif) {
-                      alert("Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.");
+                      alert("Only the FIR creator, assigned Investigating Officer, station SHO, or Developer Admin can fill IIF forms.");
                       return;
                     }
                     router.push(`/fir-workspace/property-seizure?firId=${fir.id}`);

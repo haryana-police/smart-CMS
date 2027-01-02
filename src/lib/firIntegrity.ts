@@ -86,6 +86,11 @@ export function firSequenceNumber(firNumber?: string, year?: number): number {
 
 type RegisterFir = Pick<FIRItem, 'firNumber' | 'firYear' | 'policeStation'> & Partial<Pick<FIRItem, 'district'>>;
 
+/** Strips any leading "FIR/" (or "FIR-") prefix for display. */
+export function formatFirNumber(value?: string | null): string {
+  return String(value ?? '').replace(/^FIR\s*[/-]\s*/i, '');
+}
+
 export function nextFirNumber(
   firs: RegisterFir[],
   year: number,
@@ -108,7 +113,7 @@ export function nextFirNumber(
     return Number.isFinite(sequence) ? Math.max(max, sequence) : max;
   }, 0);
 
-  return `FIR/${String(maximum + 1).padStart(4, '0')}/${year}`;
+  return `${String(maximum + 1).padStart(4, '0')}/${year}`;
 }
 
 /**

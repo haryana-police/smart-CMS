@@ -1,5 +1,5 @@
 import { isDeveloperAdmin } from "@/lib/developerAdmin";
-import { isUserAssignedIo } from "@/lib/firIntegrity";
+import { isUserAssignedIo, stationMatches } from "@/lib/firIntegrity";
 import type { FIRItem } from "@/types";
 
 /**
@@ -16,6 +16,8 @@ export type OwnershipUser = {
   pno?: string | null;
   name?: string | null;
   role?: string | null;
+  stationName?: string | null;
+  district?: string | null;
 };
 
 export type OwnershipFields = {
@@ -116,19 +118,29 @@ export function canEditGdRecord(
 /**
  * IIF forms (Crime Details IIF-II, Arrest Docs IIF-III, Property Seizure
  * IIF-IV) may be filled by the FIR's creator, the assigned Investigating
- * Officer, or the Developer Admin. There is no order/prerequisite between the
- * forms any more — any of these officers can open and fill them in any order.
+ * Officer, the station SHO (including on completed FIRs without reopening),
+ * or the Developer Admin. There is no order/prerequisite between the forms —
+ * any of these officers can open and fill them in any order.
  */
 export function canFillIifForms(
   user: OwnershipUser | null | undefined,
   fir: FIRItem | null | undefined,
 ): boolean {
   if (!user || !fir) return false;
+  const isSameStationSho =
+    String(user.role ?? "").toUpperCase() === "SHO" &&
+    (!user.stationName ||
+      stationMatches(user.stationName, user.district ?? undefined, fir.policeStation, fir.district));
   const assignedUser = {
     id: user.id ?? undefined,
     pno: user.pno ?? undefined,
     name: user.name ?? undefined,
     role: user.role ?? undefined,
   };
-  return isDeveloperAdmin(user) || isRecordCreator(user, fir) || isUserAssignedIo(assignedUser, fir);
+  return (
+    isDeveloperAdmin(user) ||
+    isSameStationSho ||
+    isRecordCreator(user, fir) ||
+    isUserAssignedIo(assignedUser, fir)
+  );
 }

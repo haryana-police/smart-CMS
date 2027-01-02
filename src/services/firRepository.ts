@@ -381,7 +381,7 @@ export async function saveFirRecords(input:unknown,user:UserSession, source?: 'f
       if(!isFirVisibleToUser(user,old || proposed))throw new FirRepositoryAccessError('FIR is outside your assignment or jurisdiction.');
       if(!old && !canRegisterFir(user.role) && user.role !== 'SUPER_ADMIN')throw new FirRepositoryAccessError('Only intake officers may register FIRs.');
       if(old && (old.firNumber!==proposed.firNumber || old.firYear!==proposed.firYear || old.policeStation!==proposed.policeStation || old.district!==proposed.district))throw new FirRepositoryAccessError('FIR identity and source jurisdiction cannot be overwritten.');
-      if(old && iifContentChanged(old, proposed) && !canFillIifForms(user, old))throw new FirRepositoryAccessError('Only the FIR creator, assigned Investigating Officer, or Developer Admin can fill IIF forms.');
+      if(old && iifContentChanged(old, proposed) && !canFillIifForms(user, old))throw new FirRepositoryAccessError('Only the FIR creator, assigned Investigating Officer, station SHO, or Developer Admin can fill IIF forms.');
       if(!isShoActor(user)){
         const assignmentChanged = IO_ASSIGNMENT_FIELDS.some(key => !sameJsonValue((old as unknown as Record<string, unknown>)?.[key] ?? null, (proposed as unknown as Record<string, unknown>)[key] ?? null));
         // Turning an Enquiry into an FIR carries its EO across; that hand-off is not
