@@ -110,11 +110,40 @@ const sequenceOf = (firNumber) => {
 };
 const pad = (value) => String(value).padStart(4, "0");
 
-async function loadWithin(db, seed, { apply, overwrite, log, label }) {
+// A register-wide read in ONE detoasting pass. The per-group/per-record queries
+// (payload->>'firNumber' …) force Postgres to detoast every payload on every
+// lookup, which turns a 4,000-record seed into ~4,000 full scans (~1 row/s).
+async function preloadRegister(db) {
+  const rows = await db.$queryRaw`
+    SELECT id,
+           payload->>'firNumber' AS "firNumber",
+           payload->>'policeStation' AS "policeStation",
+           payload->>'firYear' AS "firYear",
+           payload->>'firDate' AS "firDate",
+           payload->>'firTime' AS "firTime",
+           payload->>'sourceComplaintId' AS "sourceComplaintId"
+      FROM "FirRecord"`;
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const byNumber = new Map();
+  for (const row of rows) {
+    const number = String(row.firNumber || "").trim();
+    if (!number) continue;
+    if (!byNumber.has(number)) byNumber.set(number, []);
+    byNumber.get(number).push(row);
+  }
+  return { rows, byId, byNumber };
+}
+
+async function loadWithin(db, seed, { apply, overwrite, log, label, onlyMissing = false }) {
   const summary = { inserted: 0, merged: 0, moved: 0, skipped: 0, owned: 0, numbers: [], moves: [] };
   const maxRow = await db.$queryRaw`SELECT COALESCE(MAX("position"), 0)::bigint AS max FROM "FirRecord"`;
   let nextPosition = BigInt(maxRow[0]?.max ?? 0) + 1n;
   const writable = await writableReportingColumns(db);
+  // `onlyMissing` (startup path, `--ensure`): rows whose id already exists are
+  // left untouched instead of re-merged, and new rows go in through batched
+  // createMany. A database that already carries the register is a fast no-op.
+  const preloaded = onlyMissing ? await preloadRegister(db) : null;
+  const pendingInserts = [];
   // Seed-loaded FIRs default to the active SHO of their police station as
   // owner, so the normal "creator can always edit" flow works for them.
   const shoIndex = await loadActiveShoIndex(db);
@@ -143,13 +172,21 @@ async function loadWithin(db, seed, { apply, overwrite, log, label }) {
   }
 
   for (const group of groups.values()) {
-    const rows = await db.$queryRaw`
+    const rows = preloaded
+      ? preloaded.rows.filter(
+          (row) =>
+            String(row.firYear ?? "") === String(group.year) &&
+            stationKey(row.policeStation) === stationKey(group.station),
+        )
+      : await db.$queryRaw`
       SELECT id, payload->>'firNumber' AS "firNumber", payload->>'policeStation' AS "policeStation",
              payload->>'sourceComplaintId' AS "sourceComplaintId", payload->>'firDate' AS "firDate",
              payload->>'firTime' AS "firTime"
         FROM "FirRecord"
        WHERE payload->>'firYear' = ${String(group.year)}`;
-    const register = rows.filter((row) => stationKey(row.policeStation) === stationKey(group.station));
+    const register = preloaded
+      ? rows
+      : rows.filter((row) => stationKey(row.policeStation) === stationKey(group.station));
     const stationSho = resolveStationSho(shoIndex, group.station);
     if (!stationSho) {
       log(`  note: no active SHO for ${group.station} — seed rows there stay without an owner`);
@@ -202,13 +239,34 @@ async function loadWithin(db, seed, { apply, overwrite, log, label }) {
         log(`  skip   ${record.id || "(no id)"} — missing id/firNumber`);
         continue;
       }
-      const byId = await db.firRecord.findUnique({ where: { id: record.id }, select: { id: true, position: true, payload: true } });
-      const byNumber = byId ? null : (await db.$queryRaw`
-        SELECT id, "position", payload FROM "FirRecord"
-         WHERE payload->>'firNumber' = ${firNumber}
-           AND lower(regexp_replace(COALESCE(payload->>'policeStation',''), '[^a-zA-Z0-9]+', ' ', 'g')) = ${stationKey(policeStation)}
-         LIMIT 1`)[0];
-      const existing = byId || byNumber;
+      let existing = null;
+      if (preloaded) {
+        // Already in the database — leave the row alone (no re-merge), which is
+        // what keeps a restart on a loaded register a fast no-op.
+        if (preloaded.byId.has(record.id)) {
+          summary.merged += 1;
+          continue;
+        }
+        const holder = (preloaded.byNumber.get(firNumber) || []).find(
+          (row) =>
+            stationKey(row.policeStation) === stationKey(policeStation) &&
+            String(row.firYear ?? "") === String(group.year),
+        );
+        if (holder && holder.id !== record.id) {
+          throw new Error(
+            `${firNumber} at ${policeStation} is already held by case ${holder.id}; ` +
+              `refusing to insert ${record.id} as a duplicate.`,
+          );
+        }
+      } else {
+        const byId = await db.firRecord.findUnique({ where: { id: record.id }, select: { id: true, position: true, payload: true } });
+        const numberMatch = byId ? null : (await db.$queryRaw`
+          SELECT id, "position", payload FROM "FirRecord"
+           WHERE payload->>'firNumber' = ${firNumber}
+             AND lower(regexp_replace(COALESCE(payload->>'policeStation',''), '[^a-zA-Z0-9]+', ' ', 'g')) = ${stationKey(policeStation)}
+           LIMIT 1`)[0];
+        existing = byId || numberMatch;
+      }
 
       if (existing) {
         // Data preservation: existing app edits win by default; seed only fills
@@ -253,15 +311,22 @@ async function loadWithin(db, seed, { apply, overwrite, log, label }) {
       // The number already belongs to another row whose station is spelled
       // differently (legacy p_s codes vs display names). Inserting would create
       // the duplicate-number pair this loader exists to avoid — refuse instead.
-      const collisions = await db.$queryRaw`
-        SELECT id, payload->>'policeStation' AS station FROM "FirRecord"
-         WHERE payload->>'firNumber' = ${firNumber}
-           AND COALESCE(payload->>'firYear','') = ${String(group.year)}`;
-      const collision = collisions.find((row) => sameStation(row.station, policeStation));
+      const collision = preloaded
+        ? (preloaded.byNumber.get(firNumber) || []).find(
+            (row) =>
+              String(row.firYear ?? "") === String(group.year) &&
+              sameStation(row.policeStation, policeStation),
+          )
+        : (await db.$queryRaw`
+            SELECT id, payload->>'policeStation' AS station FROM "FirRecord"
+             WHERE payload->>'firNumber' = ${firNumber}
+               AND COALESCE(payload->>'firYear','') = ${String(group.year)}`).find((row) =>
+            sameStation(row.station, policeStation),
+          );
       if (collision) {
         throw new Error(
-          `${firNumber} already exists as ${collision.id} at ${collision.station || "(unknown station)"}; ` +
-          `refusing to insert a duplicate for ${record.id}.`,
+          `${firNumber} already exists as ${collision.id} at ${collision.station || collision.policeStation || "(unknown station)"}; ` +
+            `refusing to insert a duplicate for ${record.id}.`,
         );
       }
 
@@ -273,9 +338,17 @@ async function loadWithin(db, seed, { apply, overwrite, log, label }) {
       const insertPayload = ownership.payload;
       if (ownership.assigned) {
         summary.owned += 1;
-        log(`  owner   ${record.id} -> ${stationSho.fullName} (station SHO)`);
+        if (!onlyMissing || summary.inserted < 20) {
+          log(`  owner   ${record.id} -> ${stationSho.fullName} (station SHO)`);
+        }
       }
-      if (apply) {
+      if (preloaded) {
+        pendingInserts.push({ id: record.id, position: nextPosition, payload: insertPayload, ...columnData(insertPayload) });
+        if (pendingInserts.length >= 200) {
+          if (apply) await db.firRecord.createMany({ data: pendingInserts });
+          pendingInserts.length = 0;
+        }
+      } else if (apply) {
         await db.firRecord.create({ data: { id: record.id, position: nextPosition, payload: insertPayload, ...columnData(insertPayload) } });
       }
       nextPosition += 1n;
@@ -283,6 +356,11 @@ async function loadWithin(db, seed, { apply, overwrite, log, label }) {
       summary.numbers.push(firNumber);
       log(`  insert ${record.id} (${firNumber}, ${payload.firDate} ${payload.firTime}, ${payload.complainantName || ""})`);
     }
+  }
+
+  if (pendingInserts.length) {
+    if (apply) await db.firRecord.createMany({ data: pendingInserts });
+    pendingInserts.length = 0;
   }
 
   log(`[${label}] ${apply ? "done" : "would apply"}: inserted=${summary.inserted} merged=${summary.merged} moved=${summary.moved} skipped=${summary.skipped} owned=${summary.owned}`);
@@ -298,11 +376,15 @@ export async function loadFirSeed(prisma, options = {}) {
   const overwrite = options.overwrite === true || process.argv.includes("--overwrite");
   const log = options.log || (() => {});
   const label = options.label || "seed";
-  log(`[${label}] seed records: ${seed.length}${apply ? "" : " (dry run)"}${overwrite ? " (overwrite mode)" : ""}`);
+  const onlyMissing = options.onlyMissing === true;
+  log(`[${label}] seed records: ${seed.length}${apply ? "" : " (dry run)"}${overwrite ? " (overwrite mode)" : ""}${onlyMissing ? " (missing-only)" : ""}`);
 
   if (apply && typeof prisma.$transaction === "function") {
     // One transaction: a move without its official row would lose track of a case.
-    return prisma.$transaction((tx) => loadWithin(tx, seed, { apply, overwrite, log, label }), { timeout: 120000 });
+    // A big register seed (the ~4,000-record missing-FIR seed) needs more than the
+    // default budget; callers can raise it with `timeoutMs`.
+    const timeout = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 120000;
+    return prisma.$transaction((tx) => loadWithin(tx, seed, { apply, overwrite, log, label, onlyMissing }), { timeout });
   }
-  return loadWithin(prisma, seed, { apply, overwrite, log, label });
+  return loadWithin(prisma, seed, { apply, overwrite, log, label, onlyMissing });
 }

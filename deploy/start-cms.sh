@@ -93,6 +93,17 @@ if [ -f prisma/chandni-2026-0562-0566-seed.json ]; then
   fi
 fi
 
+# The DB-only FIR register (3,989 rows: Cyber Crime Panipat, PS Industrial Sector
+# 29 and PS Chandni Bagh Panipat, including the 35 Chandni Bagh 2024 gap FIRs
+# and the 17.07.2024 zero FIR). The seed is committed but nothing used to load
+# it, so fresh deploys booted without those FIRs. `--ensure` makes it a single
+# id-existence check once the rows are in (a restart is not a re-merge).
+if [ -f prisma/firs-missing-cbg-cyber-ind29-seed.json ]; then
+  if ! node scripts/load-missing-firs-seed.mjs --apply --ensure; then
+    echo "[start-cms] WARNING: missing-FIR register seed failed; continuing." >&2
+  fi
+fi
+
 # One-shot number corrections for cases registered before the numbering fix.
 # Idempotent: a case already carrying its register number is skipped, so this is
 # safe to run on every start.
