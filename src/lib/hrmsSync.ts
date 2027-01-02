@@ -322,7 +322,7 @@ function normalizePno(value: string): string {
  * or null when the cell holds nothing usable — so a malformed HRMS value can
  * never be written over a working OTP number.
  */
-function normalizeHrmsMobile(value?: string | null): string | null {
+export function normalizeHrmsMobile(value?: string | null): string | null {
   const text = String(value ?? "").trim();
   if (!text) return null;
   const clean = (chunk: string): string | null => {
