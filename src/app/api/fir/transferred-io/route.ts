@@ -28,9 +28,10 @@ export async function GET(request: Request) {
     if (access instanceof Response) return access;
     const viewer = access;
 
-    const requestedStation = (
-      new URL(request.url).searchParams.get("policeStation") || ""
-    ).trim().toLowerCase();
+    const requestedStations = new URL(request.url).searchParams
+      .getAll("policeStation")
+      .map((station) => station.trim().toLowerCase())
+      .filter((station) => station && !station.startsWith("all stations"));
 
     const users = await prisma.user.findMany({
       select: {
@@ -104,8 +105,8 @@ export async function GET(request: Request) {
     let allowedStations: string[] | null = null;
     if (districtWideRoles.has(viewer.role)) {
       allowedStations =
-        requestedStation && !requestedStation.startsWith("all stations")
-          ? [canonicalStation(requestedStation)]
+        requestedStations.length
+          ? Array.from(new Set(requestedStations.map(canonicalStation)))
           : null;
     } else if (viewer.role === "DSP_SUBDIV") {
       const jurisdiction = (
@@ -113,11 +114,10 @@ export async function GET(request: Request) {
       )
         .filter(Boolean)
         .map((name) => canonicalStation(name));
-      const requested = canonicalStation(requestedStation);
-      allowedStations =
-        requested && jurisdiction.some((station) => sameStation(station, requested))
-          ? [requested]
-          : jurisdiction;
+      const requested = Array.from(new Set(requestedStations.map(canonicalStation)));
+      allowedStations = requested.length
+        ? requested.filter((station) => jurisdiction.some((candidate) => sameStation(candidate, station)))
+        : jurisdiction;
     } else {
       const own = canonicalStation(viewer.stationName);
       allowedStations = own ? [own] : [];

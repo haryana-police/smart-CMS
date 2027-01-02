@@ -4,7 +4,6 @@ import { isMhcOrMmRole, canRegisterComplaintRole, isSpOrUnallottedDsp } from "@/
 import { SupervisoryTransferModal, type SupervisoryTransferTarget } from "@/components/common/SupervisoryTransferModal";
 import { formatOfficerLabel, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
-import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -64,6 +63,7 @@ import { StatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster, type FirIo } from "@/hooks/useFirIoRoster";
 import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
+import { useTransferredIoPending } from "@/hooks/useTransferredIoPending";
 import { formatDate, formatDateTime, getTodayIsoIST, getDateDaysAgoIsoIST, getOneMonthAgoIsoIST, toIsoDateString } from "@/lib/utils";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -171,6 +171,19 @@ function ComplaintListContent() {
 
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const { supervisoryStations } = useSupervisoryStation();
+  const pendingEoTransfers = useTransferredIoPending("complaints", supervisoryStations);
+  const pendingEoTransferByComplaintId = useMemo(
+    () => new Map(pendingEoTransfers.map((item) => [item.id, item])),
+    [pendingEoTransfers],
+  );
+  const complaintNeedsEoReassign = (complaint: ComplaintItem) => {
+    const pending = pendingEoTransferByComplaintId.get(complaint.id);
+    return Boolean(
+      pending?.transferredOfficer?.id &&
+      complaint.assignedEoId &&
+      pending.transferredOfficer.id === complaint.assignedEoId,
+    );
+  };
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const fetchRequestIdRef = useRef(0);
@@ -1585,7 +1598,11 @@ function ComplaintListContent() {
           </td>
         );
 
-      case "assignedEo":
+      case "assignedEo": {
+        const pendingEo = pendingEoTransferByComplaintId.get(c.id);
+        const eoNeedsReassign = complaintNeedsEoReassign(c);
+        const eoDisplayName = c.assignedEoName || (eoNeedsReassign ? pendingEo?.transferredOfficer?.name || "" : "");
+        const eoDisplayPno = c.assignedEoPno || (eoNeedsReassign ? pendingEo?.transferredOfficer?.pno || "" : "");
         return (
           <td key="assignedEo" className="py-3 px-4">
             {c.directSendToFir || c.status === "FIR_REGISTER" || c.workflowState === "FIR_REGISTER" ? (
@@ -1594,10 +1611,10 @@ function ComplaintListContent() {
                   Direct to FIR (No EO)
                 </span>
               </div>
-            ) : c.assignedEoName ? (
+            ) : eoDisplayName ? (
               <div className="space-y-0.5">
-                <p className="font-semibold text-slate-900">{c.assignedEoName}</p>
-                <p className="text-[10px] text-slate-500 font-mono">UPC: {c.assignedEoPno}</p>
+                <p className="font-semibold text-slate-900">{eoDisplayName}</p>
+                <p className="text-[10px] text-slate-500 font-mono">UPC: {eoDisplayPno}</p>
                 {canSupervisoryTransfer && (
                   <div className="flex items-center gap-1 pt-1">
                     <button
@@ -1612,14 +1629,18 @@ function ComplaintListContent() {
                             reference: c.complaintNumber,
                             policeStation: c.policeStation,
                             district: c.district,
-                            currentOfficerName: c.assignedEoName,
+                            currentOfficerName: eoDisplayName,
                             recordTransfers: c.recordTransfers,
                           },
                         })
                       }
-                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer ${
+                        eoNeedsReassign
+                          ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200"
+                          : "bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                      }`}
                     >
-                      Change IO
+                      {eoNeedsReassign ? "Reassign EO" : "Change IO"}
                     </button>
                     <button
                       type="button"
@@ -1742,6 +1763,7 @@ function ComplaintListContent() {
             )}
           </td>
         );
+      }
 
       case "daysPending": {
         const pendingDays =
@@ -1976,12 +1998,6 @@ function ComplaintListContent() {
         </div>
       </div>
 
-      {/* IO transferred / retired alert — scoped to the stations in view */}
-      <TransferredIoBanner
-        currentUserId={currentUser?.id}
-        onReassigned={fetchComplaints}
-        policeStation={supervisoryStations}
-      />
 
       {/* Quick Assign Success Toast */}
       {assignToast && (
@@ -2973,7 +2989,7 @@ function ComplaintListContent() {
   </div>
 
   {/* Inline Reassign EO Icon (SHO only, when EO already assigned; portaled so never clipped) */}
-  {isSho && !isMhc && c.assignedEoName && !c.directSendToFir && c.status !== "FIR_REGISTER" && (
+  {isSho && !isMhc && (c.assignedEoName || complaintNeedsEoReassign(c)) && !c.directSendToFir && c.status !== "FIR_REGISTER" && (
     <div className="relative shrink-0">
       <button
         type="button"
@@ -2995,7 +3011,11 @@ function ComplaintListContent() {
         }}
         title="Reassign EO"
         aria-label="Reassign EO"
-        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-[#203c88] hover:bg-blue-100 transition-colors cursor-pointer"
+        className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+          complaintNeedsEoReassign(c)
+            ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+            : "border-blue-200 bg-blue-50 text-[#203c88] hover:bg-blue-100"
+        }`}
       >
         <UserCheck className="w-3.5 h-3.5" />
       </button>

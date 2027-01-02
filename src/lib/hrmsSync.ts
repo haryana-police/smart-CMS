@@ -429,6 +429,80 @@ async function findLegacyCounterpart(
   );
 }
 
+type LegacyAssignmentTarget = {
+  id: string;
+  pno: string;
+  fullName: string;
+  rank: string;
+  beltNumber?: string | null;
+  mobileNumber?: string | null;
+};
+
+/**
+ * Move active FIR/complaint assignments from an old duplicate CMS row to the
+ * surviving HRMS row. Historical transfer/audit entries are intentionally left
+ * untouched; only the current assignment pointer is rewritten.
+ */
+async function repointLegacyAssignmentReferences(
+  fromId: string,
+  to: LegacyAssignmentTarget,
+): Promise<number> {
+  const firs = await prisma.$queryRaw<Array<{ id: string; payload: Record<string, unknown> }>>`
+    SELECT id, payload FROM "FirRecord"
+    WHERE payload->>'assignedIoId' = ${fromId}
+       OR payload->>'investigatingOfficerId' = ${fromId}
+       OR payload->>'ioId' = ${fromId}
+  `;
+  for (const row of firs) {
+    const payload = (row.payload || {}) as Record<string, unknown>;
+    await prisma.firRecord.update({
+      where: { id: row.id },
+      data: {
+        payload: {
+          ...payload,
+          assignedIoId: to.id,
+          assignedIoPno: to.pno,
+          assignedIoName: to.fullName,
+          assignedIoRank: to.rank,
+          assignedIoBeltNumber: to.beltNumber || to.pno,
+          assignedIoPhone: to.mobileNumber || null,
+          investigatingOfficerId: to.id,
+          investigatingOfficerName: `${to.rank || "IO"} ${to.fullName}`.trim(),
+          ioId: to.id,
+          ioName: to.fullName,
+          ioPno: to.pno,
+        } as any,
+      },
+    });
+  }
+
+  const complaints = await prisma.$queryRaw<Array<{ id: string; payload: Record<string, unknown> }>>`
+    SELECT id, payload FROM "ComplaintRecord"
+    WHERE payload->>'assignedEoId' = ${fromId}
+       OR payload->>'currentComplaintOwnerId' = ${fromId}
+  `;
+  for (const row of complaints) {
+    const payload = (row.payload || {}) as Record<string, unknown>;
+    await prisma.complaintRecord.update({
+      where: { id: row.id },
+      data: {
+        payload: {
+          ...payload,
+          assignedEoId: to.id,
+          assignedEoPno: to.pno,
+          assignedEoName: to.fullName,
+          assignedEoRank: to.rank,
+          assignedEoBeltNumber: to.beltNumber || to.pno,
+          assignedEoPhone: to.mobileNumber || null,
+          currentComplaintOwnerId: to.id,
+        } as any,
+      },
+    });
+  }
+
+  return firs.length + complaints.length;
+}
+
 /**
  * Reconciles the three PostgreSQL master documents from `prisma.policeUnit` and
  * `prisma.user` (plus optional full HRMS person rows when a live pull ran):
@@ -1519,6 +1593,10 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         id: true,
         pno: true,
         fullName: true,
+        beltNumber: true,
+        rank: true,
+        role: true,
+        mobileNumber: true,
         authSource: true,
         unitId: true,
         unit: { select: { name: true, district: true } },
@@ -1532,6 +1610,81 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         `[hrms-sync] Preserving existing active accounts for district(s) with 0 eligible officers in this pull: ${skippedEmptyDistricts.join(", ")}`,
       );
     }
+    const inRetirementScope = (u: { unitId: string; unit?: { district?: string | null } | null }) => {
+      const inSyncedUnit = staleScopeUnitIds.has(u.unitId) && eligibleUnitIds.has(u.unitId);
+      const distKey = String(u.unit?.district || "").trim().toLowerCase();
+      const inSyncedDistrict = staleScopeDistricts.has(distKey) && eligibleDistricts.has(distKey);
+      return inSyncedUnit || inSyncedDistrict;
+    };
+
+    // The old Panipat sync created some accounts as usr_hrms_per_<belt/PNO>
+    // while the unified HRMS pull later created the canonical usr_hrms_<UPC>
+    // row. The legacy row is usually inactive, so active-users-only cleanup
+    // cannot see it. Move current FIR/complaint assignments to the canonical
+    // row before retiring the duplicate.
+    const eligibleActiveUsers = activeUsers.filter(
+      (u) =>
+        eligiblePnos.has(normalizePno(u.pno)) &&
+        u.authSource !== "TEST" &&
+        !isTestAccountIdentity(u),
+    );
+    const legacyDuplicates = await prisma.user.findMany({
+      where: { id: { startsWith: "usr_hrms_per_", mode: "insensitive" } },
+      select: {
+        id: true,
+        pno: true,
+        fullName: true,
+        beltNumber: true,
+        rank: true,
+        authSource: true,
+        unitId: true,
+        unit: { select: { district: true, name: true } },
+      },
+    });
+    let mergedLegacy = 0;
+    let movedLegacyRefs = 0;
+    const identityKeys = (u: { pno?: string | null; beltNumber?: string | null }) =>
+      new Set(
+        [normalizePno(u.pno || ""), normalizePno(u.beltNumber || "")].filter(Boolean),
+      );
+    const nameKey = (value?: string | null) =>
+      String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+    for (const legacy of legacyDuplicates) {
+      if (legacy.authSource === "TEST" || isTestAccountIdentity(legacy)) continue;
+      if (eligiblePnos.has(normalizePno(legacy.pno))) continue;
+      if (!inRetirementScope(legacy)) continue;
+
+      const legacySuffix = /^usr_hrms_per_(.+)$/i.exec(legacy.id)?.[1]?.toLowerCase() || "";
+      const legacyKeys = identityKeys(legacy);
+      const candidates = eligibleActiveUsers.filter((target) => {
+        if (nameKey(target.fullName) !== nameKey(legacy.fullName)) return false;
+        const targetSuffix = /^usr_hrms_(.+)$/i.exec(target.id)?.[1]?.toLowerCase() || "";
+        if (legacySuffix && targetSuffix && legacySuffix === targetSuffix) return true;
+        if (target.unitId !== legacy.unitId) return false;
+        const targetKeys = identityKeys(target);
+        return Array.from(legacyKeys).some((key) => targetKeys.has(key));
+      });
+      if (candidates.length !== 1) continue;
+      const target = candidates[0];
+      const movedRefs = await repointLegacyAssignmentReferences(legacy.id, {
+        id: target.id,
+        pno: target.pno,
+        fullName: target.fullName,
+        rank: target.rank,
+        beltNumber: target.beltNumber,
+        mobileNumber: target.mobileNumber,
+      });
+      if (movedRefs > 0) {
+        movedLegacyRefs += movedRefs;
+        mergedLegacy += 1;
+      }
+    }
+    if (mergedLegacy > 0) {
+      console.log(
+        `[hrms-sync] Repointed ${movedLegacyRefs} current case assignment(s) from ${mergedLegacy} legacy duplicate account(s).`,
+      );
+    }
+
     if (eligiblePnos.size === 0) {
       if (stateWideSync) {
         throw new Error("HRMS personnel were returned but none mapped to a CMS login role; the sync aborted before retiring existing accounts.");
@@ -1542,10 +1695,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
         .filter((u) => {
           if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
           if (eligiblePnos.has(normalizePno(u.pno))) return false;
-          const inSyncedUnit = staleScopeUnitIds.has(u.unitId) && eligibleUnitIds.has(u.unitId);
-          const distKey = String(u.unit?.district || "").trim().toLowerCase();
-          const inSyncedDistrict = staleScopeDistricts.has(distKey) && eligibleDistricts.has(distKey);
-          return inSyncedUnit || inSyncedDistrict;
+          return inRetirementScope(u);
         })
         .map((u) => u.id);
       if (staleIds.length > 0) {
@@ -1596,8 +1746,17 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       action: "HRMS_SYNC_LIVE",
       actorPno: actor?.pno,
       actorName: actor?.name,
-      summary: `Live HRMS pull sync: ${created} created, ${updated} updated, ${skipped} skipped, ${mirrored.locationsAdded} locations added, ${mirrored.rostersSynced} rosters synced.`,
-      details: { mode: "HRMS_LIVE", created, updated, skipped, remaining, ...mirrored },
+      summary: `Live HRMS pull sync: ${created} created, ${updated} updated, ${skipped} skipped, ${mergedLegacy} legacy duplicate(s) merged, ${mirrored.locationsAdded} locations added, ${mirrored.rostersSynced} rosters synced.`,
+      details: {
+        mode: "HRMS_LIVE",
+        created,
+        updated,
+        skipped,
+        remaining,
+        mergedLegacy,
+        movedLegacyRefs,
+        ...mirrored,
+      },
     });
 
     return {

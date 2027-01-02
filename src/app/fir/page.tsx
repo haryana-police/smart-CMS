@@ -5,7 +5,6 @@ import { isZeroFirRecord } from "@/lib/zeroFir";
 import { SupervisoryTransferModal, type SupervisoryTransferTarget } from "@/components/common/SupervisoryTransferModal";
 import { formatPoliceRank } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
-import { TransferredIoBanner } from "@/components/complaints/TransferredIoBanner";
 
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
@@ -54,6 +53,7 @@ import { StatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingSkeleton } from "@/components/ui/state-views";
 import { useFirIoRoster } from "@/hooks/useFirIoRoster";
 import { useSupervisoryStation, isAllStationsSelection } from "@/hooks/useSupervisoryStation";
+import { useTransferredIoPending } from "@/hooks/useTransferredIoPending";
 import { formatDate, formatDateTime, getTodayIsoIST } from "@/lib/utils";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { FIRReceiptModal } from "@/components/fir/FIRReceiptModal";
@@ -173,6 +173,19 @@ function FIRRegisterPageContent() {
 
   const [firs, setFirs] = useState<FIRItem[]>([]);
   const { supervisoryStation, supervisoryStations } = useSupervisoryStation();
+  const pendingIoTransfers = useTransferredIoPending("fir", supervisoryStations);
+  const pendingIoTransferByFirId = useMemo(
+    () => new Map(pendingIoTransfers.map((item) => [item.id, item])),
+    [pendingIoTransfers],
+  );
+  const firNeedsIoReassign = (fir: FIRItem) => {
+    const pending = pendingIoTransferByFirId.get(fir.id);
+    return Boolean(
+      pending?.transferredOfficer?.id &&
+      fir.assignedIoId &&
+      pending.transferredOfficer.id === fir.assignedIoId,
+    );
+  };
   // Desk state restores from sessionStorage so the profile round trip
   // (open FIR → back) lands exactly where the register was left.
   const [currentPage, setCurrentPage] = useState<number>(() => {
@@ -1248,16 +1261,21 @@ function FIRRegisterPageContent() {
       case "assignedIo":
         {
         const completed = isCompletedFir(fir);
+        const pendingIo = pendingIoTransferByFirId.get(fir.id);
+        const ioNeedsReassign = firNeedsIoReassign(fir);
+        const ioDisplayName = fir.assignedIoName || (ioNeedsReassign ? pendingIo?.transferredOfficer?.name || "" : "");
+        const ioDisplayRank = fir.assignedIoRank || (ioNeedsReassign ? pendingIo?.transferredOfficer?.rank || "" : "");
+        const ioDisplayBelt = fir.assignedIoBeltNumber || (ioNeedsReassign ? pendingIo?.transferredOfficer?.pno || "" : "");
         return (
           <td key="assignedIo" className="py-2.5 px-2.5 align-top max-w-[160px]">
-            {fir.assignedIoName ? (
+            {ioDisplayName ? (
               <div className="space-y-1">
                 <div className="font-bold text-slate-800 flex items-center gap-1">
                   <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{fir.assignedIoName}</span>
+                  <span>{ioDisplayName}</span>
                 </div>
                 <div className="text-[10px] text-slate-500 font-mono">
-                  {formatPoliceRank(fir.assignedIoRank) || "IO"} {fir.assignedIoBeltNumber ? `(${fir.assignedIoBeltNumber})` : ""}
+                  {formatPoliceRank(ioDisplayRank) || "IO"} {ioDisplayBelt ? `(${ioDisplayBelt})` : ""}
                 </div>
                 {canSupervisoryTransfer && !completed && (
                   <div className="flex items-center gap-1 pt-0.5">
@@ -1273,14 +1291,18 @@ function FIRRegisterPageContent() {
                             reference: fir.firNumber,
                             policeStation: fir.policeStation,
                             district: fir.district,
-                            currentOfficerName: fir.assignedIoName,
+                            currentOfficerName: ioDisplayName,
                             recordTransfers: fir.recordTransfers,
                           },
                         })
                       }
-                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer ${
+                        ioNeedsReassign
+                          ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200"
+                          : "bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                      }`}
                     >
-                      Change IO
+                      {ioNeedsReassign ? "Reassign IO" : "Change IO"}
                     </button>
                     <button
                       type="button"
@@ -1294,7 +1316,7 @@ function FIRRegisterPageContent() {
                             reference: fir.firNumber,
                             policeStation: fir.policeStation,
                             district: fir.district,
-                            currentOfficerName: fir.assignedIoName,
+                            currentOfficerName: ioDisplayName,
                             recordTransfers: fir.recordTransfers,
                           },
                         })
@@ -1304,6 +1326,15 @@ function FIRRegisterPageContent() {
                       Transfer
                     </button>
                   </div>
+                )}
+                {isSho && ioNeedsReassign && !completed && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAssign(fir)}
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+                  >
+                    Reassign IO
+                  </button>
                 )}
               </div>
             ) : canSupervisoryTransfer ? (
@@ -1473,7 +1504,6 @@ function FIRRegisterPageContent() {
       />
       {/* Top Actions: Search (left) + Register FIR, Transfer FIR, Link / Duplicate FIR, Advance Filters */}
       <div className="cms-fir-toolbar flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-        <TransferredIoBanner mode="fir" policeStation={supervisoryStation} />
         <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-[260px] lg:w-[280px] xl:w-[300px] sm:mr-auto min-w-0">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
