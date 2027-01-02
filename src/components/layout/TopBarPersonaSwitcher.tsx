@@ -248,7 +248,7 @@ export function TopBarPersonaSwitcher({
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <TopBarThemeToggle />
-              {onRestoreParth && (
+              {onRestoreParth && currentUser?.id === "cms_developer_admin" && (
                 <button
                   type="button"
                   onClick={() => {

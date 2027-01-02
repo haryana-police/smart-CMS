@@ -126,8 +126,7 @@ export async function POST(req: Request) {
 
     const now = stamp();
     const isShoCreator = user.role === "SHO";
-    const isTestDistrict = /test/i.test(String(district || ""));
-    const targetSupervisorRole: "ASP" | "SP" = isTestDistrict ? "SP" : "ASP";
+    const targetSupervisorRole: "SP" = "SP";
     const initialStatus = isShoCreator ? "FORWARDED_TO_SUPERVISOR" : "PENDING_SHO";
     const targetUnitName = cellType === "IT_CELL" ? IT_UNIT_NAME : CYBER_UNIT_NAME;
     const request: CyberRequest = {

@@ -71,7 +71,39 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [detailModalSection, setDetailModalSection] =
     useState<LegalSuggestionItem | null>(null);
+  const [sourcePreviewSection, setSourcePreviewSection] =
+    useState<LegalSuggestionItem | null>(null);
+  const [activeCitationIdx, setActiveCitationIdx] = useState(0);
+  const highlightMarkRef = React.useRef<HTMLElement | null>(null);
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+
+  useEffect(() => {
+    if (!sourcePreviewSection) return;
+    const timer = window.setTimeout(() => {
+      highlightMarkRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [sourcePreviewSection, activeCitationIdx]);
+
+  const renderHighlightedExcerpt = (excerpt: string, matchedText?: string) => {
+    if (!matchedText || !matchedText.trim()) return excerpt;
+    const lowerText = excerpt.toLowerCase();
+    const lowerMatch = matchedText.toLowerCase();
+    const idx = lowerText.indexOf(lowerMatch);
+    if (idx === -1) return excerpt;
+    return (
+      <>
+        {excerpt.slice(0, idx)}
+        <mark
+          ref={highlightMarkRef}
+          className="rounded bg-amber-200 px-1 py-0.5 font-bold text-amber-950 ring-1 ring-amber-400"
+        >
+          {excerpt.slice(idx, idx + matchedText.length)}
+        </mark>
+        {excerpt.slice(idx + matchedText.length)}
+      </>
+    );
+  };
 
   // Sync if FIR already has legalAnalysis
   useEffect(() => {
@@ -188,7 +220,7 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
   };
 
   const handleCopyCitation = (item: LegalSuggestionItem) => {
-    const citation = `${item.sectionNumber} ${item.actShortName} - "${item.sectionTitle}" (${isHindi ? "पेज" : "Page"} ${item.pageNumber})\n${isHindi ? "कानूनी आधार:" : "Legal Ground:"} ${item.reason}\n${isHindi ? "साक्ष्य:" : "Evidence:"} ${item.evidenceProof.join("; ")}`;
+    const citation = `${item.sectionNumber} ${item.actShortName} - "${item.sectionTitle}" (${isHindi ? "पेज" : "Page"} ${item.pageNumber})\n${isHindi ? "कानूनी आधार:" : "Legal Ground:"} ${item.reason}\n${isHindi ? "आवश्यक साक्ष्य:" : "Evidence Required:"} ${item.evidenceProof.join("; ")}`;
     navigator.clipboard.writeText(citation);
     setCopiedSectionId(item.id);
     setTimeout(() => setCopiedSectionId(null), 2500);
@@ -591,7 +623,7 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
                       <tr>
                         <th className="py-2.5 px-3 text-center w-10 text-[11px] font-semibold text-slate-500">#</th>
                         <th className="py-2.5 px-3.5 w-56 text-[11px] font-semibold text-slate-600">{isHindi ? "धारा व अधिनियम" : "Section & Act"}</th>
-                        <th className="py-2.5 px-3.5 min-w-[320px] text-[11px] font-semibold text-slate-600">{isHindi ? "कानूनी औचित्य एवं साक्ष्य" : "Legal Rationale & Evidence"}</th>
+                        <th className="py-2.5 px-3.5 min-w-[320px] text-[11px] font-semibold text-slate-600">{isHindi ? "कानूनी औचित्य एवं आवश्यक साक्ष्य" : "Legal Rationale & Evidence Required"}</th>
                         <th className="py-2.5 px-3.5 w-44 text-[11px] font-semibold text-slate-600">{isHindi ? "वर्गीकरण व दण्ड" : "Classification & Punishment"}</th>
                         <th className="py-2.5 px-3 text-center w-28 text-[11px] font-semibold text-slate-600">{isHindi ? "बेयर एक्ट" : "Bare Act"}</th>
                         <th className="py-2.5 px-3 text-right w-36 text-[11px] font-semibold text-slate-600">{isHindi ? "कार्यवाही" : "Actions"}</th>
@@ -618,7 +650,7 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
                               <div className="space-y-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="font-mono font-bold text-slate-900 text-sm">
-                                    {isHindi ? "धारा" : "Section"} {item.sectionNumber}
+                                    {isHindi ? "धारा" : "Section"} {String(item.sectionNumber || "").replace(/^(?:Section|धारा)\s+/i, "")}
                                   </span>
                                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/60">
                                     {item.actShortName}
@@ -657,9 +689,27 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
                                   {item.reason}
                                 </p>
 
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveCitationIdx(0);
+                                      setSourcePreviewSection(item);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100 transition-colors cursor-pointer"
+                                    title={isHindi ? "स्रोत देखें जहाँ से यह आधार लिया गया" : "View exact source & highlighted text"}
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>
+                                      {isHindi ? "स्रोत देखें" : "View Source"}
+                                      {item.citations?.length ? ` (${item.citations.length})` : ""}
+                                    </span>
+                                  </button>
+                                </div>
+
                                 {item.evidenceProof && item.evidenceProof.length > 0 && (
                                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                    <span className="text-[10px] text-slate-400 font-medium">{isHindi ? "साक्ष्य:" : "Evidence:"}</span>
+                                    <span className="text-[10px] text-slate-400 font-medium">{isHindi ? "आवश्यक साक्ष्य:" : "Evidence Required:"}</span>
                                     {item.evidenceProof.map((proof, pIdx) => (
                                       <span
                                         key={pIdx}
@@ -1128,6 +1178,146 @@ export function FIRLegalAssistant({ fir, onUpdateFir }: FIRLegalAssistantProps) 
           </div>
         </div>
       )}
+
+      {/* Source Citation Preview Modal (auto-scrolls & highlights exact match) */}
+      {sourcePreviewSection && (() => {
+        const citations = sourcePreviewSection.citations || [];
+        const activeCitation = citations[activeCitationIdx] || null;
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Source citation preview"
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSourcePreviewSection(null);
+            }}
+          >
+            <div className="flex w-full max-w-2xl flex-col max-h-[85vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 bg-[#0b192c] px-5 py-3 text-white">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    {isHindi ? "स्रोत प्रमाण पूर्वावलोकन" : "Source Citation Preview"}
+                  </p>
+                  <h3 className="truncate text-sm font-bold">
+                    {isHindi ? "धारा" : "Section"} {String(sourcePreviewSection.sectionNumber || "").replace(/^(?:Section|धारा)\s+/i, "")} · {sourcePreviewSection.actShortName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSourcePreviewSection(null)}
+                  className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 flex flex-col">
+                <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4 text-xs" style={{ overflowY: "auto" }}>
+                  {citations.length === 0 ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 space-y-1.5">
+                      <p className="font-bold">
+                        {isHindi
+                          ? "यह आधार Knowledge Base नियम (Rule-based Template) से बना है।"
+                          : "This rationale is generated from the statutory Knowledge Base rule template."}
+                      </p>
+                      <p className="text-[11px] leading-relaxed">
+                        {sourcePreviewSection.reason}
+                      </p>
+                      <p className="text-[11px] text-amber-800 pt-1">
+                        {isHindi
+                          ? "नोट: अभी इस केस के टेक्स्ट में कोई सीधा मिलान नहीं मिला — सटीक धारा पाठ के लिए नीचे Bare Act खोलें।"
+                          : "Note: No direct verbatim match was found in the saved case text yet. Open the Bare Act below for the exact statutory text."}
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {citations.length > 1 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {citations.map((cit, idx) => (
+                            <button
+                              key={`${cit.sourceType}-${idx}`}
+                              type="button"
+                              onClick={() => setActiveCitationIdx(idx)}
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                idx === activeCitationIdx
+                                  ? "border-[#0b192c] bg-[#0b192c] text-white"
+                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                              }`}
+                            >
+                              {cit.sourceTitle}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {activeCitation && (
+                        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                            <span className="font-bold text-slate-900">{activeCitation.sourceTitle}</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                                {activeCitation.sourceType.replace(/_/g, " ")}
+                              </span>
+                              {activeCitation.date && (
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  {activeCitation.date}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs leading-6 text-slate-800 whitespace-pre-wrap">
+                            {renderHighlightedExcerpt(activeCitation.excerpt, activeCitation.matchedText)}
+                          </div>
+
+                          {activeCitation.matchedText && (
+                            <p className="text-[11px] text-slate-600">
+                              {isHindi ? "मैच हुआ शब्द:" : "Matched text:"}{" "}
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-bold text-amber-950">
+                                {activeCitation.matchedText}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0 flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSourcePreviewSection(null)}
+                  className="text-xs"
+                >
+                  {isHindi ? "बंद करें" : "Close"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const target = sourcePreviewSection;
+                    setSourcePreviewSection(null);
+                    handleOpenInActsPage(target);
+                  }}
+                  className="bg-[#0b192c] hover:bg-[#1e3e62] text-white text-xs font-bold gap-1.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                  <span>
+                    {isHindi
+                      ? `Bare Act पेज ${sourcePreviewSection.pageNumber} खोलें`
+                      : `Open Bare Act Page ${sourcePreviewSection.pageNumber}`}
+                  </span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

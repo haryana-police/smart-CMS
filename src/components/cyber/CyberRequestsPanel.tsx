@@ -1763,7 +1763,7 @@ export default function CyberRequestsPanel({
         if (!request) return null;
         const isPendingSho = request.status === "PENDING_SHO";
         const canForward = isPendingSho && canShoForwardCyberRequest(currentUser, request);
-        const targetLabel = /test/i.test(String(request.district || "")) ? "SP" : "ASP";
+        const targetLabel = "SP";
         const pending =
           request.status === "SENT" ||
           request.status === "ACKNOWLEDGED" ||

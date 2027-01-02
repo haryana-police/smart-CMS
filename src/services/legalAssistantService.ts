@@ -2,8 +2,144 @@ import {
   ComplaintItem,
   FIRItem,
   LegalSuggestionItem,
+  LegalSourceCitation,
   LegalAnalysisReport,
 } from "@/types";
+
+function buildExcerpt(text: string, matchIdx: number, matchLen: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= 360) return clean;
+  const start = Math.max(0, matchIdx - 120);
+  const end = Math.min(clean.length, matchIdx + matchLen + 180);
+  const prefix = start > 0 ? "…" : "";
+  const suffix = end < clean.length ? "…" : "";
+  return `${prefix}${clean.slice(start, end)}${suffix}`;
+}
+
+function findBestMatch(text: string, kb: SectionKnowledgeBaseItem): { index: number; matched: string } | null {
+  if (!text || !text.trim()) return null;
+  const lower = text.toLowerCase();
+  for (const kw of kb.keywords) {
+    const idx = lower.indexOf(kw.toLowerCase());
+    if (idx !== -1) {
+      return { index: idx, matched: text.slice(idx, idx + kw.length) };
+    }
+  }
+  for (const pat of kb.triggerPatterns || []) {
+    const m = pat.exec(text);
+    if (m && m[0]) {
+      return { index: m.index, matched: m[0] };
+    }
+  }
+  const cleanSec = kb.sectionNumber.replace(/^(?:Section|धारा)\s+/i, "").trim();
+  if (cleanSec) {
+    const idx = lower.indexOf(cleanSec.toLowerCase());
+    if (idx !== -1) {
+      return { index: idx, matched: text.slice(idx, idx + cleanSec.length) };
+    }
+  }
+  return null;
+}
+
+function extractCitationsForComplaint(complaint: ComplaintItem, kb: SectionKnowledgeBaseItem): LegalSourceCitation[] {
+  const citations: LegalSourceCitation[] = [];
+  const factsText = String(complaint.incidentDetails || complaint.complaintDescription || "").trim();
+  if (factsText) {
+    const hit = findBestMatch(factsText, kb);
+    if (hit) {
+      citations.push({
+        sourceType: "COMPLAINT_FACTS",
+        sourceTitle: `Complaint Narrative (${complaint.complaintNumber || "Facts"})`,
+        sourceId: complaint.id,
+        matchedText: hit.matched,
+        excerpt: buildExcerpt(factsText, hit.index, hit.matched.length),
+        date: complaint.incidentDate || complaint.createdAt?.slice(0, 10),
+      });
+    }
+  }
+  for (const doc of complaint.attachments || []) {
+    const docText = String((doc as any).extractedText || (doc as any).content || doc.name || "").trim();
+    const hit = findBestMatch(docText, kb);
+    if (hit) {
+      citations.push({
+        sourceType: "DOCUMENT",
+        sourceTitle: String(doc.name || "Attached Document"),
+        sourceId: (doc as any).id,
+        matchedText: hit.matched,
+        excerpt: buildExcerpt(docText, hit.index, hit.matched.length),
+      });
+    }
+  }
+  return citations.slice(0, 5);
+}
+
+function extractCitationsForFir(fir: FIRItem, kb: SectionKnowledgeBaseItem, isExplicitlyCharged: boolean): LegalSourceCitation[] {
+  const citations: LegalSourceCitation[] = [];
+  const sectionsText = String(fir.actsAndSections || "").trim();
+  if (sectionsText && isExplicitlyCharged) {
+    const hit = findBestMatch(sectionsText, kb);
+    citations.push({
+      sourceType: "FIR_SECTIONS",
+      sourceTitle: `FIR Acts & Sections (${fir.firNumber})`,
+      sourceId: fir.id,
+      matchedText: hit?.matched || kb.sectionNumber.replace(/^(?:Section|धारा)\s+/i, "").trim(),
+      excerpt: sectionsText,
+      date: fir.firDate,
+    });
+  }
+  const factsText = String(fir.briefFacts || fir.incidentDetails || "").trim();
+  if (factsText) {
+    const hit = findBestMatch(factsText, kb);
+    if (hit) {
+      citations.push({
+        sourceType: "FIR_FACTS",
+        sourceTitle: `FIR Brief Facts (${fir.firNumber})`,
+        sourceId: fir.id,
+        matchedText: hit.matched,
+        excerpt: buildExcerpt(factsText, hit.index, hit.matched.length),
+        date: fir.firDate,
+      });
+    } else if (isExplicitlyCharged) {
+      citations.push({
+        sourceType: "FIR_FACTS",
+        sourceTitle: `FIR Brief Facts (${fir.firNumber})`,
+        sourceId: fir.id,
+        excerpt: buildExcerpt(factsText, 0, 0),
+        date: fir.firDate,
+      });
+    }
+  }
+  for (let i = 0; i < (fir.caseDiaries || []).length; i++) {
+    const z = fir.caseDiaries![i];
+    const zText = [z.summary, z.details].filter(Boolean).join("\n").trim();
+    const hit = findBestMatch(zText, kb);
+    if (hit) {
+      citations.push({
+        sourceType: "CASE_DIARY",
+        sourceTitle: `Case Diary / Zimni #${z.zimniNumber || i + 1}`,
+        sourceId: z.id,
+        matchedText: hit.matched,
+        excerpt: buildExcerpt(zText, hit.index, hit.matched.length),
+        date: z.date,
+      });
+    }
+  }
+  for (const doc of fir.documents || []) {
+    const dText = String((doc as any).extractedText || (doc as any).content || doc.title || doc.fileName || "").trim();
+    const hit = findBestMatch(dText, kb);
+    if (hit) {
+      citations.push({
+        sourceType: "DOCUMENT",
+        sourceTitle: String(doc.title || doc.fileName || "Attached Document"),
+        sourceId: doc.id,
+        matchedText: hit.matched,
+        excerpt: buildExcerpt(dText, hit.index, hit.matched.length),
+        date: doc.uploadedAt?.slice(0, 10),
+      });
+    }
+  }
+  return citations.slice(0, 6);
+}
 
 /**
  * Statutory Legal Assistant Service
@@ -68,7 +204,7 @@ const STATUTORY_SECTIONS_KB: SectionKnowledgeBaseItem[] = [
       /(?:(?:रुपये|पैसे|लाख|करोड़|राशि|धनराशि|valuable\s*property|funds|advance|payment|salary|salary\s*transfer|खाते\s*में\s*ट्रांसफर|bank\s*transfer|upi|rs\.?|inr)\s*(?:हड़प|ऐंठ|लिए|ट्रांसफर|दिए|ठग|धोखा|frauded)?)/i,
     ],
     reasonTemplate: (c, matches, docs) => {
-      const amountMention = c.incidentDetails.match(/(?:rs\.?|inr|rupees|मु0-?)?\s*[\d,]+(?:\/-\s*रू0)?/i)?.[0] || "funds";
+      const amountMention = String(c.incidentDetails || "").match(/(?:rs\.?|inr|rupees|मु0-?)?\s*[\d,]+(?:\/-\s*रू0)?/i)?.[0] || "funds";
       return `शिकायत विवरण के अनुसार अभियुक्त ने प्रार्थी को झूठा आश्वासन देकर धोखा दिया और बेईमानी से ${amountMention} की संपत्ति/राशि अपने खाते में अथवा नकद प्राप्त की। भारतीय न्याय संहिता, 2023 की धारा 318(4) के सभी आवश्यक तत्व (Deceitful inducement + Delivery of valuable property) स्पष्ट रूप से प्रमाणित होते हैं।`;
     },
     evidenceFinder: (c) => [
@@ -1003,7 +1139,7 @@ export class LegalAssistantService {
     }
 
     const injuriesOrLossNoted: string[] = [];
-    const amountMatch = complaint.incidentDetails.match(/(?:rs\.?|inr|rupees|मु0-?)?\s*[\d,]+(?:\/-\s*रू0)?/i);
+    const amountMatch = String(complaint.incidentDetails || "").match(/(?:rs\.?|inr|rupees|मु0-?)?\s*[\d,]+(?:\/-\s*रू0)?/i);
     if (amountMatch) {
       injuriesOrLossNoted.push(`Financial loss quantified: ${amountMatch[0]}`);
     }
@@ -1039,6 +1175,7 @@ export class LegalAssistantService {
 
         const reason = kb.reasonTemplate(complaint, matchedTokens, documentsFound);
         const evidenceProof = kb.evidenceFinder(complaint);
+        const citations = extractCitationsForComplaint(complaint, kb);
 
         suggestedSections.push({
           id: `sug_${kb.id}_${Date.now()}`,
@@ -1060,6 +1197,7 @@ export class LegalAssistantService {
           recommendationTypeLabel: kb.recommendationTypeLabel,
           reason,
           evidenceProof,
+          citations,
           confidenceScore: matchedTokens.length > 2 ? 96 : 88,
         });
       }
@@ -1230,6 +1368,7 @@ export class LegalAssistantService {
 
         const reason = kb.reasonTemplate(fir, matchedTokens, documentsFound);
         const evidenceProof = kb.evidenceFinder(fir);
+        const citations = extractCitationsForFir(fir, kb, isExplicitlyCharged);
 
         suggestedSections.push({
           id: `fir_sug_${kb.id}_${Date.now()}`,
@@ -1251,6 +1390,7 @@ export class LegalAssistantService {
           recommendationTypeLabel: isExplicitlyCharged ? "FIR Charged Substantive Offence" : kb.recommendationTypeLabel,
           reason,
           evidenceProof,
+          citations,
           confidenceScore: isExplicitlyCharged ? 99 : matchedTokens.length > 2 ? 95 : 88,
         });
       }

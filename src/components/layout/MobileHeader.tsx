@@ -265,6 +265,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                 <div className="flex items-center justify-center h-9 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-w-0 [&>button]:!min-h-0 [&>button]:!p-0 [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!shadow-none [&>button]:!rounded-none [&>button]:!text-slate-700 dark:[&>button]:!text-slate-200 [&>button]:hover:!bg-slate-200/60 dark:[&>button]:hover:!bg-slate-700/50 [&_.cms-language-badge]:!hidden">
                   <TopBarLanguageSwitcher isMobile={true} />
                 </div>
+                {isDeveloperAdmin && (
                 <div className="flex items-center justify-center h-9">
                   <button
                     type="button"
@@ -280,6 +281,7 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <Bot className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
+                )}
                 <div className="flex items-center justify-center h-9 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-w-0 [&>button]:!min-h-0 [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!shadow-none [&>button]:!rounded-none [&>button]:hover:!bg-slate-200/60 dark:[&>button]:hover:!bg-slate-700/50 [&_span]:!text-[16px]">
                   <TopBarHindiAutocorrect />
                 </div>

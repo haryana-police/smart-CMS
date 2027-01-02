@@ -4,7 +4,7 @@
 // own store so both the cyber unit and the requesting IO see the event on any
 // device.
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
-import { isAspOfficer, isCyberUnitUser, isSpOfficer } from "@/lib/cyberRequests";
+import { isCyberUnitUser, isSpOfficer } from "@/lib/cyberRequests";
 
 export const CYBER_NOTIFICATION_STORE = "prisma/cyber-notifications-store.json";
 
@@ -103,7 +103,7 @@ export function visibleCyberNotifications(user: Viewer, rows: CyberNotification[
       if (row.audience === "SUPERVISOR") {
         if (user.role === "SUPER_ADMIN") return true;
         return (
-          (isAspOfficer(user) || isSpOfficer(user)) &&
+          isSpOfficer(user) &&
           (!district || !norm(row.district) || district === norm(row.district))
         );
       }

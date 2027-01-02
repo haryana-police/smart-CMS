@@ -119,7 +119,7 @@ export default function FIRWorkspacePage() {
           </Card>
         </Link>
 
-        {/* 4. Arrest Docs and IIF-III */}
+        {/* 4. Arrest Docs */}
         <Link href="/fir-workspace/arrest-docs" className="block group">
           <Card className="border-slate-200 hover:border-rose-400 hover:shadow-md transition-all cursor-pointer bg-white group-hover:bg-rose-50/20 h-full">
             <CardContent className="p-3.5 flex flex-col justify-between h-full">
@@ -129,7 +129,7 @@ export default function FIRWorkspacePage() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-bold text-slate-900 text-xs sm:text-[13px] leading-tight group-hover:text-rose-800 transition-colors">
-                    Arrest Docs and IIF-III
+                    Arrest Docs
                   </h3>
 
                 </div>

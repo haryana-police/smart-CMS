@@ -58,9 +58,24 @@ export function FIRSummaryTab({
   onUpdateFir,
   currentUser,
 }: FIRSummaryTabProps) {
-  const { t } = useLanguage();
+  const { t, isHindi } = useLanguage();
+  const activeLang: "en" | "hi" = isHindi ? "hi" : "en";
   const [summary, setSummary] = useState<InvestigationSummaryReport | null>(
     fir.investigationSummary || null
+  );
+
+  const hasDevanagari = (text?: string | null) => Boolean(text && /[\u0900-\u097F]/.test(text));
+  const localizedLocal = React.useMemo(
+    () =>
+      FirSummaryService.buildLocalSummary(
+        fir,
+        summary,
+        currentUser?.name
+          ? `${currentUser.role || "Officer"} ${currentUser.name}`
+          : "CMS Investigative Intelligence",
+        activeLang
+      ),
+    [fir, summary, currentUser?.name, currentUser?.role, activeLang]
   );
 
   useEffect(() => {
@@ -75,21 +90,26 @@ export function FIRSummaryTab({
       const currentZimnis = fir.caseDiaries || [];
       const expectedTitle =
         currentZimnis.length === 0
-          ? "प्रथम केस डायरी (Zimni No. 1) व प्रारम्भिक साक्ष्य संकलन"
-          : `अगली केस डायरी (Zimni No. ${currentZimnis.length + 1}) व गवाह बयान`;
+          ? isHindi
+            ? "प्रथम केस डायरी (Zimni No. 1) व प्रारम्भिक साक्ष्य संकलन"
+            : "First Case Diary (Zimni No. 1) & Initial Evidence Collection"
+          : isHindi
+            ? `अगली केस डायरी (Zimni No. ${currentZimnis.length + 1}) व गवाह बयान`
+            : `Next Case Diary (Zimni No. ${currentZimnis.length + 1}) & Witness Statements`;
 
       if (zimniAction && zimniAction.title !== expectedTitle) {
         const refreshed = FirSummaryService.buildLocalSummary(
           fir,
           summary,
-          currentUser?.name ? `${currentUser.role || "Officer"} ${currentUser.name}` : undefined
+          currentUser?.name ? `${currentUser.role || "Officer"} ${currentUser.name}` : undefined,
+          activeLang
         );
         setSummary(refreshed);
         onUpdateFir({ ...fir, investigationSummary: refreshed });
         firService.updateFir(fir.id, { investigationSummary: refreshed }).catch(() => {});
       }
     }
-  }, [fir, summary, currentUser, onUpdateFir]);
+  }, [fir, summary, currentUser, onUpdateFir, isHindi, activeLang]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processStep, setProcessStep] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -128,20 +148,36 @@ export function FIRSummaryTab({
 
   const PROCESS_STEPS = [
     {
-      title: "प्राथमिकी व विधिक धाराओं का विश्लेषण (Analyzing FIR Overview & Statutory Sections)",
-      desc: "Reading FIR allegations, invoked BNS/special acts, complainant credentials, and jurisdiction...",
+      title: isHindi
+        ? "प्राथमिकी व विधिक धाराओं का विश्लेषण"
+        : "Analyzing FIR Overview & Statutory Sections",
+      desc: isHindi
+        ? "एफ.आई.आर. आरोप, लागू धाराएँ, शिकायतकर्ता विवरण व क्षेत्राधिकार पढ़ा जा रहा है..."
+        : "Reading FIR allegations, invoked BNS/special acts, complainant credentials, and jurisdiction...",
     },
     {
-      title: "केस डायरी (Zimni) व विवेचनात्मक कदमों की समीक्षा (Inspecting Case Diaries & Zimnis)",
-      desc: "Scanning crime scene inspections, IO notes, witness statements u/s 180 BNSS, and site plans...",
+      title: isHindi
+        ? "केस डायरी (Zimni) व विवेचनात्मक कदमों की समीक्षा"
+        : "Inspecting Case Diaries & Zimnis",
+      desc: isHindi
+        ? "घटनास्थल निरीक्षण, IO नोट्स, गवाह बयान धारा 180 BNSS व नक्शा मौका की जांच..."
+        : "Scanning crime scene inspections, IO notes, witness statements u/s 180 BNSS, and site plans...",
     },
     {
-      title: "संलग्न साक्ष्य व बरामदगी मेमो की जांच (Evaluating Evidentiary Records & Seizure Memos)",
-      desc: "Inspecting medical MLR, FSL forensic reports, CDR surveillance, and seized property memos...",
+      title: isHindi
+        ? "संलग्न साक्ष्य व बरामदगी मेमो की जांच"
+        : "Evaluating Evidentiary Records & Seizure Memos",
+      desc: isHindi
+        ? "मेडिकल MLR, FSL फोरेंसिक रिपोर्ट, CDR और जब्ती मेमो का मूल्यांकन..."
+        : "Inspecting medical MLR, FSL forensic reports, CDR surveillance, and seized property memos...",
     },
     {
-      title: "कार्य प्रगति व 60/90 दिन वैधानिक अवधि का संकलन (Synthesizing Progress & Statutory Timelines)",
-      desc: "Evaluating completed milestones against statutory Section 193 BNSS charge sheet deadlines...",
+      title: isHindi
+        ? "कार्य प्रगति व 60/90 दिन वैधानिक अवधि का संकलन"
+        : "Synthesizing Progress & Statutory Timelines",
+      desc: isHindi
+        ? "धारा 193 BNSS चालान समय-सीमा के सापेक्ष पूर्ण चरणों का आकलन..."
+        : "Evaluating completed milestones against statutory Section 193 BNSS charge sheet deadlines...",
     },
   ];
 
@@ -161,7 +197,8 @@ export function FIRSummaryTab({
           summary,
           currentUser?.name
             ? `${currentUser.role || "Officer"} ${currentUser.name}`
-            : "CMS Investigative Intelligence"
+            : "CMS Investigative Intelligence",
+          activeLang
         );
         Object.assign(generated, await summarizeCase({ module: "FIR", caseId: fir.id }));
         return generated;
@@ -202,16 +239,16 @@ STAGE: ${summary.currentStage} | PROGRESS: ${summary.progressPercentage}%
 1. CASE SYNOPSIS:
 ${summary.caseSynopsis}
 
-2. कितना काम हुआ है अब तक (WORK DONE SO FAR):
+2. ${isHindi ? "कितना काम हुआ है अब तक" : "WORK DONE SO FAR"}:
 ${summary.workDoneSummary}
 
 COMPLETED ACTIONS:
 ${summary.completedActions.map((a, i) => `${i + 1}. [${a.status}] ${a.title} - ${a.detail}`).join("\n")}
 
-3. शेष आवश्यक कदम (PENDING MANDATORY ACTIONS):
+3. ${isHindi ? "शेष आवश्यक कदम" : "PENDING MANDATORY ACTIONS"}:
 ${(summary.pendingActionItems || summary.pendingActions || []).map((a, i) => `${i + 1}. [${a.priority || "NORMAL"}] ${a.title} (Deadline: ${a.deadline || "Standard"}) - ${a.detail}`).join("\n")}
 
-4. STATUTORY DEADLINES (वैधानिक समय-सीमाएं):
+4. ${isHindi ? "वैधानिक समय-सीमाएं" : "STATUTORY DEADLINES"}:
 ${(summary.statutoryDeadlines || []).map((d) => `• ${d.ruleName}: ${d.description} [Status: ${d.status}]`).join("\n")}
 
 5. PRIMA FACIE OBSERVATION:
@@ -283,7 +320,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                   className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs gap-2 shadow-md cursor-pointer border border-blue-400/30"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isProcessing ? "animate-spin" : ""}`} />
-                  <span>{isProcessing ? "Updating Summary..." : "Update Summary (सारांश अपडेट करें)"}</span>
+                  <span>{isProcessing ? (isHindi ? "सारांश अपडेट हो रहा है..." : "Updating Summary...") : isHindi ? "सारांश अपडेट करें" : "Update Summary"}</span>
                 </Button>
               </>
             ) : (
@@ -294,7 +331,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm gap-2 shadow-lg cursor-pointer px-5 py-2.5 border border-emerald-400/30"
               >
                 <Sparkles className={`w-4 h-4 ${isProcessing ? "animate-spin" : ""}`} />
-                <span>{isProcessing ? "Processing Analysis..." : "Generate Summary (सारांश तैयार करें)"}</span>
+                <span>{isProcessing ? (isHindi ? "विश्लेषण जारी है..." : "Processing Analysis...") : isHindi ? "सारांश तैयार करें" : "Generate Summary"}</span>
               </Button>
             )}
           </div>
@@ -383,7 +420,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <span className="font-bold text-slate-800 text-sm flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-600" />
-                  <span>कार्यकारी संक्षेप व वर्तमान विधिक स्थिति (Executive Standing)</span>
+                  <span>{isHindi ? "कार्यकारी संक्षेप व वर्तमान विधिक स्थिति" : "Executive Standing"}</span>
                 </span>
                 <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 font-mono">
                   {summary.currentStage}
@@ -396,13 +433,13 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 </p>
                 <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-4 text-[11px] text-slate-600">
                   <span>
-                    अन्वेषण अवधि: <strong>{fir.daysPending || 0} दिन</strong>
+                    {isHindi ? "अन्वेषण अवधि:" : "Investigation Duration:"} <strong>{fir.daysPending || 0} {isHindi ? "दिन" : "Days"}</strong>
                   </span>
                   <span>
-                    केस डायरी प्रविष्टियाँ: <strong>{fir.caseDiaries?.length || 0} Zimnis</strong>
+                    {isHindi ? "केस डायरी प्रविष्टियाँ:" : "Case Diary Entries:"} <strong>{fir.caseDiaries?.length || 0} {isHindi ? "पर्चे" : "Zimnis"}</strong>
                   </span>
                   <span>
-                    साक्ष्य दस्तावेज़: <strong>{fir.documents?.length || 0} Files</strong>
+                    {isHindi ? "साक्ष्य दस्तावेज़:" : "Evidence Documents:"} <strong>{fir.documents?.length || 0} {isHindi ? "फ़ाइलें" : "Files"}</strong>
                   </span>
                 </div>
               </div>
@@ -432,7 +469,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>कितना काम हुआ है (Completed: {summary.completedActions.length})</span>
+              <span>{isHindi ? `कितना काम हुआ है (${summary.completedActions.length})` : `Completed (${summary.completedActions.length})`}</span>
             </button>
             <button
               type="button"
@@ -444,7 +481,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>क्या काम बाकी है (Pending: {pendingList.length})</span>
+              <span>{isHindi ? `क्या काम बाकी है (${pendingList.length})` : `Pending (${pendingList.length})`}</span>
             </button>
           </div>
 
@@ -459,20 +496,26 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                     </div>
                     <div>
                       <h3 className="font-bold text-emerald-950 text-sm">
-                        कितना काम हुआ है अब तक (Work Done So Far)
+                        {isHindi ? "कितना काम हुआ है अब तक" : "Work Done So Far"}
                       </h3>
                       <p className="text-[11px] text-emerald-700">
-                        विवेचना, साक्ष्य संकलन, गवाह बयान तथा दर्ज की गई केस डायरी प्रविष्टियां
+                        {isHindi
+                          ? "विवेचना, साक्ष्य संकलन, गवाह बयान तथा दर्ज की गई केस डायरी प्रविष्टियां"
+                          : "Investigation progress, evidence collection, witness statements, and recorded case diaries"}
                       </p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    {summary.completedActions.length} Milestones Achieved
+                    {summary.completedActions.length} {isHindi ? "पूर्ण चरण" : "Milestones Achieved"}
                   </span>
                 </div>
 
                 <div className="space-y-2.5">
-                  {summary.completedActions.map((act, idx) => (
+                  {summary.completedActions.map((act, idx) => {
+                    const fallback = localizedLocal.completedActions.find((f) => f.id === act.id);
+                    const displayTitle = !isHindi && fallback && hasDevanagari(act.title) ? fallback.title : act.title;
+                    const displayDetail = !isHindi && fallback && hasDevanagari(act.detail) ? fallback.detail : act.detail;
+                    return (
                     <div
                       key={act.id || idx}
                       className="p-3 rounded-xl bg-emerald-50/40 border border-emerald-200/80 space-y-1"
@@ -480,20 +523,21 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-emerald-950 text-xs flex items-center gap-1.5">
                           <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>{act.title}</span>
+                          <span>{displayTitle}</span>
                         </span>
                         <span className="text-[10px] font-mono text-emerald-700 font-semibold">
                           {act.completedAt}
                         </span>
                       </div>
-                      <p className="text-slate-700 text-xs leading-relaxed pl-5">{act.detail}</p>
+                      <p className="text-slate-700 text-xs leading-relaxed pl-5">{displayDetail}</p>
                       {(act.actor || act.officerResponsible) && (
                         <p className="text-[10px] text-slate-500 pl-5 font-mono">
-                          अधिकारी: <strong>{act.actor || act.officerResponsible}</strong>
+                          {isHindi ? "अधिकारी:" : "Officer:"} <strong>{act.actor || act.officerResponsible}</strong>
                         </p>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -510,20 +554,26 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                     </div>
                     <div>
                       <h3 className="font-bold text-amber-950 text-sm">
-                        क्या काम बाकी है (Pending Mandatory Action Items)
+                        {isHindi ? "क्या काम बाकी है" : "Pending Mandatory Action Items"}
                       </h3>
                       <p className="text-[11px] text-amber-700">
-                        विधिक प्रक्रिया, साक्ष्य सत्यापन, तथा अंतिम रिपोर्ट हेतु शेष अनिवार्यताएं
+                        {isHindi
+                          ? "विधिक प्रक्रिया, साक्ष्य सत्यापन, तथा अंतिम रिपोर्ट हेतु शेष अनिवार्यताएं"
+                          : "Remaining legal procedures, evidence verification, and final report requirements"}
                       </p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                    {pendingList.length} Actions Required
+                    {pendingList.length} {isHindi ? "लंबित कार्य" : "Actions Required"}
                   </span>
                 </div>
 
                 <div className="space-y-2.5">
-                  {pendingList.map((act, idx) => (
+                  {pendingList.map((act, idx) => {
+                    const fallback = localizedLocal.pendingActionItems?.find((f) => f.id === act.id);
+                    const displayTitle = !isHindi && fallback && hasDevanagari(act.title) ? fallback.title : act.title;
+                    const displayDetail = !isHindi && fallback && hasDevanagari(act.detail) ? fallback.detail : act.detail;
+                    return (
                     <div
                       key={act.id || idx}
                       className="p-3 rounded-xl bg-amber-50/40 border border-amber-200/80 space-y-1"
@@ -531,7 +581,7 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-amber-950 text-xs flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                          <span>{act.title}</span>
+                          <span>{displayTitle}</span>
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span
@@ -550,9 +600,10 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                           )}
                         </div>
                       </div>
-                      <p className="text-slate-700 text-xs leading-relaxed pl-5">{act.detail}</p>
+                      <p className="text-slate-700 text-xs leading-relaxed pl-5">{displayDetail}</p>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -565,17 +616,21 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
                   <Scale className="w-4 h-4 text-indigo-600" />
                   <h4 className="font-bold text-slate-900">
-                    वैधानिक समय-सीमाएं (Statutory BNSS Deadlines)
+                    {isHindi ? "वैधानिक समय-सीमाएं" : "Statutory BNSS Deadlines"}
                   </h4>
                 </div>
                 <div className="space-y-2">
-                  {deadlinesList.map((dl, i) => (
+                  {deadlinesList.map((dl, i) => {
+                    const fallback = localizedLocal.statutoryDeadlines?.[i];
+                    const displayRule = !isHindi && fallback && hasDevanagari(dl.ruleName) ? fallback.ruleName : dl.ruleName;
+                    const displayDesc = !isHindi && fallback && hasDevanagari(dl.description) ? fallback.description : dl.description;
+                    return (
                     <div
                       key={i}
                       className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1"
                     >
                       <div className="flex items-center justify-between">
-                        <strong className="text-slate-800">{dl.ruleName}</strong>
+                        <strong className="text-slate-800">{displayRule}</strong>
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             dl.status === "MET"
@@ -588,9 +643,10 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                           {dl.status}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600">{dl.description}</p>
+                      <p className="text-[11px] text-slate-600">{displayDesc}</p>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -600,17 +656,23 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
                   <ShieldAlert className="w-4 h-4 text-purple-600" />
                   <h4 className="font-bold text-slate-900">
-                    प्रथम दृष्टया निष्कर्ष व अग्रिम कार्यवाही (Prima Facie Observation)
+                    {isHindi ? "प्रथम दृष्टया निष्कर्ष व अग्रिम कार्यवाही" : "Prima Facie Observation"}
                   </h4>
                 </div>
                 <div className="p-3 bg-purple-50/50 border border-purple-200 rounded-lg space-y-2">
                   <p className="text-purple-950 font-medium leading-relaxed">
-                    {summary.primaFacieObservation}
+                    {!isHindi && hasDevanagari(summary.primaFacieObservation)
+                      ? localizedLocal.primaFacieObservation
+                      : summary.primaFacieObservation}
                   </p>
                   <div className="pt-2 border-t border-purple-200 flex items-center justify-between text-[11px]">
-                    <span className="text-purple-800">संस्तुत परिणाम:</span>
+                    <span className="text-purple-800">
+                      {isHindi ? "संस्तुत परिणाम:" : "Suggested Outcome:"}
+                    </span>
                     <strong className="text-purple-950 font-bold">
-                      {summary.suggestedOutcome}
+                      {!isHindi && hasDevanagari(summary.suggestedOutcome)
+                        ? localizedLocal.suggestedOutcome
+                        : summary.suggestedOutcome}
                     </strong>
                   </div>
                 </div>

@@ -1254,6 +1254,15 @@ export interface LegalActItem {
   keySections: LegalSectionItem[];
 }
 
+export interface LegalSourceCitation {
+  sourceType: 'FIR_FACTS' | 'FIR_SECTIONS' | 'CASE_DIARY' | 'DOCUMENT' | 'COMPLAINT_FACTS';
+  sourceTitle: string;
+  sourceId?: string;
+  matchedText?: string;
+  excerpt: string;
+  date?: string;
+}
+
 export interface LegalSuggestionItem {
   id: string;
   actId: string;
@@ -1274,6 +1283,7 @@ export interface LegalSuggestionItem {
   recommendationTypeLabel: string;
   reason: string;
   evidenceProof: string[];
+  citations?: LegalSourceCitation[];
   confidenceScore: number;
 }
 

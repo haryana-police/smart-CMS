@@ -425,7 +425,7 @@ export function ComplaintLegalAssistant({
   };
 
   const handleCopyCitation = (item: LegalSuggestionItem) => {
-    const citation = `${item.sectionNumber} ${item.actShortName} - "${item.sectionTitle}" (${isHindi ? "पेज" : "Page"} ${item.pageNumber})\n${isHindi ? "कानूनी आधार:" : "Legal Ground:"} ${item.reason}\n${isHindi ? "साक्ष्य:" : "Evidence:"} ${item.evidenceProof.join("; ")}`;
+    const citation = `${item.sectionNumber} ${item.actShortName} - "${item.sectionTitle}" (${isHindi ? "पेज" : "Page"} ${item.pageNumber})\n${isHindi ? "कानूनी आधार:" : "Legal Ground:"} ${item.reason}\n${isHindi ? "आवश्यक साक्ष्य:" : "Evidence Required:"} ${item.evidenceProof.join("; ")}`;
     navigator.clipboard.writeText(citation);
     setCopiedSectionId(item.id);
     setTimeout(() => setCopiedSectionId(null), 2500);
@@ -792,7 +792,7 @@ export function ComplaintLegalAssistant({
                       <tr>
                         <th className="py-2.5 px-3 text-center w-10 text-[11px] font-semibold text-slate-500">#</th>
                         <th className="py-2.5 px-3.5 w-56 text-[11px] font-semibold text-slate-600">{isHindi ? "धारा व अधिनियम" : "Section & Act"}</th>
-                        <th className="py-2.5 px-3.5 min-w-[320px] text-[11px] font-semibold text-slate-600">{isHindi ? "कानूनी औचित्य एवं साक्ष्य" : "Legal Rationale & Evidence"}</th>
+                        <th className="py-2.5 px-3.5 min-w-[320px] text-[11px] font-semibold text-slate-600">{isHindi ? "कानूनी औचित्य एवं आवश्यक साक्ष्य" : "Legal Rationale & Evidence Required"}</th>
                         <th className="py-2.5 px-3.5 w-44 text-[11px] font-semibold text-slate-600">{isHindi ? "वर्गीकरण व दण्ड" : "Classification & Punishment"}</th>
                         <th className="py-2.5 px-3 text-center w-28 text-[11px] font-semibold text-slate-600">{isHindi ? "बेयर एक्ट" : "Bare Act"}</th>
                         <th className="py-2.5 px-3 text-right w-36 text-[11px] font-semibold text-slate-600">{isHindi ? "कार्यवाही" : "Actions"}</th>
@@ -860,7 +860,7 @@ export function ComplaintLegalAssistant({
 
                                 {sec.evidenceProof && sec.evidenceProof.length > 0 && (
                                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                    <span className="text-[10px] text-slate-400 font-medium">{isHindi ? "साक्ष्य:" : "Evidence:"}</span>
+                                    <span className="text-[10px] text-slate-400 font-medium">{isHindi ? "आवश्यक साक्ष्य:" : "Evidence Required:"}</span>
                                     {sec.evidenceProof.map((proof, pIdx) => (
                                       <span
                                         key={pIdx}

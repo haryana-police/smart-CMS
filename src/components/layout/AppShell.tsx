@@ -359,13 +359,15 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
         <MobileBottomNav />
       </div>
 
-      {/* Floating Draggable CMS AI Agent */}
+      {/* Floating Draggable CMS AI Agent (Developer Admin only) */}
       <GlobalKeyboardShortcuts />
       <GlobalTableTools />
-      <DraggableAgentButton
-        hiddenOnMobile={mobileParthHidden}
-        onHideOnMobile={() => setMobileParthHidden(true)}
-      />
+      {currentUser?.id === "cms_developer_admin" && (
+        <DraggableAgentButton
+          hiddenOnMobile={mobileParthHidden}
+          onHideOnMobile={() => setMobileParthHidden(true)}
+        />
+      )}
 
       {/* Universal Camera & File Upload Option Selector */}
       <GlobalUploadCameraModal />

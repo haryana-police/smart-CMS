@@ -1947,11 +1947,10 @@ export default function FIRProfilePage() {
               </span>
               {(fir.firDate || fir.createdAt) && (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 whitespace-nowrap"
+                  className="text-sm sm:text-base font-semibold text-slate-600 whitespace-nowrap"
                   title={t("पंजीकरण तिथि", "FIR Registered Date")}
                 >
-                  <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
-                  <span>{formatDate(fir.firDate || fir.createdAt)}</span>
+                  ({formatDate(fir.firDate || fir.createdAt)})
                 </span>
               )}
               {(() => {

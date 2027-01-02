@@ -62,11 +62,10 @@ export function isSpOfficer(user: Viewer): boolean {
 /** True when the officer may handle/reply/close a forwarded IT/Cyber request:
  *  - SUPER_ADMIN
  *  - District Cyber/IT Cell staff
- *  - District ASP (regular districts like Panipat)
- *  - District SP (Test District or supervisory oversight)
+ *  - District SP (SP_DISTRICT)
  */
 export function canHandleCyberRequests(user: Viewer): boolean {
-  return Boolean(user && (isCyberUnitUser(user) || isAspOfficer(user) || isSpOfficer(user)));
+  return Boolean(user && (isCyberUnitUser(user) || isSpOfficer(user)));
 }
 
 /** Station SHO may review and forward (or return/reject) their station's PENDING_SHO requests. */
@@ -103,7 +102,7 @@ export function cyberStatusLabel(status: string, cellType?: RequestCellType): st
     case "PENDING_SHO":
       return "Pending SHO Review";
     case "FORWARDED_TO_SUPERVISOR":
-      return `Forwarded to ASP / SP (${cell})`;
+      return `Forwarded to SP (${cell})`;
     case "SENT": return `Pending with ${cell}`;
     case "ACKNOWLEDGED": return `Seen by ${cell}`;
     case "REPLIED": return "Reply received";

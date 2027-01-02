@@ -398,11 +398,11 @@ export default function CmsLoginPage() {
                   {step === "creds" && authTab === "password" && (
                     <form onSubmit={handleSubmit} className="space-y-4">
                       <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-medium text-blue-900">
-                        Password sign-in is only for <strong>Developer Admin</strong>. Police officers should use <strong>UPC / Mobile OTP</strong>.
+                        Password sign-in is for <strong>Developer Admin</strong> &amp; <strong>SP</strong>. Other police officers should use <strong>UPC / Mobile OTP</strong>.
                       </div>
                       <div>
                         <label htmlFor="login-pno" className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Developer Admin ID
+                          UPC / Login ID
                         </label>
                         <div className="relative">
                           <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -413,7 +413,7 @@ export default function CmsLoginPage() {
                             type="text"
                             value={pno}
                             onChange={(e) => setPno(e.target.value)}
-                            placeholder="DEV-ADMIN"
+                            placeholder="DEV-ADMIN or SP-PANIPAT"
                             required
                             className={inputClass}
                           />

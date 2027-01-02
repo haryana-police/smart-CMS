@@ -89,8 +89,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       if (request.status !== "PENDING_SHO") {
         return Response.json({ error: "This request has already been forwarded or processed." }, { status: 400 });
       }
-      const isTestDistrict = /test/i.test(String(request.district || ""));
-      const targetRole: "ASP" | "SP" = isTestDistrict ? "SP" : "ASP";
+      const targetRole: "SP" = "SP";
       const note = String(body?.note || "").trim();
       request.status = "FORWARDED_TO_SUPERVISOR";
       request.forwardedBySho = actor;
@@ -105,7 +104,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
         message: `${request.requestNumber} (${request.policeStation}) forwarded by ${actor} for ${targetRole} review.`,
       };
     } else if (action === "reply") {
-      if (!canHandleCyberRequests(user)) return Response.json({ error: `Only the ASP / SP / ${cellLabel} can reply to a request.` }, { status: 403 });
+      if (!canHandleCyberRequests(user)) return Response.json({ error: `Only the SP / ${cellLabel} can reply to a request.` }, { status: 403 });
       const replyNote = String(body?.replyNote || "").trim();
       const replyDocuments = attachmentsOf(body?.replyDocuments);
       if (!replyNote && !replyDocuments.length) return Response.json({ error: "Add a reply note or reply files." }, { status: 400 });
@@ -139,7 +138,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       const canReject =
         canHandleCyberRequests(user) ||
         (request.status === "PENDING_SHO" && canShoForwardCyberRequest(user, request));
-      if (!canReject) return Response.json({ error: `Only the Station SHO or ASP / SP / ${cellLabel} can reject this request.` }, { status: 403 });
+      if (!canReject) return Response.json({ error: `Only the Station SHO or SP / ${cellLabel} can reject this request.` }, { status: 403 });
       const reason = String(body?.rejectionReason || "").trim();
       if (!reason) return Response.json({ error: "Give a reason for rejecting the request." }, { status: 400 });
       request.status = "REJECTED";
