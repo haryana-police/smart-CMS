@@ -268,8 +268,8 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
           onToggleMobileParth={() => setMobileParthHidden(!mobileParthHidden)}
         />
 
-        {/* Desktop Top Header Bar - Compact, title-integrated */}
-        <header className="cms-topbar hidden lg:flex items-center justify-between min-h-12 pl-2.5 pr-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
+        {/* Desktop Top Header Bar - Exact 56px (immune to html 18px root font-size) */}
+        <header className="cms-topbar hidden lg:flex items-center justify-between h-[56px] pl-4 pr-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
           {/* Left: Current Page / Module Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             {pageMeta && (

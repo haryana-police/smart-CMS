@@ -10,6 +10,35 @@ function isTestCandidate(row: SwitchCandidate): boolean {
   return /\btest\b/i.test(`${row.name} ${row.unit} ${row.district} ${row.username}`);
 }
 
+function getRoleSearchAliases(role: string): string {
+  const r = String(role || "").toUpperCase();
+  if (r === "ENQUIRY_OFFICER" || r === "IO/EO" || r === "IO / EO" || r === "EO/IO") {
+    return "io eo enquiry investigating officer";
+  }
+  if (r === "DSP_SUBDIV") return "dsp asp so sub divisional officer";
+  if (r === "STATION_STAFF") return "staff constable hc asi si";
+  if (r === "MHC" || r === "MM") return "mhc mm munshi";
+  return r.replaceAll("_", " ");
+}
+
+function getCandidateSortPriority(role: string): number {
+  const r = String(role || "").toUpperCase();
+  if (r === "SHO") return 0;
+  if (r === "SP" || r === "SP_DISTRICT" || r === "ASP" || r === "DSP_SUBDIV") return 1;
+  if (r === "MHC" || r === "MM") return 2;
+  if (r === "ENQUIRY_OFFICER" || r === "IO/EO" || r === "IO / EO" || r === "EO/IO") return 3;
+  return 4;
+}
+
+function formatCandidateMeta(meta?: string, fallbackRole?: string): string {
+  const raw = String(meta || fallbackRole || "");
+  return raw
+    .replace(/\bENQUIRY_OFFICER\b/gi, "EO/IO")
+    .replace(/\bEnquiry Officer\b/gi, "EO/IO")
+    .replace(/\bInvestigating Officer \(IO\)\b/gi, "EO/IO")
+    .replace(/\bIO\/EO\b/gi, "EO/IO");
+}
+
 export function SwitchUserModal({
   open,
   onClose,
@@ -26,11 +55,10 @@ export function SwitchUserModal({
   const [switchingUsername, setSwitchingUsername] = useState<string | null>(null);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const initializedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!open) {
-      initializedRef.current = false;
       setQuery("");
       setSelectedUnit("");
       setShowTestIds(false);
@@ -51,32 +79,40 @@ export function SwitchUserModal({
 
   useEffect(() => {
     if (!open) return;
-    let active = true;
-    const delay = initializedRef.current ? 300 : 0;
-    initializedRef.current = true;
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setError("");
+    authSwitchClient
+      .switchCandidates("", 5000)
+      .then((list) => {
+        if (reqId === requestIdRef.current) setCandidates(list);
+      })
+      .catch((err) => {
+        if (reqId === requestIdRef.current) {
+          setError(err instanceof Error ? err.message : "Could not load users.");
+        }
+      })
+      .finally(() => {
+        if (reqId === requestIdRef.current) setLoading(false);
+      });
+  }, [open]);
 
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const list = await authSwitchClient.switchCandidates(query, 500);
-        if (active) setCandidates(list);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Could not load users.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }, delay);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [open, query]);
+  const queryTokens = useMemo(
+    () => query.trim().toLowerCase().split(/\s+/).filter(Boolean),
+    [query],
+  );
+  const searchMentionsTest = queryTokens.some((t) => t === "test" || t.startsWith("test-"));
 
   const unitScopedPool = useMemo(
-    () => candidates.filter((row) => (showTestIds ? isTestCandidate(row) : !isTestCandidate(row))),
-    [candidates, showTestIds],
+    () =>
+      candidates.filter((row) =>
+        showTestIds
+          ? isTestCandidate(row)
+          : searchMentionsTest
+            ? true
+            : !isTestCandidate(row),
+      ),
+    [candidates, showTestIds, searchMentionsTest],
   );
 
   const units = useMemo(
@@ -84,10 +120,43 @@ export function SwitchUserModal({
     [unitScopedPool],
   );
 
-  const visibleCandidates = useMemo(
-    () => (selectedUnit ? unitScopedPool.filter((row) => row.unit === selectedUnit) : unitScopedPool),
-    [unitScopedPool, selectedUnit],
-  );
+  const visibleCandidates = useMemo(() => {
+    const unitFiltered = selectedUnit
+      ? unitScopedPool.filter((row) => row.unit === selectedUnit)
+      : unitScopedPool;
+    if (queryTokens.length === 0) {
+      return [...unitFiltered].sort(
+        (a, b) =>
+          getCandidateSortPriority(a.role) - getCandidateSortPriority(b.role) ||
+          a.name.localeCompare(b.name),
+      );
+    }
+    const rawQ = query.trim().toLowerCase();
+    return unitFiltered
+      .map((row) => {
+        const u = row.username.toLowerCase();
+        const n = row.name.toLowerCase();
+        const haystack = `${u} ${n} ${row.role} ${getRoleSearchAliases(row.role)} ${row.unit} ${row.district} ${row.meta}`.toLowerCase();
+        if (!queryTokens.every((token) => haystack.includes(token))) return null;
+        const score =
+          u === rawQ || n === rawQ
+            ? 0
+            : u.startsWith(rawQ) || n.startsWith(rawQ)
+              ? 1
+              : queryTokens.every((token) => n.includes(token) || u.includes(token))
+                ? 2
+                : 3;
+        return { row, score };
+      })
+      .filter((entry): entry is { row: SwitchCandidate; score: number } => entry !== null)
+      .sort(
+        (a, b) =>
+          a.score - b.score ||
+          getCandidateSortPriority(a.row.role) - getCandidateSortPriority(b.row.role) ||
+          a.row.name.localeCompare(b.row.name),
+      )
+      .map((entry) => entry.row);
+  }, [unitScopedPool, selectedUnit, query, queryTokens]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -115,9 +184,9 @@ export function SwitchUserModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="switch-user-modal-title"
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="w-full max-w-xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
           <h2 id="switch-user-modal-title" className="text-sm font-bold text-slate-900">
             Switch User
           </h2>
@@ -156,7 +225,7 @@ export function SwitchUserModal({
           </div>
         </div>
 
-        <div className="border-b border-slate-100 px-5 py-3">
+        <div className="shrink-0 border-b border-slate-100 px-5 py-3">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -203,7 +272,11 @@ export function SwitchUserModal({
           </div>
         )}
 
-        <div className="max-h-[380px] overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 flex flex-col">
+          <div
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
+            style={{ overflowY: "auto" }}
+          >
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
@@ -225,7 +298,9 @@ export function SwitchUserModal({
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-slate-900">{row.name}</p>
-                      <p className="truncate text-[11px] text-slate-500">{row.meta || row.role}</p>
+                      <p className="truncate text-[11px] text-slate-500">
+                        {formatCandidateMeta(row.meta, row.role)}
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
@@ -241,6 +316,17 @@ export function SwitchUserModal({
                 );
               })}
             </div>
+          )}
+          </div>
+        </div>
+
+        <div className="shrink-0 flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2 text-[11px] font-medium text-slate-500">
+          <span>
+            Showing <strong className="text-slate-800">{visibleCandidates.length}</strong> of{" "}
+            <strong className="text-slate-800">{unitScopedPool.length}</strong> accounts
+          </span>
+          {queryTokens.length > 0 && (
+            <span className="text-slate-400">Matches all words across name, UPC, role, unit &amp; district</span>
           )}
         </div>
       </div>

@@ -466,13 +466,13 @@ export function Sidebar() {
       onMouseLeave={handleMouseLeave}
       className={cn(
         "print:hidden hidden lg:flex lg:flex-col bg-white border-r border-slate-200/80 text-slate-700 select-none shrink-0 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen overflow-x-hidden whitespace-nowrap transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
-        isExpanded ? "w-64 shadow-lg" : "w-[71px]"
+        isExpanded ? "w-[256px] shadow-lg" : "w-[71px]"
       )}
     >
-      {/* Insignia / Brand Header - Clean Minimalist */}
+      {/* Insignia / Brand Header - Exact 56px (immune to html 18px root font-size) */}
       <div className={cn(
-        "cms-sidebar-brand border-b border-slate-200/80 flex items-center overflow-hidden shrink-0",
-        isExpanded ? "justify-between p-3" : "justify-center p-2"
+        "cms-sidebar-brand h-[56px] border-b border-slate-200/80 flex items-center overflow-hidden shrink-0",
+        isExpanded ? "justify-between px-3" : "justify-center px-2"
       )}>
         <div className={cn("flex items-center min-w-0", isExpanded ? "gap-2.5" : "justify-center w-full")}>
           <div
