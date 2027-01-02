@@ -23,13 +23,16 @@ async function ensureInvestiqOnBoot(): Promise<void> {
 }
 
 function msUntilNext1201AM(): number {
-  const now = new Date();
-  const next = new Date(now);
-  next.setHours(0, 1, 0, 0);
-  if (next.getTime() <= now.getTime()) {
-    next.setDate(next.getDate() + 1);
-  }
-  return next.getTime() - now.getTime();
+  // 00:01 IST, not the container's clock: the CMS image runs in UTC (Etc/UTC),
+  // so a plain setHours(0, 1) fired at 00:01 UTC = 05:31 IST. IST has no DST,
+  // so a fixed +05:30 offset is exact.
+  const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const istNow = Date.now() + IST_OFFSET_MS;
+  const istDayStart = Math.floor(istNow / DAY_MS) * DAY_MS;
+  let next = istDayStart + 60 * 1000; // 00:01 IST today
+  if (next <= istNow) next += DAY_MS;
+  return next - istNow;
 }
 
 async function runLegacyPanipatFallback(): Promise<void> {
