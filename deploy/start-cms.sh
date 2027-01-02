@@ -61,6 +61,16 @@ fi
 node scripts/sync-5-accounts.mjs
 node scripts/sync-fir-76-2024.mjs
 
+# The Panipat SP login is an explicit manual identity: HRMS does not currently
+# expose a Panipat SP login row. Provision it up-front from the deployment
+# password hash so auto-pulled containers stay in sync; HRMS cleanup preserves
+# this configured identity.
+if [ -n "${CMS_SP_PASSWORD_HASH:-}" ] || [ -n "${SP_PASSWORD_HASH:-}" ]; then
+  if ! node scripts/create-panipat-sp.mjs; then
+    echo "[start-cms] WARNING: manual Panipat SP account could not be provisioned." >&2
+  fi
+fi
+
 # HRMS is the authoritative login source. The app runs the state-wide HRMS pull
 # inside the Node instrumentation hook on server startup and daily at 12:01 AM.
 # The old Panipat-only script is kept for explicit single-district runs only;

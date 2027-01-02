@@ -24,23 +24,39 @@ function hashPassword(plain) {
   return `${salt}:${hash}`;
 }
 
+function firstEnvValue(keys, fallback = "") {
+  for (const key of keys) {
+    const value = loadEnvValue(key);
+    if (value) return value;
+  }
+  return fallback;
+}
+
 async function main() {
   const dbUrl = loadEnvValue("POSTGRES_DATABASE_URL");
   if (!dbUrl || !dbUrl.startsWith("postgres")) {
     throw new Error("POSTGRES_DATABASE_URL must be configured in .env or .env.local.");
   }
 
-  const pno = (process.env.SP_PNO || "SP-PANIPAT").trim().toUpperCase();
-  const fullName = (process.env.SP_NAME || "SP Panipat").trim();
-  const password = process.env.SP_PASSWORD || "";
-  if (!password || password.length < 8) {
+  const pno = firstEnvValue(["CMS_SP_PNO", "SP_PNO"], "SP-PANIPAT").trim().toUpperCase();
+  const fullName = firstEnvValue(["CMS_SP_NAME", "SP_NAME"], "SP Panipat").trim();
+  let passwordHash = firstEnvValue(["CMS_SP_PASSWORD_HASH", "SP_PASSWORD_HASH"], "").trim();
+  if (!passwordHash) {
+    const password = firstEnvValue(["CMS_SP_PASSWORD", "SP_PASSWORD"], "");
+    if (!password || password.length < 8) {
+      throw new Error(
+        "Set CMS_SP_PASSWORD_HASH (preferred) or a min-8-char SP_PASSWORD before running."
+      );
+    }
+    passwordHash = hashPassword(password);
+  }
+  if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(passwordHash)) {
     throw new Error(
-      "Set SP_PASSWORD (min 8 chars) before running. Example: $env:SP_PASSWORD='YourStrongPassword'; node scripts/create-panipat-sp.mjs"
+      "SP password hash must be a scrypt salt:hash pair (32 hex salt + 128 hex hash)."
     );
   }
 
   const id = `usr_sp_${pno.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
-  const passwordHash = hashPassword(password);
   const client = new Client({ connectionString: dbUrl });
 
   await client.connect();

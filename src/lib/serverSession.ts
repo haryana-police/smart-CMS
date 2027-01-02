@@ -87,6 +87,7 @@ async function officerSession(user: { id: string; pno: string; beltNumber?: stri
     id: user.id,
     pno: user.pno,
     fullName: user.fullName,
+    role: user.role,
     authSource: user.authSource,
     status: user.status,
     unit: user.unit,

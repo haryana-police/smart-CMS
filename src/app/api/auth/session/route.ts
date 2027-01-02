@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {issueSession,sessionUser,sessionPrincipal,viewableOfficer,developerAdminUser,validLogin,sameOrigin,demoEnabled,usesDemoSession,SESSION_DURATION_MS,REMEMBERED_ADMIN_DURATION_MS} from '@/lib/serverSession';
 import { recordLoginAudit } from '@/lib/loginAudit';
+import { isManualSpSession } from '@/lib/accountAuth';
 export const runtime='nodejs';
 const cookieOptions=(req:Request,expires:number)=>({httpOnly:true,sameSite:'strict' as const,secure:req.url.startsWith('https://'),path:'/',expires:new Date(expires)});
 export async function GET(req:Request){
@@ -100,7 +101,7 @@ export async function POST(req:Request){
     return NextResponse.json({error:'Invalid PNO or PIN. Production login must be configured.'},{status:401});
   }
   const livePasswordAdminOnly = process.env.CMS_LEGACY_LOGIN !== 'true' && !demoEnabled();
-  if (livePasswordAdminOnly && user.id !== 'cms_developer_admin') {
+  if (livePasswordAdminOnly && user.id !== 'cms_developer_admin' && !isManualSpSession(user)) {
     await recordLoginAudit({
       req,
       action: 'LOGIN_FAILED',
@@ -108,10 +109,10 @@ export async function POST(req:Request){
       userPno: user.pno,
       userRole: user.role,
       entityId: user.id,
-      details: { reason: 'Password login restricted to Developer Admin on Live', attemptedStation: b.station || null },
+      details: { reason: 'Password login restricted to Developer Admin or configured SP on Live', attemptedStation: b.station || null },
     });
     return NextResponse.json(
-      { error: 'Password login is only for Developer Admin. Please sign in using UPC / Mobile OTP.' },
+      { error: 'Password login is only for Developer Admin or the configured SP account. Please sign in using UPC / Mobile OTP.' },
       { status: 403 },
     );
   }

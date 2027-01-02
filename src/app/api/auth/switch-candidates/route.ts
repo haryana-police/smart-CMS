@@ -59,6 +59,7 @@ export async function GET(req: Request) {
         id: u.id,
         pno: u.pno,
         fullName: u.fullName,
+        role: u.role,
         authSource: u.authSource,
         status: u.status,
         unit: u.unit,

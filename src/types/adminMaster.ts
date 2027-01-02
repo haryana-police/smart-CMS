@@ -337,7 +337,7 @@ export interface MasterAccount {
   specialAllocations?: SpecialStationAllocation[];
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
   /** Login source: HRMS-synced, preserved test account, or legacy/manual. */
-  authSource?: 'HRMS' | 'TEST' | 'MANUAL' | 'LEGACY';
+  authSource?: 'HRMS' | 'TEST' | 'LOCAL' | 'MANUAL' | 'LEGACY';
   // True when an admin explicitly set INACTIVE/SUSPENDED in CMS so HRMS sync
   // never automatically flips the account back to ACTIVE.
   manualStatusOverride?: boolean;

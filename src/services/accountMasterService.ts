@@ -56,6 +56,7 @@ export async function getActiveStationOfficers(station: string, district: string
       id: row.id,
       pno: row.pno,
       fullName: row.fullName,
+      role: row.role,
       authSource: row.authSource,
       status: 'ACTIVE',
       unit: row.unit,

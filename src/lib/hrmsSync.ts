@@ -2,7 +2,7 @@ import { Client } from "pg";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { HRMS_COMMISSIONERATES, HRMS_RANGES, HRMS_ROOT } from "@/lib/hrmsSchema";
-import { isTestAccountIdentity } from "@/lib/accountAuth";
+import { isManualSpAccount, isTestAccountIdentity } from "@/lib/accountAuth";
 
 /**
  * Pull-only HRMS sync for CMS.
@@ -1694,6 +1694,7 @@ export async function syncHrmsPanipatUsers(actor?: HrmsSyncActor): Promise<HrmsS
       const staleIds = activeUsers
         .filter((u) => {
           if (u.authSource === "TEST" || isTestAccountIdentity(u)) return false;
+          if (isManualSpAccount(u)) return false;
           if (eligiblePnos.has(normalizePno(u.pno))) return false;
           return inRetirementScope(u);
         })
