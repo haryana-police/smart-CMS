@@ -28,6 +28,11 @@ const summarySchema = z.object({
   caseSynopsis: z.string().trim().min(1).max(8000),
   workDoneSummary: z.string().trim().min(1).max(8000),
   pendingWorkSummary: z.string().trim().min(1).max(8000),
+  primaFacieObservation: z.string().trim().min(1).max(8000).optional(),
+  interrogationQuestionsComplainant: z.array(z.string().trim().min(1).max(1000)).max(25).optional(),
+  interrogationQuestionsAccused: z.array(z.string().trim().min(1).max(1000)).max(25).optional(),
+  proofsFromComplainant: z.array(z.string().trim().min(1).max(1000)).max(25).optional(),
+  proofsFromAccused: z.array(z.string().trim().min(1).max(1000)).max(25).optional(),
 });
 
 export async function POST(req: Request) {
@@ -99,12 +104,52 @@ export async function POST(req: Request) {
     if (source.length > 600000) return Response.json({ error: 'Case source is too large for a single draft. Prepare a smaller source set.' }, { status: 422 });
 
     if (purpose === 'summary') {
-      const reply = await processWithAI([{ text: `Summarize the saved investigation in formal Hindi. Return JSON with caseSynopsis, workDoneSummary and pendingWorkSummary, each a concise string. Separate allegations from confirmed records. Mention only actions documented in the supplied sources. Describe missing details as not recorded. Do not invent actions, people or deadlines.
-Saved case sources: ${source}` }], { json: true });
+      const langRule = language === 'hi'
+        ? 'MANDATORY LANGUAGE RULE: Write EVERY value in the JSON output EXCLUSIVELY in formal official police Hindi (देवनागरी लिपि). Do NOT write English sentences, do NOT write Hinglish, and do NOT add English translations in brackets. Keep only FIR/Complaint numbers, dates, phone numbers, proper names, and statutory section codes (e.g. 318(4) BNS) as-is.'
+        : 'MANDATORY LANGUAGE RULE: Write EVERY value in the JSON output EXCLUSIVELY in formal official police English. Do NOT include any Hindi/Devanagari words, Hinglish phrases, or Hindi translations in brackets. Keep proper names, addresses, and statutory section codes as-is.';
+      const missingPhrase = language === 'hi' ? 'दस्तावेज़ / रिकॉर्ड में उल्लेख नहीं' : 'Not Found on Record';
+      const reply = await processWithAI([{ text: `${langRule}
+
+This is a criminal case file of Haryana Police. Read it thoroughly and considering the law (BNS 2023 / BNSS 2023 & relevant Acts on record), produce the following:
+
+1. Brief facts and modus operandi (core story, not minute facts) -> put in "caseSynopsis"
+2. Investigation already done by police -> put in "workDoneSummary"
+3. Investigation required to be done by police -> put in "pendingWorkSummary"
+4. Interrogation questions to be asked from complainant and accused -> put in "interrogationQuestionsComplainant" (array) and "interrogationQuestionsAccused" (array)
+5. Proofs to be taken from complainant and accused -> put in "proofsFromComplainant" (array) and "proofsFromAccused" (array)
+
+Also provide a brief legal assessment in "primaFacieObservation".
+
+STRICT ANTI-FABRICATION RULE:
+- Base factual claims (sections 1 and 2) strictly on the verified case sources below; separate allegations from confirmed records.
+- For missing factual details, explicitly state "${missingPhrase}".
+- For sections 3, 4 and 5, give practical, law-compliant investigative steps, targeted interrogation questions, and relevant proofs tailored strictly to this case's facts and sections on record.
+
+SAVED CASE SOURCES:
+${source}
+
+${langRule}
+
+Return ONLY a valid JSON object matching this schema:
+{
+  "caseSynopsis": "...",
+  "workDoneSummary": "...",
+  "pendingWorkSummary": "...",
+  "primaFacieObservation": "...",
+  "interrogationQuestionsComplainant": ["..."],
+  "interrogationQuestionsAccused": ["..."],
+  "proofsFromComplainant": ["..."],
+  "proofsFromAccused": ["..."]
+}` }], { json: true });
       return Response.json({ summary: summarySchema.parse(JSON.parse(reply)), modelUsed: PROCESSING_MODEL });
     }
 
-    const text = await processWithAI([{ text: `Draft the factual narrative for a police ${purpose} titled ${JSON.stringify(title || 'Case draft')}. Return plain text suitable for an editable draft. ${language ? (language === "hi" ? "Write the draft in Hindi." : "Write the draft in English.") : ""} Attribute allegations and cite source names for evidence. Distinguish allegations, recorded actions and unresolved questions. Use only saved case facts. Omit missing details. Do not invent legal citations, dates, compliance, investigative actions, signatures or findings. Do not issue an order or make a legal determination.
+    const draftLangRule = language === "hi"
+      ? "MANDATORY: Write the entire draft EXCLUSIVELY in formal official police Hindi (देवनागरी लिपि). Do NOT mix English sentences or Hinglish."
+      : language === "en"
+        ? "MANDATORY: Write the entire draft EXCLUSIVELY in formal official police English. Do NOT mix Hindi/Devanagari words or Hinglish."
+        : "";
+    const text = await processWithAI([{ text: `${draftLangRule} Draft the factual narrative for a police ${purpose} titled ${JSON.stringify(title || 'Case draft')}. Return plain text suitable for an editable draft. Attribute allegations and cite source names for evidence. Distinguish allegations, recorded actions and unresolved questions. Use only saved case facts. Omit missing details. Do not invent legal citations, dates, compliance, investigative actions, signatures or findings. Do not issue an order or make a legal determination.
 Saved case sources: ${source}` }], { timeout: 120000, retryTransient: true });
     return Response.json({ text, modelUsed: PROCESSING_MODEL });
   } catch (error) {

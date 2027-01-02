@@ -37,15 +37,28 @@ export async function POST(req: NextRequest) {
 
   if (await processingAIAvailable()) {
       const evidence = JSON.stringify(await savedCaseEvidence([complaint.id], apiUser));
-      const prompt = `You are an elite Senior Police Supervisory Officer & Investigative Analyst for Haryana Police (CMS Portal / BNSS 2023).
-Analyze the following police complaint case details covering Overview, Attached Documents, and Historical Timeline.
+      const langRule =
+        language === "hi"
+          ? "MANDATORY LANGUAGE RULE: Write EVERY value in the JSON output EXCLUSIVELY in formal official police Hindi (देवनागरी लिपि). Do NOT write English sentences, do NOT write Hinglish, and do NOT add English translations in brackets. Keep only FIR/Complaint numbers, dates, phone numbers, proper names, and statutory section codes (e.g. 318(4) BNS) as-is."
+          : "MANDATORY LANGUAGE RULE: Write EVERY value in the JSON output EXCLUSIVELY in formal official police English. Do NOT include any Hindi/Devanagari words, Hinglish phrases, or Hindi translations in brackets. Keep proper names, addresses, and statutory section codes as-is.";
+      const missingPhrase =
+        language === "hi" ? "दस्तावेज़ / रिकॉर्ड में उल्लेख नहीं" : "Not Found on Record";
+      const prompt = `${langRule}
 
-STRICT ANTI-FABRICATION & ANTI-HALLUCINATION RULE (रिकॉर्ड में जो है केवल वही लिखें, खुद से मनगढ़ंत डेटा न बनाएं):
-- User instruction: "jaha be kuch generate ho raha hai usme jo data mila ha process and analysis kre ke vi dekhye aur forms me fill kre khud se generate na kre na milne par btaye no found jo data nhi mila aur jo fill krna hai to fill na kre blank rhne de khud se fill na kre aur false informaction na to fill kre na show kre".
-- Strictly base all analysis ONLY on the actual verified facts, documents, and timeline events provided below.
-- ABSOLUTELY DO NOT INVENT, FABRICATE, ASSUME, OR HALLUCINATE ANY FACTS, DATES, PERSONS, WITNESSES, EVIDENCE, OR POLICE ACTIONS!
-- If any detail is missing (e.g. mobile number not in document, no documents attached, no spot visit, no EO assigned), you must explicitly write "दस्तावेज़ / रिकॉर्ड में उल्लेख नहीं (Not Found on Record)".
-- NEVER output false or fabricated information under any circumstance.
+This is a criminal case file of Haryana Police. Read it thoroughly and considering the law (BNS 2023 / BNSS 2023 & relevant Acts), produce the following:
+
+1. Brief facts and modus operandi (core story, not minute facts) -> put in "executiveSynopsis"
+2. Investigation already done by police -> put in "kitnaKaamHuaHai"
+3. Investigation required to be done by police -> put in "kyaBaakiHai"
+4. Interrogation questions to be asked from complainant and accused -> put in "interrogationQuestionsComplainant" (array) and "interrogationQuestionsAccused" (array)
+5. Proofs to be taken from complainant and accused -> put in "proofsFromComplainant" (array) and "proofsFromAccused" (array)
+
+Also provide a brief legal assessment in "primaFacieObservation".
+
+STRICT ANTI-FABRICATION RULE:
+- Base factual claims (sections 1 and 2) strictly on the verified facts, documents, and timeline events provided below; separate allegations from confirmed records.
+- If any detail is missing (e.g. mobile number not in document, no documents attached, no spot visit, no EO assigned), explicitly write "${missingPhrase}".
+- For sections 3, 4 and 5, give practical, law-compliant investigative steps, targeted interrogation questions, and relevant proofs tailored strictly to this case's facts.
 
 COMPLAINT OVERVIEW:
 - Complaint Number: ${complaint.complaintNumber}
@@ -70,19 +83,18 @@ ${evidence}
 HISTORY & TIMELINE:
 ${complaint.timeline?.map((t, i) => `${i + 1}. [${t.timestamp}] ${t.title} by ${t.officerName}: ${t.description || ""}`).join("\n") || "Registration on record"}
 
-TASK:
-Produce an authoritative, high-level executive investigative summary strictly in ${language === "hi" ? "Hindi (formal official police Hindi / देवनागरी लिपि)" : "English (clear, formal official police English — do NOT mix Hindi words)"} addressing:
-1. "kitnaKaamHuaHai" (Work completed so far): Clear synthesis of what has been done by police/EO, documents received, statements taken.
-2. "kyaBaakiHai" (Pending work): Clear breakdown of what investigation steps, notices, forensics, or approvals are still pending.
-3. "executiveSynopsis" (Case synopsis): 2-3 sentences concise case briefing.
-4. "primaFacieObservation": Legal assessment of whether allegations disclose a cognizable offence under BNS 2023 or civil dispute.
+${langRule}
 
 Return ONLY a valid JSON object matching this schema:
 {
   "executiveSynopsis": "...",
   "kitnaKaamHuaHai": "...",
   "kyaBaakiHai": "...",
-  "primaFacieObservation": "..."
+  "primaFacieObservation": "...",
+  "interrogationQuestionsComplainant": ["..."],
+  "interrogationQuestionsAccused": ["..."],
+  "proofsFromComplainant": ["..."],
+  "proofsFromAccused": ["..."]
 }`;
 
       try {
@@ -92,6 +104,15 @@ Return ONLY a valid JSON object matching this schema:
         if (typeof parsed.kitnaKaamHuaHai === "string" && parsed.kitnaKaamHuaHai.trim()) baseSummary.workDoneSummary = parsed.kitnaKaamHuaHai;
         if (typeof parsed.kyaBaakiHai === "string" && parsed.kyaBaakiHai.trim()) baseSummary.pendingWorkSummary = parsed.kyaBaakiHai;
         if (typeof parsed.primaFacieObservation === "string" && parsed.primaFacieObservation.trim()) baseSummary.primaFacieObservation = parsed.primaFacieObservation;
+        const asList = (v: unknown) => Array.isArray(v) ? v.map(x => String(x || "").trim()).filter(Boolean) : [];
+        const qComp = asList(parsed.interrogationQuestionsComplainant);
+        const qAcc = asList(parsed.interrogationQuestionsAccused);
+        const pComp = asList(parsed.proofsFromComplainant);
+        const pAcc = asList(parsed.proofsFromAccused);
+        if (qComp.length) baseSummary.interrogationQuestionsComplainant = qComp;
+        if (qAcc.length) baseSummary.interrogationQuestionsAccused = qAcc;
+        if (pComp.length) baseSummary.proofsFromComplainant = pComp;
+        if (pAcc.length) baseSummary.proofsFromAccused = pAcc;
         baseSummary.generatedBy = `OpenRouter (${PROCESSING_MODEL}) & CMS Intelligence`;
       } catch {
         // The locally generated summary remains available if the provider fails.

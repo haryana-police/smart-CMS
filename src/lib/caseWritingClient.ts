@@ -27,7 +27,18 @@ export async function analyzeCaseLaw(input: CaseWritingInput): Promise<LegalAnal
 }
 
 export async function summarizeCase(input: CaseWritingInput): Promise<
-  Pick<InvestigationSummaryReport, 'caseSynopsis' | 'workDoneSummary' | 'pendingWorkSummary' | 'generatedBy'>
+  Pick<
+    InvestigationSummaryReport,
+    | 'caseSynopsis'
+    | 'workDoneSummary'
+    | 'pendingWorkSummary'
+    | 'primaFacieObservation'
+    | 'interrogationQuestionsComplainant'
+    | 'interrogationQuestionsAccused'
+    | 'proofsFromComplainant'
+    | 'proofsFromAccused'
+    | 'generatedBy'
+  >
 > {
   const result = await caseWriting({ ...input, purpose: 'summary' });
   return { ...result.summary, generatedBy: `OpenRouter (${result.modelUsed}) & CMS Intelligence` };

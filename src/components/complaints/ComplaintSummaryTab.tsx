@@ -28,6 +28,7 @@ import {
   InvestigationSummaryActionItem,
 } from "@/types";
 import { ComplaintSummaryService } from "@/services/complaintSummaryService";
+import { CaseUiAnalysisCards } from "@/components/shared/CaseUiAnalysisCards";
 import { ComplaintService } from "@/services/complaintService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -745,6 +746,8 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               </div>
             )}
           </div>
+
+          <CaseUiAnalysisCards summary={summary} />
         </div>
       )}
     </div>

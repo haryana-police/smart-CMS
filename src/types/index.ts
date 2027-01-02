@@ -1363,6 +1363,12 @@ export interface InvestigationSummaryReport {
   // Evidence & Risk Evaluation
   evidenceStrength: 'STRONG' | 'MODERATE' | 'PRELIMINARY' | 'INSUFFICIENT';
   primaFacieObservation: string;
+
+  // 5-Point UI Case Analysis (Interrogation Questions & Proofs)
+  interrogationQuestionsComplainant?: string[];
+  interrogationQuestionsAccused?: string[];
+  proofsFromComplainant?: string[];
+  proofsFromAccused?: string[];
   suggestedOutcome:
     | 'REGISTER_FIR'
     | 'FURTHER_ENQUIRY'

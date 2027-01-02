@@ -30,6 +30,7 @@ import {
   InvestigationSummaryActionItem,
 } from "@/types";
 import { FirSummaryService } from "@/services/firSummaryService";
+import { CaseUiAnalysisCards } from "@/components/shared/CaseUiAnalysisCards";
 import { persistentFirService as firService } from "@/services/persistentFirService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -616,6 +617,8 @@ SUGGESTED OUTCOME: ${summary.suggestedOutcome} (${summary.suggestedOutcomeReason
               </CardContent>
             </Card>
           </div>
+
+          <CaseUiAnalysisCards summary={summary} />
         </div>
       )}
     </div>
