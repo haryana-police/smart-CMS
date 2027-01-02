@@ -6798,8 +6798,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         </div>
 
         {/* BOTTOM NAVIGATION FOOTER */}
-        {/* Keep the mobile actions above the bottom nav and its safe area. */}
-        <div className="hidden sm:flex sticky bottom-[calc(var(--cms-mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem+1px)] lg:bottom-0 z-10 bg-white/95 backdrop-blur-xs border-t border-slate-200 p-2.5 sm:p-3.5 rounded-xl shadow-lg flex-row items-center justify-between gap-2 sm:gap-3">
+        <div className="hidden sm:flex bg-white border border-slate-200 p-2.5 sm:p-3.5 rounded-xl shadow-xs flex-row items-center justify-between gap-2 sm:gap-3">
           {/* Step Indicator on Left */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">

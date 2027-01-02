@@ -808,6 +808,7 @@ function FIRTemplatesContent() {
   const [selectedTemplate, setSelectedTemplate] = useState<FIRNoticeTemplateType>(() =>
     templateParam === "cdr_requisition" || templateParam === "natgrid_proforma" ? templateParam : "section_35_notice",
   );
+  const [sourceLinkType, setSourceLinkType] = useState<"FIR" | "COMPLAINT">("FIR");
   const [templateLang, setTemplateLang] = useState<TemplateLanguage>(globalLang || "hi");
   const [isSavingToFir, setIsSavingToFir] = useState(false);
   const [saveSuccessInfo, setSaveSuccessInfo] = useState<{
@@ -880,27 +881,33 @@ function FIRTemplatesContent() {
     };
   }, [selectedFirId, firIdParam]);
 
-  // Also accept direct FIR payload & template switch from parent CyberRequestsPanel iframe host (instant zero-latency fill)
+  // Also accept direct FIR payload, template switch, and print trigger from parent CyberRequestsPanel iframe host
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      if (event.data?.type === "CMS_TEMPLATE_FIR_DATA" && event.data?.fir?.id) {
-        const incoming = event.data.fir as FIRItem;
+      if (event.data?.type === "CMS_TEMPLATE_FIR_DATA") {
         const nextTpl = event.data?.template;
         if (nextTpl === "cdr_requisition" || nextTpl === "natgrid_proforma") {
           setSelectedTemplate(nextTpl);
         }
-        setFetchedFir(incoming);
-        setSelectedFirId(incoming.id);
-        setFirs((prev) => {
-          const exists = prev.some((item) => item.id === incoming.id);
-          return exists ? prev.map((item) => (item.id === incoming.id ? { ...item, ...incoming } : item)) : [incoming, ...prev];
-        });
+        setSourceLinkType(event.data?.linkType === "COMPLAINT" ? "COMPLAINT" : "FIR");
+        if (event.data?.fir?.id) {
+          const incoming = event.data.fir as FIRItem;
+          setFetchedFir(incoming);
+          setSelectedFirId(incoming.id);
+          setFirs((prev) => {
+            const exists = prev.some((item) => item.id === incoming.id);
+            return exists ? prev.map((item) => (item.id === incoming.id ? { ...item, ...incoming } : item)) : [incoming, ...prev];
+          });
+        }
+      } else if (event.data?.type === "CMS_TEMPLATE_PRINT") {
+        const title = `Notice_${selectedTemplate}_FIR_${formData.complaintNo || "Case"}`;
+        printA4Element("fir-printable-notice", title);
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [selectedTemplate, formData.complaintNo]);
 
   useEffect(() => {
     if (templateParam === "cdr_requisition" || templateParam === "natgrid_proforma") {
@@ -2232,7 +2239,13 @@ function FIRTemplatesContent() {
                 {/* 1. FIR / Case No. (3 cols) */}
                 <div className="col-span-12 sm:col-span-3 flex items-start gap-1.5 min-w-0">
                   <span className="whitespace-nowrap shrink-0 text-xs sm:text-sm pt-0.5">
-                    {templateLang === "hi" ? "अभियोग संख्या" : "FIR / Case No."}
+                    {sourceLinkType === "COMPLAINT"
+                      ? templateLang === "hi"
+                        ? "शिकायत संख्या"
+                        : "Complaint No."
+                      : templateLang === "hi"
+                        ? "अभियोग संख्या"
+                        : "FIR / Case No."}
                   </span>
                   <AutoGrowingTextarea
                     rows={1}
@@ -2243,8 +2256,8 @@ function FIRTemplatesContent() {
                   />
                 </div>
 
-                {/* 2. Date (2 cols) */}
-                <div className="col-span-12 sm:col-span-2 flex items-start gap-1.5 min-w-0">
+                {/* 2. Date (3 cols) */}
+                <div className="col-span-12 sm:col-span-3 flex items-start gap-1.5 min-w-0">
                   <span className="whitespace-nowrap shrink-0 text-xs sm:text-sm pt-0.5">
                     {templateLang === "hi" ? "दिनांक" : "Date"}
                   </span>
@@ -2252,12 +2265,12 @@ function FIRTemplatesContent() {
                     value={formData.incidentDate || ""}
                     onChange={(val) => handleFieldChange("incidentDate", val)}
                     placeholder="DD-MM-YYYY"
-                    className="w-full font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-xs sm:text-sm text-center"
+                    className="w-full min-w-[104px] font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-xs sm:text-sm text-center"
                   />
                 </div>
 
-                {/* 3. Section(s) (4.5 cols) */}
-                <div className="col-span-12 sm:col-span-4 flex items-start gap-1.5 min-w-0">
+                {/* 3. Section(s) (3 cols) */}
+                <div className="col-span-12 sm:col-span-3 flex items-start gap-1.5 min-w-0">
                   <span className="whitespace-nowrap shrink-0 text-xs sm:text-sm pt-0.5">
                     {templateLang === "hi" ? "धारा" : "Section(s)"}
                   </span>
@@ -2716,50 +2729,6 @@ function FIRTemplatesContent() {
                       </td>
                     </tr>
 
-                    {/* Row 2: Mobile No. */}
-                    <tr
-                      style={{
-                        height: natgridTableResize.rowHeights[1] ? `${natgridTableResize.rowHeights[1]}px` : undefined,
-                      }}
-                      className="border-b border-slate-950"
-                    >
-                      <td className="relative p-2 font-medium border-r border-slate-950 align-top">
-                        {templateLang === "hi" ? "मोबाईल नं." : "Mobile No."}
-                        <TableRowResizer onResize={(e) => natgridTableResize.startRowResize(1, e)} />
-                      </td>
-                      <td colSpan={3} className="p-2 align-top">
-                        <AutoGrowingTextarea
-                          rows={1}
-                          value={formData.shoPhone || ""}
-                          onChange={(e) => handleFieldChange("shoPhone", e.target.value)}
-                          placeholder={templateLang === "hi" ? "प्रबंधक अफसर मोबाईल नं." : "SHO Mobile Number"}
-                          className="w-full font-medium text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-500 rounded px-1.5 py-0.5 outline-none resize-none leading-tight"
-                        />
-                      </td>
-                    </tr>
-
-                    {/* Row 3: Govt. Email ID */}
-                    <tr
-                      style={{
-                        height: natgridTableResize.rowHeights[2] ? `${natgridTableResize.rowHeights[2]}px` : undefined,
-                      }}
-                      className="border-b border-slate-950"
-                    >
-                      <td className="relative p-2 font-medium border-r border-slate-950 align-top">
-                        {templateLang === "hi" ? "शासकीय ईमेल आईडी" : "Govt. Email ID"}
-                        <TableRowResizer onResize={(e) => natgridTableResize.startRowResize(2, e)} />
-                      </td>
-                      <td colSpan={3} className="p-2 align-top">
-                        <AutoGrowingTextarea
-                          rows={1}
-                          value={formData.shoEmail || ""}
-                          onChange={(e) => handleFieldChange("shoEmail", e.target.value)}
-                          placeholder={templateLang === "hi" ? "शासकीय ईमेल आईडी" : "Official Govt Email ID"}
-                          className="w-full font-medium text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-500 rounded px-1.5 py-0.5 outline-none resize-none leading-tight"
-                        />
-                      </td>
-                    </tr>
-
                     {/* Row 4: FIR No. | Date :- | P.S. | District */}
                     <tr
                       style={{
@@ -2771,7 +2740,13 @@ function FIRTemplatesContent() {
                         <TableRowResizer onResize={(e) => natgridTableResize.startRowResize(3, e)} />
                         <div className="flex items-center gap-1 font-bold">
                           <span className="whitespace-nowrap">
-                            {templateLang === "hi" ? "मुकद्दमा सं." : "FIR No."}
+                            {sourceLinkType === "COMPLAINT"
+                              ? templateLang === "hi"
+                                ? "शिकायत सं."
+                                : "Complaint No."
+                              : templateLang === "hi"
+                                ? "मुकद्दमा सं."
+                                : "FIR No."}
                           </span>
                           <AutoGrowingTextarea
                             rows={1}
@@ -2846,34 +2821,6 @@ function FIRTemplatesContent() {
                             className="w-full font-normal text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-500 rounded px-1.5 py-0.5 outline-none resize-none leading-tight"
                           />
                         </div>
-                      </td>
-                    </tr>
-
-                    {/* Row 6: Brief summary of case */}
-                    <tr
-                      style={{
-                        height: natgridTableResize.rowHeights[5] ? `${natgridTableResize.rowHeights[5]}px` : undefined,
-                      }}
-                      className="border-b border-slate-950"
-                    >
-                      <td colSpan={4} className="relative p-2 align-top space-y-1">
-                        <TableRowResizer onResize={(e) => natgridTableResize.startRowResize(5, e)} />
-                        <div className="font-bold text-slate-950">
-                          {templateLang === "hi"
-                            ? "अभियोग का संक्षिप्त विवरण :- “ ”"
-                            : "Brief summary of case :- “”"}
-                        </div>
-                        <AutoGrowingTextarea
-                          rows={2}
-                          value={formData.allegationsBrief || ""}
-                          onChange={(e) => handleFieldChange("allegationsBrief", e.target.value)}
-                          placeholder={
-                            templateLang === "hi"
-                              ? "संगठित वित्तीय धोखाधड़ी और अंतर-राज्यीय साइबर गिरोह द्वारा पीड़ितों से ठगी करने बाबत..."
-                              : "Organized financial fraud and inter-state syndicate cheating victims..."
-                          }
-                          className="w-full font-sans text-xs sm:text-[13px] text-slate-950 bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-purple-500 rounded p-1.5 outline-none leading-relaxed resize-none"
-                        />
                       </td>
                     </tr>
 

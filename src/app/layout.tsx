@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import "./court-theme.css";
 import "./premium-ui.css";
@@ -32,7 +33,9 @@ export default function RootLayout({
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <script
+        <Script
+          id="cms-theme-init"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(localStorage.getItem("cms-theme")==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`,
           }}
@@ -43,7 +46,9 @@ export default function RootLayout({
           with it threw "crypto.randomUUID is not a function" and blocked complaint/FIR
           submission. Polyfill it before any app code runs so ids keep working there.
         */}
-        <script
+        <Script
+          id="cms-randomuuid-polyfill"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(typeof crypto==="undefined"||typeof crypto.randomUUID==="function")return;var f=function(){var b=new Uint8Array(16);if(crypto.getRandomValues){crypto.getRandomValues(b);}else{for(var i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);}b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;var h="";for(var j=0;j<16;j++)h+=(b[j]+256).toString(16).slice(1);return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);};Object.defineProperty(crypto,"randomUUID",{value:f,configurable:true,writable:true});}catch(e){}})();`,
           }}

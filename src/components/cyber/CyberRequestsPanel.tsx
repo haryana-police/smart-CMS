@@ -234,6 +234,12 @@ export default function CyberRequestsPanel({
   const [dlgItemSpec, setDlgItemSpec] = useState("");
   const [cellFilter, setCellFilter] = useState<"ALL" | RequestCellType>("ALL");
   const [iframeHeight, setIframeHeight] = useState(1100);
+  const [iframeSrc] = useState(
+    () =>
+      `/fir-workspace/templates?template=${
+        proformaType === "NATGRID" ? "natgrid_proforma" : "cdr_requisition"
+      }&embed=1`
+  );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const iframeObserverRef = useRef<ResizeObserver | null>(null);
   const iframeWheelCleanupRef = useRef<(() => void) | null>(null);
@@ -582,20 +588,41 @@ export default function CyberRequestsPanel({
 
   const postFirToIframe = () => {
     const win = iframeRef.current?.contentWindow;
-    if (!win || !linkedFirId) return;
-    const fir = firs.find((item) => item.id === linkedFirId);
+    if (!win) return;
     const tpl = proformaType === "NATGRID" ? "natgrid_proforma" : "cdr_requisition";
-    if (fir) {
-      win.postMessage({ type: "CMS_TEMPLATE_FIR_DATA", fir, template: tpl }, window.location.origin);
+    if (linkType === "FIR" && linkedFirId) {
+      const fir = firs.find((item) => item.id === linkedFirId);
+      if (fir) {
+        win.postMessage({ type: "CMS_TEMPLATE_FIR_DATA", fir, template: tpl, linkType: "FIR" }, window.location.origin);
+        return;
+      }
     }
+    if (linkType === "COMPLAINT" && linkedComplaintId) {
+      const cmp = complaints.find((item) => item.id === linkedComplaintId);
+      if (cmp) {
+        const mappedFir = {
+          id: cmp.id,
+          firNumber: cmp.complaintNumber,
+          firDate: cmp.createdAt,
+          policeStation: cmp.policeStation,
+          district: cmp.district,
+          complainantName: cmp.complainantName,
+          actsAndSections: (cmp as { sectionsOfLaw?: string }).sectionsOfLaw || "",
+          ioName: cmp.assignedEoName || currentUser?.name || "",
+        };
+        win.postMessage({ type: "CMS_TEMPLATE_FIR_DATA", fir: mappedFir, template: tpl, linkType: "COMPLAINT" }, window.location.origin);
+        return;
+      }
+    }
+    win.postMessage({ type: "CMS_TEMPLATE_FIR_DATA", fir: null, template: tpl, linkType }, window.location.origin);
   };
 
-  // Push FIR / proforma changes into the already-mounted iframe instantly (no full reload)
+  // Push FIR / Complaint / proforma changes into the already-mounted iframe instantly (no full reload)
   useEffect(() => {
-    if (view === "forms" && linkType === "FIR" && linkedFirId) {
+    if (view === "forms") {
       postFirToIframe();
     }
-  }, [view, linkType, linkedFirId, proformaType, firs]);
+  }, [view, linkType, linkedFirId, linkedComplaintId, proformaType, firs, complaints]);
 
   const attachIframeResize = () => {
     syncIframeHeight();
@@ -690,7 +717,7 @@ export default function CyberRequestsPanel({
   };
 
   const buildPreviewHtml = () => {
-    if (linkType === "FIR" && linkedFirId) {
+    if ((linkType === "FIR" && linkedFirId) || (linkType === "COMPLAINT" && linkedComplaintId)) {
       const captured = captureProformaIframe();
       if (captured) return captured;
     }
@@ -770,10 +797,12 @@ export default function CyberRequestsPanel({
       setError("Pehle FIR ya complaint link karein.");
       return;
     }
-    if (!subject.trim()) {
-      setError("Subject likhein.");
-      return;
-    }
+    const resolvedSubject =
+      subject.trim() ||
+      (dlgCellType === "IT_CELL" && !fromForms
+        ? [itItemLabel(dlgItemType), dlgItemSpec.trim()].filter(Boolean).join(" - ") || "IT Cell Request"
+        : CYBER_PROFORMA_OPTIONS.find((option) => option.id === dlgProformaType)?.label ||
+          "Cyber Cell Requisition");
     setBusy(true);
     setError("");
     try {
@@ -789,7 +818,7 @@ export default function CyberRequestsPanel({
           policeStation: fir?.policeStation || complaint?.policeStation || "",
           district: fir?.district || complaint?.district || "",
           proformaType: "IT_HARDWARE",
-          subject: subject.trim(),
+          subject: resolvedSubject,
           purpose: purpose.trim() || undefined,
           requiredBy: requiredBy || undefined,
           priority,
@@ -803,18 +832,10 @@ export default function CyberRequestsPanel({
       }
 
       let existingProforma: CyberAttachment | null = null;
-      if (!fromForms && !uploadedProforma) {
+      if (!fromForms && !uploadedProforma && existingDocId) {
         const chosen = caseDocuments.find((doc) => doc.id === existingDocId);
-        if (!chosen) {
-          setError("Pehle case ka saved notice / proforma select karein ya file upload karein.");
-          setBusy(false);
-          return;
-        }
-        existingProforma = await resolveExistingDoc(chosen);
-        if (!existingProforma) {
-          setError("Selected document ka file nahi mila. Dobara upload karein.");
-          setBusy(false);
-          return;
+        if (chosen) {
+          existingProforma = await resolveExistingDoc(chosen);
         }
       }
       let created = pendingCreatedRef.current;
@@ -827,7 +848,7 @@ export default function CyberRequestsPanel({
           policeStation: fir?.policeStation || complaint?.policeStation || "",
           district: fir?.district || complaint?.district || "",
           proformaType: dlgProformaType as CyberRequest["proformaType"],
-          subject: subject.trim(),
+          subject: resolvedSubject,
           purpose: purpose.trim() || undefined,
           requiredBy: requiredBy || undefined,
           priority,
@@ -1149,7 +1170,14 @@ export default function CyberRequestsPanel({
     <div className="space-y-3">
       {view !== "forms" && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800">
+          <button
+            type="button"
+            onClick={() => setView("forms")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <FileText className="h-3.5 w-3.5 text-blue-700" /> Forms
+          </button>
+          <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800 cursor-pointer">
             <Send className="h-3.5 w-3.5" /> New Request
           </button>
         </div>
@@ -1165,6 +1193,13 @@ export default function CyberRequestsPanel({
               <button onClick={() => setLinkType("FIR")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "FIR" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>FIR</button>
               <button onClick={() => setLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 font-semibold ${linkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
             </div>
+            <button
+              type="button"
+              onClick={() => setView("requests")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              ← Back to Requests
+            </button>
           </div>
           <div className="grid items-end gap-3 sm:grid-cols-2">
             <div className="block">
@@ -1182,26 +1217,27 @@ export default function CyberRequestsPanel({
               </select>
             </div>
           </div>
-          {linkType === "FIR" && linkedFirId ? (
-            <iframe
-              key="proforma-embed"
-              ref={iframeRef}
-              title="Proforma template"
-              src={`/fir-workspace/templates?firId=${encodeURIComponent(linkedFirId)}&template=${proformaType === "NATGRID" ? "natgrid_proforma" : "cdr_requisition"}&embed=1`}
-              onLoad={attachIframeResize}
-              style={{ height: `${iframeHeight}px` }}
-              className="w-full rounded-lg border border-slate-200 bg-white"
-            />
-          ) : (
-            <CyberProformaDocument fields={proformaFields} set={setProformaField} />
-          )}
+          <iframe
+            key="proforma-embed"
+            ref={iframeRef}
+            title="Proforma template"
+            src={iframeSrc}
+            onLoad={attachIframeResize}
+            style={{ height: `${iframeHeight}px` }}
+            className="w-full rounded-lg border border-slate-200 bg-white"
+          />
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               title="Print A4 Notice"
               onClick={() => {
                 if (!(linkType === "FIR" ? linkedFirId : linkedComplaintId)) { setError("Pehle FIR ya complaint select karein."); return; }
-                printHtmlContent(buildPreviewHtml(), previewFileName());
+                const win = iframeRef.current?.contentWindow;
+                if (win) {
+                  win.postMessage({ type: "CMS_TEMPLATE_PRINT" }, window.location.origin);
+                } else {
+                  printHtmlContent(buildPreviewHtml(), previewFileName());
+                }
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
@@ -1260,9 +1296,6 @@ export default function CyberRequestsPanel({
                   IT Cell ({itRequests.length})
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500">
-                IT Cell (Pendrive / Hard Disk) aur Cyber Cell (CDR / NATGRID) requests alag tabs me dekhein
-              </p>
             </div>
 
             {!visibleRequests.length ? (
@@ -1284,7 +1317,6 @@ export default function CyberRequestsPanel({
                     Showing: <span className="text-slate-900">{visibleRequests.length}</span>{" "}
                     {cellFilter === "IT_CELL" ? "IT Cell Requests" : cellFilter === "CYBER_CELL" ? "Cyber Cell Requests" : "Total Requests"}
                   </p>
-                  <p className="text-[11px] text-slate-500">Documents column se file kholen · Action menu se reply / reject / close karein</p>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1320px] border-collapse text-left text-xs">
@@ -1293,7 +1325,6 @@ export default function CyberRequestsPanel({
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Request No.</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Cell</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Status</th>
-                        <th scope="col" className="px-4 py-2.5">Subject</th>
                         <th scope="col" className="px-4 py-2.5">Purpose</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Case</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Police Station</th>
@@ -1338,11 +1369,6 @@ export default function CyberRequestsPanel({
                           <td className="whitespace-nowrap px-4 py-3">
                             <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${cyberStatusTone(request.status)}`}>
                               {cyberStatusLabel(request.status, cell)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="block max-w-[320px] truncate font-semibold text-slate-800" title={request.subject}>
-                              {request.subject}
                             </span>
                           </td>
                           <td className="px-4 py-3">
@@ -1478,9 +1504,6 @@ export default function CyberRequestsPanel({
                 </>
               ) : dlgCellType === "IT_CELL" ? (
                 <>
-                  <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] font-semibold text-indigo-800">
-                    IT Cell Request — Pendrive, Hard Disk, SSD, Memory Card aadi case ke liye request karein (FIR ya Complaint se link hona zaroori hai).
-                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="block">
                       <span className="mb-1 block font-bold text-slate-700">{dlgLinkType === "FIR" ? "FIR *" : "Complaint *"}</span>
@@ -1508,11 +1531,8 @@ export default function CyberRequestsPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Priority</span>
-                      <select value={priority} onChange={(event) => setPriority(event.target.value as "NORMAL" | "URGENT")} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                        <option value="NORMAL">Normal</option>
-                        <option value="URGENT">Urgent</option>
-                      </select>
+                      <span className="mb-1 block font-bold text-slate-700">Reply required by</span>
+                      <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                     </label>
                   </div>
                 </>
@@ -1527,30 +1547,15 @@ export default function CyberRequestsPanel({
                         <SearchableCaseSelect options={complaintOptions} value={dlgComplaintId} onChange={setDlgComplaintId} placeholder="-- Select Complaint --" enableDateFilter />
                       )}
                     </div>
-                    <div className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Case ke saved Notice / Proforma (CDR / NATGRID / IPDR)</span>
-                      {caseDocumentOptions.length ? (
-                        <SearchableCaseSelect
-                          options={caseDocumentOptions}
-                          value={existingDocId}
-                          onChange={setExistingDocId}
-                          placeholder="-- Select saved notice / proforma --"
-                        />
-                      ) : (
-                        <p className="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-[11px] text-slate-500">
-                          No Uploaded File Found
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block font-bold text-slate-700">Proforma *</span>
                       <select value={dlgProformaType} onChange={(event) => setDlgProformaType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                         {CYBER_PROFORMA_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                       </select>
                     </label>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div className="block">
                       <span className="mb-1 block font-bold text-slate-700">Upload Notice / Proforma</span>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
@@ -1569,34 +1574,18 @@ export default function CyberRequestsPanel({
                         </div>
                       )}
                     </div>
+                    <label className="block">
+                      <span className="mb-1 block font-bold text-slate-700">Reply required by</span>
+                      <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                    </label>
                   </div>
                 </>
               )}
-              <label className="block">
-                <span className="mb-1 block font-bold text-slate-700">Subject *</span>
-                <input
-                  value={subject}
-                  onChange={(event) => setSubject(event.target.value)}
-                  placeholder={dlgCellType === "IT_CELL" ? "Jaise: 64 GB Pendrive for CCTV footage seizure" : "Jaise: CDR / IPDR for mobile 98xxxxxx"}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </label>
 
               <label className="block">
                 <span className="mb-1 block font-bold text-slate-700">Purpose / details</span>
                 <textarea value={purpose} onChange={(event) => setPurpose(event.target.value)} rows={3} placeholder="Kya chahiye aur kis liye" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
               </label>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-1 block font-bold text-slate-700">Reply required by</span>
-                  <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block font-bold text-slate-700">Attachments (Aadhaar / PDF / photo)</span>
-                  <input type="file" multiple onChange={(event) => void addFiles(event.target.files, "request")} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                </label>
-              </div>
 
               {files.length > 0 && (
                 <div className="flex flex-wrap gap-2">
