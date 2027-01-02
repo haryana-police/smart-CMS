@@ -24,7 +24,7 @@ export function smsConfig() {
     key: (process.env.BSNL_KEY || "").trim(),
     senderId: (process.env.BSNL_SENDER_ID || "").trim(),
     entityId: (process.env.BSNL_ENTITY_ID || "").trim(),
-    platform: (process.env.BSNL_PLATFORM_NAME || "Smart CMS").trim(),
+    platform: (process.env.BSNL_PLATFORM_NAME || "CMS").trim(),
     login: {
       id: (process.env.BSNL_TPL_LOGIN_ID || process.env.BSNL_TEMPLATE_ID || "").trim(),
       text: process.env.BSNL_TPL_LOGIN_TEXT || process.env.BSNL_TEMPLATE_TEXT || DEFAULT_TEMPLATE_LOGIN,
