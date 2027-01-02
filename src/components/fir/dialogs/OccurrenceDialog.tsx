@@ -111,6 +111,9 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
     if (clampedDate && clampedDate > now.date) {
       clampedDate = now.date;
     }
+    if (clampedDate && dateTo && clampedDate > dateTo) {
+      clampedDate = dateTo;
+    }
     setDateFrom(clampedDate);
     if (clampedDate) {
       setDay(getDayFromDate(clampedDate));
@@ -136,6 +139,9 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
     if (clampedDate && clampedDate > now.date) {
       clampedDate = now.date;
     }
+    if (clampedDate && dateFrom && clampedDate < dateFrom) {
+      clampedDate = dateFrom;
+    }
     setDateTo(clampedDate);
     if (clampedDate >= now.date && timeTo > now.time) {
       setTimeTo(now.time);
@@ -151,6 +157,13 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
     }
     setTimeTo(clampedTime);
   };
+
+  // Keep loaded/dialog data valid: Date To cannot precede Date From.
+  useEffect(() => {
+    if (isDateKnown && dateFrom && dateTo && dateFrom > dateTo) {
+      setDateTo(dateFrom);
+    }
+  }, [isDateKnown, dateFrom, dateTo]);
 
   const handleInfoReceivedDateChange = (newDate: string) => {
     const now = getNowLocal();
@@ -276,6 +289,11 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
 
     if (isDateKnown && !dateFrom) {
       setErrorMsg("Please enter the occurrence 'From Date' or toggle date as Unknown.");
+      return;
+    }
+
+    if (isDateKnown && dateFrom && dateTo && dateFrom > dateTo) {
+      setErrorMsg("Occurrence Date (From) cannot be after Date (To).");
       return;
     }
 
@@ -412,7 +430,7 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
                     <div className="w-3/5">
                       <DatePickerDDMMYYYY
                         value={dateFrom}
-                        max={maxAllowedDate}
+                        max={dateTo && dateTo < maxAllowedDate ? dateTo : maxAllowedDate}
                         onChange={(e) => handleDateFromChange(e.target.value)}
                         placeholder="DD/MM/YYYY"
                         size="sm"
@@ -448,6 +466,7 @@ export const OccurrenceDialog: React.FC<OccurrenceDialogProps> = ({
                     <div className="w-3/5">
                       <DatePickerDDMMYYYY
                         value={dateTo}
+                        min={dateFrom || undefined}
                         max={maxAllowedDate}
                         onChange={(e) => handleDateToChange(e.target.value)}
                         placeholder="DD/MM/YYYY"

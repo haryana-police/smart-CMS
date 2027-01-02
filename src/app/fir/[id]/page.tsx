@@ -2046,6 +2046,16 @@ export default function FIRProfilePage() {
           </Button>
           )}
 
+          {fir.sourceComplaintNumber && (
+            <Link href={`/complaints/${fir.sourceComplaintId || ""}`}>
+              <Button size="sm" variant="outline" className="border-blue-300 text-blue-800 text-xs font-bold gap-1 bg-white hover:bg-blue-100 whitespace-nowrap">
+                <span className="sm:hidden">{t("शिकायत", "Complaint")}</span>
+                <span className="hidden sm:inline">{t("शिकायत प्रोफ़ाइल खोलें", "Open Complaint Profile")}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </Link>
+          )}
+
           {/* Actions & Forms Dropdown (Print Statutory FIR, Crime Details IIF-II, Arrest Docs IIF-III) */}
           <div className="relative" ref={headerActionsDropdownRef}>
             <Button
@@ -2230,32 +2240,6 @@ export default function FIRProfilePage() {
           )} */}
         </div>
       </div>
-
-      {/* Linked Source Complaint Banner (Reciprocal Connection) */}
-      {fir.sourceComplaintNumber && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700">
-              <Link2 className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-blue-900">
-                Connected Origin Complaint: #{fir.sourceComplaintNumber}
-              </p>
-              <p className="text-[11px] text-blue-700">
-                Registered pursuant to SHO recommendation on Complaint docket.
-              </p>
-            </div>
-          </div>
-          <Link href={`/complaints/${fir.sourceComplaintId || ""}`}>
-            <Button size="sm" variant="outline" className="border-blue-300 text-blue-800 text-xs font-bold gap-1 bg-white hover:bg-blue-100 whitespace-nowrap">
-              <span className="sm:hidden">{t("शिकायत", "Complaint")}</span>
-              <span className="hidden sm:inline">{t("शिकायत प्रोफ़ाइल खोलें", "Open Complaint Profile")}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </Link>
-        </div>
-      )}
 
       {/* INTER-STATE TRANSFERRED FIR BANNER */}
       {fir.isTransferred && (

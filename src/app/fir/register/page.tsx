@@ -640,6 +640,9 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [currentSection, setCurrentSection] = useState("");
   const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState(false);
   const sectionDropdownRef = useRef<HTMLDivElement | null>(null);
+  const formBodyRef = useRef<HTMLFormElement | null>(null);
+  const mobileTabBarRef = useRef<HTMLDivElement | null>(null);
+  const desktopTabBarRef = useRef<HTMLDivElement | null>(null);
   const [actsAndSectionsList, setActsAndSectionsList] = useState<FIRActSectionEntry[]>([]);
 
   // Major / Minor Head list
@@ -2982,10 +2985,40 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     }
   };
 
+  // Bring the top of the newly selected panel into view, just below the sticky tab bar.
+  const scrollToActiveTabStart = () => {
+    window.requestAnimationFrame(() => {
+      const form = formBodyRef.current;
+      if (!form) return;
+      const topbar = document.querySelector<HTMLElement>("header.cms-topbar");
+      const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 0;
+      const tabBars = [desktopTabBarRef.current, mobileTabBarRef.current];
+      const stickyBottom = tabBars.reduce((bottom, bar) => {
+        if (!bar) return bottom;
+        const rect = bar.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return bottom;
+        const style = window.getComputedStyle(bar);
+        const top = style.position === "sticky" ? parseFloat(style.top) || 0 : topbarHeight;
+        return Math.max(bottom, top + rect.height);
+      }, 0);
+      const formTop = form.getBoundingClientRect().top + window.scrollY;
+      let prev = form.previousElementSibling as HTMLElement | null;
+      while (prev && window.getComputedStyle(prev).display === "none") {
+        prev = prev.previousElementSibling as HTMLElement | null;
+      }
+      const gap = Math.max(
+        parseFloat(window.getComputedStyle(form).marginTop) || 0,
+        prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0,
+      );
+      window.scrollTo({ top: Math.max(0, formTop - stickyBottom - gap), behavior: "smooth" });
+    });
+  };
+
   const handleNextTab = () => {
     if (currentTabIndex < TAB_CONFIG.length - 1) {
       markTabVisited(activeTab);
       setActiveTab(TAB_CONFIG[currentTabIndex + 1].key);
+      scrollToActiveTabStart();
     }
   };
 
@@ -2993,6 +3026,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (currentTabIndex > 0) {
       markTabVisited(activeTab);
       setActiveTab(TAB_CONFIG[currentTabIndex - 1].key);
+      scrollToActiveTabStart();
     }
   };
 
@@ -3319,7 +3353,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </Card>
 
       {/* MOBILE TOP STEP & ACTION BAR (replaces tab bar on mobile only) */}
-      <div className="sm:hidden sticky top-14 z-40 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div ref={mobileTabBarRef} className="sm:hidden sticky top-14 z-40 bg-white border border-slate-200 p-2.5 rounded-xl shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1 basis-[180px]">
           {(() => {
             const hasIncomplete = Object.keys(getTabValidationErrors(TAB_CONFIG[currentTabIndex].key)).length > 0;
@@ -3401,7 +3435,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </div>
 
       {/* B. MAIN 7 TABS NAVIGATION BAR (desktop/tablet only) */}
-      <div className="hidden sm:block sticky top-14 z-40 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">
+      <div ref={desktopTabBarRef} className="hidden sm:block sticky top-14 z-40 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max">
           {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;
@@ -3440,6 +3474,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
       {/* FORM BODY */}
       <form
+        ref={formBodyRef}
         onSubmit={handleInitiateSubmit}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.target as HTMLElement)?.tagName === "INPUT") {
@@ -6149,9 +6184,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           <div className="space-y-4 animate-in fade-in-30">
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Package className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Particulars of Properties of Interest (Printed Sections 9 &amp; 10)</span>
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Particulars of Properties of Interest
                 </CardTitle>
                 <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
                   <div className="font-mono text-xs font-bold text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 rounded whitespace-nowrap">
@@ -6164,7 +6198,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onClick={() => setShowAddPropertyForm(true)}
                       className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs min-h-[44px] sm:min-h-0 sm:h-7 px-3.5 sm:px-3 inline-flex items-center gap-1 shadow-xs whitespace-nowrap shrink-0"
                     >
-                      <Plus className="w-3.5 h-3.5 shrink-0" />
                       <span>Add New</span>
                     </Button>
                   )}
@@ -6223,7 +6256,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onClick={() => setShowAddPropertyForm(true)}
                       className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs px-3.5 py-1.5 inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-0"
                     >
-                      <Plus className="w-3.5 h-3.5 shrink-0" />
                       <span>Add New</span>
                     </Button>
                   </div>

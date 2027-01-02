@@ -123,6 +123,9 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
     if (clampedDate && clampedDate > now.date) {
       clampedDate = now.date;
     }
+    if (clampedDate && dateTo && clampedDate > dateTo) {
+      clampedDate = dateTo;
+    }
     setDateFrom(clampedDate);
     if (clampedDate) {
       setDay(getDayFromDate(clampedDate));
@@ -148,6 +151,9 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
     if (clampedDate && clampedDate > now.date) {
       clampedDate = now.date;
     }
+    if (clampedDate && dateFrom && clampedDate < dateFrom) {
+      clampedDate = dateFrom;
+    }
     setDateTo(clampedDate);
     if (clampedDate >= now.date && timeTo > now.time) {
       setTimeTo(now.time);
@@ -163,6 +169,13 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
     }
     setTimeTo(clampedTime);
   };
+
+  // Keep restored drafts/auto-filled data valid: Date To cannot precede Date From.
+  useEffect(() => {
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      setDateTo(dateFrom);
+    }
+  }, [dateFrom, dateTo]);
 
   const handleInfoReceivedDateChange = (newDate: string) => {
     const now = getNowLocal();
@@ -360,6 +373,11 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
       return;
     }
 
+    if (dateFrom > dateTo) {
+      setErrorMsg("Occurrence Date (From) cannot be after Date (To).");
+      return;
+    }
+
     if (!infoReceivedDate.trim()) {
       setErrorMsg("Info Received Date (सूचना प्राप्त दिनांक) is mandatory.");
       return;
@@ -525,7 +543,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     </label>
                     <DatePickerDDMMYYYY
                       value={dateFrom}
-                      max={maxAllowedDate}
+                      max={dateTo && dateTo < maxAllowedDate ? dateTo : maxAllowedDate}
                       onChange={(e) => handleDateFromChange(e.target.value)}
                       placeholder="DD/MM/YYYY"
                       size="sm"
@@ -584,6 +602,7 @@ export const InlineOccurrenceSection: React.FC<InlineOccurrenceSectionProps> = (
                     </label>
                     <DatePickerDDMMYYYY
                       value={dateTo}
+                      min={dateFrom || undefined}
                       max={maxAllowedDate}
                       onChange={(e) => handleDateToChange(e.target.value)}
                       placeholder="DD/MM/YYYY"

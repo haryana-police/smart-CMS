@@ -810,8 +810,7 @@ export const IIF1FormSheet = React.forwardRef<HTMLDivElement, IIF1FormSheetProps
             {/* 15. Court Dispatch */}
             <div className="pt-6 space-y-1 text-[15px]">
               <div>
-                <strong>15. Date and time of dispatch to the court (अदालत में प्रेषण की दिनांक और समय):</strong>{" "}
-                <span>{fir.courtDispatchDateTime ? `${formatDateDMY(fir.courtDispatchDateTime.split("T")[0])}${fir.courtDispatchDateTime.split("T")[1] ? ` ${fir.courtDispatchDateTime.split("T")[1]} hrs` : ""}` : ""}</span>
+                <strong>15. Date and time of dispatch to the court (अदालत में प्रेषण की दिनांक और समय):</strong>
               </div>
             </div>
           </div>

@@ -514,6 +514,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   const [currentSection, setCurrentSection] = useState("");
   const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState(false);
   const sectionDropdownRef = useRef<HTMLDivElement | null>(null);
+  const formBodyRef = useRef<HTMLFormElement | null>(null);
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
   const [actsAndSectionsList, setActsAndSectionsList] = useState<FIRActSectionEntry[]>([]);
 
   // Major / Minor Head list
@@ -2665,10 +2667,40 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     }
   };
 
+  // Bring the top of the newly selected panel into view, below the tab bar.
+  const scrollToActiveTabStart = () => {
+    window.requestAnimationFrame(() => {
+      const form = formBodyRef.current;
+      if (!form) return;
+      const topbar = document.querySelector<HTMLElement>("header.cms-topbar");
+      const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 0;
+      const bar = tabBarRef.current;
+      let barHeight = 0;
+      if (bar) {
+        const rect = bar.getBoundingClientRect();
+        const style = window.getComputedStyle(bar);
+        if (rect.width > 0 && rect.height > 0) {
+          barHeight = (style.position === "sticky" ? parseFloat(style.top) || 0 : topbarHeight) + rect.height;
+        }
+      }
+      const formTop = form.getBoundingClientRect().top + window.scrollY;
+      let prev = form.previousElementSibling as HTMLElement | null;
+      while (prev && window.getComputedStyle(prev).display === "none") {
+        prev = prev.previousElementSibling as HTMLElement | null;
+      }
+      const gap = Math.max(
+        parseFloat(window.getComputedStyle(form).marginTop) || 0,
+        prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0,
+      );
+      window.scrollTo({ top: Math.max(0, formTop - barHeight - gap), behavior: "smooth" });
+    });
+  };
+
   const handleNextTab = () => {
     if (currentTabIndex < TAB_CONFIG.length - 1) {
       markTabVisited(activeTab);
       setActiveTab(TAB_CONFIG[currentTabIndex + 1].key);
+      scrollToActiveTabStart();
     }
   };
 
@@ -2676,6 +2708,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
     if (currentTabIndex > 0) {
       markTabVisited(activeTab);
       setActiveTab(TAB_CONFIG[currentTabIndex - 1].key);
+      scrollToActiveTabStart();
     }
   };
 
@@ -2933,7 +2966,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       </Card>
 
       {/* B. MAIN 7 TABS NAVIGATION BAR */}
-      <div className="bg-white border border-slate-200 rounded-xl p-1.5 shadow-xs overflow-x-auto">
+      <div ref={tabBarRef} className="bg-white border border-slate-200 rounded-xl p-1.5 shadow-xs overflow-x-auto">
         <div className="grid grid-cols-2 sm:flex items-center gap-1 sm:min-w-max">
           {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;
@@ -2973,6 +3006,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
 
       {/* FORM BODY */}
       <form
+        ref={formBodyRef}
         onSubmit={handleInitiateSubmit}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.target as HTMLElement)?.tagName === "INPUT") {
@@ -5498,9 +5532,8 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           <div className="space-y-4 animate-in fade-in-30">
             <Card className="border-slate-200 shadow-xs bg-slate-50 !bg-[#f7f9fc]" style={{ backgroundColor: "#f7f9fc" }}>
               <CardHeader className="py-2.5 px-4 bg-white !bg-white border-b border-slate-200 flex flex-row items-center justify-between" style={{ backgroundColor: "#ffffff" }}>
-                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <Package className="w-4 h-4 text-amber-600" />
-                  Particulars of Properties of Interest (Printed Sections 9 &amp; 10)
+                <CardTitle className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Particulars of Properties of Interest
                 </CardTitle>
                 <div className="flex items-center gap-3">
                   <div className="font-mono text-xs font-bold text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 rounded">
@@ -5513,7 +5546,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onClick={() => setShowAddPropertyForm(true)}
                       className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs h-7 px-3 flex items-center gap-1 shadow-xs"
                     >
-                      <Plus className="w-3.5 h-3.5 mr-0.5" />
                       Add New
                     </Button>
                   )}
@@ -5570,7 +5602,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                         onClick={() => setShowAddPropertyForm(true)}
                         className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs inline-flex items-center gap-1.5 shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5" />
                         Add New
                       </Button>
                     )}
@@ -5586,7 +5617,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onClick={() => setShowAddPropertyForm(true)}
                       className="bg-[#0b192c] hover:bg-slate-800 text-white text-xs px-3.5 py-1.5 flex items-center gap-1.5 shadow-xs"
                     >
-                      <Plus className="w-3.5 h-3.5" />
                       Add New
                     </Button>
                   </div>
