@@ -412,15 +412,7 @@ export function Sidebar() {
   // FIR NAVIGATION ITEMS (Complete Parity with Complaints module)
   const firNavItems: NavItem[] = [
     { name: "FIR Register", href: "/fir", icon: Scale },
-    {
-      name: "UI",
-      href: "/fir/ui",
-      icon: FileCheck2,
-      children: [
-        { name: "Part A", href: "/fir/ui", icon: FileCheck2 },
-        { name: "Part B", href: "/fir/ui?section=part-b", icon: FileCheck2 },
-      ],
-    },
+    { name: "UI", href: "/fir/ui", icon: FileCheck2 },
     { name: "Zero FIR Register", href: "/fir/zero", icon: FileText },
     ...(showSitNav ? [{ name: "SIT", href: "/fir/sit", icon: UsersRound }] : []),
     ...(canUseMyFiles(currentUser) ? [{ name: "My Files", href: "/fir/my-files", icon: FolderOpen }] : []),

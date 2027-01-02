@@ -83,7 +83,7 @@ function getTopBarPageMeta(pathname: string): TopBarPageMeta | null {
     return { label: "FIR Register", href: "/fir/register" };
   }
   if (pathname.startsWith("/fir-workspace")) {
-    return { label: "FIR Module (Investigation Workspace)", href: "/fir-workspace" };
+    return { label: "FIR Module (Workspace)", href: "/fir-workspace" };
   }
   if (pathname.startsWith("/fir")) {
     return { label: "FIR Module", href: "/fir" };
@@ -270,28 +270,10 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
 
         {/* Desktop Top Header Bar - Compact, title-integrated */}
         <header className="cms-topbar hidden lg:flex items-center justify-between min-h-12 pl-2.5 pr-5 bg-white text-slate-800 border-b border-slate-200/90 sticky top-0 z-45">
-          {/* Left: Home Button + Current Page / Module Title */}
+          {/* Left: Current Page / Module Title */}
           <div className="flex items-center gap-2.5 min-w-0">
-            {/* Direct HOME button to navigate to Modules Portal view */}
-            <Link
-              href="/"
-              title="Modules Portal (Home)"
-              className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all border shadow-xs cursor-pointer shrink-0",
-                pathname === "/"
-                  ? "bg-[#203c88] !text-white border-[#203c88] shadow-xs hover:bg-[#1a3170]"
-                  : "bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-[#203c88] border-slate-200"
-              )}
-            >
-              <Home className={cn("w-3.5 h-3.5 shrink-0", pathname === "/" ? "!text-white" : "text-slate-600")} />
-              <span className={pathname === "/" ? "!text-white font-bold" : "font-bold"}>
-                {t("HOME") || "HOME"}
-              </span>
-            </Link>
-
             {pageMeta && (
               <>
-                <div className="h-4 w-px bg-slate-300 shrink-0" />
                 <Link
                   href={pageMeta.href}
                   className="inline-flex items-center min-w-0 text-lg sm:text-xl font-extrabold uppercase tracking-wider text-slate-900 hover:text-[#203c88] transition-colors leading-tight"
@@ -331,18 +313,23 @@ function AppShellFull({ children }: { children: React.ReactNode }) {
 
             <div className="h-4 w-px bg-slate-300 shrink-0" />
 
+            {/* Home Icon Button (just left of Bell icon) */}
+            <Link
+              href="/"
+              title="Modules Portal (Home)"
+              aria-label="Home"
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-lg border transition-all shadow-xs cursor-pointer shrink-0",
+                pathname === "/"
+                  ? "bg-[#203c88] !text-white border-[#203c88] hover:bg-[#1a3170]"
+                  : "bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-[#203c88] border-slate-200"
+              )}
+            >
+              <Home className={cn("w-4 h-4 shrink-0", pathname === "/" ? "!text-white" : "text-slate-600")} />
+            </Link>
+
             {/* Officer Notifications Bell Icon */}
             <TopBarNotifications />
-
-            {/* In FIR Module (e.g. /fir Register Page), Red Register FIR Button right after Bell icon */}
-            {isFir && pathname !== "/fir" && pathname !== "/fir/register" && canRegisterFir(currentUser?.role) && (
-              <Link href="/fir/register">
-                <Button size="sm" className="gap-1.5 text-xs bg-red-600 hover:bg-red-700 text-white font-bold shadow-xs">
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  {t("Register FIR")}
-                </Button>
-              </Link>
-            )}
 
             {/* Universal Police Dictation (Hindi & English Voice Input) */}
             <TopBarDictation />

@@ -399,12 +399,9 @@ function UiContent() {
             <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
               {t("FIR वर्कफ़्लो", "FIR Workflow")}
             </h1>
-            <span className="hidden lg:inline-block rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
-              {tab === "part-a" ? "Part A" : "Part B"}
-            </span>
           </div>
-          {/* Sub-tabs switcher for < 1024px (when sidebar is hidden) */}
-          <div className="flex lg:hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+          {/* Part A / Part B tabs (desktop + mobile) */}
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
             <Link
               href="/fir/ui?section=part-a"
               className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${

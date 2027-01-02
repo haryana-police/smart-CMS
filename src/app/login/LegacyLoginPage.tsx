@@ -27,12 +27,19 @@ export default function LegacyLoginPage() {
   const [selectedStation, setSelectedStation] = useState("");
   const [officerSearch, setOfficerSearch] = useState("");
   const pinInput = React.useRef<HTMLInputElement>(null);
+  const tabTouchedRef = React.useRef(false);
   const isDeveloper = isAuthenticated && sessionUser.id === "cms_developer_admin";
   const showOfficerPicker = pickerEnabled || (localAutoAdmin && isDeveloper);
   React.useEffect(() => {
     fetch("/api/auth/session", { cache: "no-store" }).then(response => response.json()).then(data => {
-      setPickerEnabled(data.officerPickerEnabled === true);
-      setLocalAutoAdmin(data.localAutoAdmin === true);
+      const hasPicker = data.officerPickerEnabled === true;
+      const hasLocalAuto = data.localAutoAdmin === true;
+      setPickerEnabled(hasPicker);
+      setLocalAutoAdmin(hasLocalAuto);
+      // Local & Test VM default to Password tab; Live VM stays on UPC / Mobile OTP.
+      if ((hasPicker || hasLocalAuto) && !tabTouchedRef.current) {
+        setAuthTab("password");
+      }
     }).catch(() => {});
   }, []);
   React.useEffect(() => {
@@ -56,8 +63,8 @@ export default function LegacyLoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // OTP Login & Forgot Password (no Role/Individual toggle)
-  const [authTab, setAuthTab] = useState<"password" | "otp">("password");
+  // OTP Login & Forgot Password (default to UPC / Mobile OTP)
+  const [authTab, setAuthTab] = useState<"password" | "otp">("otp");
   const [step, setStep] = useState<"creds" | "otp" | "forgot" | "reset" | "done">("creds");
   const [otpIdentifier, setOtpIdentifier] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -90,7 +97,10 @@ const getRoleSeniority = (roleDisplay: string): number => {
   const visibleOfficers = districtOfficers
     .filter(officer =>
       (!station || officer.stationName === station) &&
-      (!searchTerm || officer.name.toLowerCase().includes(searchTerm) || officer.roleDisplay.toLowerCase().includes(searchTerm))
+      (!searchTerm ||
+        officer.name.toLowerCase().includes(searchTerm) ||
+        officer.roleDisplay.toLowerCase().includes(searchTerm) ||
+        (officer.stationName || "").toLowerCase().includes(searchTerm))
     )
     .sort((a, b) => getRoleSeniority(a.roleDisplay) - getRoleSeniority(b.roleDisplay) || a.name.localeCompare(b.name));
 
@@ -114,6 +124,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
   };
 
   const resetToSignIn = (nextTab: "password" | "otp" = "password") => {
+    tabTouchedRef.current = true;
     setAuthTab(nextTab);
     setStep("creds");
     setError(null);
@@ -383,12 +394,15 @@ const getRoleSeniority = (roleDisplay: string): number => {
 
               {step === "creds" && authTab === "password" && (
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-medium text-blue-900">
+                    Password sign-in is only for <strong>Developer Admin</strong>. Police officers should use <strong>UPC / Mobile OTP</strong>.
+                  </div>
                   <div>
-                    <label htmlFor="login-pno" className="block text-xs font-semibold text-slate-700 mb-1">
-                      Permanent Police Number (UPC)
+                    <label htmlFor="login-pno" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Developer Admin ID
                     </label>
                     <div className="relative">
-                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                       <input
                         id="login-pno"
                         name="username"
@@ -396,33 +410,21 @@ const getRoleSeniority = (roleDisplay: string): number => {
                         type="text"
                         value={pno}
                         onChange={(e) => setPno(e.target.value)}
-                        placeholder="e.g. HR-04291882"
+                        placeholder="DEV-ADMIN"
                         required
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-1 focus:ring-slate-800 focus:outline-none font-mono"
+                        className="w-full pl-10 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#18337a]/20 focus:border-[#18337a] focus:outline-none font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center justify-between mb-1.5">
                       <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
-                        Security PIN / Password
+                        Password
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setError(null);
-                          setNotice(null);
-                          setOtpIdentifier(pno);
-                          setStep("forgot");
-                        }}
-                        className="text-[11px] font-semibold text-[#203c88] hover:underline cursor-pointer"
-                      >
-                        Forgot password?
-                      </button>
                     </div>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                       <input
                         ref={pinInput}
                         id="login-password"
@@ -433,13 +435,13 @@ const getRoleSeniority = (roleDisplay: string): number => {
                         onChange={(e) => setPin(e.target.value)}
                         placeholder="••••••"
                         required
-                        className="w-full pl-9 pr-10 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-1 focus:ring-slate-800 focus:outline-none font-mono"
+                        className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#18337a]/20 focus:border-[#18337a] focus:outline-none font-mono"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         tabIndex={-1}
-                        className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
+                        className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                         title={showPassword ? "Hide password" : "Show password"}
                       >
@@ -452,12 +454,12 @@ const getRoleSeniority = (roleDisplay: string): number => {
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberDevice}
                       onChange={event => setRememberDevice(event.target.checked)}
-                      className="rounded border-slate-300 text-[#0b192c] focus:ring-[#0b192c]"
+                      className="rounded border-slate-300 accent-[#18337a]"
                     />
                     Remember this device for 7 days
                   </label>
@@ -752,7 +754,7 @@ const getRoleSeniority = (roleDisplay: string): number => {
                         aria-label="Search officer accounts"
                         value={officerSearch}
                         onChange={event => setOfficerSearch(event.target.value)}
-                        placeholder="Search officer or role..."
+                        placeholder="Search officer, role or station..."
                         className="w-full sm:flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#203c88] focus:bg-white focus:outline-none"
                       />
                     </div>
