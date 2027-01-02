@@ -36,8 +36,12 @@ function CyberRequestsContent() {
   }
 
   return (
-    <div className="mx-auto max-w-[1500px] px-4 py-5">
-      <CyberRequestsPanel initialView={params.get("view") === "forms" ? "forms" : "requests"} />
+    <div className="w-full px-1 py-1">
+      <CyberRequestsPanel
+        initialView={params.get("view") === "forms" ? "forms" : "requests"}
+        initialFirId={firId || undefined}
+        autoOpenNew={params.get("new") === "1"}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { isMhcOrMmRole } from "@/lib/officerRoles";
 import { formatOfficerLabel, formatPoliceRank, sortOfficersByRankAndName } from "@/lib/complaintFormatters";
 import { useLanguage } from "@/context/LanguageContext";
 import { FinalReportShoReview } from "@/components/fir/FinalReportShoReview";
+import { FIRCyberRequestsTab } from "@/components/fir/FIRCyberRequestsTab";
 import { DevFirEditModal, type DevFirSection } from "@/components/fir/DevFirEditModal";
 import { FirDocumentEditModal } from "@/components/fir/FirDocumentEditModal";
 import { RenumberRecordModal } from "@/components/dev-admin/RenumberRecordModal";
@@ -19,6 +20,7 @@ import { useGuardedRouter as useRouter } from "@/hooks/useGuardedRouter";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Radio,
   Shield,
   UserCheck,
   Calendar,
@@ -117,7 +119,8 @@ type ActiveTab =
   | "summary"
   | "reports"
   | "history"
-  | "confidential_dossier";
+  | "confidential_dossier"
+  | "cyber_requests";
 
 const VALID_FIR_TABS: readonly ActiveTab[] = [
   "overview",
@@ -128,6 +131,7 @@ const VALID_FIR_TABS: readonly ActiveTab[] = [
   "reports",
   "history",
   "confidential_dossier",
+  "cyber_requests",
 ];
 
 function normalizeFirTab(raw: string | null): ActiveTab {
@@ -2428,6 +2432,19 @@ export default function FIRProfilePage() {
           <Scale className="w-3.5 h-3.5" />
           <span>{t("ज़मानत विवरण", "Bail Details")}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("cyber_requests")}
+          className={`flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-xs font-bold rounded-lg transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+            activeTab === "cyber_requests"
+              ? "bg-[#0b192c] text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <Radio className="w-3.5 h-3.5" />
+          <span>{t("IT/साइबर सेल अनुरोध", "IT/Cyber Cell Requests")}</span>
+        </button>
       </div>
 
       {/* TAB CONTENT */}
@@ -3867,6 +3884,9 @@ export default function FIRProfilePage() {
 
         </div>
       )}
+
+      {/* 8. IT/CYBER CELL REQUESTS TAB */}
+      {activeTab === "cyber_requests" && <FIRCyberRequestsTab fir={fir} />}
 
       {/* Statutory Receipt Modal */}
       {isReceiptOpen && (

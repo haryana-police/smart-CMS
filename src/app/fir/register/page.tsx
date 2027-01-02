@@ -447,13 +447,11 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       linkedComplaint &&
       (!trimmedNo || linkedComplaint.complaintNumber?.toLowerCase() === trimmedNo.toLowerCase())
     ) {
-      setViewComplaintData(linkedComplaint);
-      setShowViewComplaintModal(true);
+      window.open(`/complaints/${encodeURIComponent(linkedComplaint.id)}`, "_blank", "noopener,noreferrer");
       return;
     }
 
     setViewComplaintData(null);
-    setShowViewComplaintModal(true);
     setLoadingViewComplaint(true);
     try {
       const list = await ComplaintService.getComplaints();
@@ -461,9 +459,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
         (c) => c.complaintNumber?.trim().toLowerCase() === trimmedNo.toLowerCase()
       );
       if (match) {
-        setViewComplaintData(match);
+        window.open(`/complaints/${encodeURIComponent(match.id)}`, "_blank", "noopener,noreferrer");
       } else {
         setViewComplaintError(`No complaint found matching "${trimmedNo}".`);
+        setShowViewComplaintModal(true);
       }
     } catch (err) {
       console.error("Failed to load complaint overview:", err);
@@ -3017,13 +3016,17 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             onClick={handleCloseForm}
             className="h-10 w-10 sm:h-9 sm:w-9 p-0 text-slate-500 hover:text-slate-800 shrink-0"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-[22px] h-[22px]" />
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-xl font-black text-[#0b192c] tracking-tight truncate">
+              <span
+                role="heading"
+                aria-level={1}
+                className="text-[20px] leading-[26px] font-black text-[#0b192c] tracking-tight truncate"
+              >
                 Register FIR
-              </h1>
+              </span>
             </div>
           </div>
         </div>
@@ -3204,10 +3207,10 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               className="w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-mono font-bold text-red-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
             />
           </div>
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-3 min-w-0">
             <label className="text-[10px] uppercase font-bold text-slate-500 block">Reg. Date &amp; Time</label>
             <div className="flex gap-1.5 mt-0.5">
-              <div className="flex-1">
+              <div className="w-[132px] shrink-0">
                 <DatePickerDDMMYYYY
                   value={firDate}
                   max={maxAllowedFirDate}
@@ -3217,27 +3220,29 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                   className={getFieldHighlightClass("firDate")}
                 />
               </div>
-              <TimeInput24h
-                value={firTime}
-                max={maxAllowedFirTime}
-                onChange={(e) => handleFirTimeChange(e.target.value, e.target)}
-                onInput={(e) => {
-                  const now = getNowLocal();
-                  if (firDate >= now.date && e.currentTarget.value > now.time) {
-                    e.currentTarget.value = now.time;
-                    setFirTime(now.time);
-                  }
-                }}
-                onBlur={(e) => {
-                  const now = getNowLocal();
-                  if (firDate >= now.date && (e.currentTarget.value > now.time || firTime > now.time)) {
-                    e.currentTarget.value = now.time;
-                    setFirTime(now.time);
-                  }
-                }}
-                className={`w-24 sm:w-28 p-1.5 rounded border border-slate-300 bg-white text-xs font-mono ${getFieldHighlightClass("firTime")}`}
-                title={firDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
-              />
+              <div className="w-[92px] shrink-0">
+                <TimeInput24h
+                  value={firTime}
+                  max={maxAllowedFirTime}
+                  onChange={(e) => handleFirTimeChange(e.target.value, e.target)}
+                  onInput={(e) => {
+                    const now = getNowLocal();
+                    if (firDate >= now.date && e.currentTarget.value > now.time) {
+                      e.currentTarget.value = now.time;
+                      setFirTime(now.time);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const now = getNowLocal();
+                    if (firDate >= now.date && (e.currentTarget.value > now.time || firTime > now.time)) {
+                      e.currentTarget.value = now.time;
+                      setFirTime(now.time);
+                    }
+                  }}
+                  className={`w-full p-1.5 rounded border border-slate-300 bg-white text-xs font-mono ${getFieldHighlightClass("firTime")}`}
+                  title={firDate >= maxAllowedFirDate ? `Latest allowed time: ${currentNow.time}` : undefined}
+                />
+              </div>
             </div>
             {(errors.firDate || errors.firTime) && (
               <p className="text-[10px] text-red-600 mt-1 font-medium">{errors.firDate || errors.firTime}</p>
@@ -3251,7 +3256,7 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
             );
             return (
               <>
-                <div className="lg:col-span-3 min-w-0">
+                <div className="sm:col-span-2 lg:col-span-4 min-w-0">
                   <div className="flex items-center justify-between gap-1">
                     <label className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1.5">
                       <span>Complaint / Docket No.</span>
@@ -3285,51 +3290,22 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
                       onChange={(e) => {
                         if (!isDocketLocked) setComplaintNumber(e.target.value);
                       }}
-                      className={`flex-1 min-w-0 p-1.5 rounded border font-mono text-xs ${
+                      className={`w-[190px] sm:w-[210px] shrink-0 p-1.5 rounded border font-mono text-xs ${
                         isDocketLocked
                           ? "border-slate-200 bg-slate-100 text-slate-700 cursor-not-allowed select-all opacity-90"
                           : "border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       } ${getFieldHighlightClass("complaintNumber")}`}
                     />
-                    {!isDocketLocked && (
-                      <button
-                        type="button"
-                        onClick={() => setShowComplaintLookupDialog(true)}
-                        title="Search & link complaint from Complaint Register"
-                        aria-label="Search Complaint Register"
-                        className="h-[30px] w-[30px] shrink-0 rounded bg-[#203c88] hover:bg-[#172e70] text-white inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                      >
-                        <Search className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="lg:col-span-3 min-w-0">
-                  <div className="flex items-end gap-2">
-                    <div className="flex-1 min-w-[115px]">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">
-                        Complaint Date
-                      </label>
-                      <div className="mt-0.5">
-                        <DatePickerDDMMYYYY
-                          value={complaintDate}
-                          onChange={(e) => setComplaintDate(e.target.value)}
-                          placeholder="DD/MM/YYYY"
-                          size="sm"
-                          disabled={isDocketLocked && Boolean(complaintDate)}
-                        />
-                      </div>
-                    </div>
                     <button
                       type="button"
                       onClick={handleOpenViewComplaint}
                       disabled={!linkedComplaint && !complaintNumber.trim()}
                       title={
                         linkedComplaint || complaintNumber.trim()
-                          ? "Preview complaint overview & open its workspace"
+                          ? "Open complaint profile in a new tab"
                           : "Select or enter a Complaint No. first"
                       }
-                      className="h-8 px-2.5 shrink-0 rounded-lg bg-[#203c88] hover:bg-[#172e70] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                      className="h-[30px] px-2.5 shrink-0 rounded-lg bg-[#203c88] hover:bg-[#172e70] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>View Complaint</span>

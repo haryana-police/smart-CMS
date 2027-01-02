@@ -2,6 +2,7 @@ import { apiAccess } from "@/lib/apiSecurity";
 import { readRuntimeJson, writeRuntimeJson } from "@/lib/runtimeJsonStore";
 import { canHandleCyberRequests, canShoForwardCyberRequest, canViewCyberRequest, requestCellLabel, requestCellTypeOf } from "@/lib/cyberRequests";
 import { pushCyberNotification, type CyberNotificationAudience } from "@/lib/cyberNotifications";
+import { syncCyberReplyToLinkedCase } from "@/lib/cyberCaseSync";
 import type { CyberAttachment, CyberRequest } from "@/types/cyberRequest";
 
 export const runtime = "nodejs";
@@ -26,7 +27,7 @@ function attachmentsOf(value: unknown): CyberAttachment[] {
     const item = entry as Partial<CyberAttachment>;
     const dataUrl = String(item?.dataUrl || "");
     if (!dataUrl || !dataUrl.startsWith("data:")) throw new Error("Every reply file needs an attachment.");
-    if (dataUrl.length > 6 * 1024 * 1024) throw new Error("Keep each reply file under 4 MB.");
+    if (dataUrl.length > 70 * 1024 * 1024) throw new Error("Keep each reply file under 50 MB.");
     return {
       id: String(item?.id || `att-${Date.now()}-${index}`),
       fileName: String(item?.fileName || "file"),
@@ -107,7 +108,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       if (!canHandleCyberRequests(user)) return Response.json({ error: `Only the SP / ${cellLabel} can reply to a request.` }, { status: 403 });
       const replyNote = String(body?.replyNote || "").trim();
       const replyDocuments = attachmentsOf(body?.replyDocuments);
-      if (!replyNote && !replyDocuments.length) return Response.json({ error: "Add a reply note or reply files." }, { status: 400 });
+      if (!replyDocuments.length) return Response.json({ error: "Upload at least 1 reply file (max 50 MB, any format)." }, { status: 400 });
       request.status = "REPLIED";
       request.replyNote = replyNote || undefined;
       request.replyDocuments = replyDocuments;
@@ -117,6 +118,13 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       request.acknowledgedBy = request.acknowledgedBy || actor;
       entry(`${cellLabel} reply received`, `${replyNote || "Files shared"}${replyDocuments.length ? ` (${replyDocuments.length} file(s))` : ""}.`);
       audit("CYBER_REQUEST_REPLIED", `${request.requestNumber} reply sent to ${request.requestedBy}.`);
+      await syncCyberReplyToLinkedCase({
+        request,
+        replyDocuments,
+        actor,
+        actorRole: user.role,
+        timestamp: now,
+      });
       notify = {
         audience: "REQUESTER",
         title: `${cellLabel} Reply Received`,

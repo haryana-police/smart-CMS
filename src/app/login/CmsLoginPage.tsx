@@ -724,10 +724,6 @@ export default function CmsLoginPage() {
                     </div>
                   )}
 
-                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400">
-                    <span>Security: RESTRICTED</span>
-                    <span>CMS / ICJS Integrated</span>
-                  </div>
                 </div>
               </div>
 

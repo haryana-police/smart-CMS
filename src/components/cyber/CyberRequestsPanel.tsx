@@ -101,8 +101,8 @@ function FileChip({ file, tone, onPreview }: { file: PreviewFile & { id: string 
 
 const readFile = (file: File, uploadedBy: string) =>
   new Promise<CyberAttachment>((resolve, reject) => {
-    if (file.size > 4 * 1024 * 1024) {
-      reject(new Error(`${file.name} is larger than 4 MB.`));
+    if (file.size > 50 * 1024 * 1024) {
+      reject(new Error(`${file.name} is larger than 50 MB.`));
       return;
     }
     const reader = new FileReader();
@@ -121,8 +121,12 @@ const readFile = (file: File, uploadedBy: string) =>
 
 export default function CyberRequestsPanel({
   initialView = "requests",
+  initialFirId,
+  autoOpenNew = false,
 }: {
   initialView?: "requests" | "forms";
+  initialFirId?: string;
+  autoOpenNew?: boolean;
 }) {
   const { currentUser } = useAuth();
   const [requests, setRequests] = useState<CyberRequest[]>([]);
@@ -212,7 +216,7 @@ export default function CyberRequestsPanel({
   // Row popovers are positioned with the button rect so the table's own
   // horizontal scroll container cannot clip them.
   const [rowMenu, setRowMenu] = useState<{ id: string; left: number; top: number } | null>(null);
-  const [docsMenu, setDocsMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+  const [docsMenu, setDocsMenu] = useState<{ id: string; mode: "request" | "reply"; left: number; top: number } | null>(null);
   const [replyTarget, setReplyTarget] = useState<CyberRequest | null>(null);
   const [rejectTarget, setRejectTarget] = useState<CyberRequest | null>(null);
   const [previewSaveNote, setPreviewSaveNote] = useState("");
@@ -539,7 +543,9 @@ export default function CyberRequestsPanel({
     pendingCreatedRef.current = null;
   };
 
-  const openRequestDialog = (fromFormsFlow: boolean) => {
+  const autoOpenedRef = useRef(false);
+
+  const openRequestDialog = (fromFormsFlow: boolean, preselectFirId?: string) => {
     if (fromFormsFlow) {
       setDlgLinkType(linkType);
       setDlgFirId(linkedFirId);
@@ -549,7 +555,7 @@ export default function CyberRequestsPanel({
     } else {
       // Quick request: starts clean and is independent of the Forms tab.
       setDlgLinkType("FIR");
-      setDlgFirId("");
+      setDlgFirId(preselectFirId || "");
       setDlgComplaintId("");
       setDlgProformaType("CDR");
       setDlgCellType(cellFilter === "IT_CELL" ? "IT_CELL" : "CYBER_CELL");
@@ -568,6 +574,13 @@ export default function CyberRequestsPanel({
     pendingCreatedRef.current = null;
     setShowForm(true);
   };
+
+  useEffect(() => {
+    if (!autoOpenNew || autoOpenedRef.current) return;
+    autoOpenedRef.current = true;
+    openRequestDialog(false, initialFirId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenNew, initialFirId]);
 
   const syncIframeHeight = () => {
     try {
@@ -795,6 +808,10 @@ export default function CyberRequestsPanel({
     const complaint = complaints.find((item) => item.id === dlgComplaintId);
     if (!fir && !complaint) {
       setError("Pehle FIR ya complaint link karein.");
+      return;
+    }
+    if (dlgCellType !== "IT_CELL" && !fromForms && !files.length && !uploadedProforma) {
+      setError("Send karne se pehle kam se kam 1 file upload karein (max 50 MB).");
       return;
     }
     const resolvedSubject =
@@ -1043,11 +1060,12 @@ export default function CyberRequestsPanel({
     setRowMenu((prev) => (prev?.id === request.id ? null : { id: request.id, ...position }));
   };
 
-  const openDocsMenu = (event: React.MouseEvent<HTMLElement>, request: CyberRequest) => {
+  const openDocsMenu = (event: React.MouseEvent<HTMLElement>, request: CyberRequest, mode: "request" | "reply" = "request") => {
     event.stopPropagation();
     setRowMenu(null);
-    const position = popoverPosition(event.currentTarget.getBoundingClientRect(), 264, 44 + requestFilesOf(request).length * 34);
-    setDocsMenu((prev) => (prev?.id === request.id ? null : { id: request.id, ...position }));
+    const list = requestFilesOf(request).filter((f) => (mode === "reply" ? Boolean(f.fromReply) : !f.fromReply));
+    const position = popoverPosition(event.currentTarget.getBoundingClientRect(), 264, 44 + list.length * 34);
+    setDocsMenu((prev) => (prev?.id === request.id && prev?.mode === mode ? null : { id: request.id, mode, ...position }));
   };
 
   const showPreview = (file: PreviewFile) => {
@@ -1148,12 +1166,11 @@ export default function CyberRequestsPanel({
 
   const sendReply = async () => {
     if (!replyTarget) return;
-    const note = replyNote.trim();
-    if (!note && !replyFiles.length) {
-      setError("Reply ke liye brief likhein ya file attach karein.");
+    if (!replyFiles.length) {
+      setError("Reply ke liye kam se kam 1 file upload karein.");
       return;
     }
-    if (await act(replyTarget, { action: "reply", replyNote: note, replyDocuments: replyFiles })) setReplyTarget(null);
+    if (await act(replyTarget, { action: "reply", replyDocuments: replyFiles })) setReplyTarget(null);
   };
 
   const sendReject = async () => {
@@ -1167,22 +1184,7 @@ export default function CyberRequestsPanel({
   };
 
   return (
-    <div className="space-y-3">
-      {view !== "forms" && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setView("forms")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-blue-700" /> Forms
-          </button>
-          <button onClick={() => openRequestDialog(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800 cursor-pointer">
-            <Send className="h-3.5 w-3.5" /> New Request
-          </button>
-        </div>
-      )}
-
+    <div className="space-y-2.5">
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
       {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{notice}</div>}
 
@@ -1266,57 +1268,59 @@ export default function CyberRequestsPanel({
       ) : loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Requests load ho rahi hain…</div>
       ) : (() => {
-        const cyberRequests = requests.filter((item) => requestCellTypeOf(item) === "CYBER_CELL");
-        const itRequests = requests.filter((item) => requestCellTypeOf(item) === "IT_CELL");
-        const visibleRequests = cellFilter === "ALL" ? requests : cellFilter === "IT_CELL" ? itRequests : cyberRequests;
+        const visibleRequests = requests;
+        const roleUpper = String(currentUser?.role || "").toUpperCase();
+        const isShoViewer = roleUpper === "SHO";
+        const isIoViewer = ["IO", "ENQUIRY_OFFICER"].includes(roleUpper);
+        const showPoliceStationCol = !isIoViewer && !isShoViewer;
+        const showRequestedByCol = !isIoViewer;
 
         return (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
-                <button
-                  type="button"
-                  onClick={() => setCellFilter("ALL")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${cellFilter === "ALL" ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}
-                >
-                  All ({requests.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCellFilter("CYBER_CELL")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${cellFilter === "CYBER_CELL" ? "bg-blue-700 text-white" : "text-blue-700 hover:bg-blue-50"}`}
-                >
-                  Cyber Cell ({cyberRequests.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCellFilter("IT_CELL")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${cellFilter === "IT_CELL" ? "bg-indigo-700 text-white" : "text-indigo-700 hover:bg-indigo-50"}`}
-                >
-                  IT Cell ({itRequests.length})
-                </button>
-              </div>
-            </div>
-
             {!visibleRequests.length ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-2">
                 <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-                <p className="text-sm font-semibold text-slate-600">
-                  {cellFilter === "IT_CELL"
-                    ? "Abhi koi IT Cell request nahi hai."
-                    : cellFilter === "CYBER_CELL"
-                      ? "Abhi koi Cyber Cell request nahi hai."
-                      : "Abhi koi request nahi hai."}
-                </p>
+                <p className="text-sm font-semibold text-slate-600">Abhi koi request nahi hai.</p>
                 <p className="text-xs text-slate-500">FIR/complaint se ya &quot;New Request&quot; se IT Cell ya Cyber Cell ko request bhejein.</p>
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setView("forms")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-blue-700" /> Forms
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openRequestDialog(false)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800 cursor-pointer"
+                  >
+                    <Send className="h-3.5 w-3.5" /> New Request
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    Showing: <span className="text-slate-900">{visibleRequests.length}</span>{" "}
-                    {cellFilter === "IT_CELL" ? "IT Cell Requests" : cellFilter === "CYBER_CELL" ? "Cyber Cell Requests" : "Total Requests"}
+                    Showing: <span className="text-slate-900">{visibleRequests.length}</span> Total Requests
                   </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setView("forms")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-blue-700" /> Forms
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openRequestDialog(false)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800 cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" /> New Request
+                    </button>
+                  </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1320px] border-collapse text-left text-xs">
@@ -1325,10 +1329,9 @@ export default function CyberRequestsPanel({
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Request No.</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Cell</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Status</th>
-                        <th scope="col" className="px-4 py-2.5">Purpose</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Case</th>
-                        <th scope="col" className="whitespace-nowrap px-4 py-2.5">Police Station</th>
-                        <th scope="col" className="whitespace-nowrap px-4 py-2.5">Requested By</th>
+                        {showPoliceStationCol && <th scope="col" className="whitespace-nowrap px-4 py-2.5">Police Station</th>}
+                        {showRequestedByCol && <th scope="col" className="whitespace-nowrap px-4 py-2.5">Requested By</th>}
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Date</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right">Type / Item</th>
                         <th scope="col" className="whitespace-nowrap px-4 py-2.5">Documents</th>
@@ -1371,16 +1374,11 @@ export default function CyberRequestsPanel({
                               {cyberStatusLabel(request.status, cell)}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
-                            <span className="block max-w-[220px] truncate text-slate-600" title={request.purpose || ""}>
-                              {request.purpose || "—"}
-                            </span>
-                          </td>
                           <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
                             {request.firNumber ? `FIR ${request.firNumber}` : `Complaint ${request.complaintNumber}`}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{request.policeStation}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{request.requestedBy}</td>
+                          {showPoliceStationCol && <td className="whitespace-nowrap px-4 py-3 text-slate-600">{request.policeStation}</td>}
+                          {showRequestedByCol && <td className="whitespace-nowrap px-4 py-3 text-slate-600">{request.requestedBy}</td>}
                           <td className="whitespace-nowrap px-4 py-3 text-slate-600">{request.requestedAt.slice(0, 10)}</td>
                           <td className="whitespace-nowrap px-4 py-3 text-right text-[11px] font-semibold text-slate-700">
                             {isIt
@@ -1389,17 +1387,33 @@ export default function CyberRequestsPanel({
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
                             {(() => {
-                              const files = requestFilesOf(request);
-                              if (!files.length) return <span className="text-[11px] text-slate-400">—</span>;
+                              const allFiles = requestFilesOf(request);
+                              const reqFiles = allFiles.filter((f) => !f.fromReply);
+                              const repFiles = allFiles.filter((f) => f.fromReply);
+                              if (!allFiles.length) return <span className="text-[11px] text-slate-400">—</span>;
                               return (
-                                <button
-                                  type="button"
-                                  onClick={(event) => openDocsMenu(event, request)}
-                                  title="Attached documents dekhein"
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-                                >
-                                  <Paperclip className="h-3 w-3" /> {files.length}
-                                </button>
+                                <div className="inline-flex items-center gap-1.5">
+                                  {reqFiles.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={(event) => openDocsMenu(event, request, "request")}
+                                      title="Request documents dekhein"
+                                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                    >
+                                      <Paperclip className="h-3 w-3" /> {reqFiles.length}
+                                    </button>
+                                  )}
+                                  {repFiles.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={(event) => openDocsMenu(event, request, "reply")}
+                                      title="Reply documents dekhein"
+                                      className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                                    >
+                                      <Paperclip className="h-3 w-3" /> {repFiles.length}
+                                    </button>
+                                  )}
+                                </div>
                               );
                             })()}
                           </td>
@@ -1429,39 +1443,28 @@ export default function CyberRequestsPanel({
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-4">
-                <h3 className="text-sm font-bold text-slate-800">New IT/Cyber Cell Request</h3>
                 {!fromForms && (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-700">Cell *</span>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setDlgCellType("CYBER_CELL")}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgCellType === "CYBER_CELL" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}
-                        >
-                          Cyber Cell
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDlgCellType("IT_CELL")}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgCellType === "IT_CELL" ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-300 text-slate-600"}`}
-                        >
-                          IT Cell
-                        </button>
-                      </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setDlgCellType("CYBER_CELL")}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgCellType === "CYBER_CELL" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}
+                      >
+                        Cyber Cell
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDlgCellType("IT_CELL")}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgCellType === "IT_CELL" ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-300 text-slate-600"}`}
+                      >
+                        IT Cell
+                      </button>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-700">Link to *</span>
-                      <div className="flex gap-1.5">
-                        <button onClick={() => setDlgLinkType("FIR")} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgLinkType === "FIR" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>FIR</button>
-                        <button onClick={() => setDlgLinkType("COMPLAINT")} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${dlgLinkType === "COMPLAINT" ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-600"}`}>Complaint</button>
-                      </div>
-                    </div>
-                  </>
+                  </div>
                 )}
               </div>
               <button onClick={closeDialog} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
@@ -1506,11 +1509,49 @@ export default function CyberRequestsPanel({
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="block">
-                      <span className="mb-1 block font-bold text-slate-700">{dlgLinkType === "FIR" ? "FIR *" : "Complaint *"}</span>
+                      <div className="mb-1 flex items-center gap-3">
+                        <span className="font-bold text-slate-700">{dlgLinkType === "FIR" ? "FIR *" : "Complaint *"}</span>
+                        {!fromForms && (
+                          <div className="flex items-center gap-3 text-xs font-semibold text-slate-700">
+                            <label className="inline-flex cursor-pointer items-center gap-1">
+                              <input
+                                type="radio"
+                                name="cyberLinkType"
+                                checked={dlgLinkType === "FIR"}
+                                onChange={() => setDlgLinkType("FIR")}
+                                className="h-3.5 w-3.5 accent-blue-700"
+                              />
+                              <span>FIR</span>
+                            </label>
+                            <label className="inline-flex cursor-pointer items-center gap-1">
+                              <input
+                                type="radio"
+                                name="cyberLinkType"
+                                checked={dlgLinkType === "COMPLAINT"}
+                                onChange={() => setDlgLinkType("COMPLAINT")}
+                                className="h-3.5 w-3.5 accent-blue-700"
+                              />
+                              <span>Complaint</span>
+                            </label>
+                          </div>
+                        )}
+                      </div>
                       {dlgLinkType === "FIR" ? (
-                        <SearchableCaseSelect options={firOptions} value={dlgFirId} onChange={setDlgFirId} placeholder="-- Select FIR --" enableDateFilter />
+                        <SearchableCaseSelect
+                          options={firOptions}
+                          value={dlgFirId}
+                          onChange={setDlgFirId}
+                          placeholder="-- Select FIR --"
+                          searchPlaceholder="Search by FIR no., name, station or date (DD/MM/YYYY)"
+                        />
                       ) : (
-                        <SearchableCaseSelect options={complaintOptions} value={dlgComplaintId} onChange={setDlgComplaintId} placeholder="-- Select Complaint --" enableDateFilter />
+                        <SearchableCaseSelect
+                          options={complaintOptions}
+                          value={dlgComplaintId}
+                          onChange={setDlgComplaintId}
+                          placeholder="-- Select Complaint --"
+                          searchPlaceholder="Search by complaint no., name, station or date (DD/MM/YYYY)"
+                        />
                       )}
                     </div>
                     <label className="block">
@@ -1520,7 +1561,7 @@ export default function CyberRequestsPanel({
                       </select>
                     </label>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
                     <label className="block">
                       <span className="mb-1 block font-bold text-slate-700">Capacity / Quantity (optional)</span>
                       <input
@@ -1530,62 +1571,92 @@ export default function CyberRequestsPanel({
                         className="w-full rounded-lg border border-slate-300 px-3 py-2"
                       />
                     </label>
-                    <label className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Reply required by</span>
-                      <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    </label>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-3">
                     <div className="block">
-                      <span className="mb-1 block font-bold text-slate-700">{dlgLinkType === "FIR" ? "FIR *" : "Complaint *"}</span>
+                      <div className="mb-1 flex items-center gap-3">
+                        <span className="font-bold text-slate-700">{dlgLinkType === "FIR" ? "FIR *" : "Complaint *"}</span>
+                        {!fromForms && (
+                          <div className="flex items-center gap-3 text-xs font-semibold text-slate-700">
+                            <label className="inline-flex cursor-pointer items-center gap-1">
+                              <input
+                                type="radio"
+                                name="cyberLinkType"
+                                checked={dlgLinkType === "FIR"}
+                                onChange={() => setDlgLinkType("FIR")}
+                                className="h-3.5 w-3.5 accent-blue-700"
+                              />
+                              <span>FIR</span>
+                            </label>
+                            <label className="inline-flex cursor-pointer items-center gap-1">
+                              <input
+                                type="radio"
+                                name="cyberLinkType"
+                                checked={dlgLinkType === "COMPLAINT"}
+                                onChange={() => setDlgLinkType("COMPLAINT")}
+                                className="h-3.5 w-3.5 accent-blue-700"
+                              />
+                              <span>Complaint</span>
+                            </label>
+                          </div>
+                        )}
+                      </div>
                       {dlgLinkType === "FIR" ? (
-                        <SearchableCaseSelect options={firOptions} value={dlgFirId} onChange={setDlgFirId} placeholder="-- Select FIR --" enableDateFilter />
+                        <SearchableCaseSelect
+                          options={firOptions}
+                          value={dlgFirId}
+                          onChange={setDlgFirId}
+                          placeholder="-- Select FIR --"
+                          searchPlaceholder="Search by FIR no., name, station or date (DD/MM/YYYY)"
+                        />
                       ) : (
-                        <SearchableCaseSelect options={complaintOptions} value={dlgComplaintId} onChange={setDlgComplaintId} placeholder="-- Select Complaint --" enableDateFilter />
+                        <SearchableCaseSelect
+                          options={complaintOptions}
+                          value={dlgComplaintId}
+                          onChange={setDlgComplaintId}
+                          placeholder="-- Select Complaint --"
+                          searchPlaceholder="Search by complaint no., name, station or date (DD/MM/YYYY)"
+                        />
                       )}
                     </div>
-                    <label className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Proforma *</span>
-                      <select value={dlgProformaType} onChange={(event) => setDlgProformaType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                        {CYBER_PROFORMA_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-bold text-slate-700">Proforma *</span>
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
+                        {CYBER_PROFORMA_OPTIONS.map((option) => (
+                          <label key={option.id} className="inline-flex cursor-pointer items-center gap-1">
+                            <input
+                              type="radio"
+                              name="cyberProformaType"
+                              checked={dlgProformaType === option.id}
+                              onChange={() => setDlgProformaType(option.id)}
+                              className="h-3.5 w-3.5 accent-blue-700"
+                            />
+                            <span>{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                     <div className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Upload Notice / Proforma</span>
+                      <span className="mb-1 block font-bold text-slate-700">
+                        Upload Notice / Proforma <span className="text-red-600">*</span>
+                        <span className="ml-1.5 font-normal text-[11px] text-slate-500">(Min 1 file · Max 50 MB · Multiple)</span>
+                      </span>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
-                        <Upload className="h-3.5 w-3.5" /> Upload file
+                        <Upload className="h-3.5 w-3.5" /> Upload file(s)
                         <input
                           type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                          multiple
                           className="hidden"
-                          onChange={(event) => void addProformaUpload(event.target.files)}
+                          onChange={(event) => void addFiles(event.target.files, "request")}
                         />
                       </label>
-                      {uploadedProforma && (
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600">
-                          <Paperclip className="h-3 w-3" /> <span className="truncate">{uploadedProforma.fileName}</span>
-                          <button type="button" onClick={() => setUploadedProforma(null)} className="text-slate-500"><X className="h-3 w-3" /></button>
-                        </div>
-                      )}
                     </div>
-                    <label className="block">
-                      <span className="mb-1 block font-bold text-slate-700">Reply required by</span>
-                      <DatePickerDDMMYYYY allowFutureDates placeholder="DD/MM/YYYY" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    </label>
                   </div>
                 </>
               )}
-
-              <label className="block">
-                <span className="mb-1 block font-bold text-slate-700">Purpose / details</span>
-                <textarea value={purpose} onChange={(event) => setPurpose(event.target.value)} rows={3} placeholder="Kya chahiye aur kis liye" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-              </label>
 
               {files.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -1600,7 +1671,7 @@ export default function CyberRequestsPanel({
 
               <div className="flex justify-end gap-2 pt-2">
                 <button onClick={closeDialog} className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-600">Cancel</button>
-                <button onClick={() => void submit()} disabled={busy} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-bold text-white disabled:opacity-50 ${dlgCellType === "IT_CELL" && !fromForms ? "bg-indigo-700" : "bg-blue-700"}`}>
+                <button onClick={() => void submit()} disabled={busy || (dlgCellType !== "IT_CELL" && !fromForms && !files.length && !uploadedProforma)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-bold text-white disabled:opacity-50 ${dlgCellType === "IT_CELL" && !fromForms ? "bg-indigo-700" : "bg-blue-700"}`}>
                   <Send className="h-3.5 w-3.5" /> {busy ? "Sending…" : dlgCellType === "IT_CELL" && !fromForms ? "Send to IT Cell" : "Send to Cyber Cell"}
                 </button>
               </div>
@@ -1631,6 +1702,51 @@ export default function CyberRequestsPanel({
                 )}
               </div>
               <button onClick={() => setSelected(null)} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Case</p>
+                <p className="font-semibold text-slate-800">{selected.firNumber ? `FIR ${selected.firNumber}` : `Complaint ${selected.complaintNumber || "—"}`}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Police Station</p>
+                <p className="font-semibold text-slate-800">{selected.policeStation || "—"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Requested By</p>
+                <p className="font-semibold text-slate-800">{selected.requestedBy || "—"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Requested Date</p>
+                <p className="font-mono font-semibold text-slate-800">{selected.requestedAt ? selected.requestedAt.slice(0, 10) : "—"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Type / Item</p>
+                <p className="font-semibold text-slate-800">
+                  {requestCellTypeOf(selected) === "IT_CELL"
+                    ? `${itItemLabel(selected.itemType)}${selected.itemSpecification ? ` (${selected.itemSpecification})` : ""}`
+                    : (CYBER_PROFORMA_OPTIONS.find((o) => o.id === selected.proformaType)?.label || selected.proformaType || "—")}
+                </p>
+              </div>
+              {selected.repliedBy && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-emerald-700">Replied By</p>
+                  <p className="font-semibold text-emerald-900">{selected.repliedBy}{selected.repliedAt ? ` (${selected.repliedAt.slice(0, 10)})` : ""}</p>
+                </div>
+              )}
+              {selected.forwardedBySho && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-500">Forwarded By SHO</p>
+                  <p className="font-semibold text-slate-800">{selected.forwardedBySho}{selected.forwardedByShoAt ? ` (${selected.forwardedByShoAt.slice(0, 10)})` : ""}</p>
+                </div>
+              )}
+              {selected.rejectionReason && (
+                <div className="col-span-2 sm:col-span-3">
+                  <p className="text-[10px] font-bold uppercase text-red-700">Rejection Reason</p>
+                  <p className="font-semibold text-red-800">{selected.rejectionReason}</p>
+                </div>
+              )}
             </div>
 
             {selected.proformaDocument && (
@@ -1752,13 +1868,16 @@ export default function CyberRequestsPanel({
         if (!request) return null;
         const isPendingSho = request.status === "PENDING_SHO";
         const canForward = isPendingSho && canShoForwardCyberRequest(currentUser, request);
-        const targetLabel = "SP";
         const pending =
           request.status === "SENT" ||
           request.status === "ACKNOWLEDGED" ||
           request.status === "FORWARDED_TO_SUPERVISOR";
-        const canRejectNow = (pending && canReply) || canForward;
-        const canClose = request.status === "REPLIED" && request.requestedById === currentUser?.id;
+        const hasReply = request.status === "REPLIED" || Boolean(request.replyDocuments?.length);
+        const roleUpper = String(currentUser?.role || "").toUpperCase();
+        const isShoViewer = roleUpper === "SHO";
+        const isIoViewer = ["IO", "ENQUIRY_OFFICER"].includes(roleUpper);
+        const isSpOrCell = canReply && !isShoViewer && !isIoViewer;
+        const canRejectNow = isSpOrCell ? pending : isShoViewer ? canForward : false;
         const itemClass = "flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
         return (
           <div
@@ -1768,48 +1887,87 @@ export default function CyberRequestsPanel({
             onClick={(event) => event.stopPropagation()}
           >
             <p className="truncate border-b border-slate-100 px-3 py-1.5 font-mono text-[10px] font-bold text-slate-400">{request.requestNumber}</p>
-            {canForward && (
-              <button
-                type="button"
-                onClick={() => { setRowMenu(null); void act(request, { action: "forward" }); }}
-                className={itemClass}
-              >
-                <Send className="h-3.5 w-3.5 text-blue-700" /> Forward to {targetLabel}
-              </button>
+
+            {/* SP / Cyber Cell / Super Admin */}
+            {isSpOrCell && (
+              <>
+                <button
+                  type="button"
+                  disabled={!pending}
+                  onClick={() => openReplyPanel(request)}
+                  className={itemClass}
+                >
+                  <Send className="h-3.5 w-3.5 text-emerald-700" /> Reply
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRejectNow}
+                  onClick={() => openRejectPanel(request)}
+                  className={itemClass}
+                >
+                  <X className="h-3.5 w-3.5 text-red-600" /> Reject
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              disabled={!pending}
-              onClick={() => {
-                if (!canReply) { setRowMenu(null); setError("Reply sirf ASP / SP / Cyber Cell staff kar sakta hai."); return; }
-                openReplyPanel(request);
-              }}
-              className={itemClass}
-            >
-              <Send className="h-3.5 w-3.5 text-emerald-700" /> Reply
-            </button>
-            <button
-              type="button"
-              disabled={!canRejectNow}
-              onClick={() => {
-                openRejectPanel(request);
-              }}
-              className={itemClass}
-            >
-              <X className="h-3.5 w-3.5 text-red-600" /> {isPendingSho ? "Return / Reject" : "Reject"}
-            </button>
-            <button
-              type="button"
-              disabled={!canClose}
-              onClick={() => { setRowMenu(null); void act(request, { action: "close" }); }}
-              className={itemClass}
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-slate-600" /> Close request
-            </button>
-            <div className="my-1 border-t border-slate-100" />
-            <button type="button" onClick={() => { setRowMenu(null); setSelected(request); }} className={itemClass}>
-              <FileText className="h-3.5 w-3.5 text-slate-500" /> View details
-            </button>
+
+            {/* SHO */}
+            {isShoViewer && (
+              <>
+                {canForward && (
+                  <button
+                    type="button"
+                    onClick={() => { setRowMenu(null); void act(request, { action: "forward" }); }}
+                    className={itemClass}
+                  >
+                    <Send className="h-3.5 w-3.5 text-blue-700" /> Send to SP
+                  </button>
+                )}
+                {canForward && (
+                  <button
+                    type="button"
+                    onClick={() => openRejectPanel(request)}
+                    className={itemClass}
+                  >
+                    <X className="h-3.5 w-3.5 text-red-600" /> Reject
+                  </button>
+                )}
+                {hasReply && (
+                  <button
+                    type="button"
+                    onClick={() => { setRowMenu(null); setSelected(request); }}
+                    className={itemClass}
+                  >
+                    <Eye className="h-3.5 w-3.5 text-emerald-700" /> View reply
+                  </button>
+                )}
+              </>
+            )}
+
+            {/* IO / Enquiry Officer */}
+            {isIoViewer && (
+              <>
+                <button
+                  type="button"
+                  disabled={!isPendingSho}
+                  onClick={() => {
+                    setRowMenu(null);
+                    setNotice(`${request.requestNumber} already sent to SHO for forwarding to SP.`);
+                  }}
+                  className={itemClass}
+                >
+                  <Send className="h-3.5 w-3.5 text-blue-700" /> Send to SHO
+                </button>
+                {hasReply && (
+                  <button
+                    type="button"
+                    onClick={() => { setRowMenu(null); setSelected(request); }}
+                    className={itemClass}
+                  >
+                    <Eye className="h-3.5 w-3.5 text-emerald-700" /> View reply
+                  </button>
+                )}
+              </>
+            )}
           </div>
         );
       })()}
@@ -1817,7 +1975,9 @@ export default function CyberRequestsPanel({
       {docsMenu && (() => {
         const request = requests.find((item) => item.id === docsMenu.id);
         if (!request) return null;
-        const files = requestFilesOf(request);
+        const files = requestFilesOf(request).filter((f) =>
+          docsMenu.mode === "reply" ? Boolean(f.fromReply) : !f.fromReply
+        );
         return (
           <div
             className="fixed z-40 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
@@ -1825,7 +1985,9 @@ export default function CyberRequestsPanel({
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Attached documents</p>
+            <p className={`border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${docsMenu.mode === "reply" ? "text-emerald-700 bg-emerald-50/60" : "text-slate-400"}`}>
+              {docsMenu.mode === "reply" ? "Reply documents" : "Attached documents"}
+            </p>
             {files.map((file) => (
               <button
                 key={file.id}
@@ -1837,7 +1999,7 @@ export default function CyberRequestsPanel({
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                 title={`Preview ${file.fileName}`}
               >
-                <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <Paperclip className={`h-3.5 w-3.5 shrink-0 ${file.fromReply ? "text-emerald-600" : "text-slate-400"}`} />
                 <span className="min-w-0 flex-1 truncate">{file.fileName}</span>
                 {file.fromReply && <span className="rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-bold text-emerald-700">reply</span>}
                 <Eye className="h-3.5 w-3.5 shrink-0 text-blue-700" />
@@ -1861,24 +2023,16 @@ export default function CyberRequestsPanel({
             </div>
             <div className="space-y-3 text-xs">
               {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{error}</div>}
-              <label className="block">
-                <span className="mb-1 block font-bold text-slate-700">Brief / reply note</span>
-                <textarea
-                  value={replyNote}
-                  onChange={(event) => setReplyNote(event.target.value)}
-                  rows={4}
-                  placeholder="Jo records bheje ja rahe hain, unka brief"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </label>
               <div>
-                <span className="mb-1 block font-bold text-slate-700">Files upload karein</span>
+                <span className="mb-1 block font-bold text-slate-700">
+                  Files upload karein <span className="text-red-600">*</span>
+                  <span className="ml-1.5 font-normal text-[11px] text-slate-500">(Min 1 file · Max 50 MB · Any format)</span>
+                </span>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
                   <Upload className="h-3.5 w-3.5" /> Upload
                   <input
                     type="file"
                     multiple
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
                     className="hidden"
                     onChange={(event) => void addFiles(event.target.files, "reply")}
                   />

@@ -271,12 +271,14 @@ export function Sidebar() {
         )}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Icon
-            className={cn(
-              "w-3.5 h-3.5 shrink-0 transition-colors",
-              isActive ? "text-white" : cn("text-slate-400", moduleId && MODULE_HOVER_STYLES[moduleId] ? MODULE_HOVER_STYLES[moduleId].icon : "group-hover:text-slate-700")
-            )}
-          />
+          {!isExpanded && (
+            <Icon
+              className={cn(
+                "w-3.5 h-3.5 shrink-0 transition-colors",
+                isActive ? "text-white" : cn("text-slate-400", moduleId && MODULE_HOVER_STYLES[moduleId] ? MODULE_HOVER_STYLES[moduleId].icon : "group-hover:text-slate-700")
+              )}
+            />
+          )}
           {isExpanded && <span className="truncate">{t(item.name)}</span>}
         </div>
         {isExpanded && hasChildren && (
@@ -339,12 +341,14 @@ export function Sidebar() {
     );
     const label = (
       <>
-        <Icon
-          className={cn(
-            "w-4 h-4 shrink-0 transition-colors",
-            isPathActive ? "text-[var(--module-accent,#203c88)]" : cn("text-slate-500", MODULE_HOVER_STYLES[id]?.icon || "group-hover:text-slate-800")
-          )}
-        />
+        {!isExpanded && (
+          <Icon
+            className={cn(
+              "w-4 h-4 shrink-0 transition-colors",
+              isPathActive ? "text-[var(--module-accent,#203c88)]" : cn("text-slate-500", MODULE_HOVER_STYLES[id]?.icon || "group-hover:text-slate-800")
+            )}
+          />
+        )}
         {isExpanded && (
           <span className="text-sm font-semibold truncate tracking-tight">
             {t(name)}

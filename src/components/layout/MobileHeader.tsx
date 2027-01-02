@@ -288,14 +288,15 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
               </div>
             </div>
 
-            {/* Clean Monochrome Navigation List */}
+            {/* Unified Navigation List — active module expands its sub-tabs inline (matches desktop Sidebar) */}
             <nav className="flex-1 overflow-y-auto px-3 py-2.5 space-y-0.5">
-              {isRoznamcha ? (
-                <>
-                  <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary")}>
-                    <BookOpen className={drawerIconClass(pathname === "/general-diary")} />
-                    <span className="truncate">{t("Roznamcha GD")}</span>
-                  </Link>
+              {/* 1. Roznamcha GD */}
+              <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isRoznamcha)}>
+                <BookOpen className={drawerIconClass(isRoznamcha)} />
+                <span className="truncate">{t("Roznamcha GD")}</span>
+              </Link>
+              {isRoznamcha && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   {isSho && (
                     <Link href="/general-diary/new" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/general-diary/new")}>
                       <PlusCircle className={drawerIconClass(pathname === "/general-diary/new")} />
@@ -310,13 +311,16 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <ReceiptText className={drawerIconClass(pathname === "/tada")} />
                     <span className="truncate">{t("TA DA Form")}</span>
                   </Link>
-                </>
-              ) : isComplaints ? (
-                <>
-                  <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/complaints")}>
-                    <Inbox className={drawerIconClass(pathname === "/complaints")} />
-                    <span className="truncate">{t("Complaints Register")}</span>
-                  </Link>
+                </div>
+              )}
+
+              {/* 2. Complaint Management */}
+              <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isComplaints)}>
+                <Inbox className={drawerIconClass(isComplaints)} />
+                <span className="truncate">{t("Complaint Management")}</span>
+              </Link>
+              {isComplaints && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   {canRegisterComplaint && (
                     <Link href="/complaints/register" onClick={() => setDrawerOpen(false)} className={cn(drawerItemClass(pathname === "/complaints/register"), "text-rose-600 dark:text-rose-400")}>
                       <PlusCircle className="w-[16px] h-[16px] shrink-0 text-rose-600 dark:text-rose-400" />
@@ -327,13 +331,16 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <ClipboardList className={drawerIconClass(pathname.startsWith("/enquiry-workspace"))} />
                     <span className="truncate">{t("Enquiry Workspace")}</span>
                   </Link>
-                </>
-              ) : isFir ? (
-                <>
-                  <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/fir")}>
-                    <FileText className={drawerIconClass(pathname === "/fir")} />
-                    <span className="truncate">{t("FIR Register")}</span>
-                  </Link>
+                </div>
+              )}
+
+              {/* 3. FIR Register */}
+              <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isFir)}>
+                <FileText className={drawerIconClass(isFir)} />
+                <span className="truncate">{t("FIR Register")}</span>
+              </Link>
+              {isFir && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   <Link href="/fir/ui" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname === "/fir/ui")}>
                     <FileCheck2 className={drawerIconClass(pathname === "/fir/ui")} />
                     <span className="truncate">{t("पार्ट A / पार्ट B", "Part A / Part B")}</span>
@@ -348,9 +355,16 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <ClipboardList className={drawerIconClass(pathname.startsWith("/fir-workspace"))} />
                     <span className="truncate">{t("Investigation Workspace")}</span>
                   </Link>
-                </>
-              ) : isRegistrations ? (
-                <>
+                </div>
+              )}
+
+              {/* 4. Registrations */}
+              <Link href="/registrations" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isRegistrations)}>
+                <BookmarkCheck className={drawerIconClass(isRegistrations)} />
+                <span className="truncate">{t("Registrations")}</span>
+              </Link>
+              {isRegistrations && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   {[
                     { label: "UIDB / UD Report", href: "/registrations?tab=UIDB" },
                     { label: "Missing Person Report", href: "/registrations?tab=MISSING_PERSON" },
@@ -363,9 +377,22 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                       <span className="truncate">{t(item.label)}</span>
                     </Link>
                   ))}
-                </>
-              ) : isReports ? (
-                <>
+                </div>
+              )}
+
+              {/* 5. Acts & Sections */}
+              <Link href="/acts-sections" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/acts-sections"))}>
+                <Scale className={drawerIconClass(pathname.startsWith("/acts-sections"))} />
+                <span className="truncate">{t("Acts & Sections")}</span>
+              </Link>
+
+              {/* 6. Reports */}
+              <Link href="/reports" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isReports)}>
+                <FileBarChart className={drawerIconClass(isReports)} />
+                <span className="truncate">{t("Reports")}</span>
+              </Link>
+              {isReports && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   {[
                     { label: "Crime SITREP", href: "/reports" },
                     { label: "Weekly Crime Diary", href: "/reports?tab=weekly_crime_diary" },
@@ -378,9 +405,22 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                       <span className="truncate">{t(item.label)}</span>
                     </Link>
                   ))}
-                </>
-              ) : isProsecution ? (
-                <>
+                </div>
+              )}
+
+              {/* 7. IT/Cyber Cell Requests */}
+              <Link href="/cyber-requests" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/cyber-requests"))}>
+                <Network className={drawerIconClass(pathname.startsWith("/cyber-requests"))} />
+                <span className="truncate">{t("IT/Cyber Cell Requests")}</span>
+              </Link>
+
+              {/* 8. Prosecution & Courts */}
+              <Link href="/prosecution" onClick={() => setDrawerOpen(false)} className={drawerItemClass(isProsecution)}>
+                <Landmark className={drawerIconClass(isProsecution)} />
+                <span className="truncate">{t("Prosecution & Courts")}</span>
+              </Link>
+              {isProsecution && (
+                <div className="ml-5 pl-2 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                   <Link href="/prosecution?tab=challan_scrutiny&subtab=scrutiny_perform" onClick={() => setDrawerOpen(false)} className={drawerItemClass(false)}>
                     <ClipboardList className={drawerIconClass(false)} />
                     <span className="truncate">{t("Challan Scrutiny")}</span>
@@ -397,55 +437,20 @@ export function MobileHeader({ mobileParthHidden, onToggleMobileParth }: {
                     <FileCheck2 className={drawerIconClass(pathname === "/prosecution/iif-vii")} />
                     <span className="truncate">IIF-VII</span>
                   </Link>
-                  <Link href="/acts-sections" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/acts-sections"))}>
-                    <Scale className={drawerIconClass(pathname.startsWith("/acts-sections"))} />
-                    <span className="truncate">{t("Acts & Sections")}</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link href="/general-diary" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/general-diary"))}>
-                    <BookOpen className={drawerIconClass(pathname.startsWith("/general-diary"))} />
-                    <span className="truncate">{t("Roznamcha GD")}</span>
-                  </Link>
-                  <Link href="/complaints" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/complaints"))}>
-                    <Inbox className={drawerIconClass(pathname.startsWith("/complaints"))} />
-                    <span className="truncate">{t("Complaint Management")}</span>
-                  </Link>
-                  <Link href="/fir" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/fir"))}>
-                    <FileText className={drawerIconClass(pathname.startsWith("/fir"))} />
-                    <span className="truncate">{t("FIR Register")}</span>
-                  </Link>
-                  <Link href="/registrations" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/registrations"))}>
-                    <BookmarkCheck className={drawerIconClass(pathname.startsWith("/registrations"))} />
-                    <span className="truncate">{t("Registrations")}</span>
-                  </Link>
-                  <Link href="/acts-sections" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/acts-sections"))}>
-                    <Scale className={drawerIconClass(pathname.startsWith("/acts-sections"))} />
-                    <span className="truncate">{t("Acts & Sections")}</span>
-                  </Link>
-                  <Link href="/reports" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/reports"))}>
-                    <FileBarChart className={drawerIconClass(pathname.startsWith("/reports"))} />
-                    <span className="truncate">{t("Reports")}</span>
-                  </Link>
-                  <Link href="/cyber-requests" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/cyber-requests"))}>
-                    <Network className={drawerIconClass(pathname.startsWith("/cyber-requests"))} />
-                    <span className="truncate">{t("IT/Cyber Cell Requests")}</span>
-                  </Link>
-                  <Link href="/prosecution" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/prosecution"))}>
-                    <Landmark className={drawerIconClass(pathname.startsWith("/prosecution"))} />
-                    <span className="truncate">{t("Prosecution & Courts")}</span>
-                  </Link>
-                  <Link href="/audits" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/audits"))}>
-                    <FileCheck2 className={drawerIconClass(pathname.startsWith("/audits"))} />
-                    <span className="truncate">{t("Audits & Inspection")}</span>
-                  </Link>
-                  <Link href="/grievances" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/grievances"))}>
-                    <LifeBuoy className={drawerIconClass(pathname.startsWith("/grievances"))} />
-                    <span className="truncate">{t("Helpdesk")}</span>
-                  </Link>
-                </>
+                </div>
               )}
+
+              {/* 9. Audits & Inspection */}
+              <Link href="/audits" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/audits"))}>
+                <FileCheck2 className={drawerIconClass(pathname.startsWith("/audits"))} />
+                <span className="truncate">{t("Audits & Inspection")}</span>
+              </Link>
+
+              {/* 10. Helpdesk */}
+              <Link href="/grievances" onClick={() => setDrawerOpen(false)} className={drawerItemClass(pathname.startsWith("/grievances"))}>
+                <LifeBuoy className={drawerIconClass(pathname.startsWith("/grievances"))} />
+                <span className="truncate">{t("Helpdesk")}</span>
+              </Link>
 
               {/* Compact Secondary Tools */}
               <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[#1e2c48] space-y-0.5">

@@ -143,8 +143,8 @@ export function TimeInput24h({
   const updatePosition = () => {
     if (!inputRef.current) return;
     const rect = inputRef.current.getBoundingClientRect();
-    const popWidth = 176;
-    const popHeight = 236;
+    const popWidth = 136;
+    const popHeight = 206;
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow >= popHeight + 8 ? rect.bottom + 4 : Math.max(8, rect.top - popHeight - 4);
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - popWidth - 8);
@@ -256,10 +256,10 @@ export function TimeInput24h({
             className="fixed z-[9999] rounded-lg border border-slate-200 bg-white shadow-xl overflow-hidden text-xs font-mono"
           >
             <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-[10px] font-sans font-bold uppercase tracking-wider text-slate-500 text-center py-1">
-              <span>HH (00-23)</span>
-              <span>MM (00-59)</span>
+              <span>HH</span>
+              <span>MM</span>
             </div>
-            <div className="grid grid-cols-2 h-[180px] divide-x divide-slate-100">
+            <div className="grid grid-cols-2 h-[152px] divide-x divide-slate-100">
               <div ref={hourListRef} className="overflow-y-auto p-1 space-y-0.5">
                 {HOURS.map((hh) => {
                   const candidate = `${hh}:${selectedMinute}`;

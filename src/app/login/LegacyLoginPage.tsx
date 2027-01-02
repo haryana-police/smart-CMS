@@ -316,20 +316,20 @@ const getRoleSeniority = (roleDisplay: string): number => {
           <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 sm:p-7 text-slate-900 flex flex-col justify-between">
             <div>
               <div className="border-b border-slate-100 pb-3 mb-4">
-                <div className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-[#203c88]" />
-                  <h2 className="text-base font-bold text-slate-900">
-                    {step === "otp"
-                      ? "Enter verification code"
-                      : step === "forgot"
-                        ? "Reset your password"
-                        : step === "reset"
-                          ? "Set a new password"
-                          : step === "done"
-                            ? "Password updated"
-                            : "Police Personnel Login"}
-                  </h2>
-                </div>
+                {step !== "creds" && (
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-[#203c88]" />
+                    <h2 className="text-base font-bold text-slate-900">
+                      {step === "otp"
+                        ? "Enter verification code"
+                        : step === "forgot"
+                          ? "Reset your password"
+                          : step === "reset"
+                            ? "Set a new password"
+                            : "Password updated"}
+                    </h2>
+                  </div>
+                )}
                 <p className="hidden sm:block text-xs text-slate-500 mt-1">
                   {step === "otp" && challenge
                     ? `A 6-digit code was sent to ${challenge.mobileMasked}.`
@@ -720,11 +720,6 @@ const getRoleSeniority = (roleDisplay: string): number => {
                   </Button>
                 </div>
               )}
-            </div>
-
-            <div className="hidden sm:flex mt-6 pt-3 border-t border-slate-100 items-center justify-between text-[11px] text-slate-400">
-              <span>Security: RESTRICTED</span>
-              <span>CMS / ICJS Integrated</span>
             </div>
           </div>
 

@@ -2027,7 +2027,7 @@ function NewGDEntryContent() {
                     </>
                   ) : (
                     <>
-                      <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                      <Upload className="w-3.5 h-3.5 text-indigo-600 lg:hidden" />
                       <span>Upload and autofill</span>
                     </>
                   )}
@@ -2161,7 +2161,7 @@ function NewGDEntryContent() {
               onClick={handleReset}
               className="text-slate-600 gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 lg:hidden" />
               <span>Clear Form</span>
             </Button>
 
@@ -2173,7 +2173,7 @@ function NewGDEntryContent() {
                 onClick={handleSaveDraft}
                 className="text-slate-700 gap-1.5"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 lg:hidden" />
                 <span>Save as Draft</span>
               </Button>
 
@@ -2185,7 +2185,7 @@ function NewGDEntryContent() {
                 disabled={isSubmitting}
                 className="bg-[#0b192c] hover:bg-slate-900 text-white font-bold px-6 shadow-md gap-2 cursor-pointer"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 lg:hidden" />
                 <span>{isSubmitting ? "Locking..." : "Save & Lock"}</span>
               </Button>
             </div>

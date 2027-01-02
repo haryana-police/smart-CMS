@@ -37,7 +37,7 @@ function attachmentsOf(value: unknown): CyberAttachment[] {
     const item = entry as Partial<CyberAttachment>;
     const dataUrl = String(item?.dataUrl || "");
     if (!dataUrl || !dataUrl.startsWith("data:")) throw new Error("Every attachment needs a file.");
-    if (dataUrl.length > 6 * 1024 * 1024) throw new Error("Keep each attachment under 4 MB.");
+    if (dataUrl.length > 70 * 1024 * 1024) throw new Error("Keep each attachment under 50 MB.");
     return {
       id: String(item?.id || `att-${Date.now()}-${index}`),
       fileName: String(item?.fileName || "file"),

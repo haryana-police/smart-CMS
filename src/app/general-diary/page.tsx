@@ -1105,7 +1105,7 @@ function GeneralDiaryContent() {
                 className="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer shadow-sm"
                 title="Create a new General Diary entry"
               >
-                <PlusCircle className="w-3.5 h-3.5" />
+                <PlusCircle className="w-3.5 h-3.5 lg:hidden" />
                 <span>New Entry</span>
               </Button>
             </Link>
@@ -1389,7 +1389,7 @@ function GeneralDiaryContent() {
             title="Export PDF for selected date range"
             className="h-9 px-3.5 text-xs font-bold gap-1.5 shadow-sm shrink-0 cursor-pointer whitespace-nowrap"
           >
-            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5 lg:hidden" />}
             <span>{exportingPdf ? "Exporting..." : "Export PDF"}</span>
           </Button>
         </div>

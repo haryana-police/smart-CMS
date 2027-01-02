@@ -96,29 +96,31 @@ export function canViewCyberRequest(user: Viewer, request: Pick<CyberRequest, "r
     Boolean(request.requestedBy && request.requestedBy === user.name);
 }
 
-export function cyberStatusLabel(status: string, cellType?: RequestCellType): string {
-  const cell = requestCellLabel(cellType);
+export function cyberStatusLabel(status: string, _cellType?: RequestCellType): string {
   switch (status) {
+    case "REPLIED":
+    case "CLOSED":
+      return "Reply received";
+    case "REJECTED":
+      return "Rejected";
     case "PENDING_SHO":
-      return "Pending SHO Review";
     case "FORWARDED_TO_SUPERVISOR":
-      return `Forwarded to SP (${cell})`;
-    case "SENT": return `Pending with ${cell}`;
-    case "ACKNOWLEDGED": return `Seen by ${cell}`;
-    case "REPLIED": return "Reply received";
-    case "CLOSED": return "Closed";
-    case "REJECTED": return "Rejected";
-    default: return status || "Unknown";
+    case "SENT":
+    case "ACKNOWLEDGED":
+      return "Pending";
+    default:
+      return status || "Pending";
   }
 }
 
 export function cyberStatusTone(status: string): string {
   switch (status) {
-    case "SENT": return "bg-amber-50 text-amber-700 border-amber-200";
-    case "ACKNOWLEDGED": return "bg-blue-50 text-blue-700 border-blue-200";
-    case "REPLIED": return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "CLOSED": return "bg-slate-100 text-slate-600 border-slate-200";
-    case "REJECTED": return "bg-red-50 text-red-700 border-red-200";
-    default: return "bg-slate-100 text-slate-600 border-slate-200";
+    case "REPLIED":
+    case "CLOSED":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "REJECTED":
+      return "bg-red-50 text-red-700 border-red-200";
+    default:
+      return "bg-amber-50 text-amber-700 border-amber-200";
   }
 }

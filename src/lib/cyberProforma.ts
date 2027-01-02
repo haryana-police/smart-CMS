@@ -13,14 +13,14 @@ export interface CyberProformaOption {
 export const CYBER_PROFORMA_OPTIONS: CyberProformaOption[] = [
   {
     id: "CDR",
-    label: "CDR & Digital Evidence Requisition (Panipat Format)",
-    short: "CDR & Digital Evidence",
+    label: "CDR / IPDR",
+    short: "CDR / IPDR",
     description: "Call Detail Records, CAF, IMEI and digital evidence from the telecom service provider.",
   },
   {
     id: "NATGRID",
-    label: "NATGRID Intelligence Requisition Proforma (Multi-Agency)",
-    short: "NATGRID Requisition",
+    label: "NATGRID",
+    short: "NATGRID",
     description: "Multi-agency intelligence (banks, telecom, immigration, VAHAN) through NATGRID.",
   },
 ];
