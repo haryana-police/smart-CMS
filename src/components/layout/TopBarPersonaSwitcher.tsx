@@ -2,7 +2,7 @@
 
 import { isMhcOrMmRole } from "@/lib/officerRoles";
 import React, { useState, useRef, useEffect } from "react";
-import { UserCog, LogOut, Users, ArrowLeftCircle } from "lucide-react";
+import { UserCog, LogOut, Users, ArrowLeftCircle, Key, Eye, EyeOff, X } from "lucide-react";
 import { TopBarThemeToggle } from "./TopBarThemeToggle";
 import { TopBarHindiAutocorrect } from "./TopBarHindiAutocorrect";
 import { TopBarLanguageSwitcher } from "./TopBarLanguageSwitcher";
@@ -68,6 +68,55 @@ export function TopBarPersonaSwitcher({
   onRestoreParth,
 }: TopBarPersonaSwitcherProps) {
   const { currentUser, sessionUser, isViewAs, isDeveloper: authIsDeveloper, switchedFrom, exitViewAs, switchBack, logout } = useAuth();
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [changePasswordError, setChangePasswordError] = useState<string | null>(null);
+  const [changePasswordSuccess, setChangePasswordSuccess] = useState<string | null>(null);
+
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangePasswordError(null);
+    setChangePasswordSuccess(null);
+    if (!newPassword || newPassword.length < 4) {
+      setChangePasswordError(
+        isHindi ? "नया पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।" : "New password must be at least 4 characters."
+      );
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword: currentPassword || undefined,
+          newPassword,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setChangePasswordError(data.error || "Could not update password.");
+        return;
+      }
+      setChangePasswordSuccess(
+        isHindi ? "पासवर्ड सफलतापूर्वक बदल दिया गया।" : "Password updated successfully."
+      );
+      setTimeout(() => {
+        setShowChangePasswordModal(false);
+        setCurrentPassword("");
+        setNewPassword("");
+        setChangePasswordSuccess(null);
+      }, 1200);
+    } catch {
+      setChangePasswordError("Network error while updating password.");
+    } finally {
+      setChangingPassword(false);
+    }
+  };
   const { isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
@@ -219,6 +268,24 @@ export function TopBarPersonaSwitcher({
               )}
               <TopBarHindiAutocorrect />
               <TopBarLanguageSwitcher />
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setShowCurrentPassword(false);
+                  setShowNewPassword(false);
+                  setChangePasswordError(null);
+                  setChangePasswordSuccess(null);
+                  setShowChangePasswordModal(true);
+                }}
+                title={isHindi ? "पासवर्ड बदलें" : "Change Password"}
+                aria-label={isHindi ? "पासवर्ड बदलें" : "Change Password"}
+                className="flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs transition-colors cursor-pointer"
+              >
+                <Key className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -344,6 +411,132 @@ export function TopBarPersonaSwitcher({
                 {isHindi ? "पुष्टि करें" : "Confirm"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {showChangePasswordModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+        >
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#203c88] flex items-center justify-center shrink-0">
+                  <Key className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 truncate">
+                    {isHindi ? "पासवर्ड बदलें" : "Change Password"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {sessionUser?.name || currentUser?.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChangePasswordModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer p-1"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePasswordSubmit} className="space-y-3">
+              {changePasswordError && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  {changePasswordError}
+                </div>
+              )}
+              {changePasswordSuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                  {changePasswordSuccess}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  {isHindi ? "वर्तमान पासवर्ड (Current Password)" : "Current Password"}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? "text" : "password"}
+                    name="current-password"
+                    autoComplete="current-password"
+                    placeholder={isHindi ? "वर्तमान पासवर्ड दर्ज करें" : "Autofill or enter current password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-9 font-mono text-xs focus:ring-1 focus:ring-[#203c88] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label={showCurrentPassword ? "Hide current password" : "View current password"}
+                    title={showCurrentPassword ? "Hide" : "View"}
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  {isHindi ? "नया पासवर्ड (New Password) *" : "New Password *"}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    name="new-password"
+                    autoComplete="new-password"
+                    placeholder={isHindi ? "नया पासवर्ड दर्ज करें (कम से कम 4 अक्षर)" : "Enter new password (min 4 chars)"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={4}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-9 font-mono text-xs focus:ring-1 focus:ring-[#203c88] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label={showNewPassword ? "Hide new password" : "View new password"}
+                    title={showNewPassword ? "Hide" : "View"}
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowChangePasswordModal(false)}
+                  className="px-3.5 py-1.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  {isHindi ? "रद्द करें" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={changingPassword}
+                  style={{ backgroundColor: "#203c88", color: "#ffffff" }}
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  {changingPassword
+                    ? isHindi
+                      ? "सेव हो रहा है..."
+                      : "Saving..."
+                    : isHindi
+                    ? "पासवर्ड सेव करें"
+                    : "Save Password"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -53,6 +53,7 @@ import {
   Info,
   UploadCloud,
   Database,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -84,12 +85,14 @@ import {
   FIRUidbEntry,
   FIRHurtDetails,
   FIRSignatureData,
+  getMainComplaintStatus,
 } from "@/types";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/badge";
 import { DatePickerDDMMYYYY } from "@/components/ui/date-picker-ddmmyyyy";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { getTodayIsoIST, toIsoDateString, parseTimeTo24Hour, parseGdActivityDateTime } from "@/lib/utils";
+import { getTodayIsoIST, toIsoDateString, parseTimeTo24Hour, parseGdActivityDateTime, formatDate } from "@/lib/utils";
 import { getFirTimePeriod } from "@/lib/firOccurrence";
 import { VoiceInputButton } from "@/components/ui/voice-input-button";
 import { AutoSuggestField } from "@/components/ui/auto-suggest-field";
@@ -429,6 +432,46 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
   // Dialog Visibility & Edit States
   const [showGDLookupDialog, setShowGDLookupDialog] = useState(false);
   const [showComplaintLookupDialog, setShowComplaintLookupDialog] = useState(false);
+  const [complaintDate, setComplaintDate] = useState("");
+  const [showViewComplaintModal, setShowViewComplaintModal] = useState(false);
+  const [viewComplaintData, setViewComplaintData] = useState<ComplaintItem | null>(null);
+  const [loadingViewComplaint, setLoadingViewComplaint] = useState(false);
+  const [viewComplaintError, setViewComplaintError] = useState<string | null>(null);
+
+  const handleOpenViewComplaint = async () => {
+    const trimmedNo = complaintNumber.trim();
+    if (!linkedComplaint && !trimmedNo) return;
+
+    setViewComplaintError(null);
+    if (
+      linkedComplaint &&
+      (!trimmedNo || linkedComplaint.complaintNumber?.toLowerCase() === trimmedNo.toLowerCase())
+    ) {
+      setViewComplaintData(linkedComplaint);
+      setShowViewComplaintModal(true);
+      return;
+    }
+
+    setViewComplaintData(null);
+    setShowViewComplaintModal(true);
+    setLoadingViewComplaint(true);
+    try {
+      const list = await ComplaintService.getComplaints();
+      const match = (Array.isArray(list) ? list : []).find(
+        (c) => c.complaintNumber?.trim().toLowerCase() === trimmedNo.toLowerCase()
+      );
+      if (match) {
+        setViewComplaintData(match);
+      } else {
+        setViewComplaintError(`No complaint found matching "${trimmedNo}".`);
+      }
+    } catch (err) {
+      console.error("Failed to load complaint overview:", err);
+      setViewComplaintError("Failed to load complaint details. Please try again.");
+    } finally {
+      setLoadingViewComplaint(false);
+    }
+  };
   const [showUploadAutoFillModal, setShowUploadAutoFillModal] = useState(false);
   const [hasProcessedDocument, setHasProcessedDocument] = useState(false);
 
@@ -3094,54 +3137,6 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs bg-slate-50/70 border-b border-slate-200">
           <div className="lg:col-span-2">
-            <label className="text-[10px] uppercase font-bold text-slate-500 block">State</label>
-            <select
-              value={state}
-              onChange={(e) => handleStateChange(e.target.value)}
-              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-medium text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("state")}`}
-            >
-              {availableStates.map((st: string) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="lg:col-span-2">
-            <label className="text-[10px] uppercase font-bold text-slate-500 block">District</label>
-            <select
-              value={district}
-              onChange={(e) => handleDistrictChange(e.target.value)}
-              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-medium text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("district")}`}
-            >
-              {district && !availableDistricts.includes(district) && (
-                <option value={district}>{district}</option>
-              )}
-              {availableDistricts.map((dst: string) => (
-                <option key={dst} value={dst}>
-                  {dst}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="lg:col-span-3">
-            <label className="text-[10px] uppercase font-bold text-slate-500 block">Police Station</label>
-            <select
-              value={policeStation}
-              onChange={(e) => handlePoliceStationChange(e.target.value)}
-              className={`w-full mt-0.5 p-1.5 rounded border border-slate-300 bg-white font-semibold text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer ${getFieldHighlightClass("policeStation")}`}
-            >
-              {policeStation && !availablePoliceStations.includes(policeStation) && (
-                <option value={policeStation}>{policeStation}</option>
-              )}
-              {availablePoliceStations.map((ps: string) => (
-                <option key={ps} value={ps}>
-                  {ps}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="lg:col-span-2">
             <div className="flex items-center justify-between gap-1">
               <label className="text-[10px] uppercase font-bold text-slate-500 block">
                 {isZeroFirMode ? "Zero FIR No." : "FIR Number"}
@@ -3248,6 +3243,102 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
               <p className="text-[10px] text-red-600 mt-1 font-medium">{errors.firDate || errors.firTime}</p>
             )}
           </div>
+          {(() => {
+            const isDocketLocked = Boolean(
+              isComplaintNumberLocked ||
+                (linkedComplaint?.complaintNumber && complaintNumber.trim()) ||
+                (gdEntryNumber.trim() && complaintNumber.trim())
+            );
+            return (
+              <>
+                <div className="lg:col-span-3 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <label className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1.5">
+                      <span>Complaint / Docket No.</span>
+                      {isDocketLocked && (
+                        <span className="text-[9px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1 py-0.2 rounded normal-case">
+                          Locked
+                        </span>
+                      )}
+                    </label>
+                    {!isDocketLocked && (
+                      <VoiceInputButton
+                        onTranscript={(t) => setComplaintNumber(t)}
+                        currentValue={complaintNumber}
+                        fieldLabel="Complaint Docket No"
+                        iconOnly={true}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <input
+                      type="text"
+                      placeholder="e.g. COMP/2026/00142"
+                      value={complaintNumber}
+                      readOnly={isDocketLocked}
+                      aria-readonly={isDocketLocked}
+                      title={
+                        isDocketLocked
+                          ? "Auto-populated from GD / Linked Complaint (read-only)"
+                          : undefined
+                      }
+                      onChange={(e) => {
+                        if (!isDocketLocked) setComplaintNumber(e.target.value);
+                      }}
+                      className={`flex-1 min-w-0 p-1.5 rounded border font-mono text-xs ${
+                        isDocketLocked
+                          ? "border-slate-200 bg-slate-100 text-slate-700 cursor-not-allowed select-all opacity-90"
+                          : "border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                      } ${getFieldHighlightClass("complaintNumber")}`}
+                    />
+                    {!isDocketLocked && (
+                      <button
+                        type="button"
+                        onClick={() => setShowComplaintLookupDialog(true)}
+                        title="Search & link complaint from Complaint Register"
+                        aria-label="Search Complaint Register"
+                        className="h-[30px] w-[30px] shrink-0 rounded bg-[#203c88] hover:bg-[#172e70] text-white inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="lg:col-span-3 min-w-0">
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1 min-w-[115px]">
+                      <label className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Complaint Date
+                      </label>
+                      <div className="mt-0.5">
+                        <DatePickerDDMMYYYY
+                          value={complaintDate}
+                          onChange={(e) => setComplaintDate(e.target.value)}
+                          placeholder="DD/MM/YYYY"
+                          size="sm"
+                          disabled={isDocketLocked && Boolean(complaintDate)}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenViewComplaint}
+                      disabled={!linkedComplaint && !complaintNumber.trim()}
+                      title={
+                        linkedComplaint || complaintNumber.trim()
+                          ? "Preview complaint overview & open its workspace"
+                          : "Select or enter a Complaint No. first"
+                      }
+                      className="h-8 px-2.5 shrink-0 rounded-lg bg-[#203c88] hover:bg-[#172e70] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View Complaint</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </CardContent>
       </Card>
 
@@ -6809,6 +6900,155 @@ function RegisterFIRForm({ onReset }: { onReset: () => void }) {
           applyComplaintToFir(selected, actsAndSectionsList.length > 0);
         }}
       />
+
+      {/* Complaint Overview Modal (from View Complaint button) */}
+      {showViewComplaintModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 animate-in fade-in-50"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-4 py-3 bg-[#203c88] text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-200" />
+                <h3 className="font-bold text-sm">Complaint Overview</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowViewComplaintModal(false)}
+                className="text-white/80 hover:text-white cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+              {loadingViewComplaint ? (
+                <div className="py-10 flex items-center justify-center gap-2 text-slate-500">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#203c88]" />
+                  <span>Loading complaint overview...</span>
+                </div>
+              ) : viewComplaintError ? (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{viewComplaintError}</span>
+                </div>
+              ) : viewComplaintData ? (
+                <>
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Complaint No.
+                      </span>
+                      <span className="font-mono font-bold text-sm text-[#0b192c]">
+                        {viewComplaintData.complaintNumber}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <StatusBadge status={getMainComplaintStatus(viewComplaintData)} />
+                      {viewComplaintData.createdAt && (
+                        <span className="text-[11px] font-mono text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded">
+                          {formatDate(viewComplaintData.createdAt)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Complainant
+                      </span>
+                      <div className="font-bold text-slate-900 text-xs">
+                        {viewComplaintData.complainantName || "—"}
+                      </div>
+                      {viewComplaintData.complainantMobile && (
+                        <div className="text-[11px] text-slate-600 font-mono">
+                          Mob: {viewComplaintData.complainantMobile}
+                        </div>
+                      )}
+                      {viewComplaintData.complainantAddress && (
+                        <div className="text-[11px] text-slate-600">
+                          {viewComplaintData.complainantAddress}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Jurisdiction &amp; Enquiry Officer
+                      </span>
+                      <div className="font-semibold text-slate-900">
+                        {viewComplaintData.policeStation || "—"}
+                        {viewComplaintData.district ? `, ${viewComplaintData.district}` : ""}
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        Source:{" "}
+                        {(viewComplaintData as { sourceOfComplaint?: string }).sourceOfComplaint ||
+                          viewComplaintData.intakeMode ||
+                          viewComplaintData.sourceOffice ||
+                          "—"}
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        EO: {viewComplaintData.assignedEoName || "Unassigned"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(viewComplaintData.subject || viewComplaintData.complaintSubject) && (
+                    <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Subject
+                      </span>
+                      <p className="font-semibold text-slate-900">
+                        {viewComplaintData.subject || viewComplaintData.complaintSubject}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                      Incident Details / Brief Facts
+                    </span>
+                    <p className="text-slate-700 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+                      {viewComplaintData.incidentDetails || "No incident details recorded."}
+                    </p>
+                  </div>
+                </>
+              ) : null}
+            </div>
+
+            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowViewComplaintModal(false)}
+              >
+                Close
+              </Button>
+              {viewComplaintData?.id && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    const targetId = viewComplaintData.id;
+                    setShowViewComplaintModal(false);
+                    router.push(`/complaints/${encodeURIComponent(targetId)}`);
+                  }}
+                  className="bg-[#203c88] hover:bg-[#172e70] text-white font-bold text-xs gap-1.5"
+                >
+                  <span>Go to Workspace</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <GDLookupDialog
         isOpen={showGDLookupDialog}

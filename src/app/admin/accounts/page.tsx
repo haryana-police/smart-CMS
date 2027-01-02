@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Eye,
+  EyeOff,
   Edit2,
   Power,
   RotateCcw,
@@ -593,7 +594,10 @@ export default function AccountManagementPage() {
   // Selected Account for Reset PIN
   const [selectedAccount, setSelectedAccount] = useState<MasterAccount | null>(null);
   const [showResetPinModal, setShowResetPinModal] = useState(false);
+  const [currentPinValue, setCurrentPinValue] = useState("");
   const [newPinValue, setNewPinValue] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [resettingPin, setResettingPin] = useState(false);
 
   // Edit / Shift Officer Modal State
@@ -1863,6 +1867,22 @@ export default function AccountManagementPage() {
         className="px-2 py-1 rounded border border-slate-200 text-[10px] font-semibold hover:bg-slate-100 cursor-pointer"
       >
         Change posting
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedAccount(acc);
+          setCurrentPinValue("");
+          setNewPinValue("");
+          setShowCurrentPassword(false);
+          setShowNewPassword(false);
+          setShowResetPinModal(true);
+        }}
+        className="px-2 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded text-[10px] font-bold hover:bg-amber-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+        title="Change Password / PIN"
+      >
+        <Key className="w-3 h-3" />
+        <span>Change Password</span>
       </button>
       <details className="inline-block align-top text-left">
         <summary className="cursor-pointer rounded border border-slate-200 px-2 py-1 text-[10px] font-semibold">
@@ -3864,7 +3884,7 @@ export default function AccountManagementPage() {
         </div>
       )}
 
-      {/* RESET PIN MODAL */}
+      {/* CHANGE PASSWORD / RESET PIN MODAL */}
       {showResetPinModal && selectedAccount && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -3873,26 +3893,75 @@ export default function AccountManagementPage() {
                 <Key className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Reset Account PIN</h3>
+                <h3 className="text-sm font-bold text-slate-900">Change Password / PIN</h3>
                 <p className="text-[11px] text-slate-500">{selectedAccount.fullName} ({selectedAccount.pno})</p>
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Enter New PIN (min 4 digits) *</label>
-              <input
-                type="text"
-                placeholder="e.g. 123456"
-                value={newPinValue}
-                onChange={(e) => setNewPinValue(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-center font-mono font-bold tracking-widest text-sm focus:ring-1 focus:ring-blue-500"
-              />
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  Current Password / PIN
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? "text" : "password"}
+                    name="current-password"
+                    autoComplete="current-password"
+                    placeholder="Autofill or enter current password"
+                    value={currentPinValue}
+                    onChange={(e) => setCurrentPinValue(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-9 font-mono text-xs focus:ring-1 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label={showCurrentPassword ? "Hide current password" : "View current password"}
+                    title={showCurrentPassword ? "Hide" : "View"}
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Stored passwords are one-way encrypted; use browser autofill or leave blank to reset directly.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  New Password / PIN (min 4 characters) *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    name="new-password"
+                    autoComplete="new-password"
+                    placeholder="Enter new password / PIN"
+                    value={newPinValue}
+                    onChange={(e) => setNewPinValue(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-9 font-mono text-xs focus:ring-1 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label={showNewPassword ? "Hide new password" : "View new password"}
+                    title={showNewPassword ? "Hide" : "View"}
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setShowResetPinModal(false);
+                  setCurrentPinValue("");
                   setNewPinValue("");
+                  setShowCurrentPassword(false);
+                  setShowNewPassword(false);
                 }}
                 className="px-3.5 py-1.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
@@ -3904,7 +3973,7 @@ export default function AccountManagementPage() {
                 disabled={resettingPin}
                 className="px-4 py-1.5 bg-[#1e3a8a] text-white rounded-xl text-xs font-bold hover:bg-[#152865] disabled:opacity-50 cursor-pointer"
               >
-                {resettingPin ? "Resetting..." : "Save New PIN"}
+                {resettingPin ? "Saving..." : "Save New Password"}
               </button>
             </div>
           </div>
